@@ -1,0 +1,10 @@
+{
+  "profiles": [
+    {"id": "aura_warden_dark", "category": "AURA", "priority": "HIGH", "particlePreset": "dark", "radius": 32, "loop": true, "followEntity": true, "tags": ["boss", "warden", "aura"]},
+    {"id": "aura_warden_rage", "category": "AURA", "priority": "CRITICAL", "particlePreset": "soul_fire", "radius": 40, "loop": true, "followEntity": true, "tags": ["boss", "warden", "rage"]},
+    {"id": "aura_warden_death", "category": "AURA", "priority": "CRITICAL", "particlePreset": "dragon_breath", "radius": 48, "loop": true, "followEntity": true, "tags": ["boss", "warden", "final"]},
+    {"id": "arena_warden", "category": "AREA", "priority": "NORMAL", "particlePreset": "dark_zone", "radius": 24, "loop": true, "durationTicks": 200, "tags": ["encounter", "warden"]},
+    {"id": "phase_warden_transition", "category": "PARTICLE", "priority": "HIGH", "particlePreset": "soul", "radius": 32, "durationTicks": 40, "tags": ["phase_transition", "warden"]},
+    {"id": "death_warden", "category": "PARTICLE", "priority": "CRITICAL", "particlePreset": "dragon_breath", "radius": 40, "durationTicks": 60, "tags": ["boss", "warden", "death"]}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GAL",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "L": {
+      "item": "duality:lunar_dust"
+    }
+  },
+  "result": {
+    "item": "duality:phantom_mirror"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CAP",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:clock"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:chrono_pendant"
+  }
+}

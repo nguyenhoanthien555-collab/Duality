@@ -1,0 +1,32 @@
+{
+  "displayName": "Skeletal Lord",
+  "title": "Bone-Crowned Marksman",
+  "targetMobType": "minecraft:skeleton",
+  "rarity": "uncommon",
+  "threatTier": "RARE",
+  "aggression": "normal",
+  "combatRole": "artillery",
+  "preferredDistance": "ranged",
+  "tags": ["undead", "skeletal", "marksman", "elite"],
+  "statModifiers": [
+    {"attribute": "generic.max_health", "operation": "multiply", "value": 2.5},
+    {"attribute": "generic.attack_damage", "operation": "multiply", "value": 2.0},
+    {"attribute": "generic.movement_speed", "operation": "multiply", "value": 0.3}
+  ],
+  "abilities": [
+    {"id": "duality:arrow_volley", "cooldownTicks": 120, "magnitude": 1.0},
+    {"id": "duality:bone_shield", "cooldownTicks": 250, "magnitude": 0.5}
+  ],
+  "lootTags": ["elite", "skeletal", "marksman"],
+  "codexEntryId": "elite_skeletal_lord",
+  "vfxSpawn": "duality:vfx/elite_spawn_skeletal",
+  "vfxAbility": "duality:vfx/arrow_volley",
+  "vfxDeath": "duality:vfx/elite_crumble",
+  "soundSpawn": "duality:sound/elite_spawn_skeletal",
+  "soundAttack": "duality:sound/arrow_volley",
+  "soundAbility": "duality:sound/arrow_volley",
+  "soundDeath": "duality:sound/elite_death_skeletal",
+  "soundAmbient": "duality:sound/elite_ambient_skeletal",
+  "indicatorColor": "#C0C0C0",
+  "showMiniBossBar": false
+}

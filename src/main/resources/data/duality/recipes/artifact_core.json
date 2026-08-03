@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["ABC", "D E", "FGH"],
+  "key": {
+    "A": { "item": "minecraft:dandelion" },
+    "B": { "item": "minecraft:poppy" },
+    "C": { "item": "minecraft:blue_orchid" },
+    "D": { "item": "minecraft:allium" },
+    "E": { "item": "minecraft:azure_bluet" },
+    "F": { "item": "minecraft:red_tulip" },
+    "G": { "item": "minecraft:orange_tulip" },
+    "H": { "item": "minecraft:white_tulip" }
+  },
+  "result": { "item": "duality:artifact_core", "count": 1 }
+}

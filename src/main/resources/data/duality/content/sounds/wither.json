@@ -1,0 +1,61 @@
+{
+  "profiles": [
+    {
+      "id": "wither_theme",
+      "category": "MUSIC",
+      "priority": "LOW",
+      "volume": 0.9,
+      "loop": true,
+      "fadeInTicks": 40,
+      "fadeOutTicks": 60,
+      "tags": ["boss", "wither", "boss_theme"]
+    },
+    {
+      "id": "wither_theme_phase2",
+      "category": "MUSIC",
+      "priority": "NORMAL",
+      "volume": 0.95,
+      "loop": true,
+      "fadeInTicks": 20,
+      "fadeOutTicks": 40,
+      "tags": ["boss_phase_2", "wither"]
+    },
+    {
+      "id": "wither_theme_phase3",
+      "category": "MUSIC",
+      "priority": "HIGH",
+      "volume": 1.0,
+      "loop": true,
+      "fadeInTicks": 15,
+      "fadeOutTicks": 30,
+      "tags": ["boss_phase_3", "wither"]
+    },
+    {
+      "id": "wither_spawn",
+      "category": "BOSS",
+      "priority": "HIGH",
+      "volume": 1.0,
+      "loop": false,
+      "radius": 64.0,
+      "tags": ["boss", "wither", "spawn"]
+    },
+    {
+      "id": "wither_roar",
+      "category": "BOSS",
+      "priority": "CRITICAL",
+      "volume": 1.0,
+      "loop": false,
+      "radius": 80.0,
+      "tags": ["boss", "wither", "roar"]
+    },
+    {
+      "id": "wither_ambient",
+      "category": "AMBIENT",
+      "priority": "LOW",
+      "volume": 0.35,
+      "loop": true,
+      "radius": 40.0,
+      "tags": ["presence", "wither"]
+    }
+  ]
+}

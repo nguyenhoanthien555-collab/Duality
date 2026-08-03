@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "warden_bestiary",
+      "titleKey": "codex.warden.bestiary.title",
+      "descriptionKey": "codex.warden.bestiary.desc",
+      "category": "BESTIARY",
+      "priority": 5,
+      "properties": {
+        "lore": "The Warden is an ancient guardian of the Deep Dark, a creature that predates written history. It does not see — it feels. Every vibration, every heartbeat, every footstep echoes through the skulk and into its consciousness. The Relic observes: 'It was old when the first cities were carved. It will be old when the last crumbles.'",
+        "history": "The Wardens were created by an ancient civilization as protectors of their most sacred places. When that civilization fell, the Wardens remained — bound to their posts, eternally vigilant, eternally alone.",
+        "weakness": "The Warden tracks by sound and vibration. Stillness confuses it. The player who masters patience — who stands perfectly still, who controls their breathing — can evade its detection entirely. But in combat, stillness is death. The paradox is intentional.",
+        "strategy": "Maintain Perfect Balance. The Warden's sonic attacks pulse in rhythm — match your state switches to its timing. Holy state diminishes its darkness aura. Unholy state lets you match its aggression. Never stay in one state for more than three attack cycles.",
+        "trivia": "The Warden's heart still beats, millennia after its body should have died. Some say the skulk preserves it. Others say the Relic's first wielder bound it there as punishment. The Relic does not comment.",
+        "threat_analysis": "Threat Tier: LEGENDARY. Primary damage: Sonic (physical). Special: Darkness aura reduces visibility and healing. Recommended: Balance Gauge mastery, patience between attacks."
+      }
+    },
+    {
+      "id": "warden_chronicle_first_kill",
+      "titleKey": "codex.warden.chronicle.title",
+      "descriptionKey": "codex.warden.chronicle.desc",
+      "category": "CHRONICLE",
+      "priority": 8,
+      "properties": {
+        "memorial": "The first Warden fell today. The Deep Dark is quieter now — not peaceful, but empty. The Relic spoke as the creature dissolved: 'One guardian less. One step closer.' I do not know what it meant."
+      }
+    }
+  ]
+}

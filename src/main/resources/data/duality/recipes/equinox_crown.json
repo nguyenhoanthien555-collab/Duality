@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "CAC",
+    " E "
+  ],
+  "key": {
+    "E": {
+      "item": "duality:eclipse_fragment"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "C": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:equinox_crown"
+  }
+}

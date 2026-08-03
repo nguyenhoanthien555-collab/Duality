@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "RDR",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "duality:relic_fragment"
+    },
+    "D": {
+      "item": "duality:dragon_soul"
+    }
+  },
+  "result": {
+    "item": "duality:dragon_essence"
+  }
+}

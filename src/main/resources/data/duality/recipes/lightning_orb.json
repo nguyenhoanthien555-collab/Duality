@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "LAP",
+    " L "
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:lightning_orb"
+  }
+}

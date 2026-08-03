@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "LRL",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "duality:prismatic_gem"
+    },
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_lightning"
+  }
+}

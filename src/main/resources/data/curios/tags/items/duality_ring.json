@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "duality:elemental_core",
+    "duality:shadow_fragment",
+    "duality:eclipse_fragment"
+  ]
+}

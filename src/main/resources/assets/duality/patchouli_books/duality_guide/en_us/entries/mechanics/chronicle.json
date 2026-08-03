@@ -1,0 +1,15 @@
+{
+  "name": "The Chronicle",
+  "category": "duality:mechanics",
+  "icon": "minecraft:writable_book",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Chronicle automatically records world events, dimension visits, boss victories, relic acquisitions, and legendary triumphs into a permanent timeline."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Open the Chronicle tab inside the Living Codex GUI (Keybind 'K') to review your journey sorted chronologically by World Days."
+    }
+  ]
+}

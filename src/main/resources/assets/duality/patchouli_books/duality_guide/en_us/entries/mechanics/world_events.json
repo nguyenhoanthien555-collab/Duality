@@ -1,0 +1,15 @@
+{
+  "name": "World Events",
+  "category": "duality:mechanics",
+  "icon": "minecraft:clock",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "World Events (Blood Moon, Eclipse, Holy Rain, Corruption Storm) dynamically alter world atmospherics, mob spawn rates, and stat multipliers for 6 minutes."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "During events, unique environmental particles fill the skies, undead burn under Holy Rain, and atmospheric Chronicle entries are recorded."
+    }
+  ]
+}

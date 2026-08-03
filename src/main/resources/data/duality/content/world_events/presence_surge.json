@@ -1,0 +1,23 @@
+﻿{
+    "displayName":  "Presence Surge",
+    "eventType":  "presence_surge",
+    "durationTicks":  1200,
+    "threatTier":  "EPIC",
+    "tags":  [
+                 "environmental",
+                 "presence"
+             ],
+    "lootTags":  [
+                     "world_event"
+                 ],
+    "codexEntryId":  "world_event_presence_surge",
+    "vfxStart":  "duality:vfx/world/event_start",
+    "vfxActive":  "",
+    "vfxEnd":  "",
+    "soundStart":  "duality:sound/world/event_start",
+    "soundActive":  "",
+    "soundEnd":  "",
+    "bannerText":  "A powerful presence surges nearby...",
+    "indicatorColor":  "#AA44FF",
+    "triggerType":  "reactive"
+}

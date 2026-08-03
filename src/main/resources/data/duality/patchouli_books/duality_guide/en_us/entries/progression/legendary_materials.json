@@ -1,0 +1,15 @@
+{
+  "name": "Legendary Materials",
+  "icon": "duality:radiant_crystal",
+  "category": "duality:progression",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Legendary Crafting Materials$(/) $(br2)Endgame items such as the Eclipse Blade and Aethernox Bow require multi-tiered component assembly. $(br2)• Ancient Mechanism: Found in Dungeons (15% drop). $(br)• Radiant Crystal: Found in Ancient Cities (15% drop)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Essences & Cores$(/) $(br2)• Blessed Essence: Crafted by purifying Light Pieces. $(br)• Corrupted Essence: Crafted from Dark Pieces. $(br)• Divine Core: Assembled from Sacred Alloys, Blessed Essence, and Artifact Cores."
+    }
+  ]
+}

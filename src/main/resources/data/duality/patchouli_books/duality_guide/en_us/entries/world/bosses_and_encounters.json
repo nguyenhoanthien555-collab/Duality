@@ -1,0 +1,16 @@
+{
+  "name": "Bosses & Encounters",
+  "icon": "minecraft:wither_skeleton_skull",
+  "category": "duality:world",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Boss Victories & Chronicle$(/) $(br2)Defeating bosses such as the Ender Dragon, Wither, Elder Guardian, or Warden permanently updates World Memory and records a milestone entry in your Chronicle. $(br2)Defeated boss records grant unique knowledge entries in the Living Codex."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "World Event Commands",
+      "text": "World events (Blood Moon, Eclipse, Holy Rain, Corruption Storm) can be managed via commands:$(br2)$(li)$(c)/duality event list$() - View active events$(li)$(c)/duality event start <id>$() - Trigger an event$(li)$(c)/duality event stop <id>$() - Abort an event"
+    }
+  ]
+}

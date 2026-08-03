@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "SCS",
+    " L "
+  ],
+  "key": {
+    "L": { "item": "duality:ancient_bow_limb" },
+    "S": { "item": "duality:celestial_string" },
+    "C": { "item": "duality:divine_core" }
+  },
+  "result": {
+    "item": "duality:aethernox_bow",
+    "count": 1
+  }
+}

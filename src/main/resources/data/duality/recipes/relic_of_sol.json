@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "SRS",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:gold_block"
+    },
+    "S": {
+      "item": "duality:solar_essence"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_sol"
+  }
+}

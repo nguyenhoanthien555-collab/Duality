@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "ARA",
+    " E "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "A": {
+      "item": "duality:aether_ring"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_aether"
+  }
+}

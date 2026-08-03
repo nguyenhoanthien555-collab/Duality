@@ -1,0 +1,31 @@
+{
+  "displayName": "Blight Husk",
+  "title": "Sand-Scorched Horror",
+  "targetMobType": "minecraft:husk",
+  "rarity": "uncommon",
+  "threatTier": "RARE",
+  "aggression": "high",
+  "combatRole": "bruiser",
+  "preferredDistance": "melee",
+  "tags": ["undead", "desert", "blight", "elite"],
+  "statModifiers": [
+    {"attribute": "generic.max_health", "operation": "multiply", "value": 2.0},
+    {"attribute": "generic.attack_damage", "operation": "multiply", "value": 1.5},
+    {"attribute": "generic.armor", "operation": "add", "value": 4.0}
+  ],
+  "abilities": [
+    {"id": "duality:sand_burst", "cooldownTicks": 150, "magnitude": 0.8}
+  ],
+  "lootTags": ["elite", "husk", "blight"],
+  "codexEntryId": "elite_blight_husk",
+  "vfxSpawn": "duality:vfx/elite_spawn_desert",
+  "vfxAbility": "duality:vfx/sand_burst",
+  "vfxDeath": "duality:vfx/elite_dissolve",
+  "soundSpawn": "duality:sound/elite_spawn_undead",
+  "soundAttack": "duality:sound/desert_hit",
+  "soundAbility": "duality:sound/sand_burst",
+  "soundDeath": "duality:sound/elite_death_undead",
+  "soundAmbient": "duality:sound/elite_ambient_desert",
+  "indicatorColor": "#DAA520",
+  "showMiniBossBar": false
+}

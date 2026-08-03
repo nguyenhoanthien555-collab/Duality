@@ -1,0 +1,435 @@
+package com.ember.duality.relic;
+
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+
+/**
+ * Complete dialogue database for the Duality Relic personality system.
+ * Organized by trigger type with priority and cooldown management.
+ */
+public final class DialogueDB {
+
+    public enum Trigger {
+        FIRST_EQUIP,
+        FIRST_EQUIP_DELAYED,
+        FIRST_KILL,
+        FIRST_BOSS,
+        FIRST_BOSS_KILL_EASY,
+        FIRST_BOSS_KILL_HARD,
+        BOSS_KILL_EASY,
+        BOSS_KILL_HARD,
+        BOSS_KILL_EXTREME,
+        BOSS_ENCOUNTER,
+        BOSS_ENCOUNTER_DANGEROUS,
+        PLAYER_DEATH_FIRST,
+        PLAYER_DEATH_SECOND,
+        PLAYER_DEATH_THIRD,
+        PLAYER_DEATH_MANY,
+        LOW_HEALTH,
+        PERFECT_BALANCE_FIRST,
+        PERFECT_BALANCE_REPEAT,
+        BALANCE_BREAK,
+        OVERLOAD_LIGHT,
+        OVERLOAD_DARK,
+        EQUINOX_SLASH,
+        PLAYER_AFK,
+        EXPLORATION,
+        SUNRISE_FIRST,
+        THUNDERSTORM_FIRST,
+        ENTER_NETHER,
+        ENTER_END,
+        AFFINITY_25,
+        AFFINITY_50,
+        AFFINITY_75,
+        AFFINITY_100,
+        IMPROVEMENT,
+        LONG_SESSION,
+        COMBO_LARGE,
+        EQUIP_ECLIPSE_BLADE,
+        KILL_STREAK,
+        DIMENSION_RETURN,
+        SILENCE
+    }
+
+    private static final Map<Trigger, List<String>> LINES = new HashMap<>();
+
+    static {
+        // === FIRST CONTACT ===
+        LINES.put(Trigger.FIRST_EQUIP, List.of(
+            "..."
+        ));
+        LINES.put(Trigger.FIRST_EQUIP_DELAYED, List.of(
+            "Interesting.",
+            "So you found me.",
+            "At last.",
+            "A new hand.",
+            "You are the one.",
+            "We begin."
+        ));
+
+        // === FIRST KILL ===
+        LINES.put(Trigger.FIRST_KILL, List.of(
+            "You have begun.",
+            "And so it starts.",
+            "The first of many.",
+            "Now you understand.",
+            "Blood and Balance.",
+            "This is only the beginning."
+        ));
+
+        // === BOSS ENCOUNTER ===
+        LINES.put(Trigger.BOSS_ENCOUNTER, List.of(
+            "Prepare yourself.",
+            "Steady your hand.",
+            "This moment matters.",
+            "Do not hesitate.",
+            "Focus.",
+            "It approaches.",
+            "Breathe.",
+            "Now."
+        ));
+        LINES.put(Trigger.BOSS_ENCOUNTER_DANGEROUS, List.of(
+            "This one is dangerous.",
+            "Be careful.",
+            "Do not underestimate this.",
+            "Even I am watching closely.",
+            "This will test you.",
+            "Steel yourself.",
+            "It has killed before.",
+            "Your greatest challenge yet."
+        ));
+
+        // === BOSS VICTORY ===
+        LINES.put(Trigger.FIRST_BOSS_KILL_EASY, List.of(
+            "So this is your strength.",
+            "Impressive.",
+            "You are stronger than I thought.",
+            "The first of many trials passed."
+        ));
+        LINES.put(Trigger.FIRST_BOSS_KILL_HARD, List.of(
+            "Well done.",
+            "You fought with purpose.",
+            "That was worthy.",
+            "I see fire in you."
+        ));
+        LINES.put(Trigger.BOSS_KILL_EASY, List.of(
+            "Expected.",
+            "As predicted.",
+            "Efficient.",
+            "No contest.",
+            "You make this look simple.",
+            "Clean.",
+            "They never stood a chance."
+        ));
+        LINES.put(Trigger.BOSS_KILL_HARD, List.of(
+            "Well done.",
+            "That was close.",
+            "You earned this victory.",
+            "Strength and skill.",
+            "They pushed you far.",
+            "Your heart is strong.",
+            "A worthy battle."
+        ));
+        LINES.put(Trigger.BOSS_KILL_EXTREME, List.of(
+            "You surpassed yourself.",
+            "Remarkable.",
+            "I have not seen this in ages.",
+            "You grow beyond measure.",
+            "That was... unexpected.",
+            "Few have done what you just did.",
+            "You defy expectation.",
+            "Perhaps you are the one after all."
+        ));
+
+        // === PLAYER DEATH ===
+        LINES.put(Trigger.PLAYER_DEATH_FIRST, List.of(
+            "Stand.",
+            "Rise again.",
+            "This is not the end.",
+            "You are not finished."
+        ));
+        LINES.put(Trigger.PLAYER_DEATH_SECOND, List.of(
+            "Again.",
+            "Once more.",
+            "You know the way back.",
+            "Return."
+        ));
+        LINES.put(Trigger.PLAYER_DEATH_THIRD, List.of(
+            "Do not fear failure.",
+            "Each fall teaches something.",
+            "Death is a lesson.",
+            "You learn through pain."
+        ));
+        LINES.put(Trigger.PLAYER_DEATH_MANY, List.of(
+            "You continue.",
+            "Still you rise.",
+            "Your persistence is noted.",
+            "Most would have stopped.",
+            "You do not break easily.",
+            "I am still here.",
+            "Again and again.",
+            "Unbroken."
+        ));
+
+        // === LOW HEALTH ===
+        LINES.put(Trigger.LOW_HEALTH, List.of(
+            "Stay focused.",
+            "Do not panic.",
+            "Breathe.",
+            "You are still standing.",
+            "Now is not your time.",
+            "Steady.",
+            "Find your rhythm.",
+            "This is when it matters.",
+            "Calm your heart.",
+            "One breath.",
+            "They are close.",
+            "Do not close your eyes."
+        ));
+
+        // === PERFECT BALANCE ===
+        LINES.put(Trigger.PERFECT_BALANCE_FIRST, List.of(
+            "Balance.",
+            "You found the center.",
+            "Between Light and Dark.",
+            "The middle path.",
+            "Now you begin to understand.",
+            "This is the way."
+        ));
+        LINES.put(Trigger.PERFECT_BALANCE_REPEAT, List.of(
+            "You understand.",
+            "The Balance comes naturally now.",
+            "You walk between worlds.",
+            "Neither Light nor Dark holds you.",
+            "You have grown.",
+            "The center feels like home.",
+            "Mastery approaches.",
+            "Look at what you have become."
+        ));
+
+        // === BALANCE BREAK ===
+        LINES.put(Trigger.BALANCE_BREAK, List.of(
+            "The two become one.",
+            "Perfect unity.",
+            "This is the true power.",
+            "Light and Dark... together.",
+            "You have done what few can.",
+            "Witness the impossible.",
+            "The Balance breaks.",
+            "Now release it."
+        ));
+
+        // === OVERLOAD ===
+        LINES.put(Trigger.OVERLOAD_LIGHT, List.of(
+            "Too much Light.",
+            "The Light blinds you.",
+            "You are burning too bright.",
+            "Pull back.",
+            "Even Light can destroy.",
+            "You are tipping.",
+            "Blinding."
+        ));
+        LINES.put(Trigger.OVERLOAD_DARK, List.of(
+            "The Darkness consumes.",
+            "You are drowning.",
+            "Too deep.",
+            "The void watches back.",
+            "You are losing yourself.",
+            "Pull back from the edge.",
+            "Consuming."
+        ));
+
+        // === EQUINOX SLASH ===
+        LINES.put(Trigger.EQUINOX_SLASH, List.of(
+            "Magnificent.",
+            "Both forces... unleashed.",
+            "That is the power of Balance.",
+            "You wield the impossible.",
+            "Light and Dark bow to you.",
+            "Even I am impressed.",
+            "The Equinox answers.",
+            "None can stand against that."
+        ));
+
+        // === AFK ===
+        LINES.put(Trigger.PLAYER_AFK, List.of(
+            "Still here?",
+            "The world waits.",
+            "Do not linger too long.",
+            "Time passes.",
+            "Are you still there?",
+            "Silence...",
+            "The road calls.",
+            "We should continue."
+        ));
+
+        // === EXPLORATION ===
+        LINES.put(Trigger.EXPLORATION, List.of(
+            "This place remembers.",
+            "The air is different here.",
+            "Something sleeps nearby.",
+            "These walls have stories.",
+            "I have not been here in a long time.",
+            "The ground hums with memory.",
+            "Quiet... do you feel that?",
+            "This world is older than you know.",
+            "Every stone holds a secret.",
+            "The silence speaks volumes.",
+            "You walk where others cannot.",
+            "Ancient things stir below."
+        ));
+
+        // === FIRST ENVIRONMENTAL ===
+        LINES.put(Trigger.SUNRISE_FIRST, List.of(
+            "A new beginning.",
+            "The Light returns.",
+            "Dawn breaks.",
+            "Another day rises.",
+            "Each sunrise is a gift."
+        ));
+        LINES.put(Trigger.THUNDERSTORM_FIRST, List.of(
+            "The skies tremble.",
+            "Even nature knows fury.",
+            "The storm speaks.",
+            "Power beyond mortal hands.",
+            "The heavens rage."
+        ));
+        LINES.put(Trigger.ENTER_NETHER, List.of(
+            "Even here...",
+            "This place remembers me.",
+            "The flames know my name.",
+            "Darkness given form.",
+            "Hell holds no surprises.",
+            "I have walked these halls before.",
+            "The Nether... unchanged.",
+            "Fire and ash. Eternal."
+        ));
+        LINES.put(Trigger.ENTER_END, List.of(
+            "So this is the end.",
+            "The void between worlds.",
+            "Nothingness... and everything.",
+            "The End. Fitting.",
+            "Even here, Balance exists.",
+            "Where it all concludes.",
+            "The final threshold.",
+            "Empty. Beautiful."
+        ));
+
+        // === AFFINITY ===
+        LINES.put(Trigger.AFFINITY_25, List.of(
+            "It begins.",
+            "You are starting to listen.",
+            "The bond forms.",
+            "I feel... something."
+        ));
+        LINES.put(Trigger.AFFINITY_50, List.of(
+            "You listen.",
+            "We are becoming familiar.",
+            "Halfway. Do not stop now.",
+            "I remember what this feels like."
+        ));
+        LINES.put(Trigger.AFFINITY_75, List.of(
+            "We grow closer.",
+            "You are no stranger to me.",
+            "Almost complete.",
+            "I have not felt this in centuries.",
+            "You truly hear me now."
+        ));
+        LINES.put(Trigger.AFFINITY_100, List.of(
+            "We are no longer separate.",
+            "You and I... one.",
+            "Complete.",
+            "This is what Balance truly means.",
+            "Bound forever.",
+            "I am you. You are me.",
+            "No wielder has come this far.",
+            "Together. Always."
+        ));
+
+        // === IMPROVEMENT ===
+        LINES.put(Trigger.IMPROVEMENT, List.of(
+            "You have grown.",
+            "Your progress is remarkable.",
+            "I remember when you could barely hold me.",
+            "Look how far you have come.",
+            "Few improve this quickly.",
+            "You are not the same person who found me.",
+            "Growth becomes you.",
+            "Each battle sharpens your edge."
+        ));
+
+        // === LONG SESSION ===
+        LINES.put(Trigger.LONG_SESSION, List.of(
+            "We have been at this a while.",
+            "Do you ever rest?",
+            "The night grows old.",
+            "Even warriors must pause.",
+            "You have been fighting for hours.",
+            "Time loses meaning in combat."
+        ));
+
+        // === COMBO ===
+        LINES.put(Trigger.COMBO_LARGE, List.of(
+            "Relentless.",
+            "They fall like leaves.",
+            "A storm of steel.",
+            "You are untouchable.",
+            "One after another...",
+            "Efficient. Brutal.",
+            "The bodies pile up.",
+            "You are a force of nature."
+        ));
+
+        // === EQUIP BLADE ===
+        LINES.put(Trigger.EQUIP_ECLIPSE_BLADE, List.of(
+            "Ah... the Eclipse Blade.",
+            "You forged it well.",
+            "That blade carries both our souls.",
+            "It suits you.",
+            "Together we are complete.",
+            "The three of us now."
+        ));
+
+        // === KILL STREAK ===
+        LINES.put(Trigger.KILL_STREAK, List.of(
+            "They cannot stop you.",
+            "A path of bodies.",
+            "You are unstoppable.",
+            "None remain standing.",
+            "The battlefield is yours.",
+            "Victory after victory."
+        ));
+
+        // === DIMENSION RETURN ===
+        LINES.put(Trigger.DIMENSION_RETURN, List.of(
+            "Home.",
+            "The Overworld welcomes you back.",
+            "Familiar ground.",
+            "It is good to return.",
+            "This world missed you."
+        ));
+
+        // === RARE SILENCE BREAKERS ===
+        LINES.put(Trigger.SILENCE, List.of(
+            "...",
+            "......",
+            "You feel a presence watching.",
+            "Something stirs within the relic.",
+            "A faint pulse.",
+            "The relic hums softly.",
+            "Almost... nothing.",
+            "Did you feel that?"
+        ));
+    }
+
+    public static String getRandom(Trigger trigger) {
+        List<String> lines = LINES.get(trigger);
+        if (lines == null || lines.isEmpty()) return null;
+        return lines.get((int) (Math.random() * lines.size()));
+    }
+
+    public static boolean hasTrigger(Trigger trigger) {
+        return LINES.containsKey(trigger);
+    }
+}

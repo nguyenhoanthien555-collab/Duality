@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "QAH",
+    " Q "
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "H": {
+      "item": "duality:holy_emblem"
+    }
+  },
+  "result": {
+    "item": "duality:holy_crest"
+  }
+}

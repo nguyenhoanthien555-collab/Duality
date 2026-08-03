@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "LAL",
+    " L "
+  ],
+  "key": {
+    "L": {
+      "item": "duality:lunar_dust"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    }
+  },
+  "result": {
+    "item": "duality:celestial_charm"
+  }
+}

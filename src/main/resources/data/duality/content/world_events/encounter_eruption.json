@@ -1,0 +1,18 @@
+﻿{
+    "displayName":  "Encounter Eruption",
+    "eventType":  "encounter_eruption",
+    "durationTicks":  2400,
+    "threatTier":  "LEGENDARY",
+    "tags":  [
+                 "combat",
+                 "encounter"
+             ],
+    "lootTags":  [
+                     "world_event",
+                     "encounter"
+                 ],
+    "codexEntryId":  "world_event_encounter_eruption",
+    "bannerText":  "Combat erupts nearby...",
+    "indicatorColor":  "#FFAA00",
+    "triggerType":  "reactive"
+}

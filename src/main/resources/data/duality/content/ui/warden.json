@@ -1,0 +1,7 @@
+{
+  "profiles": [
+    {"id": "boss_bar_warden", "category": "BOSS", "priority": "NORMAL", "anchor": "top_center", "persistent": true, "layer": 5, "tags": ["health_bar", "warden"]},
+    {"id": "phase_banner_warden", "category": "BOSS", "priority": "HIGH", "durationTicks": 80, "anchor": "center", "layer": 15, "tags": ["phase_banner", "warden"]},
+    {"id": "boss_intro_warden", "category": "OVERLAY", "priority": "CRITICAL", "durationTicks": 60, "fullscreen": true, "layer": 30, "tags": ["warden", "intro"]}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "ender_dragon_bestiary",
+      "titleKey": "codex.ender_dragon.bestiary.title",
+      "descriptionKey": "codex.ender_dragon.bestiary.desc",
+      "category": "BESTIARY",
+      "priority": 5,
+      "properties": {
+        "lore": "The Ender Dragon is not merely the final boss of a dimension. It is the dimension. The End exists because the Dragon does — every island, every Enderman, every chorus plant is an extension of its will. The Relic speaks of it with something approaching reverence: 'The last of its kind. Not a monster. A monarch. And a monarch fights for its kingdom.'",
+        "history": "The End was once populated by countless dragons. They were not hostile — they were stewards of the void between worlds. Something happened. The Relic will not say what. Only the Ender Dragon remains — alone, eternal, the last guardian of a dead civilization. It is not evil. It is the last memory of something beautiful.",
+        "weakness": "The End Crystals that heal the Dragon are also its greatest vulnerability. Destroy them, and the Dragon loses its regeneration. But each destroyed crystal enrages it further. The player must decide: destroy all crystals early for a shorter but more intense fight, or destroy them gradually for a longer but more manageable one.",
+        "strategy": "This is Duality's ultimate test. Every system matters. Maintain Perfect Balance for the damage bonus. Switch states to match the Dragon's elemental breath — Holy during fire breath, Unholy during void breath. Save Balance Break for when the Dragon perches. Equinox Slash during the final phase is the difference between victory and another death.",
+        "trivia": "The Relic has been to the End before. When asked about the Dragon, it said: 'I watched its children fall from the sky. I will not watch it fall alone.' On the day of your victory, it did not speak of conquest. It spoke of loss.",
+        "threat_analysis": "Threat Tier: GODLIKE. Primary damage: Elemental breath (Fire/Void). Special: End Crystal regeneration, Wing Gust knockback, Dimensional Rift at 15% HP. Recommended: Full mastery of all Duality systems."
+      }
+    },
+    {
+      "id": "ender_dragon_chronicle_first_kill",
+      "titleKey": "codex.ender_dragon.chronicle.title",
+      "descriptionKey": "codex.ender_dragon.chronicle.desc",
+      "category": "CHRONICLE",
+      "priority": 10,
+      "properties": {
+        "memorial": "The Ender Dragon fell today. The End is silent now — truly silent, for the first time in millennia. The Relic spoke only once, as the Dragon dissolved into starlight: 'It is done. Finally, truly... it is done.' Then it was quiet for a long time. I think it was grieving."
+      }
+    }
+  ]
+}

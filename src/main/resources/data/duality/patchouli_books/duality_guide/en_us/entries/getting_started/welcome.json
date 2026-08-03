@@ -1,0 +1,16 @@
+{
+  "name": "Welcome, Seeker",
+  "icon": "duality:the_call_of_god",
+  "category": "duality:getting_started",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Duality is a relic-based magic mod that grants you the power of Holy and Unholy.$(br2)You wield a mysterious artifact called $(l)The Call of God$(), which allows you to switch between two states at will.$(br2)Holy focuses on $(o)healing and protection$().$(br)Unholy focuses on $(o)damage and aggression$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "This guidebook will walk you through:$(li)Finding your first relic$(li)Holy & Unholy states$(li)Alignment & Dominance$(li)Corruption & Resonance Sets$(li)Artifacts, Relics & Sacred Books$(li)The Aethernox Bow$(li)Elite Mobs & Boss Loot$(li)Crafting the Eclipse Blade"
+    }
+  ]
+}

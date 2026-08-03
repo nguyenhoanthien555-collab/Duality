@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": { "item": "duality:eclipse_smithing_template" },
+  "base": { "item": "minecraft:netherite_sword" },
+  "addition": { "item": "duality:greater_essence" },
+  "result": { "item": "duality:eclipse_blade" }
+}

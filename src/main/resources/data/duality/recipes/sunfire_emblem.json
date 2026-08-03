@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SAS",
+    " G "
+  ],
+  "key": {
+    "S": {
+      "item": "duality:solar_essence"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:sunfire_emblem"
+  }
+}

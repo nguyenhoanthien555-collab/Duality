@@ -1,0 +1,16 @@
+{
+  "name": "Aethernox Bow",
+  "icon": "duality:aethernox_bow",
+  "category": "duality:items",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Aethernox Bow$(/) $(br2)The ultimate endgame ranged weapon. Requires 1.5 seconds of full draw charge to channel state-based devastation. $(br2)• Holy: Divine Judgement $(br)• Unholy: Abyssal Execution $(br)• Equilibrium: Absolute Balance"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "duality:aethernox_bow",
+      "text": "Assembled from Ancient Bow Limbs, Celestial Strings, and a Divine Core."
+    }
+  ]
+}

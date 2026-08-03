@@ -1,0 +1,16 @@
+{
+  "name": "Finding the Relic",
+  "icon": "duality:the_call_of_god",
+  "category": "duality:getting_started",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)The Call of God$() is a Curios relic found in dungeon chests across the world.$(br2)Drop chances:$(li)$(2)Dungeon$(): 5%$(li)$(2)Bastion Treasure$(): 8%$(li)$(2)End City$(): 8%$(li)$(2)Ancient City$(): 8%$(br2)All chances are configurable."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Once found, equip it in your $(l)Relic$() Curios slot (press $(k:curios.open.desc) to open the Curios menu).$(br2)Once equipped, it $(4)cannot be removed$() by normal means. It stays with you through death.$(br2)Look at the top-right corner of your screen — you should see a golden sun icon. You are now in $(6)Holy$() state."
+    }
+  ]
+}

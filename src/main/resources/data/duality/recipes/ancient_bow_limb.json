@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    " M ",
+    " R "
+  ],
+  "key": {
+    "R": { "item": "duality:radiant_crystal" },
+    "M": { "item": "duality:ancient_mechanism" }
+  },
+  "result": {
+    "item": "duality:ancient_bow_limb",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "display": {
+    "icon": { "item": "duality:light_piece" },
+    "title": { "translate": "advancements.duality.light_piece.title" },
+    "description": { "translate": "advancements.duality.light_piece.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:root",
+  "criteria": {
+    "has_light_piece": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:light_piece"] }]
+      }
+    }
+  }
+}

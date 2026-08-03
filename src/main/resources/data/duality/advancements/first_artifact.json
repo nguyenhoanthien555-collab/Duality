@@ -1,0 +1,20 @@
+{
+  "parent": "duality:root",
+  "display": {
+    "icon": { "item": "duality:artifact_core" },
+    "title": "Artifact Master",
+    "description": "Acquire your first Duality Artifact and equip it in a Curios slot.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_artifact": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:artifact_core"] }]
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+﻿{
+  "type": "duality:add_item",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/ancient_city" }
+  ],
+  "item": "duality:celestial_core",
+  "chance": 0.05
+}

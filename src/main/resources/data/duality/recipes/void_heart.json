@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " O ",
+    "OAS",
+    " O "
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "S": {
+      "item": "duality:shadow_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:void_heart"
+  }
+}

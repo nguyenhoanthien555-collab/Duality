@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "LRL",
+    " L "
+  ],
+  "key": {
+    "L": {
+      "item": "duality:lightning_orb"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_storms"
+  }
+}

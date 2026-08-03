@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "duality:light_piece" },
+    { "item": "duality:dark_piece" },
+    { "item": "duality:artifact_core" }
+  ],
+  "result": { "item": "duality:eclipse_fragment", "count": 1 }
+}

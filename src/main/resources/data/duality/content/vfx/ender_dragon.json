@@ -1,0 +1,12 @@
+{
+  "profiles": [
+    {"id": "aura_dragon_majestic", "category": "AURA", "priority": "HIGH", "particlePreset": "legendary", "radius": 48, "loop": true, "followEntity": true, "tags": ["boss", "ender_dragon", "aura"]},
+    {"id": "aura_dragon_rage", "category": "AURA", "priority": "CRITICAL", "particlePreset": "godlike", "radius": 56, "loop": true, "followEntity": true, "tags": ["boss", "ender_dragon", "rage"]},
+    {"id": "aura_dragon_death", "category": "AURA", "priority": "CRITICAL", "particlePreset": "dragon_breath", "radius": 64, "loop": true, "followEntity": true, "tags": ["boss", "ender_dragon", "final"]},
+    {"id": "arena_dragon", "category": "AREA", "priority": "NORMAL", "particlePreset": "arena", "radius": 48, "loop": true, "durationTicks": 200, "tags": ["encounter", "ender_dragon"]},
+    {"id": "phase_dragon_transition", "category": "PARTICLE", "priority": "HIGH", "particlePreset": "firework", "radius": 48, "durationTicks": 60, "tags": ["phase_transition", "ender_dragon"]},
+    {"id": "death_dragon", "category": "PARTICLE", "priority": "CRITICAL", "particlePreset": "firework", "radius": 64, "durationTicks": 120, "tags": ["boss", "ender_dragon", "death"]},
+    {"id": "screen_dragon_intro", "category": "SCREEN", "priority": "CRITICAL", "screenPreset": "godlike_presence", "durationTicks": 80, "tags": ["boss", "ender_dragon"]},
+    {"id": "camera_dragon_roar", "category": "CAMERA", "priority": "HIGH", "cameraPreset": "boss_slam", "durationTicks": 12, "tags": ["boss", "ender_dragon"]}
+  ]
+}

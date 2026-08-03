@@ -1,0 +1,15 @@
+{
+  "name": "Eclipse Blade",
+  "category": "duality:items",
+  "icon": "duality:eclipse_blade",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Eclipse Blade is a legendary weapon forged by combining a Netherite Sword with Greater Essence using the Eclipse Smithing Template."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Attacks build Corruption Marks and Divine Smite hits. Right-click detonates 5 Holy marks to summon a 25-block Holy Beam shockwave."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "duality:light_piece" },
+    { "item": "duality:dark_piece" }
+  ],
+  "result": {
+    "item": "duality:greater_essence"
+  }
+}

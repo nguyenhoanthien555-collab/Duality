@@ -1,0 +1,32 @@
+{
+  "displayName": "Ancient Revenant",
+  "title": "Herald of the Hollow Crypt",
+  "targetMobType": "minecraft:zombie",
+  "rarity": "rare",
+  "threatTier": "EPIC",
+  "aggression": "high",
+  "combatRole": "bruiser",
+  "preferredDistance": "melee",
+  "tags": ["undead", "necrotic", "elite"],
+  "statModifiers": [
+    {"attribute": "generic.max_health", "operation": "multiply", "value": 3.5},
+    {"attribute": "generic.attack_damage", "operation": "multiply", "value": 2.0},
+    {"attribute": "generic.movement_speed", "operation": "multiply", "value": 0.2}
+  ],
+  "abilities": [
+    {"id": "duality:necrotic_strike", "cooldownTicks": 100, "magnitude": 1.0},
+    {"id": "duality:plague_aura", "cooldownTicks": 200, "magnitude": 0.5}
+  ],
+  "lootTags": ["elite", "undead", "revenant"],
+  "codexEntryId": "elite_ancient_revenant",
+  "vfxSpawn": "duality:vfx/elite_spawn_necrotic",
+  "vfxAbility": "duality:vfx/necrotic_strike",
+  "vfxDeath": "duality:vfx/elite_dissolve",
+  "soundSpawn": "duality:sound/elite_spawn_undead",
+  "soundAttack": "duality:sound/necrotic_hit",
+  "soundAbility": "duality:sound/necrotic_strike",
+  "soundDeath": "duality:sound/elite_death_undead",
+  "soundAmbient": "duality:sound/elite_ambient_undead",
+  "indicatorColor": "#4B0082",
+  "showMiniBossBar": false
+}

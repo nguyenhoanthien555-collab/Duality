@@ -1,0 +1,32 @@
+{
+  "name": "The Relic's Voice",
+  "icon": "duality:the_call_of_god",
+  "category": "duality:mechanics",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Call of God is more than a weapon.$(br2)It carries an $(o)ancient consciousness$() — a presence that watches, judges, and occasionally... speaks.$(br2)It is not your friend.$(br)It is not your enemy.$(br2)It represents $(6)Balance$() itself.$(br2)Listen carefully. It rarely speaks twice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When It Speaks",
+      "text": "The relic communicates through $(o)whispers$() — subtle messages that appear above your action bar.$(br2)It speaks only during moments of significance:$(li)First contact$(li)Your first kill$(li)Boss encounters and victories$(li)Death... and rising again$(li)Perfect Balance and Balance Break$(li)Overload warnings$(br2)Silence is its default state."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Relic Remembers",
+      "text": "The relic $(o)never forgets$().$(br2)It tracks:$(li)Every death you have suffered$(li)Every boss you have slain$(li)Your total kills$(li)Perfect Balance activations$(li)Balance Break achievements$(br2)As these numbers grow, the relic's $(6)affinity$() toward you deepens. Its words evolve."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Affinity",
+      "text": "Affinity is an invisible bond between you and the relic.$(br2)It grows through:$(li)Combat experience (kills)$(li)Boss victories$(li)Perfect Balance mastery$(li)Balance Break achievements$(br2)At certain thresholds, the relic acknowledges:$(li)25% — \"It begins.\"$(li)50% — \"You listen.\"$(li)75% — \"We grow closer.\"$(li)100% — \"We are no longer separate.\""
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Design Philosophy",
+      "text": "The relic was designed with intention:$(br2)$(o)Less is more.$()$(br)It never spams dialogue.$(br)Maximum one whisper every 90 seconds.$(br2)$(o)Silence is powerful.$()$(br)Most of the time, it says nothing at all.$(br2)$(o)It evolves naturally.$()$(br)Early game: distant and observing.$(br)Late game: speaking as \"we.\"$(br2)Let the relationship grow organically."
+    }
+  ]
+}

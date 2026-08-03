@@ -1,0 +1,48 @@
+{
+  "name": "Corruption & Resonance",
+  "icon": "duality:darkness_core",
+  "category": "duality:mechanics",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Understanding Corruption",
+      "text": "Corruption builds while in $(4)Unholy$() state during combat.$(br2)It provides increasing damage bonuses:$(li)25-49%: +5-12% bonus damage$(li)50-74%: +12-18% bonus damage$(li)75-100%: +18-25% bonus damage$(br2)At high corruption, you gain $(4)Life Steal$() (15% of damage healed)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Corruption Visuals",
+      "text": "As corruption grows, visual effects intensify:$(br2)$(li)25-49%: Purple screen border$(li)50-74%: Dark particles + whispers$(li)75-100%: Intense flames + heartbeat$(br2)At 100 corruption, your next attack triggers $(4)Corruption Burst$() — 2x damage!"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Resonance Sets",
+      "text": "Equipping specific combinations of artifacts and relics unlocks powerful $(5)Resonance Sets$().$(br2)When all required items are equipped, a permanent bonus activates."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Divine Covenant",
+      "text": "Items: Golden Gospel + Holy Emblem + Celestial Core$(br2)Bonus:$(li)+15% Light Damage$(li)+4 Max Health$(li)Permanent Regeneration$(br2)The light fully embraces you."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolation Oath",
+      "text": "Items: The Isolation + Shadow Fragment + Darkness Core$(br2)Bonus:$(li)+15% Darkness Damage$(li)+20% Movement Speed$(br2)Darkness rewards solitude."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Twilight Accord",
+      "text": "Items: Duality Codex + Eclipse Fragment + Origin Fragment$(br2)Bonus:$(li)+10% All Damage$(li)+4 Armor$(br2)Perfect balance. Neither force dominates."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Warden Legacy",
+      "text": "Items: Warden Heart + Darkness Core$(br2)Bonus:$(li)+8 Armor$(li)+4 Armor Toughness$(li)+50% Knockback Resistance$(br2)The ancient guardian's power lives on."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dragon Ascension",
+      "text": "Items: Dragon Essence + Ancient Memory$(br2)Bonus:$(li)+8% All Damage$(li)+2 Max Health$(br2)The last dragon's essence empowers you."
+    }
+  ]
+}

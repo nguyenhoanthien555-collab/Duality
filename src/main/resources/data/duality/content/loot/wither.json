@@ -1,0 +1,88 @@
+{
+  "entries": [
+    {
+      "id": "nether_star",
+      "displayName": "Nether Star",
+      "tier": "ANCIENT",
+      "type": "MATERIAL",
+      "weight": 1.0,
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "guaranteed": true,
+      "firstKillOnly": false,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_skull_fragment",
+      "displayName": "Wither Skull Fragment",
+      "tier": "ANCIENT",
+      "type": "MATERIAL",
+      "weight": 1.0,
+      "minQuantity": 3,
+      "maxQuantity": 6,
+      "guaranteed": true,
+      "firstKillOnly": false,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_bone_marrow",
+      "displayName": "Wither Bone Marrow",
+      "tier": "RELIC",
+      "type": "MATERIAL",
+      "weight": 0.6,
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "guaranteed": false,
+      "firstKillOnly": false,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_crown",
+      "displayName": "Crown of the Wither",
+      "tier": "ANCIENT",
+      "type": "COSMETIC",
+      "weight": 0.08,
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "guaranteed": false,
+      "firstKillOnly": true,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_essence_core",
+      "displayName": "Wither Essence Core",
+      "tier": "MYTHIC",
+      "type": "MATERIAL",
+      "weight": 0.05,
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "guaranteed": false,
+      "firstKillOnly": true,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_trophy",
+      "displayName": "Wither Trophy",
+      "tier": "ANCIENT",
+      "type": "COSMETIC",
+      "weight": 0.1,
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "guaranteed": false,
+      "firstKillOnly": true,
+      "bossTags": ["wither"]
+    },
+    {
+      "id": "wither_codex",
+      "displayName": "Codex: The Wither",
+      "tier": "ANCIENT",
+      "type": "CODEX",
+      "weight": 1.0,
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "guaranteed": true,
+      "firstKillOnly": true,
+      "bossTags": ["wither"]
+    }
+  ]
+}

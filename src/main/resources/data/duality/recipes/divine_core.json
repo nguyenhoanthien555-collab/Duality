@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "EBE",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "duality:sacred_alloy" },
+    "E": { "item": "duality:blessed_essence" },
+    "B": { "item": "duality:artifact_core" }
+  },
+  "result": {
+    "item": "duality:divine_core",
+    "count": 1
+  }
+}

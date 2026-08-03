@@ -1,0 +1,33 @@
+{
+  "name": "Eclipse Blade",
+  "icon": "duality:eclipse_blade",
+  "category": "duality:items",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Eclipse Blade$() is a $(5)Netherite-tier Epic sword$() that channels both Holy and Unholy marks.$(br2)Each hit applies a random $(6)☀ Holy$() or $(5)☾ Unholy$() mark to the target (up to 5).$(br2)Right-click a target with 5 marks to trigger $(d)Eclipse Burst$() — massive AoE magic damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark Mechanics",
+      "text": "Mark type is $(o)biased by your duality state$():$(li)$(6)Holy state$(): 75% Holy marks$(li)$(5)Unholy state$(): 75% Unholy marks$(li)No relic: 50/50$(br2)Full alignment (all 5 same type) = $(c)x2 damage$() on burst.$(br2)Marks appear as floating ☀☾ symbols above the target and in the bottom-right HUD."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eclipse Passives",
+      "text": "When The Call of God is equipped:$(br2)$(l)Corrupted Edge$()$(li)Unholy: Damage +corruption% (up to +50%)$(li)Holy: Damage -corruption% (cleanse first!)$(br2)$(l)Soul Harvest$()$(li)Holy kill: -15 corruption$(li)Unholy kill: heal 2♥ + 5 corruption$(br2)$(l)Eclipse Presence$()$(li)Holy aura: allies gain Haste$(li)Unholy aura: enemies slowed"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Balance Gauge & Blade",
+      "text": "The Eclipse Blade is tied to the $(6)Balance Gauge$() system (see Mechanics).$(br2)Each attack shifts balance:$(li)$(6)Holy hits$(): +12 toward Light$(li)$(5)Unholy hits$(): -12 toward Dark$(br2)Master the gauge to unlock $(d)Equinox Slash$() — press $(c)[R]$() during Balance Break."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Forging the Blade",
+      "recipe": "duality:eclipse_blade_smithing",
+      "text": "Craft in a $(l)Smithing Table$():$(br)$(li)Eclipse Smithing Template$(li)Netherite Sword$(li)Greater Essence$(br2)See the next entry for crafting the materials."
+    }
+  ]
+}

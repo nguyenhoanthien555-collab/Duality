@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "wither_bestiary",
+      "titleKey": "codex.wither.bestiary.title",
+      "descriptionKey": "codex.wither.bestiary.desc",
+      "category": "BESTIARY",
+      "priority": 5,
+      "properties": {
+        "lore": "The Wither is not a creature of nature. It is a corruption — three skulls fused by dark magic, given form through ritual and sacrifice. It exists only to consume. The Relic murmurs: 'It was made. A mistake that learned to hate.'",
+        "history": "The Wither was first summoned in the Nether by a forgotten civilization seeking a weapon. It turned on its creators within hours. Since then, it has been summoned countless times — always with the same result. It cannot be controlled. It cannot be reasoned with. It can only be destroyed.",
+        "weakness": "The Wither's three heads operate independently — each has a blind spot. Circling forces it to rotate, creating brief windows. Its withering aura is strongest at close range; ranged attacks are safer but slower. The Relic's voice falters near it — the corruption affects even ancient bonds.",
+        "strategy": "Open with ranged attacks to wear down its initial shield phase. When it charges, switch to Holy for the damage resistance. At half health, it summons reinforcements — switch to Unholy to clear them quickly with AoE. Save Equinox Slash for the final phase when its attack speed peaks.",
+        "trivia": "Legends say the Wither's middle skull was once human. The Relic does not confirm this. When asked directly, it was silent for an unusually long time.",
+        "threat_analysis": "Threat Tier: LEGENDARY. Primary damage: Wither (decay). Special: Summons skeleton reinforcements at 50% HP. Recommended: Ranged holy attacks, corruption management."
+      }
+    },
+    {
+      "id": "wither_chronicle_first_kill",
+      "titleKey": "codex.wither.chronicle.title",
+      "descriptionKey": "codex.wither.chronicle.desc",
+      "category": "CHRONICLE",
+      "priority": 8,
+      "properties": {
+        "memorial": "The Wither is no more. Three skulls, shattered. The Nether feels... lighter. The Relic whispered as the last fragment fell: 'One mistake undone. Countless remain.' It sounded almost hopeful."
+      }
+    }
+  ]
+}

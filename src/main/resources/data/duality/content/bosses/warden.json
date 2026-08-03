@@ -1,0 +1,56 @@
+{
+  "displayName": "Warden",
+  "title": "Ancient Guardian of the Deep Dark",
+  "threatTier": "LEGENDARY",
+  "presenceLevel": "OVERWHELMING",
+  "difficulty": "HARD",
+  "maxPhaseCount": 3,
+  "healthScaling": 1.0,
+  "bossTags": ["legendary", "ancient", "guardian", "deep_dark", "blind", "sonic"],
+  "dialogueSet": "warden",
+  "musicId": "duality:music.boss.warden",
+  "arenaType": "deep_dark_cavern",
+  "lootTableId": "duality:loot.warden",
+  "capabilities": ["sonic_boom", "darkness_pulse", "blindness_aura", "burrow_strike"],
+  "ai": {
+    "preferredDistance": 3.0,
+    "aggression": 0.85,
+    "combatRole": "bruiser",
+    "arenaSize": 16.0,
+    "movementStyle": "relentless_pursuit",
+    "specialAttackCooldowns": {
+      "sonic_boom": 160,
+      "darkness_pulse": 240,
+      "burrow_strike": 300
+    }
+  },
+  "phases": {
+    "phase_1": {
+      "triggerHp": 1.0,
+      "dialogue": "warden_phase1",
+      "music": "duality:music.boss.warden_phase1",
+      "aura": "duality:vfx.aura.warden_dark",
+      "combatFeel": "feel.impact.default",
+      "screenEffect": "vfx.screen.godlike",
+      "attackModifier": 1.0
+    },
+    "phase_2": {
+      "triggerHp": 0.6,
+      "dialogue": "warden_phase2",
+      "music": "duality:music.boss.warden_phase2",
+      "aura": "duality:vfx.aura.warden_rage",
+      "combatFeel": "feel.impact.enraged",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.3
+    },
+    "final_phase": {
+      "triggerHp": 0.25,
+      "dialogue": "warden_final",
+      "music": "duality:music.boss.warden_phase3",
+      "aura": "duality:vfx.aura.warden_death",
+      "combatFeel": "feel.kill.default",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.6
+    }
+  }
+}

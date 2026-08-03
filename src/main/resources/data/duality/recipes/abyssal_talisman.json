@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PAS",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "S": {
+      "item": "duality:soul_gem"
+    }
+  },
+  "result": {
+    "item": "duality:abyssal_talisman"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Rarity Overview",
+  "icon": "minecraft:experience_bottle",
+  "category": "duality:rarity",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Every hostile mob that $(o)naturally spawns$() has a chance to be something more.$(br2)The $(l)Mob Rarity System$() transforms ordinary enemies into elite threats with enhanced stats, visual effects, and better loot.$(br2)There are $(6)6 rarity tiers$(), from Common to Godlike."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "How it works:$(li)Every natural hostile spawn rolls a rarity$(li)Rarity is $(o)permanent$() — never rerolls$(li)Bosses (Ender Dragon, Wither, Warden) are $(4)never affected$()$(li)Command-spawned mobs are skipped$(li)Pets, villagers, and passive mobs are ignored$(br2)All chances are configurable in the mod config file."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Notifications",
+      "text": "When a $(6)Legendary$() or $(4)Godlike$() mob spawns within 48 blocks of you:$(br2)$(li)A unique sound plays$(li)A chat message appears:$(br)$(6)Legendary$(): \"A Legendary presence has appeared nearby...\"$(br)$(4)Godlike$(): \"You feel an overwhelming aura nearby...\"$(br2)The mob's location is $(o)never revealed$(). Search for it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Soul Value",
+      "text": "Each rarity tier has a $(l)Soul Value$() — a number representing how much soul energy the entity holds.$(br2)Future Duality mechanics will use soul values for progression, crafting, and relic upgrades.$(br2)Higher rarity = exponentially more souls.$(br2)A single Godlike mob is worth 100x a Common one."
+    }
+  ]
+}

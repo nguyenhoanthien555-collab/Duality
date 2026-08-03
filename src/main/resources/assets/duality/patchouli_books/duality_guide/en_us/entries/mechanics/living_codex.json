@@ -1,0 +1,15 @@
+{
+  "name": "Living Codex",
+  "category": "duality:mechanics",
+  "icon": "minecraft:book",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Living Codex tracks every mob you encounter in your journey. As you slay hostile creatures, your research progresses from Discovered (1 kill) to Understood (10 kills), Mastered (50 kills), and Legendary (200 kills)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Pressing the 'K' key opens the Living Codex & Chronicle interface. Each entity maintains an independent kill record and unveils health, drops, weaknesses, and lore."
+    }
+  ]
+}

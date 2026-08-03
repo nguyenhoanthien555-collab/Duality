@@ -1,0 +1,71 @@
+{
+  "profiles": [
+    {
+      "id": "dragon_theme",
+      "category": "MUSIC",
+      "priority": "LOW",
+      "volume": 0.95,
+      "loop": true,
+      "fadeInTicks": 60,
+      "fadeOutTicks": 80,
+      "tags": ["boss", "ender_dragon", "boss_theme"]
+    },
+    {
+      "id": "dragon_theme_phase2",
+      "category": "MUSIC",
+      "priority": "NORMAL",
+      "volume": 0.98,
+      "loop": true,
+      "fadeInTicks": 30,
+      "fadeOutTicks": 50,
+      "tags": ["boss_phase_2", "ender_dragon"]
+    },
+    {
+      "id": "dragon_theme_phase3",
+      "category": "MUSIC",
+      "priority": "HIGH",
+      "volume": 1.0,
+      "loop": true,
+      "fadeInTicks": 20,
+      "fadeOutTicks": 40,
+      "tags": ["boss_phase_3", "ender_dragon"]
+    },
+    {
+      "id": "dragon_victory",
+      "category": "MUSIC",
+      "priority": "HIGH",
+      "volume": 0.9,
+      "loop": false,
+      "fadeInTicks": 30,
+      "fadeOutTicks": 50,
+      "tags": ["victory", "ender_dragon"]
+    },
+    {
+      "id": "dragon_spawn",
+      "category": "BOSS",
+      "priority": "CRITICAL",
+      "volume": 1.0,
+      "loop": false,
+      "radius": 128.0,
+      "tags": ["boss", "ender_dragon", "spawn"]
+    },
+    {
+      "id": "dragon_roar",
+      "category": "BOSS",
+      "priority": "CRITICAL",
+      "volume": 1.0,
+      "loop": false,
+      "radius": 128.0,
+      "tags": ["boss", "ender_dragon", "roar"]
+    },
+    {
+      "id": "dragon_ambient",
+      "category": "AMBIENT",
+      "priority": "LOW",
+      "volume": 0.4,
+      "loop": true,
+      "radius": 64.0,
+      "tags": ["presence", "ender_dragon"]
+    }
+  ]
+}

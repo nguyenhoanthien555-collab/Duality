@@ -1,0 +1,57 @@
+{
+  "displayName": "Ender Dragon",
+  "title": "Last of the End-Kind",
+  "threatTier": "GODLIKE",
+  "presenceLevel": "OVERWHELMING",
+  "difficulty": "EXTREME",
+  "maxPhaseCount": 3,
+  "healthScaling": 1.0,
+  "bossTags": ["godlike", "ancient", "dragon", "end", "flying", "dimensional"],
+  "dialogueSet": "ender_dragon",
+  "musicId": "duality:music.boss.ender_dragon",
+  "arenaType": "end_crystal_platform",
+  "lootTableId": "duality:loot.ender_dragon",
+  "capabilities": ["dragon_breath", "fireball_barrage", "wing_gust", "end_crystal_heal", "dimensional_rift"],
+  "ai": {
+    "preferredDistance": 12.0,
+    "aggression": 0.7,
+    "combatRole": "sovereign",
+    "arenaSize": 64.0,
+    "movementStyle": "aerial_sovereign",
+    "specialAttackCooldowns": {
+      "dragon_breath": 120,
+      "fireball_barrage": 180,
+      "wing_gust": 140,
+      "dimensional_rift": 600
+    }
+  },
+  "phases": {
+    "phase_1": {
+      "triggerHp": 1.0,
+      "dialogue": "dragon_phase1",
+      "music": "duality:music.boss.ender_dragon_phase1",
+      "aura": "duality:vfx.aura.dragon_majestic",
+      "combatFeel": "feel.spark.boss",
+      "screenEffect": "vfx.screen.godlike",
+      "attackModifier": 1.0
+    },
+    "phase_2": {
+      "triggerHp": 0.5,
+      "dialogue": "dragon_phase2",
+      "music": "duality:music.boss.ender_dragon_phase2",
+      "aura": "duality:vfx.aura.dragon_rage",
+      "combatFeel": "feel.spark.godlike",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.5
+    },
+    "final_phase": {
+      "triggerHp": 0.15,
+      "dialogue": "dragon_final",
+      "music": "duality:music.boss.ender_dragon_phase3",
+      "aura": "duality:vfx.aura.dragon_death",
+      "combatFeel": "feel.execution.default",
+      "screenEffect": "vfx.screen.balance_break",
+      "attackModifier": 2.0
+    }
+  }
+}

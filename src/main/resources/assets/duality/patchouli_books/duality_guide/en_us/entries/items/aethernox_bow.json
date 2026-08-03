@@ -1,0 +1,15 @@
+{
+  "name": "Aethernox Bow",
+  "category": "duality:items",
+  "icon": "duality:aethernox_bow",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Aethernox Bow features Eternal Quiver mechanics, allowing draw and firing without consuming arrows. Fires triple spectral arrow volleys."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Fully charged shots in Holy state connect targets with Light Chains; in Unholy state, arrows trigger explosive corruption bursts."
+    }
+  ]
+}

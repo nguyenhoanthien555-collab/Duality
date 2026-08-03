@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " V ",
+    "VRV",
+    " V "
+  ],
+  "key": {
+    "V": {
+      "item": "duality:void_crystal"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_void"
+  }
+}

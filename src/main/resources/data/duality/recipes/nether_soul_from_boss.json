@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SWS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "duality:greater_essence"
+    },
+    "W": {
+      "item": "duality:withered_heart"
+    }
+  },
+  "result": {
+    "item": "duality:nether_soul"
+  }
+}

@@ -1,0 +1,18 @@
+﻿{
+    "displayName":  "Godlike Arrival",
+    "eventType":  "godlike_arrival",
+    "durationTicks":  6000,
+    "threatTier":  "GODLIKE",
+    "tags":  [
+                 "godlike",
+                 "arrival"
+             ],
+    "lootTags":  [
+                     "world_event",
+                     "godlike"
+                 ],
+    "codexEntryId":  "world_event_godlike_arrival",
+    "bannerText":  "Something Godlike has entered this world...",
+    "indicatorColor":  "#FF2200",
+    "triggerType":  "reactive"
+}

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": { "item": "duality:eclipse_blade" },
+    "title": { "translate": "advancements.duality.eclipse_blade.title" },
+    "description": { "translate": "advancements.duality.eclipse_blade.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:greater_essence",
+  "criteria": {
+    "has_blade": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:eclipse_blade"] }]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

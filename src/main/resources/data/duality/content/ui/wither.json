@@ -1,0 +1,7 @@
+{
+  "profiles": [
+    {"id": "boss_bar_wither", "category": "BOSS", "priority": "NORMAL", "anchor": "top_center", "persistent": true, "layer": 5, "tags": ["health_bar", "wither"]},
+    {"id": "phase_banner_wither", "category": "BOSS", "priority": "HIGH", "durationTicks": 80, "anchor": "center", "layer": 15, "tags": ["phase_banner", "wither"]},
+    {"id": "boss_intro_wither", "category": "OVERLAY", "priority": "CRITICAL", "durationTicks": 60, "fullscreen": true, "layer": 30, "tags": ["wither", "intro"]}
+  ]
+}

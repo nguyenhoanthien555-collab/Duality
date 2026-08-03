@@ -1,0 +1,20 @@
+{
+  "parent": "duality:eclipse_blade",
+  "display": {
+    "icon": { "item": "duality:eclipse_fragment" },
+    "title": "Master of Equilibrium",
+    "description": "Achieve 100% Perfect Balance and execute an Equinox Slash.",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_eclipse": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:eclipse_fragment"] }]
+      }
+    }
+  }
+}

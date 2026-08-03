@@ -1,0 +1,115 @@
+{
+  "state_switch": {
+    "subtitle": "subtitles.duality.state_switch",
+    "sounds": [
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.6, "pitch": 1.5 },
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.6, "pitch": 0.5 }
+    ]
+  },
+  "balance_break": {
+    "subtitle": "subtitles.duality.balance_break",
+    "sounds": [
+      { "name": "minecraft:block/end_portal/spawn", "volume": 0.8, "pitch": 1.0 },
+      { "name": "minecraft:block/bell/resonate", "volume": 0.6, "pitch": 1.5 }
+    ]
+  },
+  "equinox_slash": {
+    "subtitle": "subtitles.duality.equinox_slash",
+    "sounds": [
+      { "name": "minecraft:entity/ender_dragon/growl", "volume": 1.0, "pitch": 0.6 },
+      { "name": "minecraft:block/bell/resonate", "volume": 0.5, "pitch": 2.0 }
+    ]
+  },
+  "overload_pulse": {
+    "subtitle": "subtitles.duality.overload_pulse",
+    "sounds": [
+      { "name": "minecraft:block/note_block/bass", "volume": 0.4, "pitch": 0.3 },
+      { "name": "minecraft:block/note_block/basedrum", "volume": 0.3, "pitch": 0.4 }
+    ]
+  },
+  "perfect_balance_ambient": {
+    "subtitle": "subtitles.duality.perfect_balance",
+    "sounds": [
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.12, "pitch": 2.0 }
+    ]
+  },
+
+  "relic_voice_first": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_first", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.08, "pitch": 0.3 }
+    ]
+  },
+  "relic_voice_curious": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_curious", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bell", "volume": 0.08, "pitch": 0.6 }
+    ]
+  },
+  "relic_voice_ancient": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_ancient", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bass", "volume": 0.06, "pitch": 0.2 },
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.04, "pitch": 0.25 }
+    ]
+  },
+  "relic_voice_warm": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_warm", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/harp", "volume": 0.08, "pitch": 0.7 }
+    ]
+  },
+  "relic_voice_dark": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_dark", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bass", "volume": 0.08, "pitch": 0.2 },
+      { "name": "minecraft:block/note_block/basedrum", "volume": 0.05, "pitch": 0.15 }
+    ]
+  },
+  "relic_voice_light": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_light", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/chime", "volume": 0.08, "pitch": 1.2 },
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.05, "pitch": 1.5 }
+    ]
+  },
+  "relic_voice_break": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_break", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/end_portal/spawn", "volume": 0.08, "pitch": 0.4 },
+      { "name": "minecraft:block/bell/resonate", "volume": 0.05, "pitch": 0.5 }
+    ]
+  },
+  "relic_voice_death": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_death", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bass", "volume": 0.06, "pitch": 0.15 },
+      { "name": "minecraft:block/note_block/harp", "volume": 0.04, "pitch": 0.2 }
+    ]
+  },
+  "relic_voice_victory": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_victory", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bell", "volume": 0.08, "pitch": 0.8 },
+      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.05, "pitch": 1.0 }
+    ]
+  },
+  "relic_voice_overload": {
+    "subtitle": "subtitles.duality.relic_voice",
+    "sounds": [
+      { "name": "duality:relic/voice_overload", "volume": 0.5, "pitch": 1.0 },
+      { "name": "minecraft:block/note_block/bass", "volume": 0.1, "pitch": 0.2 },
+      { "name": "minecraft:block/note_block/basedrum", "volume": 0.08, "pitch": 0.15 },
+      { "name": "minecraft:block/note_block/harp", "volume": 0.05, "pitch": 0.1 }
+    ]
+  }
+}

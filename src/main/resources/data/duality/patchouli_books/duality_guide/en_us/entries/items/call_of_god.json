@@ -1,0 +1,17 @@
+{
+  "name": "The Call of God",
+  "icon": "duality:the_call_of_god",
+  "category": "duality:items",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)The Call of God$() is the core relic of Duality.$(br2)It is an $(5)Epic$() Curios item that occupies the $(l)Relic$() slot.$(br2)$(4)Important$():$(li)Unstackable and fireproof$(li)Cannot be unequipped once placed$(li)Persists through death$(li)Grants all duality abilities"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Obtaining",
+      "text": "Found in dungeon chests worldwide:$(li)Simple Dungeon: 5%$(li)Bastion Treasure: 8%$(li)End City Treasure: 8%$(li)Ancient City: 8%$(br2)Hold $(k:sneak) over the item to see all abilities in the tooltip.$(br2)Equip via the Curios menu $(k:curios.open.desc)."
+    }
+  ]
+}

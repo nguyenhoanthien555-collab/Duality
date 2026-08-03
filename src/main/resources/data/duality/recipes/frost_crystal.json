@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "IAI",
+    " I "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    }
+  },
+  "result": {
+    "item": "duality:frost_crystal"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:blaze_powder" },
+    { "item": "minecraft:water_bucket" },
+    { "item": "minecraft:dirt" },
+    { "item": "minecraft:feather" },
+    { "item": "duality:artifact_core" }
+  ],
+  "result": { "item": "duality:elemental_core", "count": 1 }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " N ",
+    "NAS",
+    " N "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:nether_brick"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "S": {
+      "item": "duality:shadow_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:shadow_band"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Elite Mobs",
+  "category": "duality:mechanics",
+  "icon": "minecraft:zombie_head",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Elite mobs are empowered variants of standard monsters featuring specialized abilities (Infernal fire, Frozen slowness, Void blink, Storm lightning, Guardian shield, Spider web traps)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Elites drop bonus EXP, Relic Fragments, Artifact Cores, and Solar/Lunar Essences. Elites that slay 3 targets evolve into Living Legends."
+    }
+  ]
+}

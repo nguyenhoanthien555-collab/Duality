@@ -1,0 +1,32 @@
+{
+  "name": "The Voice Framework",
+  "icon": "duality:the_call_of_god",
+  "category": "duality:mechanics",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Relic Voice System is a $(o)modular framework$() that gives each Relic a unique voice and personality.$(br2)It is not hardcoded to Duality — future Relics can plug into the same system with their own sounds, dialogue, and personality profiles.$(br2)This page documents the architecture for modders and curious players."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Architecture",
+      "text": "$(l)VoiceRegistry$()$(li)Central registry of all voice events$(li)Maps triggers → sounds + priority + cooldown$(br2)$(l)VoiceManager$()$(li)Orchestrates playback, queue, cooldowns$(li)Priority-based interruption$(li)Per-category cooldown timers$(br2)$(l)VoiceProfile$()$(li)Per-Relic voice configuration$(li)Volume, pitch, cooldown settings$(br2)$(l)VoicePriority$()$(li)CRITICAL > HIGH > MEDIUM > LOW$(li)Higher can interrupt lower"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Voice Categories",
+      "text": "Each voice event belongs to a category with its own cooldown:$(br2)$(li)$(6)Combat$() — 75s cooldown$(li)$(5)Exploration$() — 150s cooldown$(li)$(6)Boss$() — 100s cooldown$(li)$(c)Balance$() — 60s cooldown$(li)$(7)Idle$() — 250s cooldown$(li)$(d)Affinity$() — 200s cooldown$(br2)Categories prevent voice spam. Combat voice doesn't block exploration voice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Voice Packs",
+      "text": "Replace placeholder sounds with real voice acting:$(br2)$(li)Record .ogg files for each voice tone$(li)Place in assets/duality/sounds/$(li)Rename to match event IDs$(li)No Java code changes needed$(br2)Future voice packs: Ancient, Male, Female, Japanese, Custom.$(br2)The architecture already supports multiple packs."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "For Future Relics",
+      "text": "To create a new talking Relic:$(br2)1. Create a new $(l)DialogueDB$() with your triggers$(br2)2. Create a new $(l)VoiceProfile$() with your sound set$(br2)3. Register voice events in $(l)VoiceRegistry$()$(br2)4. Create event handlers that call $(l)VoiceManager.request()$()$(br2)The core framework requires $(o)zero modifications$() — just plug in your content."
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "displayName": "Wither",
+  "title": "Three-Headed Cataclysm",
+  "threatTier": "LEGENDARY",
+  "presenceLevel": "OVERWHELMING",
+  "difficulty": "HARD",
+  "maxPhaseCount": 3,
+  "healthScaling": 1.0,
+  "bossTags": ["legendary", "undead", "cataclysm", "nether", "withering", "flying"],
+  "dialogueSet": "wither",
+  "musicId": "duality:music.boss.wither",
+  "arenaType": "nether_fortress",
+  "lootTableId": "duality:loot.wither",
+  "capabilities": ["wither_skull_barrage", "wither_aura", "dash_charge", "skeleton_summon"],
+  "ai": {
+    "preferredDistance": 8.0,
+    "aggression": 0.9,
+    "combatRole": "artillery",
+    "arenaSize": 32.0,
+    "movementStyle": "aerial_bombardment",
+    "specialAttackCooldowns": {
+      "wither_skull_barrage": 100,
+      "dash_charge": 200,
+      "skeleton_summon": 400
+    }
+  },
+  "phases": {
+    "phase_1": {
+      "triggerHp": 1.0,
+      "dialogue": "wither_phase1",
+      "music": "duality:music.boss.wither_phase1",
+      "aura": "duality:vfx.aura.wither_skull",
+      "combatFeel": "feel.spark.dark",
+      "screenEffect": "vfx.screen.godlike",
+      "attackModifier": 1.0
+    },
+    "phase_2": {
+      "triggerHp": 0.5,
+      "dialogue": "wither_phase2",
+      "music": "duality:music.boss.wither_phase2",
+      "aura": "duality:vfx.aura.wither_rage",
+      "combatFeel": "feel.impact.heavy",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.4
+    },
+    "final_phase": {
+      "triggerHp": 0.2,
+      "dialogue": "wither_final",
+      "music": "duality:music.boss.wither_phase3",
+      "aura": "duality:vfx.aura.wither_death",
+      "combatFeel": "feel.kill.default",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.8
+    }
+  }
+}

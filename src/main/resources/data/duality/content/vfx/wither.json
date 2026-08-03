@@ -1,0 +1,10 @@
+{
+  "profiles": [
+    {"id": "aura_wither_skull", "category": "AURA", "priority": "HIGH", "particlePreset": "soul", "radius": 36, "loop": true, "followEntity": true, "tags": ["boss", "wither", "aura"]},
+    {"id": "aura_wither_rage", "category": "AURA", "priority": "CRITICAL", "particlePreset": "soul_fire", "radius": 44, "loop": true, "followEntity": true, "tags": ["boss", "wither", "rage"]},
+    {"id": "aura_wither_death", "category": "AURA", "priority": "CRITICAL", "particlePreset": "dragon_breath", "radius": 52, "loop": true, "followEntity": true, "tags": ["boss", "wither", "final"]},
+    {"id": "arena_wither", "category": "AREA", "priority": "NORMAL", "particlePreset": "dark_zone", "radius": 32, "loop": true, "durationTicks": 200, "tags": ["encounter", "wither"]},
+    {"id": "phase_wither_transition", "category": "PARTICLE", "priority": "HIGH", "particlePreset": "soul_fire", "radius": 36, "durationTicks": 40, "tags": ["phase_transition", "wither"]},
+    {"id": "death_wither", "category": "PARTICLE", "priority": "CRITICAL", "particlePreset": "large_smoke", "radius": 44, "durationTicks": 80, "tags": ["boss", "wither", "death"]}
+  ]
+}

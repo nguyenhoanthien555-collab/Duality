@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(.\\\\gradlew.bat compileJava --no-daemon 2>&1 | Select-Object -Last 20)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Add-Type -AssemblyName System.IO.Compression.FileSystem; $jar = [System.IO.Compression.ZipFile]::OpenRead\\(\"$env:USERPROFILE\\\\.gradle\\\\caches\\\\forge_gradle\\\\maven_downloader\\\\net\\\\minecraftforge\\\\forge\\\\1.20.1-47.4.22\\\\forge-1.20.1-47.4.22-sources.jar\"\\); $entry = $jar.Entries | Where-Object { $_.Name -eq \"SmithingTemplateItem.java\" }; if \\($entry\\) { $stream = $entry.Open\\(\\); $reader = New-Object System.IO.StreamReader\\($stream\\); $content = $reader.ReadToEnd\\(\\); $reader.Close\\(\\); $stream.Close\\(\\); $content } else { \"Not found in this jar\" }; $jar.Dispose\\(\\))",
+      "PowerShell(Add-Type -AssemblyName System.IO.Compression.FileSystem; $jar = [System.IO.Compression.ZipFile]::OpenRead\\(\"$env:USERPROFILE\\\\.gradle\\\\caches\\\\forge_gradle\\\\maven_downloader\\\\net\\\\minecraftforge\\\\forge\\\\1.20.1-47.4.22\\\\forge-1.20.1-47.4.22-sources.jar\"\\); $entries = $jar.Entries | Where-Object { $_.Name -match \"Smithing\" } | Select-Object FullName; $entries; $jar.Dispose\\(\\))",
+      "PowerShell(.\\\\gradlew.bat compileJava --no-daemon 2>&1 | Select-Object -Last 30)",
+      "PowerShell(.\\\\gradlew.bat compileJava --no-daemon 2>&1 | Select-Object -Last 10)",
+      "PowerShell(.\\\\gradlew.bat compileJava --no-daemon 2>&1 | Select-Object -Last 8)",
+      "PowerShell(if \\(Get-Command ffmpeg -ErrorAction SilentlyContinue\\) { \"ffmpeg available: $\\(ffmpeg -version 2>&1 | Select-Object -First 1\\)\" } elseif \\(Get-Command sox -ErrorAction SilentlyContinue\\) { \"sox available\" } else { \"No audio tools found\" }; if \\(Get-Command choco -ErrorAction SilentlyContinue\\) { \"choco available\" } else { \"No choco\" })",
+      "PowerShell(.\\\\gradlew.bat build --no-daemon 2>&1 | Select-Object -Last 15)",
+      "PowerShell(.\\\\gradlew.bat build --no-daemon 2>&1 | Select-Object -Last 8)",
+      "PowerShell(.\\\\gradlew.bat compileJava --no-daemon 2>&1 | Select-Object -Last 5)",
+      "PowerShell(.\\\\gradlew.bat build --no-daemon 2>&1 | Select-Object -Last 5)",
+      "PowerShell(.\\\\gradlew.bat build --no-daemon 2>&1 | Select-Object -Last 3)",
+      "PowerShell(./gradlew compileJava 2>&1 | Out-String -Width 300)",
+      "PowerShell(if \\(-not \\(Test-Path \"src/test/java/com/ember/duality\"\\)\\) { New-Item -ItemType Directory -Force -Path \"src/test/java/com/ember/duality/content\" }; if \\(-not \\(Test-Path \"src/test/java/com/ember/duality/registry\"\\)\\) { New-Item -ItemType Directory -Force -Path \"src/test/java/com/ember/duality/registry\" })",
+      "PowerShell(Remove-Item *)",
+      "PowerShell($base = \"src/main/resources/data/duality/content\"; $dirs = @\\(\"bosses\", \"loot\", \"sounds\", \"vfx\", \"combat_feel\", \"ui\", \"codex\"\\); foreach \\($d in $dirs\\) { New-Item -ItemType Directory -Force -Path \"$base/$d\" | Out-Null }; Write-Output \"Directories created\")",
+      "PowerShell(./gradlew compileJava 2>&1 | Out-String -Width 200)",
+      "PowerShell([System.IO.File]::WriteAllText\\(\"src/main/java/com/ember/duality/combat/CombatManager.java\", \\(Get-Content -Raw \"src/main/java/com/ember/duality/combat/CombatManager.java\" -Encoding UTF8\\), [System.Text.UTF8Encoding]::new\\($false\\)\\))",
+      "PowerShell($lines = [System.IO.File]::ReadAllLines\\(\"src/main/java/com/ember/duality/combat/CombatManager.java\"\\); $newLines = $lines[0..305] + $lines[307..\\($lines.Length-1\\)]; [System.IO.File]::WriteAllLines\\(\"src/main/java/com/ember/duality/combat/CombatManager.java\", $newLines\\))",
+      "PowerShell(./gradlew compileJava 2>&1 | Select-Object -Last 3)",
+      "PowerShell(New-Item *)",
+      "PowerShell(./gradlew compileJava 2>&1 | Select-Object -Last 5)",
+      "PowerShell(./gradlew clean compileJava 2>&1 | Select-Object -Last 5)",
+      "PowerShell(./gradlew clean compileJava 2>&1 | Select-Object -Last 3)",
+      "PowerShell($files = @\\(\"presence_surge.json\",\"encounter_eruption.json\",\"godlike_arrival.json\"\\); foreach \\($f in $files\\) { $path = \"src/main/resources/data/duality/content/world_events/$f\"; $json = Get-Content $path -Raw | ConvertFrom-Json; $json | Add-Member -NotePropertyName \"triggerType\" -NotePropertyValue \"reactive\" -Force; $json | ConvertTo-Json -Depth 6 | Set-Content $path -Encoding UTF8 }; Write-Output \"Done\")",
+      "PowerShell(./gradlew build 2>&1 | Select-Object -Last 5)",
+      "PowerShell(./gradlew build 2>&1 | Select-Object -Last 3)"
+    ]
+  }
+}

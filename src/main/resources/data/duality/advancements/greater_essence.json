@@ -1,0 +1,20 @@
+{
+  "display": {
+    "icon": { "item": "duality:greater_essence" },
+    "title": { "translate": "advancements.duality.greater_essence.title" },
+    "description": { "translate": "advancements.duality.greater_essence.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:light_piece",
+  "criteria": {
+    "has_essence": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:greater_essence"] }]
+      }
+    }
+  }
+}

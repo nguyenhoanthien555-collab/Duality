@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "HRI",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:golden_apple"
+    },
+    "H": {
+      "item": "duality:holy_crest"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    },
+    "I": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_peace"
+  }
+}

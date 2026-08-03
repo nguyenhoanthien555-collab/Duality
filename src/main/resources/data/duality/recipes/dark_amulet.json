@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "RAS",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "S": {
+      "item": "duality:shadow_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:dark_amulet"
+  }
+}

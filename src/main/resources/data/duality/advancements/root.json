@@ -1,0 +1,20 @@
+{
+  "display": {
+    "icon": { "item": "duality:the_call_of_god" },
+    "title": { "translate": "advancements.duality.root.title" },
+    "description": { "translate": "advancements.duality.root.description" },
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_relic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["duality:the_call_of_god"] }]
+      }
+    }
+  }
+}

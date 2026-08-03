@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    {"id": "boss_bar_dragon", "category": "BOSS", "priority": "NORMAL", "anchor": "top_center", "persistent": true, "layer": 5, "tags": ["health_bar", "ender_dragon"]},
+    {"id": "phase_banner_dragon", "category": "BOSS", "priority": "HIGH", "durationTicks": 100, "anchor": "center", "layer": 15, "tags": ["phase_banner", "ender_dragon"]},
+    {"id": "boss_intro_dragon", "category": "OVERLAY", "priority": "CRITICAL", "durationTicks": 100, "fullscreen": true, "layer": 30, "tags": ["ender_dragon", "intro"]},
+    {"id": "victory_screen_dragon", "category": "OVERLAY", "priority": "CRITICAL", "durationTicks": 160, "fullscreen": true, "layer": 31, "tags": ["ender_dragon", "victory"]}
+  ]
+}

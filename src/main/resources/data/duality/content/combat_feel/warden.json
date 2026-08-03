@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    {"id": "hitstop_warden_slam", "category": "HIT_STOP", "priority": "HIGH", "durationTicks": 8, "strength": 1.0, "preset": "heavy_hit", "tags": ["boss", "warden"]},
+    {"id": "spark_warden", "category": "HIT_SPARK", "priority": "NORMAL", "strength": 0.8, "radius": 3.0, "preset": "boss", "tags": ["boss", "warden"]},
+    {"id": "impact_warden_slam", "category": "GROUND_IMPACT", "priority": "HIGH", "durationTicks": 12, "strength": 0.9, "radius": 4.0, "preset": "stone", "tags": ["boss", "warden"]},
+    {"id": "camera_warden_slam", "category": "CAMERA_IMPULSE", "priority": "HIGH", "durationTicks": 10, "strength": 0.8, "preset": "heavy_shake", "tags": ["boss", "warden"]}
+  ]
+}

@@ -1,0 +1,8 @@
+﻿{
+  "type": "duality:add_item",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/end_city_treasure" }
+  ],
+  "item": "duality:duality_fragment",
+  "chance": 0.03
+}

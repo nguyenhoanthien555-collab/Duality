@@ -1,0 +1,15 @@
+{
+  "name": "The Call of God",
+  "category": "duality:items",
+  "icon": "duality:the_call_of_god",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Call of God is the primordial Duality Relic. Equipping it in a Curios slot awakens the Balance Gauge and unlocks State Shift abilities."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Equipping The Call of God initiates your alignment journey between Holy sustain and Unholy corruption, unlocking the Living Codex & Chronicle."
+    }
+  ]
+}

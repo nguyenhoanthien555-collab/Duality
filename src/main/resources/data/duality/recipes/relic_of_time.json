@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "PRP",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:clock"
+    },
+    "P": {
+      "item": "duality:chrono_pendant"
+    },
+    "R": {
+      "item": "duality:relic_fragment"
+    }
+  },
+  "result": {
+    "item": "duality:relic_of_time"
+  }
+}

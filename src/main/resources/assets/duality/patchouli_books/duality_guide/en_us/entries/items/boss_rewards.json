@@ -1,0 +1,15 @@
+{
+  "name": "Boss Unique Rewards",
+  "category": "duality:items",
+  "icon": "duality:withered_heart",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Defeating major bosses guarantees unique endgame crafting rewards: Withered Heart (Wither), Dragon Soul (Ender Dragon), and Echo Core (Warden)."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Repeat boss kills (kills 2-9) grant bonus Celestial Ingots and Radiant Crystals, while the 10th kill unlocks the Master Slayer title."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Relics",
+  "icon": "duality:darkness_core",
+  "category": "duality:items",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Relics are $(6)Legendary$() to $(d)Mythic$() Curios items for the $(l)Relic$() slot (up to 3).$(br2)Each relic grants a powerful passive damage bonus. Boss relics have NO curse.$(br2)Relics are extremely rare boss drops or found in ancient structures."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Darkness Core",
+      "text": "$(5)Darkness Core$()$(br2)Rarity: Legendary | Dark$(br2)+10% Darkness Damage$(br2)Dropped by the Warden (20% chance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nether Soul",
+      "text": "$(4)Nether Soul$()$(br2)Rarity: Legendary | Dark$(br2)+8% Darkness Damage$(br2)Dropped by the Wither (20% chance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dragon Essence",
+      "text": "$(d)Dragon Essence$()$(br2)Rarity: Mythic | Balanced$(br2)+12% Universal Damage$(br2)Dropped by the Ender Dragon (30% chance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Void Crystal",
+      "text": "$(5)Void Crystal$()$(br2)Rarity: Epic | Dark$(br2)+5% Damage, Void Immunity$(br2)Found in dungeon chests."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Duality Fragment",
+      "text": "$(d)Duality Fragment$()$(br2)Rarity: Mythic | Balanced$(br2)+8% Balanced Damage$(br2)Found in End City treasure (3% chance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Celestial Core",
+      "text": "$(6)Celestial Core$()$(br2)Rarity: Legendary | Light$(br2)+10% Light Damage$(br2)Found in Ancient City chests (5% chance)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Origin Fragment",
+      "text": "$(d)Origin Fragment$()$(br2)Rarity: Mythic | Balanced$(br2)+10% Universal Damage$(br2)Found in Ancient City chests (3% chance)."
+    }
+  ]
+}

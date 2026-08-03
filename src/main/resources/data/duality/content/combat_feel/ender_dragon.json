@@ -1,0 +1,10 @@
+{
+  "profiles": [
+    {"id": "hitstop_dragon_breath", "category": "HIT_STOP", "priority": "CRITICAL", "durationTicks": 10, "strength": 1.0, "preset": "heavy_hit", "tags": ["boss", "ender_dragon"]},
+    {"id": "spark_dragon", "category": "HIT_SPARK", "priority": "HIGH", "strength": 1.0, "radius": 5.0, "preset": "godlike", "tags": ["boss", "ender_dragon"]},
+    {"id": "impact_dragon_wing", "category": "GROUND_IMPACT", "priority": "CRITICAL", "durationTicks": 16, "strength": 1.0, "radius": 8.0, "preset": "holy", "tags": ["boss", "ender_dragon"]},
+    {"id": "camera_dragon_breath", "category": "CAMERA_IMPULSE", "priority": "HIGH", "durationTicks": 12, "strength": 0.9, "preset": "heavy_shake", "tags": ["boss", "ender_dragon"]},
+    {"id": "trail_dragon_wing", "category": "WEAPON_TRAIL", "priority": "NORMAL", "durationTicks": 8, "strength": 0.9, "followEntity": true, "preset": "greatsword", "tags": ["boss", "ender_dragon"]},
+    {"id": "kill_dragon", "category": "KILL_IMPACT", "priority": "CRITICAL", "durationTicks": 24, "strength": 1.0, "preset": "godlike", "tags": ["boss", "ender_dragon", "kill"]}
+  ]
+}

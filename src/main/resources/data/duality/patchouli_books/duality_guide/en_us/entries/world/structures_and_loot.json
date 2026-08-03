@@ -1,0 +1,15 @@
+{
+  "name": "Structures & Dungeon Loot",
+  "icon": "minecraft:chest",
+  "category": "duality:world",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Dungeon Exploration & Relic Loot$(/) $(br2)The Call of God naturally generates in dungeon loot chests. $(br2)• Simple Dungeons: Light Pieces, Dark Pieces, Ancient Mechanisms. $(br)• Bastions & Ancient Cities: High chance for Smithing Templates and Radiant Crystals."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)End Game Structures$(/) $(br2)• End City & Ancient City: Contain legendary artifacts, relic fragments, and ancient memory components required for late-game crafting."
+    }
+  ]
+}
