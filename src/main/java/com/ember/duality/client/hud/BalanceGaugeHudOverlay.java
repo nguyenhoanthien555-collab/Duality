@@ -16,13 +16,10 @@ public final class BalanceGaugeHudOverlay {
 
     private static float smoothBalance = 0f;
     private static float displayAlpha = 0f;
-    // HUD Positioning Constants:
-    // HUD_OFFSET_X (14): Margin in scaled pixels from the left screen edge.
-    // HUD_OFFSET_Y (34): Margin in scaled pixels from the bottom screen edge.
-    // Places the Balance Gauge safely in the bottom-left corner, avoiding vanilla hotbar (screenW/2 +/- 91),
-    // health/armor/XP bars, and screen center crosshair across all GUI scales.
-    private static final int HUD_OFFSET_X = 14;
-    private static final int HUD_OFFSET_Y = 34;
+    // Balance Gauge Top-Center HUD
+    // Anchored to the top of the screen like a boss bar.
+    // Uses fixed Y offset because Minecraft GUI coordinates already respect GUI scale.
+    private static final int TOP_OFFSET_Y = 18;
     private static final int BAR_WIDTH = 120;
     private static final int BAR_HEIGHT = 5;
     private static final float LERP_SPEED_IDLE = 0.12f;
@@ -50,10 +47,10 @@ public final class BalanceGaugeHudOverlay {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
 
-        // Calculate bottom-left anchor coordinates
-        int barX = HUD_OFFSET_X + 24; // Provide 24px left margin for "Dark" text label
-        int barY = screenH - HUD_OFFSET_Y;
-        int midX = barX + BAR_WIDTH / 2;
+        // Calculate absolute top-center anchor coordinates (barY uses fixed TOP_OFFSET_Y, not screenH)
+        int barX = screenW / 2 - BAR_WIDTH / 2;
+        int barY = TOP_OFFSET_Y;
+        int midX = screenW / 2;
 
         boolean show = BalanceClientData.isInCombat() || BalanceClientData.getBalance() != 0
                 || BalanceClientData.isBalanceBreakActive();
