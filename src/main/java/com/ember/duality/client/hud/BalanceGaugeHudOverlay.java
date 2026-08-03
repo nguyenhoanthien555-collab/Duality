@@ -16,9 +16,15 @@ public final class BalanceGaugeHudOverlay {
 
     private static float smoothBalance = 0f;
     private static float displayAlpha = 0f;
+    // HUD Positioning Constants:
+    // HUD_OFFSET_X (14): Margin in scaled pixels from the left screen edge.
+    // HUD_OFFSET_Y (34): Margin in scaled pixels from the bottom screen edge.
+    // Places the Balance Gauge safely in the bottom-left corner, avoiding vanilla hotbar (screenW/2 +/- 91),
+    // health/armor/XP bars, and screen center crosshair across all GUI scales.
+    private static final int HUD_OFFSET_X = 14;
+    private static final int HUD_OFFSET_Y = 34;
     private static final int BAR_WIDTH = 120;
     private static final int BAR_HEIGHT = 5;
-    private static final int BAR_Y = 6;
     private static final float LERP_SPEED_IDLE = 0.12f;
     private static final float LERP_SPEED_COMBAT = 0.35f;
     private static final float FADE_SPEED = 0.06f;
@@ -44,9 +50,10 @@ public final class BalanceGaugeHudOverlay {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
 
-        int barX = screenW / 2 - BAR_WIDTH / 2;
-        int barY = screenH / 2 - 42;
-        int midX = screenW / 2;
+        // Calculate bottom-left anchor coordinates
+        int barX = HUD_OFFSET_X + 24; // Provide 24px left margin for "Dark" text label
+        int barY = screenH - HUD_OFFSET_Y;
+        int midX = barX + BAR_WIDTH / 2;
 
         boolean show = BalanceClientData.isInCombat() || BalanceClientData.getBalance() != 0
                 || BalanceClientData.isBalanceBreakActive();
