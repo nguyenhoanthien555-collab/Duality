@@ -88,6 +88,16 @@ The player is not a chosen hero. They are not a prophesied savior. They are simp
 
 The Relic is ancient. It has seen empires rise and fall. It has been held by kings and tyrants, monks and assassins. It does not care about the player's title, wealth, or reputation. It cares about one thing: whether the wielder understands Balance. When the Relic speaks, it is never to fill silence. It speaks because the moment matters. Early on, it observes. Later, it acknowledges. Eventually, it speaks as *"we"* rather than *"you and I."* The player should never be told they have earned the Relic's respect. They should *feel* it through the gradual, almost imperceptible evolution of the Relic's voice.
 
+### 3.4 The Morality of Duality & Power Alignment
+
+Duality is explicitly **not** a simple Light vs Dark morality system.
+- **The Core Thesis:** *"Power does not define morality. The player's choices define how the power is used."*
+- **Alignment:** Alignment represents the nature and origin of elemental power, not good or evil:
+  - **Light Alignment (Water, Earth, Nature, Lightning):** Represents natural, ambient, life-giving energy. *Lightning is Light-aligned because it represents pure natural energy, not literal illumination.*
+  - **Dark Alignment (Fire, Ice, Darkness):** Represents volatile, entropic, primordial, and destructive forces.
+  - **Neutral Alignment (Wind):** Free-flowing medium that amplifies, swirls, and spreads other elements.
+- **Acquisition & Charms:** Elemental abilities exist as physical collectible items called **Element Charms** (`ElementCharmItem`). Players equip two active Charms (mapped to `G` and `H` keys), building playstyle depth through complementary element pairs and reactions. Normal elements are found through exploration and dungeons, while Light & Darkness Charms are rare boss-exclusive drops. See [17_ELEMENT_CHARM_SYSTEM.md](17_ELEMENT_CHARM_SYSTEM.md).
+
 ---
 
 ## 4. Design Philosophy

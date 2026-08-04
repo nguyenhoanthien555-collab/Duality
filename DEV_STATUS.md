@@ -1,5 +1,5 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-07-31
+## Last Updated: 2026-08-04
 
 ---
 
@@ -52,167 +52,89 @@
 - [x] Affinity calculation + milestones (25%, 50%, 75%, 100%)
 - [x] Guide book entry: "The Relic's Voice" + "The Voice Framework"
 
-### 7. Items & Crafting
+### 7. Core Element Framework & Content Matrix (Sprints 1.1 – 2.18)
+- [x] Element Storage & Capability System (server-authoritative, NBT persistent)
+- [x] 9 Built-in Elements (`fire`, `water`, `lightning`, `ice`, `earth`, `wind`, `nature`, `light`, `darkness`)
+- [x] Element Behavior & Tick Engine (affliction decay, refresh/stack/intensify behaviors)
+- [x] Resistance Pipeline (flat reduction, percentage multipliers, entity immunities)
+- [x] Reaction Engine & Executors (14 reactions: Steam, Melt, Frozen, Electro, Burning, Collapse, Firestorm, Magnetize, Bloom, Magma, Shatter, Purify, Abyssal Decay, Overcharge)
+- [x] Chain Reaction Engine (cycle protection, max depth, activation caps, tick delays)
+- [x] Universal Projectile Framework (`SkillProjectile`, homing, piercing, ricochet, parabolic movement)
+- [x] Skill AI Brain & Evaluator (10 mob profiles: Zombie, Skeleton, Warden, Wither, Ender Dragon, etc.)
+- [x] 24 Data-Driven Elemental Skills & JSON definitions across all 9 elements
+- [x] Network Synchronization (`ModNetwork` SimpleChannel, 15+ packets)
+- [x] Client Debug Overlay (`F3` element diagnostic panel)
+- [x] Verified build (`gradlew build` passes 100% with zero errors)
+
+### 8. Items & Crafting
 - [x] 6 items: The Call of God, Eclipse Blade, Eclipse Smithing Template, Light Piece, Dark Piece, Greater Essence
 - [x] Creative tab with all items
 - [x] 3 recipes: Greater Essence (shapeless), Eclipse Blade (smithing), Duality Guide (auto-given)
 - [x] 14 loot modifiers (all chest types, both pieces everywhere)
 
-### 8. Guide Book (Patchouli)
+### 9. Guide Book (Patchouli)
 - [x] Auto-given on first world join
 - [x] 5 categories: Getting Started, Mechanics, Items, Rarity, Voice Framework
 - [x] 14 entries covering all mechanics
-- [x] Custom model + texture
-
-### 9. Textures
-- [x] The Call of God: animated orb with pulsing glow (8 frames)
-- [x] Duality Guide Book: purple/gold themed book cover
-- [x] All item textures
 
 ---
 
-## PENDING / INCOMPLETE
+## NEW ELEMENT DESIGN DIRECTION (Element Charm Model)
 
-### Voice System — NEEDS .OGG FILES
-**Status: Code complete, sounds pending**
+### Key Philosophical Shift
+Duality is **not** a simple Light vs Dark morality system. 
+> *"Power does not define morality. The player's choices define how the power is used."*
+Alignment represents the origin and nature of energy, not good or evil.
 
-The voice system is fully coded. All 11 voice sound events are registered.
-To activate real voices, add .ogg files to:
-```
-src/main/resources/assets/duality/sounds/relic/
-  voice_first.ogg       (equip: "...")
-  voice_curious.ogg     (curious: "Interesting.", affinity 25%)
-  voice_ancient.ogg     (ancient: "This place remembers.", End)
-  voice_warm.ogg        (warm: "You have grown.", affinity 50-75%)
-  voice_dark.ogg        (dark: "The Darkness consumes.", Nether, storm)
-  voice_light.ogg       (light: "Balance.", sunrise)
-  voice_break.ogg       (break: "The two become one.", Equinox)
-  voice_death.ogg       (death: "Stand.", "Again.")
-  voice_victory.ogg     (victory: "Well done.", boss kills)
-  voice_overload.ogg    (overload: "Too much Light.", warnings)
-```
+### Element Alignment Categorization
+- **Light Alignment:** Water, Earth, Nature, Lightning (natural, ambient, life-giving energy)
+- **Dark Alignment:** Fire, Ice, Darkness (volatile, entropic, primordial forces)
+- **Neutral Alignment:** Wind (swirl catalyst, crowd control, damage amplifier)
 
-**Fallback sounds play right now:** Each voice event has vanilla note_block/amethyst/bell sounds as fallback at very low volume. If you don't hear them, check:
-- Sound volume in Minecraft settings
-- Master volume / Voice & Speech volume
-- The sound system uses SoundSource.PLAYERS category
+### Element Acquisition Model
+- **Normal Elements (Water, Earth, Nature, Lightning, Fire, Ice, Wind):** Found in dungeon loot, exploration, structure chests, and loot tables.
+- **Light & Darkness:** Rare, **boss-exclusive** elements dropped solely by major bosses (Cataclysm, Blue Skies, The Arbiter).
 
-**Debug voice without .ogg files:**
-Look for action bar text (gray italic) — that's the dialogue working.
-If text appears but no sound, the fallback vanilla sounds might be too quiet.
-Try increasing the volume values in sounds.json from 0.04-0.1 to 0.15-0.25 for louder fallbacks.
+### Replacement of Vision Skill System with Element Charms
+- The multi-skill "Vision" container model is replaced by physical, collectible **Element Charms (`ElementCharmItem`)**.
+- Skills are encapsulated into individual Charm items (e.g. `Fire Charm` -> Fireball; `Infernal Fire Charm` -> Infernal Fireball).
+- Players equip exactly **TWO** active Charms mapped to keybinds **`G`** (Slot 1) and **`H`** (Slot 2).
+- Tactical combat depth comes from choosing complementary element pairs and triggering reactions, rather than cycling through bloated skill bars.
 
-### Balance Gauge — Edge Cases
-- Player dies during Balance Break: handled
-- Player switches dimension during overload: handled
-- Dual-wielding: not tested
-- Gamemode change: not tested
-- Spectator: not tested
-
-### Equinox Slash — Visual Polish
-- Current: functional AoE + particles
-- Could improve: screen shake, custom particle ring, afterimage effect
-
-### Mob Rarity — Boss Integration
-- Current: bosses excluded from rarity system
-- Could add: boss-specific rarity tiers, unique boss modifiers
-
-### Multiplayer — Not Extensively Tested
-- Balance sync: coded (every 10 ticks combat, 40 ticks idle)
-- Voice: personal (only owner hears)
-- Death/respawn: balance + memories survive via NBT
-- Dimension travel: handled
-
-### Mod Compatibility
-- Curios: required, tested
-- Patchouli: optional, tested
-- Other mods: not tested
+### Wind Element Anemo Mechanics
+- Wind acts as a **Neutral Swirl Catalyst**.
+- Pulls enemies together into a vortex.
+- Spreads pre-existing elemental afflictions to surrounding targets.
+- Increases non-neutral elemental damage taken by affected targets.
 
 ---
 
-## KNOWN ISSUES
+## REVISED ROADMAP & UPCOMING SPRINTS
 
-1. Voice fallback sounds may be too quiet to hear
-2. Some vanilla sound paths in sounds.json may not exist in all Minecraft 1.20.1 versions
-3. Equinox Slash keybind (R) may conflict with other mods (remappable in settings)
-4. Balance bar may lag slightly behind actual value when LERP speed is too slow
-5. Relic dialogue cooldown categories may need tuning after playtesting
+### **Sprint 3.0 — Element Charm Item System** (HIGH PRIORITY)
+- [ ] Implement `ElementCharmItem` base class and item registry.
+- [ ] Create Player Charm Capability storage for 2 active slots (`G` and `H` keybinds).
+- [ ] Bind `G` and `H` keybind handlers to trigger active Charm skill execution.
+- [ ] Create Charm tooltip renderer displaying element type, alignment, cooldown, and damage.
 
----
+### **Sprint 3.1 — Element Charm Loot Generation & Progression** (HIGH PRIORITY)
+- [ ] Create Global Loot Modifiers for dungeon structure chests (Ancient City, Bastion, Fortress, Mineshaft, End City).
+- [ ] Implement boss drop tables for rare Light & Darkness Charms.
+- [ ] Establish Charm rarity tiers (Common, Uncommon, Rare, Epic, Boss-Exclusive).
 
-## FUTURE IDEAS
+### **Sprint 3.2 — Wind Gameplay Mechanics & Reaction Balancing** (HIGH PRIORITY)
+- [ ] Implement Wind Anemo swirl mechanics (AOE pull vortex, affliction spreading).
+- [ ] Fine-tune damage formulas, status durations, and cooldown balance across all 14 reactions.
 
-### Short-term
-- [ ] Record / TTS voice lines for all 11 voice categories
-- [ ] Add screen shake to Equinox Slash
-- [ ] Balance bar: add sound effect when crossing center
-- [ ] More dialogue lines for existing triggers
-- [ ] Vietnamese language support (vi_vn) for guide book + dialogue
-
-### Medium-term
-- [ ] Threat Framework (boss difficulty scaling)
-- [ ] Living Codex (progressive lore unlocking)
-- [ ] World Events (relic influences environment)
-- [ ] Presence System (relic affects nearby entities)
-- [ ] Dual Relic dual-wielding support
-- [ ] Rebindable Equinox Slash key with conflict detection
-
-### Long-term
-- [ ] New Relic(s) with unique mechanics
-- [ ] Voice Pack system: Ancient / Male / Female / Japanese / Custom
-- [ ] Adaptive Boss AI
-- [ ] Affinity skill tree
-- [ ] Relic evolution / awakening system
+### **Sprint 3.3 — Legendary Charms & Visual Polish** (MEDIUM PRIORITY)
+- [ ] Create Legendary Boss-variant Charms with unique secondary passives.
+- [ ] Add element-specific third-person and first-person casting animations.
+- [ ] Enhance 3D world-space VFX and particle trails for Charm abilities.
 
 ---
 
-## FILE STRUCTURE (for reference)
+## KNOWN ISSUES & TECHNICAL DEBT
 
-```
-src/main/java/com/ember/duality/
-├── Duality.java                          # Main mod class
-├── capability/
-│   ├── PlayerDualityData.java            # Interface (all player state)
-│   ├── PlayerDualityDataImpl.java        # Implementation
-│   ├── PlayerDualityDataProvider.java    # NBT serialization
-│   └── DualityCapability.java           # Tick + event handlers
-├── balance/
-│   ├── BalanceZone.java                  # Enum (5 zones)
-│   └── BalanceManager.java              # Core balance logic
-├── relic/
-│   ├── DialogueDB.java                   # ~200 dialogue lines
-│   ├── RelicWhisper.java                # Event-driven trigger detection
-│   ├── VoiceMapper.java                  # Deprecated compat layer
-│   └── voice/                            # Voice framework
-│       ├── VoicePriority.java            # CRITICAL/HIGH/MEDIUM/LOW
-│       ├── VoiceCategory.java            # COMBAT/EXPLORATION/BOSS/IDLE/AFFINITY/BALANCE
-│       ├── VoiceEvent.java               # Trigger → Sound + Priority + Category
-│       ├── VoiceRegistry.java            # Central registry (37 events)
-│       ├── VoiceManager.java             # Queue, priority, cooldown, playback
-│       └── VoiceProfile.java             # Per-relic configuration
-├── client/hud/
-│   ├── BalanceClientData.java            # Client-side balance state
-│   ├── BalanceGaugeHudOverlay.java       # Balance bar (top-center, 120x5)
-│   ├── BladeMarksClientData.java         # Eclipse Blade marks
-│   ├── DualityHudOverlay.java            # State icon + corruption %
-│   └── EclipseBladeHudOverlay.java       # Mark symbols + READY
-├── client/particle/
-│   └── BalanceParticleHandler.java       # Client-side particles per zone
-├── network/
-│   ├── ModNetwork.java                   # Channel + 8 packets
-│   ├── SyncBalancePacket.java            # Balance S2C
-│   ├── EquinoxSlashPacket.java           # Equinox C2S
-│   ├── BalanceBreakEffectPacket.java     # Break effect S2C
-│   └── RelicWhisperPacket.java           # Action bar + particles S2C
-├── mob/rarity/
-│   ├── MobRarity.java                    # 6-tier enum
-│   ├── MobRarityApplier.java             # Attribute modifiers
-│   ├── MobRarityEvents.java              # Spawn/join/tick/death
-│   ├── MobRarityManager.java             # NBT persistence
-│   └── MobRarityRenderer.java            # Tier particles
-└── registry/
-    ├── ModItems.java                      # 6 items
-    ├── ModSounds.java                     # 16 sounds (5 combat + 11 voice)
-    ├── ModCreativeTab.java               # Creative tab
-    └── DualityConfig.java                # 33 config values
-```
+1. **Voice System Audio Files:** Real `.ogg` files needed in `assets/duality/sounds/relic/` (vanilla fallback sounds currently play).
+2. **CombatMemory Stream Allocations:** Refactor `damageDealtHistory.stream()` in `CombatMemory.java` to primitive loops for hot-path micro-allocation cleanup.
+3. **Test Class Location:** Relocate `ContentValidatorTest.java` from `src/main/java` to `src/test/java`.

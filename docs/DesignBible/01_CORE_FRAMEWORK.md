@@ -147,6 +147,7 @@ Duality is organized into **fifteen major modules** arranged in a layered archit
 | Gameplay | **Encounter System** | Manages combat state detection, threat assessment, and encounter lifecycle. |
 | Gameplay | **Threat System** | Tracks accumulated threat/danger level; influences world events and boss behavior. |
 | Gameplay | **Loot Framework** | Global loot modifiers injecting Duality items into vanilla chest tables. |
+| Gameplay | **Element Charm Framework** | Physical itemization model (`ElementCharmItem`): 2 active slots (`G` & `H`), 14 reaction executors, Anemo wind swirl mechanics. |
 | Gameplay | **World Events** | Environmental triggers: first sunrise, first thunderstorm, dimension entry, long exploration. |
 | Presentation | **HUD System** | Renders Balance Gauge, state icon, corruption percentage, Smite dots, Eclipse Blade marks. |
 | Presentation | **Particle System** | Client-side particle spawning based on gameplay state (overload, perfect balance, break). |

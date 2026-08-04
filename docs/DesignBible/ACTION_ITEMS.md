@@ -369,6 +369,9 @@ The Eclipse Blade's mark system (Holy ☀ / Unholy ☾ marks, Eclipse Burst) is 
 
 | Priority | Issue | Impact |
 |---|---|---|
+| **P0** | Implement Element Charm Itemization Model (`ElementCharmItem`, `G` & `H` keybinds) | Replaces deprecated Vision container system with physical Charm items |
+| **P0** | Implement Element Charm Loot Generation & Boss Light/Dark drops | Injects normal charms into dungeons, Light/Dark into boss loot tables |
+| **P0** | Implement Wind Anemo Swirl mechanics & reaction damage balancing | Adds crowd control pull, affliction spreading, and damage amplification |
 | **P0** | Resolve Transcendent tier vs Threat Framework conflict | Blocks Arbiter implementation |
 | **P0** | Standardize Light/Holy and Darkness/Unholy terminology | Confuses implementers |
 | **P0** | Create voice asset production plan | Zero voice assets exist |
