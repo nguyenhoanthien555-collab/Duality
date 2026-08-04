@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:darkness",
+  "secondaryElement": "duality:nature",
+  "priority": 175,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "abyssal_decay"
+}

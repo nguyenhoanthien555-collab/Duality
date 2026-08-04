@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:wind",
+  "secondaryElement": "duality:fire",
+  "priority": 130,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": false,
+  "executorType": "firestorm"
+}

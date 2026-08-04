@@ -1,0 +1,147 @@
+package com.ember.duality.element.network;
+
+import com.ember.duality.element.ElementAffliction;
+import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementStorage;
+import com.ember.duality.element.ElementStorageManager;
+import com.ember.duality.element.resistance.ResistanceManager;
+import com.ember.duality.element.resistance.ResistanceProfile;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Server-authoritative manager responsible for tracking dirty entities, batching network updates,
+ * rate-limiting synchronization ticks, and dispatching snapshots to tracking clients.
+ */
+@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ElementSyncManager {
+
+    private static final Set<UUID> DIRTY_ELEMENT_ENTITIES = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> DIRTY_RESISTANCE_ENTITIES = ConcurrentHashMap.newKeySet();
+    private static long tickCounter = 0;
+
+    private ElementSyncManager() {}
+
+    public static void markElementDirty(LivingEntity entity) {
+        if (entity != null && !entity.level().isClientSide()) {
+            DIRTY_ELEMENT_ENTITIES.add(entity.getUUID());
+        }
+    }
+
+    public static void markElementDirty(UUID entityUuid) {
+        if (entityUuid != null) {
+            DIRTY_ELEMENT_ENTITIES.add(entityUuid);
+        }
+    }
+
+    public static void markResistanceDirty(LivingEntity entity) {
+        if (entity != null && !entity.level().isClientSide() && ElementConfig.enableResistanceSync.get()) {
+            DIRTY_RESISTANCE_ENTITIES.add(entity.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+
+        tickCounter++;
+        int syncInterval = ElementConfig.networkSyncInterval != null ? ElementConfig.networkSyncInterval.get() : 5;
+        if (tickCounter % syncInterval != 0) {
+            return;
+        }
+
+        int maxPerSync = ElementConfig.maxEntitiesPerSync != null ? ElementConfig.maxEntitiesPerSync.get() : 64;
+
+        try (var scope = com.ember.duality.element.debug.ElementProfiler.profile(com.ember.duality.element.debug.ElementProfiler.Operation.NETWORK_SYNC)) {
+        // Process Element Affliction Snapshots
+        if (!DIRTY_ELEMENT_ENTITIES.isEmpty()) {
+            Iterator<UUID> iterator = DIRTY_ELEMENT_ENTITIES.iterator();
+            int count = 0;
+            while (iterator.hasNext() && count < maxPerSync) {
+                UUID uuid = iterator.next();
+                iterator.remove();
+                count++;
+
+                ElementStorage storage = ElementStorageManager.get(uuid);
+                if (storage == null) continue;
+
+                // Collect snapshot list
+                List<AfflictionSnapshot> snapshots = new ArrayList<>();
+                for (ElementAffliction affliction : storage.getAllAfflictions()) {
+                    snapshots.add(new AfflictionSnapshot(
+                            affliction.getElementId(),
+                            affliction.getRemainingDuration(),
+                            affliction.getStackCount(),
+                            affliction.getIntensity(),
+                            affliction.getTimestamp()
+                    ));
+                }
+
+                // Broadcast to entity tracking network
+                dispatchElementSnapshot(uuid, snapshots);
+            }
+        }
+
+        // Process Resistance Profile Snapshots
+        if (ElementConfig.enableResistanceSync.get() && !DIRTY_RESISTANCE_ENTITIES.isEmpty()) {
+            Iterator<UUID> iterator = DIRTY_RESISTANCE_ENTITIES.iterator();
+            int count = 0;
+            while (iterator.hasNext() && count < maxPerSync) {
+                UUID uuid = iterator.next();
+                iterator.remove();
+                count++;
+
+                dispatchResistanceSnapshot(uuid);
+            }
+        }
+        }
+    }
+
+    private static void dispatchElementSnapshot(UUID uuid, List<AfflictionSnapshot> snapshots) {
+        net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getAllLevels().forEach(level -> {
+            Entity entity = level.getEntity(uuid);
+            if (entity instanceof LivingEntity living) {
+                long syncStart = System.nanoTime();
+                ElementSnapshotPacket packet = new ElementSnapshotPacket(living.getId(), snapshots, level.getGameTime());
+                ElementNetwork.sendTracking(living, packet);
+                long syncDur = System.nanoTime() - syncStart;
+                com.ember.duality.element.debug.ElementDebugManager.recordTraceStage(uuid, "Network Sync", "Dispatched " + snapshots.size() + " affliction snapshots", syncDur);
+            }
+        });
+    }
+
+    private static void dispatchResistanceSnapshot(UUID uuid) {
+        net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getAllLevels().forEach(level -> {
+            Entity entity = level.getEntity(uuid);
+            if (entity instanceof LivingEntity living) {
+                ResistanceProfile profile = ResistanceManager.getProfile(living);
+                ResistanceSnapshotPacket packet = new ResistanceSnapshotPacket(living.getId(), profile);
+                ElementNetwork.sendTracking(living, packet);
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() != null) {
+            DIRTY_ELEMENT_ENTITIES.remove(event.getEntity().getUUID());
+            DIRTY_RESISTANCE_ENTITIES.remove(event.getEntity().getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof LivingEntity entity) {
+            DIRTY_ELEMENT_ENTITIES.remove(entity.getUUID());
+            DIRTY_RESISTANCE_ENTITIES.remove(entity.getUUID());
+        }
+    }
+}

@@ -5,6 +5,7 @@ import com.ember.duality.loot.ModLootModifiers;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModCreativeTab;
+import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModItems;
 import com.ember.duality.registry.ModSounds;
 import com.mojang.logging.LogUtils;
@@ -26,6 +27,7 @@ public class Duality {
 
         ModItems.register(modEventBus);
         ModSounds.register(modEventBus);
+        ModEntities.register(modEventBus);
         ModLootModifiers.register(modEventBus);
         ModCreativeTab.register(modEventBus);
         ModNetwork.register();

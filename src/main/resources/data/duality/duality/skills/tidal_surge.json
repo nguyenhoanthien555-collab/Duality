@@ -1,0 +1,43 @@
+{
+  "id": "duality:tidal_surge",
+  "display_name": "Tidal Surge",
+  "description": "Summons a crushing wave of water around the caster, knocking enemies back and drenching them.",
+  "element_id": "duality:water",
+  "cooldown_ticks": 70,
+  "cast_time_ticks": 10,
+  "mana_cost": 35.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 5.0,
+  "base_damage": 12.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_wave",
+  "sound_id": "minecraft:entity.player.splash",
+  "particle_id": "minecraft:bubble",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 12.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 1.2
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:water",
+      "duration": 240,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:splash",
+      "count": 35
+    }
+  ],
+  "tags": ["offense", "water", "aoe", "knockback"]
+}

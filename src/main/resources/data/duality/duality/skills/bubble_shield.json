@@ -1,0 +1,39 @@
+{
+  "id": "duality:bubble_shield",
+  "display_name": "Bubble Shield",
+  "description": "Encases the caster in a protective sphere of water that absorbs damage and heals over time.",
+  "element_id": "duality:water",
+  "cooldown_ticks": 120,
+  "cast_time_ticks": 5,
+  "mana_cost": 45.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 0.0,
+  "base_damage": 0.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": false,
+  "animation_id": "duality:cast_shield",
+  "sound_id": "minecraft:item.bucket.fill",
+  "particle_id": "minecraft:bubble_pop",
+  "target": "SELF",
+  "effects": [
+    {
+      "type": "HEAL",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:water",
+      "duration": 300,
+      "intensity": 1
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:bubble",
+      "count": 20
+    }
+  ],
+  "tags": ["support", "water", "heal", "shield"]
+}

@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:nature",
+  "secondaryElement": "duality:fire",
+  "priority": 140,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": false,
+  "executorType": "burning"
+}

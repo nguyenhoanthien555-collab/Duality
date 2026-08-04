@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:skeleton",
+  "genericDamageMultiplier": 1.0,
+  "reactionMultiplier": 1.0,
+  "damageOverTimeMultiplier": 0.8,
+  "vulnerabilities": {
+    "duality:earth": 1.5
+  },
+  "immunities": [
+    "duality:water"
+  ]
+}

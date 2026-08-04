@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:fire",
+  "secondaryElement": "duality:water",
+  "priority": 180,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "steam"
+}

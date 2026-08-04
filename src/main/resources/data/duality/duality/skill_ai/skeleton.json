@@ -1,0 +1,14 @@
+{
+  "id": "duality:skeleton",
+  "attack_weight": 1.4,
+  "heal_weight": 0.5,
+  "buff_weight": 0.8,
+  "debuff_weight": 1.2,
+  "escape_weight": 1.2,
+  "combo_weight": 1.2,
+  "ultimate_weight": 1.0,
+  "preferred_range": 16.0,
+  "retreat_hp": 0.3,
+  "aggression": 1.2,
+  "randomness": 0.1
+}

@@ -119,6 +119,8 @@ public final class DualityConfig {
         devModeEnabled = B.define("dev_mode_enabled", false);
         B.pop();
 
+        com.ember.duality.element.ElementConfig.register(B);
+
         COMMON_SPEC = B.build();
     }
 

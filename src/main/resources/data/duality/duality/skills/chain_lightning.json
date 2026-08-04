@@ -1,0 +1,38 @@
+{
+  "id": "duality:chain_lightning",
+  "display_name": "Chain Lightning",
+  "description": "Fires a surging electrical bolt that bounces between multiple targets.",
+  "element_id": "duality:lightning",
+  "cooldown_ticks": 50,
+  "cast_time_ticks": 6,
+  "mana_cost": 28.0,
+  "stamina_cost": 0.0,
+  "range": 20.0,
+  "radius": 2.0,
+  "base_damage": 13.0,
+  "is_projectile": true,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_chain",
+  "sound_id": "minecraft:block.conduit.attack.target",
+  "particle_id": "minecraft:electric_spark",
+  "target": "PROJECTILE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:chain_bolt"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 13.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:lightning",
+      "duration": 180,
+      "intensity": 1
+    }
+  ],
+  "tags": ["offense", "lightning", "chain"]
+}

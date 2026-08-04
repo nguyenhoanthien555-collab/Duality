@@ -1,0 +1,19 @@
+{
+  "id": "duality:holy_arrow",
+  "display_name": "Holy Arrow",
+  "speed": 1.8,
+  "gravity": 0.02,
+  "drag": 0.01,
+  "lifetime": 90,
+  "hitboxSize": 0.25,
+  "pierce": 0,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "BALLISTIC",
+  "trailParticle": "minecraft:glow",
+  "impactParticle": "minecraft:glow",
+  "travelSound": "minecraft:entity.arrow.shoot",
+  "impactSound": "minecraft:entity.arrow.hit",
+  "renderType": "SPRITE",
+  "tags": ["holy", "arrow"]
+}

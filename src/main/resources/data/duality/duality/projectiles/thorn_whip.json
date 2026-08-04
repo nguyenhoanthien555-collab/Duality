@@ -1,0 +1,19 @@
+{
+  "id": "duality:thorn_whip",
+  "display_name": "Thorn Whip",
+  "speed": 1.6,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 50,
+  "hitboxSize": 0.3,
+  "pierce": 1,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "NO_GRAVITY",
+  "trailParticle": "minecraft:composter",
+  "impactParticle": "minecraft:happy_villager",
+  "travelSound": "minecraft:block.grass.hit",
+  "impactSound": "minecraft:block.roots.break",
+  "renderType": "SPRITE",
+  "tags": ["nature", "projectile"]
+}

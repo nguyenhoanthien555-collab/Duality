@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:water",
+  "secondaryElement": "duality:nature",
+  "priority": 150,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": false,
+  "executorType": "bloom"
+}

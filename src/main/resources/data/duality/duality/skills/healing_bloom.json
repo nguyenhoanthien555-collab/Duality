@@ -1,0 +1,39 @@
+{
+  "id": "duality:healing_bloom",
+  "display_name": "Healing Bloom",
+  "description": "Spawns a radiant burst of flora that heals the caster and nearby allies.",
+  "element_id": "duality:nature",
+  "cooldown_ticks": 90,
+  "cast_time_ticks": 10,
+  "mana_cost": 35.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 5.0,
+  "base_damage": 0.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_heal",
+  "sound_id": "minecraft:block.composter.ready",
+  "particle_id": "minecraft:happy_villager",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "HEAL",
+      "value": 12.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:nature",
+      "duration": 240,
+      "intensity": 1
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:happy_villager",
+      "count": 25
+    }
+  ],
+  "tags": ["support", "nature", "heal", "aoe"]
+}

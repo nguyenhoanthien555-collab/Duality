@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:ice_vision",
+  "element_id": "duality:ice",
+  "slots": {
+    "0": "duality:ice_spear",
+    "1": "duality:frost_nova",
+    "2": "duality:blizzard",
+    "3": "duality:ice_spear",
+    "4": "duality:blizzard"
+  }
+}

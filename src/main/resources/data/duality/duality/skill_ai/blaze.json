@@ -1,0 +1,15 @@
+{
+  "id": "duality:blaze",
+  "attack_weight": 1.8,
+  "heal_weight": 0.2,
+  "buff_weight": 1.0,
+  "debuff_weight": 1.0,
+  "escape_weight": 1.0,
+  "combo_weight": 1.5,
+  "ultimate_weight": 1.4,
+  "preferred_element": "duality:fire",
+  "preferred_range": 14.0,
+  "retreat_hp": 0.2,
+  "aggression": 1.6,
+  "randomness": 0.1
+}

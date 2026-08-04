@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:water",
+  "secondaryElement": "duality:ice",
+  "priority": 160,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": false,
+  "executorType": "frozen"
+}

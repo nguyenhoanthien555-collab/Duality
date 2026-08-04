@@ -1,0 +1,19 @@
+{
+  "id": "duality:poison_dart",
+  "display_name": "Poison Dart",
+  "speed": 2.0,
+  "gravity": 0.04,
+  "drag": 0.01,
+  "lifetime": 70,
+  "hitboxSize": 0.2,
+  "pierce": 0,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "BALLISTIC",
+  "trailParticle": "minecraft:spore_blossom_air",
+  "impactParticle": "minecraft:spore_blossom_air",
+  "travelSound": "minecraft:entity.arrow.shoot",
+  "impactSound": "minecraft:entity.arrow.hit",
+  "renderType": "SPRITE",
+  "tags": ["nature", "poison"]
+}

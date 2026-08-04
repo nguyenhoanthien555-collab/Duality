@@ -1,0 +1,12 @@
+{
+  "entityType": "minecraft:warden",
+  "genericDamageMultiplier": 0.5,
+  "reactionMultiplier": 0.5,
+  "elementMultipliers": {
+    "duality:darkness": 0.2,
+    "duality:light": 0.8
+  },
+  "blockedReactions": [
+    "duality:collapse"
+  ]
+}

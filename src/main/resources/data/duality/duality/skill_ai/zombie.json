@@ -1,0 +1,14 @@
+{
+  "id": "duality:zombie",
+  "attack_weight": 1.5,
+  "heal_weight": 0.5,
+  "buff_weight": 0.5,
+  "debuff_weight": 1.0,
+  "escape_weight": 0.2,
+  "combo_weight": 1.0,
+  "ultimate_weight": 1.0,
+  "preferred_range": 3.0,
+  "retreat_hp": 0.1,
+  "aggression": 1.8,
+  "randomness": 0.15
+}

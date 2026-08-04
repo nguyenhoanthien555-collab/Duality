@@ -44,6 +44,24 @@ public final class ModNetwork {
                 S2CDiscoveryNotificationPacket::encode, S2CDiscoveryNotificationPacket::decode, S2CDiscoveryNotificationPacket::handle);
         CHANNEL.registerMessage(packetId++, S2CSyncWorldMemoryPacket.class,
                 S2CSyncWorldMemoryPacket::encode, S2CSyncWorldMemoryPacket::decode, S2CSyncWorldMemoryPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.SyncElementPacket.class,
+                com.ember.duality.element.network.SyncElementPacket::encode, com.ember.duality.element.network.SyncElementPacket::decode, com.ember.duality.element.network.SyncElementPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.DeltaElementPacket.class,
+                com.ember.duality.element.network.DeltaElementPacket::encode, com.ember.duality.element.network.DeltaElementPacket::decode, com.ember.duality.element.network.DeltaElementPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.BatchDeltaElementPacket.class,
+                com.ember.duality.element.network.BatchDeltaElementPacket::encode, com.ember.duality.element.network.BatchDeltaElementPacket::decode, com.ember.duality.element.network.BatchDeltaElementPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ElementSnapshotPacket.class,
+                com.ember.duality.element.network.ElementSnapshotPacket::encode, com.ember.duality.element.network.ElementSnapshotPacket::decode, com.ember.duality.element.network.ElementSnapshotPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ResistanceSnapshotPacket.class,
+                com.ember.duality.element.network.ResistanceSnapshotPacket::encode, com.ember.duality.element.network.ResistanceSnapshotPacket::decode, com.ember.duality.element.network.ResistanceSnapshotPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ReactionTriggeredPacket.class,
+                com.ember.duality.element.network.ReactionTriggeredPacket::encode, com.ember.duality.element.network.ReactionTriggeredPacket::decode, com.ember.duality.element.network.ReactionTriggeredPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.combat.S2CCombatPopupPacket.class,
+                com.ember.duality.element.combat.S2CCombatPopupPacket::encode, com.ember.duality.element.combat.S2CCombatPopupPacket::decode, com.ember.duality.element.combat.S2CCombatPopupPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket.class,
+                com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::encode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::decode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.skill.network.C2SCastSkillPacket.class,
+                com.ember.duality.element.skill.network.C2SCastSkillPacket::encode, com.ember.duality.element.skill.network.C2SCastSkillPacket::decode, com.ember.duality.element.skill.network.C2SCastSkillPacket::handle);
     }
 
     public static void syncDualityData(ServerPlayer player) {

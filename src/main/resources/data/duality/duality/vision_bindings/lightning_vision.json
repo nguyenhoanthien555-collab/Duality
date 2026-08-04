@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:lightning_vision",
+  "element_id": "duality:lightning",
+  "slots": {
+    "0": "duality:lightning_strike",
+    "1": "duality:chain_lightning",
+    "2": "duality:thunder_step",
+    "3": "duality:lightning_strike",
+    "4": "duality:thunder_step"
+  }
+}

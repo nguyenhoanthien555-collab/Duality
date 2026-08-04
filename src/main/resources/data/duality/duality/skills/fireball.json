@@ -1,0 +1,42 @@
+{
+  "id": "duality:fireball",
+  "display_name": "Fireball",
+  "description": "Launches a blazing sphere of fire that applies Fire affliction and deals area damage.",
+  "element_id": "duality:fire",
+  "cooldown_ticks": 40,
+  "cast_time_ticks": 10,
+  "mana_cost": 25.0,
+  "stamina_cost": 0.0,
+  "range": 16.0,
+  "radius": 3.0,
+  "base_damage": 8.0,
+  "is_projectile": true,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_fireball",
+  "sound_id": "minecraft:item.firecharge.use",
+  "particle_id": "minecraft:flame",
+  "target": "PROJECTILE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:fireball"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 8.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:fire",
+      "duration": 200,
+      "intensity": 1
+    }
+  ],
+  "tags": [
+    "offense",
+    "fire",
+    "aoe"
+  ]
+}

@@ -1,0 +1,207 @@
+package com.ember.duality.element.reaction.chain;
+
+import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.reaction.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Server-authoritative manager responsible for triggering, tracking, and executing chain reactions.
+ * Features cycle protection, depth limiting, activation caps, branching priority, and tick-delayed scheduling.
+ */
+@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ChainReactionManager {
+
+    private static final Map<UUID, Set<UUID>> ACTIVE_CHAINS_PER_ENTITY = new ConcurrentHashMap<>();
+    private static final Map<UUID, ChainState> ACTIVE_CHAINS = new ConcurrentHashMap<>();
+    private static final List<DelayedChainTask> DELAYED_TASKS = new ArrayList<>();
+
+    private ChainReactionManager() {}
+
+    private static class ChainState {
+        final UUID chainId;
+        final UUID entityUuid;
+        final Set<ResourceLocation> visitedReactions = new HashSet<>();
+        int activationCount = 0;
+
+        ChainState(UUID chainId, UUID entityUuid) {
+            this.chainId = chainId;
+            this.entityUuid = entityUuid;
+        }
+    }
+
+    private record DelayedChainTask(
+            LivingEntity target,
+            ReactionContext reactionContext,
+            ReactionResult result,
+            ChainReactionNode currentNode,
+            ChainReactionRule rule,
+            long executeAtTime
+    ) {}
+
+    /**
+     * Entry point invoked after a primary reaction successfully triggers on an entity.
+     */
+    public static void onReactionTriggered(LivingEntity entity, ReactionContext context, ReactionDefinition reaction, ReactionResult result) {
+        if (entity == null || entity.level().isClientSide() || reaction == null || result == null || !result.triggered()) {
+            return;
+        }
+
+        UUID chainId = UUID.randomUUID();
+        ChainReactionNode rootNode = new ChainReactionNode(reaction, 0, chainId, null, result.metadata());
+
+        // Pre-event (Cancelable)
+        ChainReactionEvents.ChainReactionStartedEvent startEvent = new ChainReactionEvents.ChainReactionStartedEvent(entity, chainId, rootNode);
+        if (MinecraftForge.EVENT_BUS.post(startEvent)) {
+            return;
+        }
+
+        ChainState state = new ChainState(chainId, entity.getUUID());
+        state.visitedReactions.add(reaction.getId());
+        state.activationCount++;
+        ACTIVE_CHAINS.put(chainId, state);
+        ACTIVE_CHAINS_PER_ENTITY.computeIfAbsent(entity.getUUID(), k -> ConcurrentHashMap.newKeySet()).add(chainId);
+
+        processChainStep(entity, context, result, rootNode, state);
+    }
+
+    private static void processChainStep(LivingEntity entity, ReactionContext context, ReactionResult previousResult, ChainReactionNode currentNode, ChainState state) {
+        int maxDepth = ElementConfig.maxChainDepth != null ? ElementConfig.maxChainDepth.get() : 8;
+        int maxActivations = ElementConfig.maxChainActivations != null ? ElementConfig.maxChainActivations.get() : 32;
+
+        if (currentNode.depth() >= maxDepth) {
+            terminateChain(entity, state, "Max depth limit reached (" + maxDepth + ")");
+            return;
+        }
+
+        if (state.activationCount >= maxActivations) {
+            terminateChain(entity, state, "Max activations limit reached (" + maxActivations + ")");
+            return;
+        }
+
+        List<ChainReactionRule> followUps = ChainReactionRegistry.lookup(currentNode.reaction().getId());
+        if (followUps.isEmpty()) {
+            terminateChain(entity, state, "Natural chain completion");
+            return;
+        }
+
+        for (ChainReactionRule rule : followUps) {
+            if (rule == null) continue;
+
+            // Probability check
+            if (rule.getProbability() < 1.0f && entity.getRandom().nextFloat() > rule.getProbability()) {
+                continue;
+            }
+
+            // Cycle protection
+            if (!rule.isAllowRepeat() && state.visitedReactions.contains(rule.getNextReactionId())) {
+                continue;
+            }
+
+            ReactionDefinition nextDefinition = ReactionRegistry.get(rule.getNextReactionId());
+            if (nextDefinition == null) {
+                continue;
+            }
+
+            // Schedule delayed execution or execute immediately
+            if (rule.getDelayTicks() > 0) {
+                long executeTime = entity.level().getGameTime() + rule.getDelayTicks();
+                synchronized (DELAYED_TASKS) {
+                    DELAYED_TASKS.add(new DelayedChainTask(entity, context, previousResult, currentNode, rule, executeTime));
+                }
+            } else {
+                executeFollowUp(entity, context, previousResult, currentNode, rule, nextDefinition, state);
+            }
+        }
+    }
+
+    private static void executeFollowUp(LivingEntity entity, ReactionContext context, ReactionResult previousResult, ChainReactionNode parentNode, ChainReactionRule rule, ReactionDefinition nextDefinition, ChainState state) {
+        if (!entity.isAlive()) {
+            terminateChain(entity, state, "Entity died");
+            return;
+        }
+
+        state.visitedReactions.add(nextDefinition.getId());
+        state.activationCount++;
+
+        ChainReactionNode nextNode = new ChainReactionNode(nextDefinition, parentNode.depth() + 1, state.chainId, nextDefinition.getPrimaryElement(), new CompoundTag());
+        ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, entity.level().getGameTime());
+
+        // Execute next reaction
+        ReactionResult result = nextDefinition.getExecutor().execute(context);
+        MinecraftForge.EVENT_BUS.post(new ChainReactionEvents.ChainReactionStepEvent(entity, chainContext, rule));
+
+        if (result.triggered()) {
+            processChainStep(entity, context, result, nextNode, state);
+        }
+    }
+
+    private static void terminateChain(LivingEntity entity, ChainState state, String reason) {
+        ACTIVE_CHAINS.remove(state.chainId);
+        Set<UUID> entityChains = ACTIVE_CHAINS_PER_ENTITY.get(entity.getUUID());
+        if (entityChains != null) {
+            entityChains.remove(state.chainId);
+            if (entityChains.isEmpty()) {
+                ACTIVE_CHAINS_PER_ENTITY.remove(entity.getUUID());
+            }
+        }
+        MinecraftForge.EVENT_BUS.post(new ChainReactionEvents.ChainReactionFinishedEvent(entity, state.chainId, state.activationCount, reason));
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+
+        synchronized (DELAYED_TASKS) {
+            if (DELAYED_TASKS.isEmpty()) return;
+
+            Iterator<DelayedChainTask> iterator = DELAYED_TASKS.iterator();
+            while (iterator.hasNext()) {
+                DelayedChainTask task = iterator.next();
+                if (task.target().level().getGameTime() >= task.executeAtTime()) {
+                    iterator.remove();
+                    ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
+                    if (state != null && task.target().isAlive()) {
+                        ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
+                        if (nextDef != null) {
+                            executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() != null) {
+            cleanupEntityData(event.getEntity().getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof LivingEntity entity) {
+            cleanupEntityData(entity.getUUID());
+        }
+    }
+
+    private static void cleanupEntityData(UUID entityUuid) {
+        Set<UUID> chains = ACTIVE_CHAINS_PER_ENTITY.remove(entityUuid);
+        if (chains != null) {
+            for (UUID chainId : chains) {
+                ACTIVE_CHAINS.remove(chainId);
+            }
+        }
+    }
+}

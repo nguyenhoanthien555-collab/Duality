@@ -1,0 +1,38 @@
+{
+  "id": "duality:radiant_beam",
+  "display_name": "Radiant Beam",
+  "description": "Fires a concentrated beam of divine light, searing enemies and applying Light affliction.",
+  "element_id": "duality:light",
+  "cooldown_ticks": 45,
+  "cast_time_ticks": 8,
+  "mana_cost": 25.0,
+  "stamina_cost": 0.0,
+  "range": 22.0,
+  "radius": 1.5,
+  "base_damage": 14.0,
+  "is_projectile": true,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_beam",
+  "sound_id": "minecraft:block.beacon.activate",
+  "particle_id": "minecraft:end_rod",
+  "target": "PROJECTILE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:radiant_beam"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 14.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:light",
+      "duration": 200,
+      "intensity": 1
+    }
+  ],
+  "tags": ["offense", "light", "projectile"]
+}

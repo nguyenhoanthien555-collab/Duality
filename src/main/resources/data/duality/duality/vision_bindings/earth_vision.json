@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:earth_vision",
+  "element_id": "duality:earth",
+  "slots": {
+    "0": "duality:rock_spike",
+    "1": "duality:earthen_shield",
+    "2": "duality:seismic_slam",
+    "3": "duality:rock_spike",
+    "4": "duality:seismic_slam"
+  }
+}

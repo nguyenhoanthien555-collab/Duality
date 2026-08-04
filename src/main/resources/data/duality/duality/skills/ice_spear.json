@@ -1,0 +1,42 @@
+{
+  "id": "duality:ice_spear",
+  "display_name": "Ice Spear",
+  "description": "Fires a piercing lance of frost in a line, dealing damage and slowing enemies.",
+  "element_id": "duality:ice",
+  "cooldown_ticks": 60,
+  "cast_time_ticks": 0,
+  "mana_cost": 30.0,
+  "stamina_cost": 0.0,
+  "range": 20.0,
+  "radius": 1.0,
+  "base_damage": 12.0,
+  "is_projectile": true,
+  "is_instant": true,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ice_spear",
+  "sound_id": "minecraft:block.glass.break",
+  "particle_id": "minecraft:snowflake",
+  "target": "LINE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:ice_spear"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 12.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:ice",
+      "duration": 160,
+      "intensity": 1
+    }
+  ],
+  "tags": [
+    "offense",
+    "ice",
+    "piercing"
+  ]
+}

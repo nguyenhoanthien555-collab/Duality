@@ -1,0 +1,39 @@
+{
+  "id": "duality:root_tangle",
+  "display_name": "Root Tangle",
+  "description": "Erupts thick brambles beneath surrounding enemies, entrapping them in place.",
+  "element_id": "duality:nature",
+  "cooldown_ticks": 110,
+  "cast_time_ticks": 12,
+  "mana_cost": 40.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 6.0,
+  "base_damage": 10.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_roots",
+  "sound_id": "minecraft:block.roots.break",
+  "particle_id": "minecraft:composter",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:nature",
+      "duration": 260,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:composter",
+      "count": 30
+    }
+  ],
+  "tags": ["debuff", "nature", "crowd_control"]
+}

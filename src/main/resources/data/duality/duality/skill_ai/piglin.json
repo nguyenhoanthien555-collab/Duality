@@ -1,0 +1,14 @@
+{
+  "id": "duality:piglin",
+  "attack_weight": 1.4,
+  "heal_weight": 0.8,
+  "buff_weight": 1.2,
+  "debuff_weight": 1.0,
+  "escape_weight": 1.0,
+  "combo_weight": 1.3,
+  "ultimate_weight": 1.2,
+  "preferred_range": 8.0,
+  "retreat_hp": 0.25,
+  "aggression": 1.3,
+  "randomness": 0.12
+}

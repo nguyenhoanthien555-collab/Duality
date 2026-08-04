@@ -1,0 +1,14 @@
+{
+  "id": "duality:ender_dragon",
+  "attack_weight": 2.5,
+  "heal_weight": 1.2,
+  "buff_weight": 1.8,
+  "debuff_weight": 2.0,
+  "escape_weight": 1.0,
+  "combo_weight": 2.5,
+  "ultimate_weight": 3.0,
+  "preferred_range": 20.0,
+  "retreat_hp": 0.1,
+  "aggression": 2.5,
+  "randomness": 0.05
+}

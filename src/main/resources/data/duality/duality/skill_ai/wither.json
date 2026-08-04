@@ -1,0 +1,15 @@
+{
+  "id": "duality:wither",
+  "attack_weight": 2.0,
+  "heal_weight": 1.0,
+  "buff_weight": 1.5,
+  "debuff_weight": 1.8,
+  "escape_weight": 0.5,
+  "combo_weight": 2.2,
+  "ultimate_weight": 2.8,
+  "preferred_element": "duality:shadow",
+  "preferred_range": 16.0,
+  "retreat_hp": 0.15,
+  "aggression": 2.0,
+  "randomness": 0.05
+}

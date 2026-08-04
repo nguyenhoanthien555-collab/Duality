@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:ice",
+  "secondaryElement": "duality:fire",
+  "priority": 170,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": false,
+  "executorType": "melt"
+}

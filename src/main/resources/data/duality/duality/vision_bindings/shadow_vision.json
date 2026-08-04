@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:shadow_vision",
+  "element_id": "duality:darkness",
+  "slots": {
+    "0": "duality:shadow_bolt",
+    "1": "duality:void_burst",
+    "2": "duality:soul_drain",
+    "3": "duality:shadow_bolt",
+    "4": "duality:soul_drain"
+  }
+}

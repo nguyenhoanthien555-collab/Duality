@@ -1,0 +1,198 @@
+package com.ember.duality.element;
+
+import com.ember.duality.Duality;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+
+import javax.annotation.Nullable;
+import java.util.*;
+
+/**
+ * Registry storing all registered {@link ElementDefinition}s in Duality.
+ * Registered on Mod Event Bus to populate built-in elements and freeze during FMLCommonSetupEvent.
+ */
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ElementRegistry {
+
+    private static final Map<ResourceLocation, ElementDefinition> REGISTRY = new LinkedHashMap<>();
+    private static boolean frozen = false;
+
+    private ElementRegistry() {}
+
+    public static synchronized void register(ElementDefinition definition) {
+        if (frozen) {
+            throw new IllegalStateException("Cannot register element '" + definition.getId() + "' after ElementRegistry is frozen!");
+        }
+        if (REGISTRY.containsKey(definition.getId())) {
+            throw new IllegalArgumentException("Duplicate element registration attempt for ID: " + definition.getId());
+        }
+        REGISTRY.put(definition.getId(), definition);
+    }
+
+    @Nullable
+    public static ElementDefinition get(ResourceLocation id) {
+        return REGISTRY.get(id);
+    }
+
+    public static boolean contains(ResourceLocation id) {
+        return id != null && REGISTRY.containsKey(id);
+    }
+
+    public static Collection<ElementDefinition> getAll() {
+        return Collections.unmodifiableCollection(REGISTRY.values());
+    }
+
+    public static int size() {
+        return REGISTRY.size();
+    }
+
+    public static boolean isFrozen() {
+        return frozen;
+    }
+
+    public static synchronized void freeze() {
+        frozen = true;
+    }
+
+    @SubscribeEvent
+    public static void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            registerBuiltInElements();
+            com.ember.duality.element.tick.ElementBehaviorRegistry.registerBuiltInBehaviors();
+            freeze();
+            com.ember.duality.element.reaction.BuiltInReactionRegistrar.registerAll();
+            com.ember.duality.compat.ElementCompatManager.init();
+        });
+    }
+
+    private static void registerBuiltInElements() {
+        if (!REGISTRY.isEmpty()) return; // Avoid re-registering if already populated
+
+        ResourceLocation tagOffensive = new ResourceLocation(Duality.MOD_ID, "offensive");
+        ResourceLocation tagElemental = new ResourceLocation(Duality.MOD_ID, "elemental");
+        ResourceLocation tagStatus = new ResourceLocation(Duality.MOD_ID, "status");
+        ResourceLocation tagUtility = new ResourceLocation(Duality.MOD_ID, "utility");
+        ResourceLocation tagSupport = new ResourceLocation(Duality.MOD_ID, "support");
+        ResourceLocation tagDivine = new ResourceLocation(Duality.MOD_ID, "divine");
+        ResourceLocation tagCorrupt = new ResourceLocation(Duality.MOD_ID, "corrupt");
+
+        // Fire
+        register(ElementDefinition.builder(ElementIds.FIRE)
+                .displayNameKey("element.duality.fire")
+                .color(0xFFFF4500)
+                .defaultDuration(200)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.REFRESH)
+                .priority(10)
+                .addTag(tagOffensive)
+                .addTag(tagElemental)
+                .build());
+
+        // Water
+        register(ElementDefinition.builder(ElementIds.WATER)
+                .displayNameKey("element.duality.water")
+                .color(0xFF1E90FF)
+                .defaultDuration(200)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.REFRESH)
+                .priority(5)
+                .addTag(tagElemental)
+                .addTag(tagUtility)
+                .build());
+
+        // Lightning
+        register(ElementDefinition.builder(ElementIds.LIGHTNING)
+                .displayNameKey("element.duality.lightning")
+                .color(0xFFFFD700)
+                .defaultDuration(160)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .priority(12)
+                .addTag(tagOffensive)
+                .addTag(tagElemental)
+                .build());
+
+        // Ice
+        register(ElementDefinition.builder(ElementIds.ICE)
+                .displayNameKey("element.duality.ice")
+                .color(0xFF00FFFF)
+                .defaultDuration(240)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.STACK)
+                .priority(8)
+                .addTag(tagStatus)
+                .addTag(tagElemental)
+                .build());
+
+        // Earth
+        register(ElementDefinition.builder(ElementIds.EARTH)
+                .displayNameKey("element.duality.earth")
+                .color(0xFF8B4513)
+                .defaultDuration(300)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.REFRESH)
+                .priority(6)
+                .addTag(tagElemental)
+                .addTag(tagStatus)
+                .build());
+
+        // Wind
+        register(ElementDefinition.builder(ElementIds.WIND)
+                .displayNameKey("element.duality.wind")
+                .color(0xFF87CEEB)
+                .defaultDuration(180)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.REFRESH)
+                .priority(4)
+                .addTag(tagUtility)
+                .addTag(tagElemental)
+                .build());
+
+        // Nature
+        register(ElementDefinition.builder(ElementIds.NATURE)
+                .displayNameKey("element.duality.nature")
+                .color(0xFF3CB371)
+                .defaultDuration(240)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.REFRESH)
+                .priority(3)
+                .addTag(tagSupport)
+                .addTag(tagElemental)
+                .build());
+
+        // Light
+        register(ElementDefinition.builder(ElementIds.LIGHT)
+                .displayNameKey("element.duality.light")
+                .color(0xFFFFF8DC)
+                .defaultDuration(200)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .priority(15)
+                .addTag(tagDivine)
+                .addTag(tagSupport)
+                .build());
+
+        // Darkness
+        register(ElementDefinition.builder(ElementIds.DARKNESS)
+                .displayNameKey("element.duality.darkness")
+                .color(0xFF4B0082)
+                .defaultDuration(200)
+                .maxStacks(5)
+                .maxIntensity(10)
+                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .priority(15)
+                .addTag(tagCorrupt)
+                .addTag(tagOffensive)
+                .build());
+    }
+}

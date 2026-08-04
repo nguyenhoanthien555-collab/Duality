@@ -1,0 +1,19 @@
+{
+  "id": "duality:chain_bolt",
+  "display_name": "Chain Bolt",
+  "speed": 2.2,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 60,
+  "hitboxSize": 0.25,
+  "pierce": 2,
+  "ricochet": 1,
+  "homingStrength": 0.1,
+  "movementType": "NO_GRAVITY",
+  "trailParticle": "minecraft:electric_spark",
+  "impactParticle": "minecraft:electric_spark",
+  "travelSound": "minecraft:entity.lightning_bolt.thunder",
+  "impactSound": "minecraft:block.conduit.attack.target",
+  "renderType": "SPRITE",
+  "tags": ["lightning", "projectile"]
+}

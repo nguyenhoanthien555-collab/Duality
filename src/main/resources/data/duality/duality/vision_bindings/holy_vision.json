@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:holy_vision",
+  "element_id": "duality:light",
+  "slots": {
+    "0": "duality:radiant_beam",
+    "1": "duality:holy_nova",
+    "2": "duality:divine_aegis",
+    "3": "duality:radiant_beam",
+    "4": "duality:divine_aegis"
+  }
+}

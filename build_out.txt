@@ -1,0 +1,362 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Java: 17.0.20, JVM: 17.0.20+8 (Eclipse Adoptium), Arch: amd64
+
+> Task :compileJava
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ElementAffliction.java:154: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ResourceLocation elementId = new ResourceLocation(tag.getString("element"));
+                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ElementAffliction.java:179: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                sourceId = new ResourceLocation(sTag.getString("sourceId"));
+                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ai\skill\loader\SkillAiProfile.java:28: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            new ResourceLocation("duality", "default"),
+            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\resistance\ResistanceProfile.java:148: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                builder.immunity(new ResourceLocation(list.getString(i)));
+                                 ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\resistance\ResistanceProfile.java:155: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                builder.blacklistReaction(new ResourceLocation(list.getString(i)));
+                                          ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\artifact\effect\ArtifactEffectRegistry.java:298: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(Duality.MOD_ID, path);
+               ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:75: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation AGGRESSIVE = new ResourceLocation("duality", "aggressive");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:76: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PATIENT    = new ResourceLocation("duality", "patient");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:77: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation HUNTER     = new ResourceLocation("duality", "hunter");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:78: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation DEFENSIVE  = new ResourceLocation("duality", "defensive");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:79: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation JUDGE      = new ResourceLocation("duality", "judge");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:80: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation BERSERKER  = new ResourceLocation("duality", "berserker");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatProfile.java:129: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        private ResourceLocation profileId = new ResourceLocation("duality", "custom");
+                                             ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\encounter\EncounterContext.java:64: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        private ResourceLocation encounterType = new ResourceLocation("duality", "generic");
+                                                 ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:25: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PHASE_1 = new ResourceLocation("duality", "phase_1");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:26: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PHASE_2 = new ResourceLocation("duality", "phase_2");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:27: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PHASE_3 = new ResourceLocation("duality", "phase_3");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:28: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation FINAL   = new ResourceLocation("duality", "final");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:31: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PRE_FIGHT  = new ResourceLocation("duality", "pre_fight");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:32: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation TRANSITION = new ResourceLocation("duality", "transition");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\BossPhase.java:33: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation DEFEATED   = new ResourceLocation("duality", "defeated");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\DragonBossHandler.java:28: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation DRAGON_ID = new ResourceLocation("duality", "ender_dragon");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\DragonBossHandler.java:110: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                ResourceLocation newPhase = new ResourceLocation("duality", phase.phaseName());
+                                            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\WardenBossHandler.java:26: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation WARDEN_ID = new ResourceLocation("duality", "warden");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\WardenBossHandler.java:115: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                ResourceLocation newPhase = new ResourceLocation("duality", phase.phaseName());
+                                            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\WitherBossHandler.java:25: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation WITHER_ID = new ResourceLocation("duality", "wither");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\boss\WitherBossHandler.java:107: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                ResourceLocation newPhase = new ResourceLocation("duality", phase.phaseName());
+                                            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\capability\DualityCapability.java:43: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation KEY = new ResourceLocation(Duality.MOD_ID, "player_duality_data");
+                                               ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\capability\DualityCapability.java:533: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                        new net.minecraft.resources.ResourceLocation("patchouli", "guide_book"));
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\capability\DualityCapability.java:581: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                new ResourceLocation("patchouli", "guide_book"));
+                ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\worldevent\WorldEventContext.java:70: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        private ResourceLocation eventType = new ResourceLocation("duality", "generic");
+                                             ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\worldevent\WorldEventContext.java:75: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        private ResourceLocation dimension = new ResourceLocation("overworld");
+                                             ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\presence\PresenceContext.java:73: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        private ResourceLocation dimension = new ResourceLocation("overworld");
+                                             ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:77: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation MELEE_ATTACK    = new ResourceLocation("duality", "melee_attack");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:78: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation RANGED_ATTACK   = new ResourceLocation("duality", "ranged_attack");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:79: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation AOE_ATTACK      = new ResourceLocation("duality", "aoe_attack");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:80: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation DEFEND          = new ResourceLocation("duality", "defend");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:81: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation RETREAT         = new ResourceLocation("duality", "retreat");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:82: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation GAP_CLOSE       = new ResourceLocation("duality", "gap_close");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:83: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation CREATE_DISTANCE = new ResourceLocation("duality", "create_distance");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:84: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation HEAL            = new ResourceLocation("duality", "heal");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:85: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation BUFF            = new ResourceLocation("duality", "buff");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:86: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation DEBUFF          = new ResourceLocation("duality", "debuff");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:87: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation SUMMON          = new ResourceLocation("duality", "summon");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:88: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PHASE_TRANSITION = new ResourceLocation("duality", "phase_transition");
+                                                            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:89: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation ADAPT_RESISTANCE = new ResourceLocation("duality", "adapt_resistance");
+                                                            ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:90: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation PUNISH_PATTERN  = new ResourceLocation("duality", "punish_pattern");
+                                                           ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatDecision.java:91: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation ABILITY           = new ResourceLocation("duality", "ability");
+                                                             ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\client\ClientRenderAPI.java:85: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                .id(new net.minecraft.resources.ResourceLocation("duality", "combat_" + decisionType))
+                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\client\DefaultProfiles.java:280: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(Duality.MOD_ID, path);
+               ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\client\hud\DualityHudOverlay.java:18: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation HOLY_ICON = new ResourceLocation(Duality.MOD_ID, "textures/gui/holy_icon.png");
+                                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\client\hud\DualityHudOverlay.java:19: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation UNHOLY_ICON = new ResourceLocation(Duality.MOD_ID, "textures/gui/unholy_icon.png");
+                                                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:11: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation CHRONICLE = new ResourceLocation(Duality.MOD_ID, "chronicle");
+                                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:12: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation BESTIARY = new ResourceLocation(Duality.MOD_ID, "bestiary");
+                                                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:13: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation BOSSES = new ResourceLocation(Duality.MOD_ID, "bosses");
+                                                  ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:14: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation WORLD = new ResourceLocation(Duality.MOD_ID, "world");
+                                                 ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:15: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation THE_RELIC = new ResourceLocation(Duality.MOD_ID, "the_relic");
+                                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:16: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation BALANCE = new ResourceLocation(Duality.MOD_ID, "balance");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:17: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation SECRETS = new ResourceLocation(Duality.MOD_ID, "secrets");
+                                                   ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:18: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation MOBS = new ResourceLocation(Duality.MOD_ID, "mobs");
+                                                ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:19: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation RELICS = new ResourceLocation(Duality.MOD_ID, "relics");
+                                                  ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:20: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation ARTIFACTS = new ResourceLocation(Duality.MOD_ID, "artifacts");
+                                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:21: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation LOCATIONS = new ResourceLocation(Duality.MOD_ID, "locations");
+                                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexCategory.java:22: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    public static final ResourceLocation EVENTS = new ResourceLocation(Duality.MOD_ID, "events");
+                                                  ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\codex\CodexMemoryData.java:37: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                    .category(new ResourceLocation(entryTag.getString("Category")))
+                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\combat\CombatManager.java:228: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                EliteProfile eliteProfile = EliteAPI.getProfile(new net.minecraft.resources.ResourceLocation(eliteIdStr));
+                                                                ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:98: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .bossId(new ResourceLocation(id))
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:103: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        if (j.has("musicId")) b.musicId(new ResourceLocation(getStr(j, "musicId", "")));
+                                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:105: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        if (j.has("lootTableId")) b.lootTableId(new ResourceLocation(getStr(j, "lootTableId", "")));
+                                                ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:133: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .lootId(new ResourceLocation(id))
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:156: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .id(new ResourceLocation(id))
+                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:177: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .id(new ResourceLocation(id))
+                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:200: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .id(new ResourceLocation(id))
+                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:220: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .id(new ResourceLocation(id))
+                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:277: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .eliteId(new ResourceLocation(id))
+                         ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:320: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        ResourceLocation mobTypeRl = new ResourceLocation(getStr(j, "targetMobType", "minecraft:zombie"));
+                                     ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentLoader.java:345: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+                .eventId(new ResourceLocation(id))
+                         ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\content\ContentReference.java:31: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+        return new ContentReference(new ResourceLocation(id), type);
+                                    ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:16: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+        InterModComms.sendTo("curios", SlotTypeMessage.REGISTER_TYPE,
+                                       ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:18: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                        .icon(new ResourceLocation("curios", "slot/empty_curio_slot"))
+                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:17: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_artifact")
+                          ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:17: warning: [removal] Builder in SlotTypeMessage has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_artifact")
+                                         ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:17: warning: [removal] Builder(String) in Builder has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_artifact")
+                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:18: warning: [removal] icon(ResourceLocation) in Builder has been deprecated and marked for removal
+                        .icon(new ResourceLocation("curios", "slot/empty_curio_slot"))
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:19: warning: [removal] priority(int) in Builder has been deprecated and marked for removal
+                        .priority(200).size(3).build());
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:19: warning: [removal] size(int) in Builder has been deprecated and marked for removal
+                        .priority(200).size(3).build());
+                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:19: warning: [removal] build() in Builder has been deprecated and marked for removal
+                        .priority(200).size(3).build());
+                                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:20: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+        InterModComms.sendTo("curios", SlotTypeMessage.REGISTER_TYPE,
+                                       ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:22: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                        .icon(new ResourceLocation("curios", "slot/empty_curio_slot"))
+                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:21: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_relic")
+                          ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:21: warning: [removal] Builder in SlotTypeMessage has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_relic")
+                                         ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:21: warning: [removal] Builder(String) in Builder has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_relic")
+                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:22: warning: [removal] icon(ResourceLocation) in Builder has been deprecated and marked for removal
+                        .icon(new ResourceLocation("curios", "slot/empty_curio_slot"))
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:23: warning: [removal] priority(int) in Builder has been deprecated and marked for removal
+                        .priority(220).size(5).build());
+                        ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:23: warning: [removal] size(int) in Builder has been deprecated and marked for removal
+                        .priority(220).size(5).build());
+                                      ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:23: warning: [removal] build() in Builder has been deprecated and marked for removal
+                        .priority(220).size(5).build());
+                                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:24: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+        InterModComms.sendTo("curios", SlotTypeMessage.REGISTER_TYPE,
+                                       ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:26: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                        .icon(new ResourceLocation("curios", "slot/empty_curio_slot"))
+                              ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:25: warning: [removal] SlotTypeMessage in top.theillusivec4.curios.api has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_book")
+                          ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\curios\CuriosSetup.java:25: warning: [removal] Builder in SlotTypeMessage has been deprecated and marked for removal
+                () -> new SlotTypeMessage.Builder("duality_book")
+                                         ^
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ai\skill\ElementAiSkillCaster.java:35: error: cannot find symbol
+            ResourceLocation profileId = new ResourceLocation("duality", mob.getType().getEncodeId() != null ? mob.getType().getEncodeId().getPath() : "zombie");
+                                                                                      ^
+  symbol:   method getEncodeId()
+  location: class EntityType<CAP#1>
+  where CAP#1 is a fresh type-variable:
+    CAP#1 extends Entity from capture of ?
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ai\skill\ElementAiSkillCaster.java:35: error: cannot find symbol
+            ResourceLocation profileId = new ResourceLocation("duality", mob.getType().getEncodeId() != null ? mob.getType().getEncodeId().getPath() : "zombie");
+                                                                                                                            ^
+  symbol:   method getEncodeId()
+  location: class EntityType<CAP#1>
+  where CAP#1 is a fresh type-variable:
+    CAP#1 extends Entity from capture of ?
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\ai\skill\ElementSkillCommands.java:112: error: cannot find symbol
+        src.sendSuccess(() -> Component.literal("Executed skill test for " + skillId + ": " + (result.success() ? "SUCCESS" : "FAILED (" + result.reason() + ")")).withStyle(result.success() ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+                                                                                                                                                 ^
+  symbol:   method reason()
+  location: variable result of type ElementSkillResult
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\test\ElementalVerticalSliceScenario.java:40: error: cannot find symbol
+        ElementStorageManager.applyAffliction(target, new ResourceLocation("duality", "fire"), 100, 1, player);
+                             ^
+  symbol:   method applyAffliction(Zombie,ResourceLocation,int,int,ServerPlayer)
+  location: class ElementStorageManager
+E:\project\Duality\forge-1.20.1-47.4.22-mdk\src\main\java\com\ember\duality\element\test\ElementalVerticalSliceScenario.java:44: error: cannot find symbol
+        ReactionManager.triggerReaction(target, new ResourceLocation("duality", "fire"), new ResourceLocation("duality", "water"), 1.0f, player);
+                       ^
+  symbol:   method triggerReaction(Zombie,ResourceLocation,ResourceLocation,float,ServerPlayer)
+  location: class ReactionManager
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files additionally use or override a deprecated API that is marked for removal.
+5 errors
+100 warnings
+
+> Task :compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 12s
+1 actionable task: 1 executed

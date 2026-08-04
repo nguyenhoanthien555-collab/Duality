@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:wind_vision",
+  "element_id": "duality:wind",
+  "slots": {
+    "0": "duality:water_blade",
+    "1": "duality:thunder_step",
+    "2": "duality:frost_nova",
+    "3": "duality:water_blade",
+    "4": "duality:thunder_step"
+  }
+}

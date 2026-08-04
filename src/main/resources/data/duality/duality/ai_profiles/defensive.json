@@ -1,0 +1,9 @@
+{
+  "reactionPriority": 1.5,
+  "damagePriority": 1.0,
+  "resistanceAvoidance": 3.0,
+  "cooldownUsage": 1.5,
+  "comboPreservation": 2.0,
+  "randomness": 0.2,
+  "retreatThreshold": 0.4
+}

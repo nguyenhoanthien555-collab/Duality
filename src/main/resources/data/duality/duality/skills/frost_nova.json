@@ -1,0 +1,39 @@
+{
+  "id": "duality:frost_nova",
+  "display_name": "Frost Nova",
+  "description": "Explodes in a wave of glacial frost, freezing surrounding enemies solid.",
+  "element_id": "duality:ice",
+  "cooldown_ticks": 75,
+  "cast_time_ticks": 8,
+  "mana_cost": 35.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 5.0,
+  "base_damage": 12.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_freeze",
+  "sound_id": "minecraft:block.glass.break",
+  "particle_id": "minecraft:snowflake",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 12.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:ice",
+      "duration": 240,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:snowflake",
+      "count": 35
+    }
+  ],
+  "tags": ["debuff", "ice", "aoe", "freeze"]
+}

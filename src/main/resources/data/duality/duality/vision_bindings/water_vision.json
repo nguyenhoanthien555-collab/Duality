@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:water_vision",
+  "element_id": "duality:water",
+  "slots": {
+    "0": "duality:water_blade",
+    "1": "duality:tidal_surge",
+    "2": "duality:bubble_shield",
+    "3": "duality:water_blade",
+    "4": "duality:tidal_surge"
+  }
+}

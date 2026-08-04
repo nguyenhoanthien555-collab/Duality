@@ -1,0 +1,19 @@
+{
+  "id": "duality:magic_missile",
+  "display_name": "Magic Missile",
+  "speed": 1.6,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 80,
+  "hitboxSize": 0.3,
+  "pierce": 0,
+  "ricochet": 1,
+  "homingStrength": 0.5,
+  "movementType": "HOMING",
+  "trailParticle": "minecraft:crit",
+  "impactParticle": "minecraft:crit",
+  "travelSound": "minecraft:entity.firework_rocket.blast",
+  "impactSound": "minecraft:entity.firework_rocket.twinkle",
+  "renderType": "SPRITE",
+  "tags": ["arcane", "magic"]
+}

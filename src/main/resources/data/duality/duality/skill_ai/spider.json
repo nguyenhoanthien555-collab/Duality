@@ -1,0 +1,14 @@
+{
+  "id": "duality:spider",
+  "attack_weight": 1.6,
+  "heal_weight": 0.3,
+  "buff_weight": 0.5,
+  "debuff_weight": 1.5,
+  "escape_weight": 1.0,
+  "combo_weight": 1.4,
+  "ultimate_weight": 1.0,
+  "preferred_range": 4.0,
+  "retreat_hp": 0.2,
+  "aggression": 1.5,
+  "randomness": 0.2
+}

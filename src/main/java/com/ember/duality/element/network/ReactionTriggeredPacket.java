@@ -1,0 +1,52 @@
+package com.ember.duality.element.network;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.Objects;
+import java.util.function.Supplier;
+
+/**
+ * Immutable network packet notifying clients when an elemental reaction triggers on an entity.
+ * Used exclusively for client visuals, sounds, particles, and HUD indicators.
+ */
+public record ReactionTriggeredPacket(
+        int entityId,
+        ResourceLocation reactionId,
+        ResourceLocation primaryElement,
+        ResourceLocation secondaryElement,
+        CompoundTag metadata
+) {
+    public ReactionTriggeredPacket {
+        Objects.requireNonNull(reactionId, "Reaction ID cannot be null in ReactionTriggeredPacket");
+        Objects.requireNonNull(primaryElement, "Primary element cannot be null in ReactionTriggeredPacket");
+        Objects.requireNonNull(secondaryElement, "Secondary element cannot be null in ReactionTriggeredPacket");
+        metadata = metadata == null ? new CompoundTag() : metadata.copy();
+    }
+
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeVarInt(entityId);
+        buf.writeResourceLocation(reactionId);
+        buf.writeResourceLocation(primaryElement);
+        buf.writeResourceLocation(secondaryElement);
+        buf.writeNbt(metadata);
+    }
+
+    public static ReactionTriggeredPacket decode(FriendlyByteBuf buf) {
+        int id = buf.readVarInt();
+        ResourceLocation reactionId = buf.readResourceLocation();
+        ResourceLocation primary = buf.readResourceLocation();
+        ResourceLocation secondary = buf.readResourceLocation();
+        CompoundTag meta = buf.readNbt();
+        return new ReactionTriggeredPacket(id, reactionId, primary, secondary, meta);
+    }
+
+    public static void handle(ReactionTriggeredPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> {
+            ClientElementNetworkHandler.handleReactionTriggered(msg);
+        });
+        ctx.get().setPacketHandled(true);
+    }
+}

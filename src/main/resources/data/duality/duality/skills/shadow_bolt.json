@@ -1,0 +1,42 @@
+{
+  "id": "duality:shadow_bolt",
+  "display_name": "Shadow Bolt",
+  "description": "Seeks out the nearest enemy, inflicting dark damage and shadow affliction.",
+  "element_id": "duality:shadow",
+  "cooldown_ticks": 50,
+  "cast_time_ticks": 8,
+  "mana_cost": 20.0,
+  "stamina_cost": 0.0,
+  "range": 16.0,
+  "radius": 0.0,
+  "base_damage": 10.0,
+  "is_projectile": true,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_shadow_bolt",
+  "sound_id": "minecraft:entity.wither.shoot",
+  "particle_id": "minecraft:smoke",
+  "target": "NEAREST",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:shadow_bolt"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:shadow",
+      "duration": 200,
+      "intensity": 1
+    }
+  ],
+  "tags": [
+    "offense",
+    "shadow",
+    "homing"
+  ]
+}

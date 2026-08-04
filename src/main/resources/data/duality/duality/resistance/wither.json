@@ -1,0 +1,11 @@
+{
+  "entityType": "minecraft:wither",
+  "genericDamageMultiplier": 0.5,
+  "reactionMultiplier": 0.5,
+  "immunities": [
+    "duality:darkness"
+  ],
+  "vulnerabilities": {
+    "duality:light": 1.5
+  }
+}

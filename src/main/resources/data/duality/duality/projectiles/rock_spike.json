@@ -1,0 +1,19 @@
+{
+  "id": "duality:rock_spike",
+  "display_name": "Rock Spike",
+  "speed": 1.2,
+  "gravity": 0.05,
+  "drag": 0.01,
+  "lifetime": 70,
+  "hitboxSize": 0.5,
+  "pierce": 0,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "PARABOLIC",
+  "trailParticle": "minecraft:crit",
+  "impactParticle": "minecraft:block_crack",
+  "travelSound": "minecraft:block.stone.step",
+  "impactSound": "minecraft:block.stone.break",
+  "renderType": "SPRITE",
+  "tags": ["earth", "projectile"]
+}

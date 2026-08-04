@@ -1,0 +1,19 @@
+{
+  "id": "duality:shadow_bolt",
+  "display_name": "Shadow Bolt",
+  "speed": 1.2,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 100,
+  "hitboxSize": 0.4,
+  "pierce": 0,
+  "ricochet": 0,
+  "homingStrength": 0.8,
+  "movementType": "HOMING",
+  "trailParticle": "minecraft:smoke",
+  "impactParticle": "minecraft:smoke",
+  "travelSound": "minecraft:entity.wither.shoot",
+  "impactSound": "minecraft:entity.wither.hurt",
+  "renderType": "SPRITE",
+  "tags": ["shadow", "homing"]
+}

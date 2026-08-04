@@ -1,0 +1,39 @@
+{
+  "id": "duality:thunder_step",
+  "display_name": "Thunder Step",
+  "description": "Transforms into pure electricity, instantly dashing forward and discharging thunder in all directions.",
+  "element_id": "duality:lightning",
+  "cooldown_ticks": 110,
+  "cast_time_ticks": 5,
+  "mana_cost": 45.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 5.0,
+  "base_damage": 18.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": false,
+  "animation_id": "duality:cast_dash",
+  "sound_id": "minecraft:entity.lightning_bolt.thunder",
+  "particle_id": "minecraft:electric_spark",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 18.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:lightning",
+      "duration": 200,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:electric_spark",
+      "count": 40
+    }
+  ],
+  "tags": ["offense", "lightning", "mobility", "aoe"]
+}

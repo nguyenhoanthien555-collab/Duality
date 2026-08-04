@@ -1,0 +1,14 @@
+{
+  "id": "duality:enderman",
+  "attack_weight": 1.6,
+  "heal_weight": 0.5,
+  "buff_weight": 1.0,
+  "debuff_weight": 1.2,
+  "escape_weight": 2.0,
+  "combo_weight": 1.8,
+  "ultimate_weight": 1.5,
+  "preferred_range": 6.0,
+  "retreat_hp": 0.4,
+  "aggression": 1.4,
+  "randomness": 0.1
+}

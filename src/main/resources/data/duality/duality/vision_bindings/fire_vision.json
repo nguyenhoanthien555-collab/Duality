@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:fire_vision",
+  "element_id": "duality:fire",
+  "slots": {
+    "0": "duality:fireball",
+    "1": "duality:fire_blast",
+    "2": "duality:flame_pillar",
+    "3": "duality:fireball",
+    "4": "duality:flame_pillar"
+  }
+}

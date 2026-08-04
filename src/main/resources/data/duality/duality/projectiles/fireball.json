@@ -1,0 +1,19 @@
+{
+  "id": "duality:fireball",
+  "display_name": "Fireball",
+  "speed": 1.5,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 80,
+  "hitboxSize": 0.35,
+  "pierce": 0,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "NO_GRAVITY",
+  "trailParticle": "minecraft:flame",
+  "impactParticle": "minecraft:explosion",
+  "travelSound": "minecraft:item.firecharge.use",
+  "impactSound": "minecraft:entity.generic.explode",
+  "renderType": "SPRITE",
+  "tags": ["fire", "projectile"]
+}

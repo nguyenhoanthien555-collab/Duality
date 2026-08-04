@@ -1,0 +1,13 @@
+{
+  "entityType": "minecraft:ender_dragon",
+  "genericDamageMultiplier": 0.4,
+  "reactionMultiplier": 0.3,
+  "immunities": [
+    "duality:light",
+    "duality:darkness"
+  ],
+  "blockedReactions": [
+    "duality:collapse",
+    "duality:firestorm"
+  ]
+}

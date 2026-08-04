@@ -1,0 +1,48 @@
+{
+  "id": "duality:holy_nova",
+  "display_name": "Holy Nova",
+  "description": "Releases a burst of sacred light around the caster, healing allies and knocking back enemies.",
+  "element_id": "duality:holy",
+  "cooldown_ticks": 100,
+  "cast_time_ticks": 15,
+  "mana_cost": 50.0,
+  "stamina_cost": 0.0,
+  "range": 0.0,
+  "radius": 6.0,
+  "base_damage": 0.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_holy_nova",
+  "sound_id": "minecraft:entity.player.levelup",
+  "particle_id": "minecraft:glow",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "HEAL",
+      "value": 8.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 0.8
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:glow",
+      "count": 30
+    },
+    {
+      "type": "SOUND",
+      "sound": "minecraft:entity.player.levelup",
+      "volume": 1.0,
+      "pitch": 1.1
+    }
+  ],
+  "tags": [
+    "support",
+    "holy",
+    "heal",
+    "aoe"
+  ]
+}

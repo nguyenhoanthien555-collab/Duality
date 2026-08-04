@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:fire",
+  "secondaryElement": "duality:earth",
+  "priority": 160,
+  "cooldownTicks": 0,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "magma"
+}

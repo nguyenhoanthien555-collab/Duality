@@ -1,0 +1,42 @@
+{
+  "id": "duality:soul_drain",
+  "display_name": "Soul Drain",
+  "description": "Siphons the life force from surrounding enemies, dealing darkness damage and healing the caster.",
+  "element_id": "duality:darkness",
+  "cooldown_ticks": 120,
+  "cast_time_ticks": 12,
+  "mana_cost": 50.0,
+  "stamina_cost": 0.0,
+  "radius": 6.0,
+  "base_damage": 18.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_drain",
+  "sound_id": "minecraft:entity.wither.spawn",
+  "particle_id": "minecraft:sculk_soul",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 18.0
+    },
+    {
+      "type": "HEAL",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:darkness",
+      "duration": 280,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:sculk_soul",
+      "count": 40
+    }
+  ],
+  "tags": ["offense", "darkness", "lifesteal", "aoe", "ultimate"]
+}

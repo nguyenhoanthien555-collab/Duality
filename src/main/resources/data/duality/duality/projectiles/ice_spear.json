@@ -1,0 +1,19 @@
+{
+  "id": "duality:ice_spear",
+  "display_name": "Ice Spear",
+  "speed": 2.2,
+  "gravity": 0.0,
+  "drag": 0.0,
+  "lifetime": 60,
+  "hitboxSize": 0.3,
+  "pierce": 2,
+  "ricochet": 0,
+  "homingStrength": 0.0,
+  "movementType": "LINEAR",
+  "trailParticle": "minecraft:snowflake",
+  "impactParticle": "minecraft:snowflake",
+  "travelSound": "minecraft:block.glass.break",
+  "impactSound": "minecraft:block.glass.break",
+  "renderType": "SPRITE",
+  "tags": ["ice", "piercing"]
+}

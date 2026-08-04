@@ -1,0 +1,13 @@
+{
+  "entityType": "minecraft:zombie",
+  "genericDamageMultiplier": 1.0,
+  "reactionMultiplier": 1.0,
+  "damageOverTimeMultiplier": 1.2,
+  "healingMultiplier": 0.5,
+  "vulnerabilities": {
+    "duality:fire": 1.5
+  },
+  "immunities": [
+    "duality:nature"
+  ]
+}

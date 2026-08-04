@@ -1,0 +1,38 @@
+{
+  "id": "duality:water_blade",
+  "display_name": "Water Blade",
+  "description": "Fires a sharp blade of pressurized water that pierces targets and applies Water affliction.",
+  "element_id": "duality:water",
+  "cooldown_ticks": 30,
+  "cast_time_ticks": 5,
+  "mana_cost": 15.0,
+  "stamina_cost": 0.0,
+  "range": 18.0,
+  "radius": 1.5,
+  "base_damage": 10.0,
+  "is_projectile": true,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_water_blade",
+  "sound_id": "minecraft:item.bucket.empty",
+  "particle_id": "minecraft:splash",
+  "target": "PROJECTILE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:water_blade"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:water",
+      "duration": 200,
+      "intensity": 1
+    }
+  ],
+  "tags": ["offense", "water", "projectile"]
+}

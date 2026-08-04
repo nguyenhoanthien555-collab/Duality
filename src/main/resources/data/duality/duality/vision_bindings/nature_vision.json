@@ -1,0 +1,11 @@
+{
+  "vision_id": "duality:nature_vision",
+  "element_id": "duality:nature",
+  "slots": {
+    "0": "duality:thorn_whip",
+    "1": "duality:healing_bloom",
+    "2": "duality:root_tangle",
+    "3": "duality:thorn_whip",
+    "4": "duality:healing_bloom"
+  }
+}
