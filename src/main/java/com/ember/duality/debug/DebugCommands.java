@@ -52,7 +52,14 @@ public final class DebugCommands {
         var duality = Commands.literal("duality")
                 .requires(src -> src.hasPermission(2));
 
-        var debug = Commands.literal("debug");
+        // Sprint 36: each subtree carries its own permission gate rather than relying on the root's.
+        // Three classes register a root "duality" literal, and Brigadier's CommandNode.addChild
+        // merges same-named nodes by keeping the FIRST registered node's requirement — only the
+        // command is overwritten. Registration order across FORGE-bus subscribers is not specified,
+        // so a root-only gate here was silently conditional on which class happened to register
+        // first. These are op-only debug tools; they must not depend on that.
+        var debug = Commands.literal("debug")
+                .requires(src -> src.hasPermission(2));
 
         var forcewave = Commands.literal("forcewave")
                 .then(Commands.argument("mobType", StringArgumentType.word())
@@ -74,11 +81,13 @@ public final class DebugCommands {
 
         // /duality alignment — show alignment state
         var alignment = Commands.literal("alignment")
+                .requires(src -> src.hasPermission(2))
                 .executes(ctx -> showAlignment(ctx.getSource()));
         duality.then(alignment);
 
         // /duality event — world event management
-        var eventCmd = Commands.literal("event");
+        var eventCmd = Commands.literal("event")
+                .requires(src -> src.hasPermission(2));
 
         var eventList = Commands.literal("list")
                 .executes(ctx -> listEvents(ctx.getSource()));

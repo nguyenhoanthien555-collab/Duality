@@ -234,5 +234,52 @@
   "item.duality.origin_fragment.origin": "Origin: Primeval Creation Altar",
   "item.duality.origin_fragment.lore": "\"A remnant of the world before the duality split.\"",
   "item.duality.the_call_of_god.origin": "Origin: Realm of the Ancients",
-  "item.duality.the_call_of_god.lore": "\"The ancient entity speaks to those who dare listen.\""
+  "item.duality.the_call_of_god.lore": "\"The ancient entity speaks to those who dare listen.\"",
+
+  "item.duality.fire_charm": "Fire Charm",
+  "item.duality.water_charm": "Water Charm",
+  "item.duality.earth_charm": "Earth Charm",
+  "item.duality.lightning_charm": "Lightning Charm",
+  "item.duality.nature_charm": "Nature Charm",
+  "item.duality.ice_charm": "Ice Charm",
+  "item.duality.light_charm": "Light Charm",
+  "item.duality.darkness_charm": "Darkness Charm",
+
+  "item.duality.fire_charm.desc": "§7Hurls an explosive sphere of fire.",
+  "item.duality.water_charm.desc": "§7Cuts forward with a blade of pressurised water.",
+  "item.duality.earth_charm.desc": "§7Drives a spike of stone up beneath the target.",
+  "item.duality.lightning_charm.desc": "§7Calls a bolt of lightning down on the target.",
+  "item.duality.nature_charm.desc": "§7Lashes the target with a barbed vine.",
+  "item.duality.ice_charm.desc": "§7Launches a shard of piercing ice.",
+  "item.duality.light_charm.desc": "§7Fires a sustained beam of radiant light.",
+  "item.duality.darkness_charm.desc": "§7Detonates a sphere of collapsing void.",
+
+  "curios.identifier.duality_element_charm": "Element Charm",
+  "key.categories.duality_skills": "Duality Skills",
+  "key.duality.charm_slot_1": "Cast Charm Slot 1",
+  "key.duality.charm_slot_2": "Cast Charm Slot 2",
+
+  "element.duality.fire": "Fire",
+  "element.duality.water": "Water",
+  "element.duality.lightning": "Lightning",
+  "element.duality.ice": "Ice",
+  "element.duality.earth": "Earth",
+  "element.duality.wind": "Wind",
+  "element.duality.nature": "Nature",
+  "element.duality.light": "Light",
+  "element.duality.darkness": "Darkness",
+
+  "tooltip.duality.charm.element": "Element",
+  "tooltip.duality.charm.alignment": "Alignment",
+  "tooltip.duality.charm.skill": "Skill",
+  "tooltip.duality.charm.damage": "Base Damage",
+  "tooltip.duality.charm.cooldown": "Base Cooldown",
+  "tooltip.duality.charm.slot": "Slot",
+  "tooltip.duality.charm.slot_value": "Element Charm",
+  "tooltip.duality.alignment.light": "Light",
+  "tooltip.duality.alignment.dark": "Darkness",
+  "tooltip.duality.alignment.neutral": "Neutral",
+  "tooltip.duality.charm.seconds": "%ss",
+
+  "message.duality.charm.empty_slot": "No Element Charm in slot %s!"
 }

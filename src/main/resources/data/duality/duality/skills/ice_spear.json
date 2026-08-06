@@ -17,7 +17,7 @@
   "animation_id": "duality:cast_ice_spear",
   "sound_id": "minecraft:block.glass.break",
   "particle_id": "minecraft:snowflake",
-  "target": "LINE",
+  "target": "PROJECTILE",
   "effects": [
     {
       "type": "SPAWN_PROJECTILE",

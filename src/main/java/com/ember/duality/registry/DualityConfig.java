@@ -96,12 +96,16 @@ public final class DualityConfig {
         B.pop();
 
         B.push("rarity");
-        rarityCommonWeight = B.defineInRange("common_weight", 58.0, 0.0, 100.0);
+        // Sprint 36 rebalance: Legendary down, Godlike down hard, Rare and Epic untouched.
+        // rollRarity() normalises by the sum of these weights, so the 1.68 removed from the top
+        // two tiers is added to Common. Leaving the sum short would instead inflate Rare and
+        // Epic's share of the roll — the opposite of "unchanged".
+        rarityCommonWeight = B.defineInRange("common_weight", 59.68, 0.0, 100.0);
         rarityUncommonWeight = B.defineInRange("uncommon_weight", 24.0, 0.0, 100.0);
         rarityRareWeight = B.defineInRange("rare_weight", 10.0, 0.0, 100.0);
         rarityEpicWeight = B.defineInRange("epic_weight", 5.0, 0.0, 100.0);
-        rarityLegendaryWeight = B.defineInRange("legendary_weight", 2.5, 0.0, 100.0);
-        rarityGodlikeWeight = B.defineInRange("godlike_weight", 0.5, 0.0, 100.0);
+        rarityLegendaryWeight = B.defineInRange("legendary_weight", 1.2, 0.0, 100.0);
+        rarityGodlikeWeight = B.defineInRange("godlike_weight", 0.12, 0.0, 100.0);
         rarityNotifyRange = B.defineInRange("notify_range", 48.0, 8.0, 256.0);
         B.pop();
 

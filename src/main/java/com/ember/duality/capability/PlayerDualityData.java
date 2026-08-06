@@ -47,13 +47,15 @@ public interface PlayerDualityData {
     long getEquinoxCooldownEnd();
     void setEquinoxCooldownEnd(long time);
 
+    /**
+     * The zone this balance value falls in.
+     *
+     * <p>Delegates to {@link BalanceZone#fromValue}, which is the single definition of the zone
+     * thresholds. This method used to carry its own copy of them, so the server (which reads here)
+     * and the HUD (which reads {@code fromValue}) could disagree after any threshold change.
+     */
     default BalanceZone getBalanceZone() {
-        int b = getBalance();
-        if (b >= 90) return BalanceZone.LIGHT_OVERLOAD;
-        if (b >= 11) return BalanceZone.LIGHT_LEANING;
-        if (b >= -10) return BalanceZone.PERFECT_BALANCE;
-        if (b >= -89) return BalanceZone.DARK_LEANING;
-        return BalanceZone.DARK_OVERLOAD;
+        return BalanceZone.fromValue(getBalance());
     }
 
     // Relic Memory (personality system)

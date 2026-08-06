@@ -16,7 +16,7 @@
   "interruptible": false,
   "animation_id": "duality:cast_harden",
   "sound_id": "minecraft:block.stone.place",
-  "particle_id": "minecraft:crit",
+  "particle_id": "minecraft:ash",
   "target": "SELF",
   "effects": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:crit",
+      "particle": "minecraft:ash",
       "count": 25
     }
   ],

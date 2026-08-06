@@ -16,7 +16,7 @@
   "interruptible": true,
   "animation_id": "duality:cast_wave",
   "sound_id": "minecraft:entity.player.splash",
-  "particle_id": "minecraft:bubble",
+  "particle_id": "minecraft:splash",
   "target": "AREA",
   "effects": [
     {

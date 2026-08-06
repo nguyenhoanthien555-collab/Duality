@@ -2,7 +2,7 @@
   "id": "duality:holy_nova",
   "display_name": "Holy Nova",
   "description": "Releases a burst of sacred light around the caster, healing allies and knocking back enemies.",
-  "element_id": "duality:holy",
+  "element_id": "duality:light",
   "cooldown_ticks": 100,
   "cast_time_ticks": 15,
   "mana_cost": 50.0,
@@ -31,12 +31,6 @@
       "type": "PARTICLE",
       "particle": "minecraft:glow",
       "count": 30
-    },
-    {
-      "type": "SOUND",
-      "sound": "minecraft:entity.player.levelup",
-      "volume": 1.0,
-      "pitch": 1.1
     }
   ],
   "tags": [

@@ -118,7 +118,17 @@ public class ModCreativeTab {
                         output.accept(ModItems.RELIC_OF_HARMONY.get());
                         output.accept(ModItems.RELIC_OF_VOID.get());
 
-                        // 6. Duality Manual (Patchouli Guide Book)
+                        // 6. Element Charms (active skills — G / H Curios slots)
+                        output.accept(ModItems.FIRE_CHARM.get());
+                        output.accept(ModItems.WATER_CHARM.get());
+                        output.accept(ModItems.EARTH_CHARM.get());
+                        output.accept(ModItems.LIGHTNING_CHARM.get());
+                        output.accept(ModItems.NATURE_CHARM.get());
+                        output.accept(ModItems.ICE_CHARM.get());
+                        output.accept(ModItems.LIGHT_CHARM.get());
+                        output.accept(ModItems.DARKNESS_CHARM.get());
+
+                        // 7. Duality Manual (Patchouli Guide Book)
                         var patchouliBook = BuiltInRegistries.ITEM.get(
                                 new ResourceLocation("patchouli", "guide_book"));
                         if (patchouliBook != Items.AIR) {

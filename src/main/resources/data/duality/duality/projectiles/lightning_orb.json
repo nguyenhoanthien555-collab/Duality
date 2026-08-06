@@ -11,8 +11,8 @@
   "homingStrength": 0.3,
   "movementType": "HOMING",
   "trailParticle": "minecraft:electric_spark",
-  "impactParticle": "minecraft:electric_spark",
-  "travelSound": "minecraft:entity.lightning_bolt.thunder",
+  "impactParticle": "minecraft:crit",
+  "travelSound": "minecraft:block.amethyst_block.hit",
   "impactSound": "minecraft:entity.lightning_bolt.impact",
   "renderType": "SPRITE",
   "tags": ["lightning", "orb"]

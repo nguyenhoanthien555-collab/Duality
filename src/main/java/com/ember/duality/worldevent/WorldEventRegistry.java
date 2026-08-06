@@ -31,9 +31,16 @@ public final class WorldEventRegistry {
         PROFILES.put(profile.getEventId(), profile);
     }
 
+    /**
+     * Drop data-loaded profiles ahead of a content reload.
+     *
+     * <p>Only {@code PROFILES} is cleared. {@code RUNTIME_EVENTS} is populated by the static
+     * initialiser, which runs once per JVM — clearing it here emptied it permanently on the first
+     * {@code /reload}, after which the four Living World events could not be looked up or started
+     * for the rest of the session. Code-registered content is not the reload's to discard.
+     */
     public static void clear() {
         PROFILES.clear();
-        RUNTIME_EVENTS.clear();
     }
 
     public static WorldEventProfile get(ResourceLocation id) {
@@ -78,5 +85,17 @@ public final class WorldEventRegistry {
 
     public static DualityWorldEvent getRuntimeEvent(String eventId) {
         return RUNTIME_EVENTS.get(eventId);
+    }
+
+    /**
+     * Clear runtime state on every registered event without firing their end hooks.
+     *
+     * <p>Called on server stop. These instances are static and survive it, so an event left active
+     * would otherwise resume ticking in the next world loaded.
+     */
+    public static void resetRuntimeEvents() {
+        for (DualityWorldEvent event : RUNTIME_EVENTS.values()) {
+            event.reset();
+        }
     }
 }

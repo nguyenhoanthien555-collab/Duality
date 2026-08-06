@@ -1,6 +1,7 @@
 package com.ember.duality.client.vfx;
 
 import com.ember.duality.Duality;
+import com.ember.duality.client.ClientWorldEventState;
 import com.ember.duality.vfx.VFXContext;
 import com.ember.duality.vfx.VFXProfile;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,12 @@ import java.util.Map;
  *
  * Preset strings like "storm_coming", "divine_light", "deep_dark"
  * map to fog color/density tuples.
+ *
+ * <p><strong>Sprint 36 Phase 2 fix:</strong> Living World events now drive this renderer via
+ * {@link ClientWorldEventState} rather than VFXProfile routing. The four code-registered events
+ * (Blood Moon, Solar Eclipse, Holy Rain, Corruption Storm) broadcast their active state to clients,
+ * which resolves the "no red sky / no red moon / no tint" bug — those effects were never firing
+ * because the server-only WorldEventEvents.Started never told the client an event was running.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class WorldEffectRenderer {
@@ -41,11 +48,55 @@ public final class WorldEffectRenderer {
                 new WorldState(profile, context, params, System.currentTimeMillis()));
     }
 
+    // ===== LIVING WORLD EVENT PRESENTATION =====
+
+    /**
+     * Fog parameters for the active Living World event, or null when none is active.
+     *
+     * <p>These are driven directly off {@link ClientWorldEventState} rather than the timed
+     * {@code effects} map: a world event's duration is owned server-side and re-broadcast while it
+     * runs, so the client should hold the effect for exactly as long as the server says it is
+     * active — not for a fixed client-side countdown that could drift or expire early.
+     */
+    private static WorldParams activeEventParams() {
+        String eventId = ClientWorldEventState.getActiveEvent();
+        if (eventId == null) return null;
+        return switch (eventId) {
+            case "blood_moon" -> new WorldParams(0.6f, 0.05f, 0.05f, 0.5f);
+            case "eclipse" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.7f);
+            case "holy_rain" -> new WorldParams(1f, 0.95f, 0.7f, 0.4f);
+            case "corruption_storm" -> new WorldParams(0.3f, 0.05f, 0.3f, 0.55f);
+            default -> null;
+        };
+    }
+
+    /** Screen tint colour for the active world event, or 0 when none applies. */
+    public static int activeEventTint() {
+        String eventId = ClientWorldEventState.getActiveEvent();
+        if (eventId == null) return 0;
+        return switch (eventId) {
+            case "blood_moon" -> 0x30FF0000;      // crimson wash
+            case "eclipse" -> 0x40000010;         // near-black
+            case "holy_rain" -> 0x20FFE070;       // warm gold
+            case "corruption_storm" -> 0x30AA00FF; // abyssal violet
+            default -> 0;
+        };
+    }
+
     // ===== FOG RENDERING =====
 
     @SubscribeEvent
     public static void onRenderFog(ViewportEvent.RenderFog event) {
-        if (effects.isEmpty()) return;
+        WorldParams eventParams = activeEventParams();
+        if (effects.isEmpty() && eventParams == null) return;
+
+        // Living World event fog — full strength for as long as the server reports it active.
+        if (eventParams != null) {
+            float newEnd = event.getFarPlaneDistance() * (1f - eventParams.fogDensity * 0.7f);
+            if (newEnd > event.getFarPlaneDistance() * 0.1f) {
+                event.setFarPlaneDistance(newEnd);
+            }
+        }
 
         long now = System.currentTimeMillis();
 
@@ -70,7 +121,8 @@ public final class WorldEffectRenderer {
 
     @SubscribeEvent
     public static void onRenderFogColor(ViewportEvent.ComputeFogColor event) {
-        if (effects.isEmpty()) return;
+        WorldParams eventParams = activeEventParams();
+        if (effects.isEmpty() && eventParams == null) return;
 
         long now = System.currentTimeMillis();
 
@@ -78,6 +130,16 @@ public final class WorldEffectRenderer {
         float totalG = event.getGreen();
         float totalB = event.getBlue();
         float totalWeight = 1f;
+
+        // Living World event colour — this is what produces the crimson Blood Moon sky and
+        // the golden Holy Rain wash the sprint reported as missing.
+        if (eventParams != null) {
+            float weight = eventParams.fogDensity;
+            totalR = (totalR * totalWeight + eventParams.fogR * weight) / (totalWeight + weight);
+            totalG = (totalG * totalWeight + eventParams.fogG * weight) / (totalWeight + weight);
+            totalB = (totalB * totalWeight + eventParams.fogB * weight) / (totalWeight + weight);
+            totalWeight += weight;
+        }
 
         for (WorldState ws : effects.values()) {
             int durationMs = ws.profile.getDurationTicks() * 50;

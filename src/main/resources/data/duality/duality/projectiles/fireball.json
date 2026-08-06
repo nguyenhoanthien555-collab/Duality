@@ -10,9 +10,9 @@
   "ricochet": 0,
   "homingStrength": 0.0,
   "movementType": "NO_GRAVITY",
-  "trailParticle": "minecraft:flame",
-  "impactParticle": "minecraft:explosion",
-  "travelSound": "minecraft:item.firecharge.use",
+  "trailParticle": "minecraft:small_flame",
+  "impactParticle": "minecraft:lava",
+  "travelSound": "minecraft:block.lava.pop",
   "impactSound": "minecraft:entity.generic.explode",
   "renderType": "SPRITE",
   "tags": ["fire", "projectile"]

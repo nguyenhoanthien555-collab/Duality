@@ -32,7 +32,6 @@ public final class BalanceManager {
     private static final UUID PERFECT_SPEED_ID = UUID.fromString("b2c3d4e5-f6a7-8901-bcde-f12345678901");
     private static final UUID PERFECT_ATK_SPEED_ID = UUID.fromString("c3d4e5f6-a7b8-9012-cdef-123456789012");
     private static final UUID PERFECT_DMG_ID = UUID.fromString("d4e5f6a7-b8c9-0123-defa-234567890123");
-    private static final UUID OVERLOAD_DMG_ID = UUID.fromString("e5f6a7b8-c9d0-1234-efab-345678901234");
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
@@ -159,9 +158,7 @@ public final class BalanceManager {
 
             // Sync on threshold crossing
             if (crossedThreshold(oldBalance, data.getBalance())) {
-                long now = player.level().getGameTime();
-                boolean inCombat = true;
-                ModNetwork.syncBalance(player, data, inCombat);
+                ModNetwork.syncBalance(player, data, true);
             }
         });
     }
@@ -308,25 +305,71 @@ public final class BalanceManager {
 
     private static final UUID DARK_OVERLOAD_HP_ID = UUID.fromString("f5e4d3c2-b1a0-9876-5432-109876543210");
 
+    /**
+     * Reconcile the player's attribute modifiers with their current balance zone.
+     *
+     * <p>Sprint 36: this used to call {@link #clearAllModifiers} and re-add unconditionally, every
+     * tick, for every relic-wearing player. Each removal and each addition marks the attribute
+     * dirty, so vanilla queued attribute-sync packets to the client roughly twenty times a second
+     * per player for modifiers whose values had not changed. MAX_HEALTH was the worst of the five:
+     * dropping and restoring the player's maximum health each tick churns the health bar's
+     * clamping path continuously.
+     *
+     * <p>It is now idempotent — a modifier already present with the right value is left completely
+     * untouched, and only a genuine zone change writes anything. This mirrors the pattern the
+     * element behaviors already use ({@code EarthBehavior.applyModifier} and friends), so there is
+     * one reconciliation idiom in the codebase rather than two.
+     */
     private static void applyBalanceModifiers(ServerPlayer player, BalanceZone zone) {
-        clearAllModifiers(player);
-        if (zone == BalanceZone.PERFECT_BALANCE) {
-            apply(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID,
-                    "Perfect balance speed", DualityConfig.perfectMoveSpeedBonus.get());
-            apply(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID,
-                    "Perfect balance atk speed", DualityConfig.perfectAtkSpeedBonus.get());
-            apply(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID,
-                    "Perfect balance dmg", DualityConfig.perfectDmgBonus.get());
+        boolean perfect = zone == BalanceZone.PERFECT_BALANCE;
+        boolean lightOverload = zone == BalanceZone.LIGHT_OVERLOAD;
+        boolean darkOverload = zone == BalanceZone.DARK_OVERLOAD;
+
+        reconcile(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID,
+                "Perfect balance speed",
+                perfect ? DualityConfig.perfectMoveSpeedBonus.get() : null);
+        reconcile(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID,
+                "Perfect balance atk speed",
+                perfect ? DualityConfig.perfectAtkSpeedBonus.get() : null);
+        reconcile(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID,
+                "Perfect balance dmg",
+                perfect ? DualityConfig.perfectDmgBonus.get() : null);
+
+        // Both overload zones carry the same speed penalty under the same UUID.
+        reconcile(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
+                (lightOverload ? "Light" : "Dark") + " overload speed penalty",
+                (lightOverload || darkOverload) ? -DualityConfig.overloadSpeedPenalty.get() : null);
+
+        reconcile(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID,
+                "Dark overload health penalty",
+                darkOverload ? -4.0 : null); // -2 hearts max HP penalty
+    }
+
+    /**
+     * Bring a single modifier to the desired state, writing only when something actually differs.
+     *
+     * @param value the amount the modifier should hold, or null if it should not be present at all
+     */
+    private static void reconcile(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,
+                                  UUID id, String name, Double value) {
+        var inst = player.getAttribute(attr);
+        if (inst == null) return;
+
+        AttributeModifier existing = inst.getModifier(id);
+
+        if (value == null) {
+            if (existing != null) inst.removeModifier(id);
+            return;
         }
-        if (zone == BalanceZone.LIGHT_OVERLOAD) {
-            apply(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
-                    "Light overload speed penalty", -DualityConfig.overloadSpeedPenalty.get());
-        } else if (zone == BalanceZone.DARK_OVERLOAD) {
-            apply(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
-                    "Dark overload speed penalty", -DualityConfig.overloadSpeedPenalty.get());
-            apply(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID,
-                    "Dark overload health penalty", -4.0); // -2 hearts max HP penalty
+        if (existing != null && Double.compare(existing.getAmount(), value) == 0) {
+            return; // already correct — the common case, and the whole point of this method
         }
+        if (existing != null) inst.removeModifier(id);
+
+        AttributeModifier.Operation op = (attr == Attributes.MAX_HEALTH)
+                ? AttributeModifier.Operation.ADDITION
+                : AttributeModifier.Operation.MULTIPLY_BASE;
+        inst.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
     private static void clearAllModifiers(ServerPlayer player) {
@@ -334,19 +377,7 @@ public final class BalanceManager {
         remove(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID);
         remove(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID);
         remove(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID);
-        remove(player, Attributes.ATTACK_DAMAGE, OVERLOAD_DMG_ID);
         remove(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID);
-    }
-
-    private static void apply(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,
-                              UUID id, String name, double value) {
-        var inst = player.getAttribute(attr);
-        if (inst == null) return;
-        inst.removeModifier(id);
-        AttributeModifier.Operation op = (attr == Attributes.MAX_HEALTH)
-                ? AttributeModifier.Operation.ADDITION
-                : AttributeModifier.Operation.MULTIPLY_BASE;
-        inst.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
     private static void remove(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr, UUID id) {

@@ -20,7 +20,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -39,8 +38,14 @@ import java.util.*;
  * 5. Validates and registers into framework registries
  *
  * Renderer caches are invalidated via RendererManager automatically.
+ *
+ * <p>Not dist-filtered. {@link AddReloadListenerEvent} is fired by the server as it builds its
+ * reloadable resources, so a {@code Dist.CLIENT} subscriber is never registered on a dedicated
+ * server and no Duality content — world events, bosses, loot, sounds, VFX, combat feel, UI, codex,
+ * elites — loads there at all. Single-player hides this: its integrated server runs inside the
+ * physical client. Every other reload listener in the project is registered unfiltered.
  */
-@Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class ContentReloadListener {
 
     private ContentReloadListener() {}

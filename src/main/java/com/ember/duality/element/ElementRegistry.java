@@ -19,6 +19,12 @@ public final class ElementRegistry {
     private static final Map<ResourceLocation, ElementDefinition> REGISTRY = new LinkedHashMap<>();
     private static boolean frozen = false;
 
+    /** Custom property key carrying an element's Light/Dark/Neutral alignment (Design Bible 17 section 2). */
+    public static final String ALIGNMENT_KEY = "alignment";
+    public static final String ALIGNMENT_LIGHT = "light";
+    public static final String ALIGNMENT_DARK = "dark";
+    public static final String ALIGNMENT_NEUTRAL = "neutral";
+
     private ElementRegistry() {}
 
     public static synchronized void register(ElementDefinition definition) {
@@ -38,6 +44,16 @@ public final class ElementRegistry {
 
     public static boolean contains(ResourceLocation id) {
         return id != null && REGISTRY.containsKey(id);
+    }
+
+    /**
+     * Returns the Light/Dark/Neutral alignment of an element.
+     * Unknown elements and elements registered without an alignment property fall back to neutral.
+     */
+    public static String getAlignment(@Nullable ResourceLocation id) {
+        ElementDefinition def = id != null ? REGISTRY.get(id) : null;
+        String alignment = def != null ? def.getProperty(ALIGNMENT_KEY) : null;
+        return alignment != null ? alignment : ALIGNMENT_NEUTRAL;
     }
 
     public static Collection<ElementDefinition> getAll() {
@@ -89,6 +105,7 @@ public final class ElementRegistry {
                 .priority(10)
                 .addTag(tagOffensive)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
         // Water
@@ -102,6 +119,7 @@ public final class ElementRegistry {
                 .priority(5)
                 .addTag(tagElemental)
                 .addTag(tagUtility)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
         // Lightning
@@ -115,6 +133,7 @@ public final class ElementRegistry {
                 .priority(12)
                 .addTag(tagOffensive)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
         // Ice
@@ -128,6 +147,7 @@ public final class ElementRegistry {
                 .priority(8)
                 .addTag(tagStatus)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
         // Earth
@@ -141,6 +161,7 @@ public final class ElementRegistry {
                 .priority(6)
                 .addTag(tagElemental)
                 .addTag(tagStatus)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
         // Wind
@@ -154,6 +175,7 @@ public final class ElementRegistry {
                 .priority(4)
                 .addTag(tagUtility)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_NEUTRAL)
                 .build());
 
         // Nature
@@ -167,6 +189,7 @@ public final class ElementRegistry {
                 .priority(3)
                 .addTag(tagSupport)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
         // Light
@@ -180,6 +203,7 @@ public final class ElementRegistry {
                 .priority(15)
                 .addTag(tagDivine)
                 .addTag(tagSupport)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
         // Darkness
@@ -193,6 +217,7 @@ public final class ElementRegistry {
                 .priority(15)
                 .addTag(tagCorrupt)
                 .addTag(tagOffensive)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
     }
 }

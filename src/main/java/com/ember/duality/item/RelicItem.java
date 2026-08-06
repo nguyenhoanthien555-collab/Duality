@@ -1,6 +1,9 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.AlignmentManager;
+import com.ember.duality.equipment.EquipmentProfile;
+import com.ember.duality.equipment.EquipmentProfileLookup;
+import com.ember.duality.equipment.EquipmentTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,47 +32,38 @@ public class RelicItem extends Item implements ICurioItem {
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
         if (slotContext.entity() instanceof ServerPlayer sp) {
             var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
-            if (key != null) {
-                String affinity = AlignmentManager.getItemAffinity(key.toString());
-                AlignmentManager.Dominance dom = AlignmentManager.getDominance(sp.getUUID());
-                if ("dark".equals(affinity) && dom == AlignmentManager.Dominance.LIGHT) return false;
-                if ("light".equals(affinity) && dom == AlignmentManager.Dominance.DARK) return false;
+            if (key != null && AlignmentManager.isBlockedByDominance(key, sp.getUUID())) {
+                return false;
             }
         }
         return true;
     }
 
+    /**
+     * Vanilla rarity comes from the profile rather than a fixed constructor value, so a LEGENDARY or
+     * MYTHIC relic no longer reports itself as EPIC to other mods and to the item name colour. The
+     * true Duality tier is still rendered on the tooltip by {@link EquipmentTooltip}.
+     */
+    @Override
+    public Rarity getRarity(ItemStack stack) {
+        var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (key != null) {
+            EquipmentProfile profile = EquipmentProfileLookup.find(key);
+            if (profile != null) {
+                return profile.rarity().vanilla();
+            }
+        }
+        return super.getRarity(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        String itemId = key != null ? key.toString() : "";
-        String affinity = AlignmentManager.getItemAffinity(itemId);
-
-        // Slot Type
-        tooltip.add(Component.literal("Slot: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("Duality Relic").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
-
-        // Alignment Tag
-        Component alignComp = switch (affinity) {
-            case "light" -> Component.literal("Alignment: ☀ LIGHT").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
-            case "dark" -> Component.literal("Alignment: 🌙 DARK").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
-            case "balanced" -> Component.literal("Alignment: ☯ BALANCED").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
-            default -> Component.literal("Alignment: ⚖ NEUTRAL").withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD);
-        };
-        tooltip.add(alignComp);
-        tooltip.add(Component.empty());
-
-        // Effect Description
-        String descKey = this.getDescriptionId() + ".desc";
-        tooltip.add(Component.translatable(descKey).withStyle(ChatFormatting.GOLD));
-
-        // Origin Tag
-        String originKey = this.getDescriptionId() + ".origin";
-        tooltip.add(Component.translatable(originKey).withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
-
-        // Lore Text
-        String loreKey = this.getDescriptionId() + ".lore";
-        tooltip.add(Component.translatable(loreKey).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        if (key == null) {
+            return;
+        }
+        EquipmentTooltip.append(key, this.getDescriptionId(), "Duality Relic",
+                ChatFormatting.GOLD, tooltip);
     }
 }
 

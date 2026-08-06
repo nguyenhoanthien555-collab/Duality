@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_lightning",
-  "sound_id": "minecraft:entity.lightning_bolt.thunder",
+  "sound_id": "minecraft:block.conduit.attack.target",
   "particle_id": "minecraft:electric_spark",
   "target": "SINGLE",
   "effects": [

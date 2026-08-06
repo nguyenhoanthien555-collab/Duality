@@ -1,5 +1,12 @@
 package com.ember.duality.element.reaction.effect;
 
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,6 +25,13 @@ import java.util.UUID;
 public final class ReactionEffectExecutor {
 
     public static final UUID REACTION_SLOW_UUID = UUID.fromString("d832e12a-56fa-4b88-821e-128a509a25b3");
+
+    /** Volume ceiling for reaction audio, keeping it under vanilla combat sounds. */
+    private static final float REACTION_SOUND_MAX_VOLUME = 0.6f;
+    /** Volume used when an effect declares none, so a sound effect is never silently mute. */
+    private static final float REACTION_SOUND_DEFAULT_VOLUME = 0.5f;
+    /** Ceiling on reaction particle bursts, matching the readability budget used elsewhere. */
+    private static final int REACTION_MAX_PARTICLES = 16;
 
     private ReactionEffectExecutor() {}
 
@@ -104,7 +118,35 @@ public final class ReactionEffectExecutor {
                         }
                     }
                 }
-                default -> {} // Sounds, particles, screen shake handled via events
+                case PLAY_SOUND -> {
+                    ResourceLocation soundId = effect.getResourceParam();
+                    if (soundId != null) {
+                        SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(soundId);
+                        if (sound != null) {
+                            float volume = effect.getFloatParam() > 0.0f
+                                    ? Math.min(REACTION_SOUND_MAX_VOLUME, effect.getFloatParam())
+                                    : REACTION_SOUND_DEFAULT_VOLUME;
+                            float pitch = effect.getDoubleParam() > 0.0 ? (float) effect.getDoubleParam() : 1.0f;
+                            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                                    sound, SoundSource.PLAYERS, volume, pitch);
+                        }
+                    }
+                }
+                case SPAWN_PARTICLE -> {
+                    ResourceLocation particleId = effect.getResourceParam();
+                    if (particleId != null && target.level() instanceof ServerLevel serverLevel) {
+                        ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(particleId);
+                        if (pType instanceof ParticleOptions options) {
+                            int count = Math.max(1, Math.min(REACTION_MAX_PARTICLES, effect.getIntParam()));
+                            serverLevel.sendParticles(options,
+                                    target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                                    count, 0.2, 0.3, 0.2, 0.02);
+                        }
+                    }
+                }
+                // SCREEN_SHAKE and CUSTOM_METADATA carry no server-side action: they are read by
+                // listeners of ReactionEffectAppliedEvent.
+                default -> {}
             }
 
             applied.add(effect);

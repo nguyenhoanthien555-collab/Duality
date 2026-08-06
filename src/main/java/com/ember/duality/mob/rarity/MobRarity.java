@@ -4,7 +4,12 @@ import net.minecraft.ChatFormatting;
 
 public enum MobRarity {
 
-    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 58.0,
+    // Sprint 36: Weights are now live config values, not duplicates. This enum still carries them
+    // because ThreatTier delegates stat multipliers through the backing MobRarity, and because
+    // MobRarity.roll(double) exists as a legacy static roll helper. MobRarityEvents.rollRarity()
+    // is the real spawn path and reads from DualityConfig, so these values are only used when
+    // something calls MobRarity.roll(double) directly — which currently nothing does.
+    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 59.68,
             1.0, 1.0,  1.0,  1.0,  1.0,  1,  0),
     UNCOMMON("Uncommon", ChatFormatting.GREEN,     0x55FF55, 24.0,
             1.2, 1.15, 1.05, 1.02, 1.0,  2,  1),
@@ -12,9 +17,9 @@ public enum MobRarity {
             1.5, 1.35, 1.08, 1.05, 1.05, 5,  2),
     EPIC("Epic", ChatFormatting.DARK_PURPLE,    0xAA00AA, 5.0,
             2.5, 1.75, 1.10, 1.10, 1.1,  10, 3),
-    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 2.5,
+    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 1.2,
             5.0, 2.5,  1.15, 1.18, 1.15, 25, 4),
-    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.5,
+    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.12,
             15.0,6.0,  1.35, 1.40, 1.50, 200,5);
 
     private final String displayName;

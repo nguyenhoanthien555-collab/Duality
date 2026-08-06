@@ -62,6 +62,8 @@ public final class ModNetwork {
                 com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::encode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::decode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.skill.network.C2SCastSkillPacket.class,
                 com.ember.duality.element.skill.network.C2SCastSkillPacket::encode, com.ember.duality.element.skill.network.C2SCastSkillPacket::decode, com.ember.duality.element.skill.network.C2SCastSkillPacket::handle);
+        CHANNEL.registerMessage(packetId++, S2CWorldEventStatePacket.class,
+                S2CWorldEventStatePacket::encode, S2CWorldEventStatePacket::decode, S2CWorldEventStatePacket::handle);
     }
 
     public static void syncDualityData(ServerPlayer player) {
@@ -89,5 +91,18 @@ public final class ModNetwork {
     public static void sendNotification(ServerPlayer player, String title, String subtitle, int color) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new S2CDiscoveryNotificationPacket(title, subtitle, color));
+    }
+
+    /**
+     * Tell one player which Living World event is active, so their client can render the
+     * environmental presentation (fog, sky tint, weather). Pass null to clear.
+     *
+     * <p>World event effects are entirely client-rendered, but the events themselves run
+     * server-side and their Forge events never cross the dist boundary. Without this packet the
+     * client has no way to know an event is running, which is why sky, fog and tint never appeared.
+     */
+    public static void syncWorldEventState(ServerPlayer player, String eventId) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new S2CWorldEventStatePacket(eventId));
     }
 }

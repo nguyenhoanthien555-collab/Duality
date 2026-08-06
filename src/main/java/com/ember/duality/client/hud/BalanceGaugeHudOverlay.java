@@ -25,10 +25,12 @@ public final class BalanceGaugeHudOverlay {
     private static final float LERP_SPEED_IDLE = 0.12f;
     private static final float LERP_SPEED_COMBAT = 0.35f;
     private static final float FADE_SPEED = 0.06f;
+    /** Resting opacity while the relic is equipped but nothing is happening. */
+    private static final float IDLE_ALPHA = 0.35f;
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
@@ -52,9 +54,11 @@ public final class BalanceGaugeHudOverlay {
         int barY = TOP_OFFSET_Y;
         int midX = screenW / 2;
 
-        boolean show = BalanceClientData.isInCombat() || BalanceClientData.getBalance() != 0
-                || BalanceClientData.isBalanceBreakActive();
-        float targetAlpha = show ? (BalanceClientData.isInCombat() ? 1.0f : 0.5f) : 0f;
+        // Visibility is driven by the relic, not by the gauge value. Gating on
+        // "balance != 0" hid the bar in the resting state — balance 0 is Perfect
+        // Balance, the single most important reading on the gauge.
+        boolean active = BalanceClientData.isInCombat() || BalanceClientData.isBalanceBreakActive();
+        float targetAlpha = active ? 1.0f : (BalanceClientData.getBalance() != 0 ? 0.65f : IDLE_ALPHA);
         displayAlpha += (targetAlpha - displayAlpha) * FADE_SPEED;
         if (displayAlpha < 0.01f) return;
 
@@ -78,8 +82,9 @@ public final class BalanceGaugeHudOverlay {
         int centerAlpha = alpha;
         int centerColor = 0x00FFFFFF;
         if (zone == BalanceZone.PERFECT_BALANCE) {
-            int pulse = (int) (0.7 + 0.3 * Math.sin(tick / 8.0));
-            centerAlpha = (int) (alpha * pulse);
+            // The multiply stays in floating point: casting the 0.4..1.0 pulse to int first truncates
+            // it to 0 for every value below 1.0, which blanked the gold centre line almost always.
+            centerAlpha = (int) (alpha * (0.7 + 0.3 * Math.sin(tick / 8.0)));
             centerColor = 0x00FFD700;
         }
         g.fill(midX, barY - 1, midX + 1, barY + BAR_HEIGHT + 1, (centerAlpha << 24) | centerColor);

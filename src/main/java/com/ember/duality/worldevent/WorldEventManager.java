@@ -15,7 +15,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.*;
@@ -59,10 +58,20 @@ public final class WorldEventManager {
     /** Presence ID → world event ID. */
     static final Map<UUID, UUID> presenceEvents = new ConcurrentHashMap<>();
 
-    /** Game-time ticks when each terminal event reached its final state. */
+    /**
+     * Wall-clock milliseconds when each terminal event reached its final state.
+     *
+     * <p>Sprint 36: this was documented as game-time ticks, but both the writer ({@link #beginEnding})
+     * and the reader (the retention sweep in {@link #onServerTick}) use
+     * {@code System.currentTimeMillis()}. The arithmetic is consistent — the sweep converts
+     * {@link #TERMINAL_RETENTION_TICKS} to milliseconds before comparing — so this was a comment
+     * defect only. Corrected rather than switching the unit: retention here is a UI grace period for
+     * clients to finish their end-of-event presentation, which should track real time and not stall
+     * when the server ticks slowly.
+     */
     static final Map<UUID, Long> terminalTimestamps = new ConcurrentHashMap<>();
 
-    /** Ticks to retain a terminal event before cleanup. */
+    /** Retention window for a terminal event, expressed in ticks; converted to ms at the comparison. */
     private static final long TERMINAL_RETENTION_TICKS = 200L; // 10 seconds
 
     /** Tick counter for periodic trigger evaluation. */
@@ -162,8 +171,10 @@ public final class WorldEventManager {
         WorldEventContext ctx = awe.context;
         UUID id = ctx.getEventId();
 
-        encounterEvents.remove(ctx.getEncounterId());
-        presenceEvents.remove(ctx.getPresenceId());
+        // Both ids are nullable: only encounter- and presence-driven events carry them. Periodic
+        // events and godlike_arrival carry neither, and ConcurrentHashMap.remove(null) throws.
+        if (ctx.getEncounterId() != null) encounterEvents.remove(ctx.getEncounterId());
+        if (ctx.getPresenceId() != null) presenceEvents.remove(ctx.getPresenceId());
         terminalTimestamps.put(id, System.currentTimeMillis());
 
         MinecraftForge.EVENT_BUS.post(new WorldEventEvents.StateChanged(ctx, old, terminalState));
@@ -220,6 +231,7 @@ public final class WorldEventManager {
 
         periodicTickCounter++;
         evaluatePeriodicTriggers();
+        tickRuntimeEvents();
 
         long now = System.currentTimeMillis();
         for (Map.Entry<UUID, ActiveWorldEvent> entry : events.entrySet()) {
@@ -265,6 +277,25 @@ public final class WorldEventManager {
         for (UUID id : toRemove) {
             events.remove(id);
             terminalTimestamps.remove(id);
+        }
+    }
+
+    /**
+     * Drive the code-registered Living World events.
+     *
+     * <p>{@link WorldEventRegistry#tickActiveEvents} had no caller anywhere, so
+     * {@link DualityWorldEvent#tick} never ran: the four events started, announced themselves, and
+     * then froze — no per-tick effects, no duration countdown, no end. This is their tick source.
+     *
+     * <p>Each active event is ticked once, in the level it was started in. {@code tick} takes a
+     * level, so ticking every dimension would advance one event several times per server tick and
+     * apply its effects where it is not running.
+     */
+    private static void tickRuntimeEvents() {
+        net.minecraft.server.MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        for (net.minecraft.server.level.ServerLevel sl : server.getAllLevels()) {
+            WorldEventRegistry.tickActiveEvents(sl);
         }
     }
 
@@ -319,6 +350,15 @@ public final class WorldEventManager {
 
         if (level == null) return;
 
+        // waveMobType is arbitrary JSON. A non-Mob entity type (an arrow, an item, a boat) resolves
+        // fine above and would throw ClassCastException out of the server tick on every tick, since
+        // wavesSpawned is only incremented after a successful return. Reject it like the boss guard.
+        if (!net.minecraft.world.entity.Mob.class.isAssignableFrom(type.getBaseClass())) {
+            Duality.LOGGER.error("WorldEvent wave REJECTED: mob type {} is not a Mob. "
+                    + "Profile '{}' waveMobType config.", mobType, awe.context.getEventType());
+            return;
+        }
+
         net.minecraft.core.BlockPos center = awe.context.getCenter();
         for (int i = 0; i < count; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2;
@@ -327,8 +367,8 @@ public final class WorldEventManager {
             double z = center.getZ() + Math.sin(angle) * dist;
             double y = center.getY();
 
-            net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) type.create(level);
-            if (mob != null) {
+            net.minecraft.world.entity.Entity created = type.create(level);
+            if (created instanceof net.minecraft.world.entity.Mob mob) {
                 mob.moveTo(x, y, z, level.random.nextFloat() * 360f, 0f);
                 // Route through Forge spawn event so MobRarityEvents/rollElite() fire
                 net.minecraftforge.event.ForgeEventFactory.onFinalizeSpawn(mob, level,
@@ -423,7 +463,11 @@ public final class WorldEventManager {
                 .putMetadata("profile_id", profile.getEventId().toString())
                 .putMetadata("presence_level", event.getContext().getLevel().name())
                 .build();
-        create(ctx);
+        // Start as well as create — the encounter and threat handlers below both do, and an event
+        // left in PREPARING never ticks, never terminates and is never swept, so it leaks for the
+        // lifetime of the server while its Started event never reaches VFX/sound/UI.
+        UUID eventId = create(ctx);
+        start(eventId);
     }
 
     // ===== AUTO-CREATION FROM ENCOUNTER EVENTS =====
@@ -501,6 +545,15 @@ public final class WorldEventManager {
         encounterEvents.clear();
         presenceEvents.clear();
         terminalTimestamps.clear();
+
+        // Both are static and outlive the server. Left stale, periodicTickCounter continues from the
+        // previous world while lastTriggerCheck still holds its stamps, so every periodic profile is
+        // already past its interval and rolls on the first tick of the next world loaded.
+        lastTriggerCheck.clear();
+        periodicTickCounter = 0;
+
+        // Same reasoning for the code-registered events, which are static instances.
+        WorldEventRegistry.resetRuntimeEvents();
     }
 
     // ===== TEMPORARY DEBUG HOOKS — REMOVE WITH DebugCommands.java =====

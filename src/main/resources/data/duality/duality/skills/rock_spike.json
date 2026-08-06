@@ -16,7 +16,7 @@
   "interruptible": true,
   "animation_id": "duality:cast_earth",
   "sound_id": "minecraft:block.stone.step",
-  "particle_id": "minecraft:crit",
+  "particle_id": "minecraft:ash",
   "target": "PROJECTILE",
   "effects": [
     {

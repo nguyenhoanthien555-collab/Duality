@@ -21,7 +21,14 @@ public final class BalanceClientData {
 
     private static PlayerBalanceData get() {
         UUID pid = currentPlayer();
-        if (pid == null) return DEFAULT;
+        // No local player yet — title screen, world load, or just-disconnected. Hand back a
+        // throwaway instance rather than a shared singleton: the previous code returned one static
+        // DEFAULT here, and because every setter routes through get(), any write landing in this
+        // window was stored in an object shared by every future player on this client and never
+        // cleared. A stale balanceBreakActive or breakEffectAlpha could then leak across a
+        // disconnect/reconnect. Reads in this window correctly see zeroes, and writes are
+        // discarded, which is the right answer when there is no player to own the state.
+        if (pid == null) return new PlayerBalanceData();
         return dataByPlayer.computeIfAbsent(pid, k -> new PlayerBalanceData());
     }
 
@@ -42,8 +49,6 @@ public final class BalanceClientData {
         if (d.breakEffectAlpha > 0) d.breakEffectAlpha = Math.max(0, d.breakEffectAlpha - 0.05f);
     }
     public static void clear(UUID pid) { dataByPlayer.remove(pid); }
-
-    private static final PlayerBalanceData DEFAULT = new PlayerBalanceData();
 
     private static class PlayerBalanceData {
         int balance;

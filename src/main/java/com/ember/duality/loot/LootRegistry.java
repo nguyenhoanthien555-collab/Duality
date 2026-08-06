@@ -124,6 +124,20 @@ public final class LootRegistry {
 
         return candidateIds.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
-    public static void clear() { byId.clear(); }
+    /**
+     * Drop every registered definition and all lookup indexes.
+     *
+     * <p>Sprint 36: this used to clear only {@code byId}. The three index maps kept their entries,
+     * so after a datapack reload {@code getByBossTag}/{@code getByTier}/{@code getByType} still
+     * returned IDs for definitions that no longer existed — they resolved to null through
+     * {@code byId::get} and were silently filtered out, which quietly shrank every reloaded loot
+     * pool and left removed entries influencing candidate sets until the next restart.
+     */
+    public static void clear() {
+        byId.clear();
+        byBossTag.clear();
+        byTier.clear();
+        byType.clear();
+    }
 
 }

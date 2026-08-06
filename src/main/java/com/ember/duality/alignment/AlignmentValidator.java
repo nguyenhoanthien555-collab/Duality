@@ -68,14 +68,14 @@ public final class AlignmentValidator {
         var itemKey = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (itemKey == null) return;
         String itemId = itemKey.toString();
-        String affinity = AlignmentManager.getItemAffinity(itemId);
-        if (affinity.equals("neutral")) return;
+        Affinity affinity = AlignmentManager.affinityOf(itemKey);
+        if (affinity == Affinity.NEUTRAL) return;
 
         UUID pid = player.getUUID();
         AlignmentManager.Dominance dom = AlignmentManager.getDominance(pid);
 
         // Balance items are NEVER rejected by dominance (only numeric check)
-        if (affinity.equals("balanced")) {
+        if (affinity == Affinity.BALANCED) {
             AlignmentRequirement req = requirements.get(itemId);
             if (req != null) {
                 PlayerAlignmentData data = AlignmentManager.get(pid);
@@ -86,12 +86,9 @@ public final class AlignmentValidator {
         }
 
         // Dominance-based rejection
-        if (dom == AlignmentManager.Dominance.LIGHT && affinity.equals("dark")) {
-            rejectAndReturn(player, stack, LIGHT_REJECTS_DARK[RNG.nextInt(LIGHT_REJECTS_DARK.length)]);
-            return;
-        }
-        if (dom == AlignmentManager.Dominance.DARK && affinity.equals("light")) {
-            rejectAndReturn(player, stack, DARK_REJECTS_LIGHT[RNG.nextInt(DARK_REJECTS_LIGHT.length)]);
+        if (affinity.isBlockedBy(dom)) {
+            String[] messages = affinity == Affinity.DARK ? LIGHT_REJECTS_DARK : DARK_REJECTS_LIGHT;
+            rejectAndReturn(player, stack, messages[RNG.nextInt(messages.length)]);
             return;
         }
 

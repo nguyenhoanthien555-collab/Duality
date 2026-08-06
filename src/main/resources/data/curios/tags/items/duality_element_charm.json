@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "duality:fire_charm",
+    "duality:water_charm",
+    "duality:earth_charm",
+    "duality:lightning_charm",
+    "duality:nature_charm",
+    "duality:ice_charm",
+    "duality:light_charm",
+    "duality:darkness_charm"
+  ]
+}

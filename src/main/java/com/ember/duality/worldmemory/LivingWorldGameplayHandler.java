@@ -400,6 +400,31 @@ public final class LivingWorldGameplayHandler {
         }
     }
 
+    /**
+     * Drop the notification rate-limit timestamp for a departing player.
+     *
+     * <p>Sprint 36: {@link #LAST_NOTIFICATION_TIME} is static and keyed by player UUID, and nothing
+     * ever removed from it. On a long-running server it accumulated one permanent entry per player
+     * who had ever received a notification. The entry is pure rate-limit bookkeeping with no value
+     * across a session — a returning player should not be silenced by a timestamp from their last
+     * login — so releasing it on logout is both the leak fix and the correct behaviour.
+     */
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_NOTIFICATION_TIME.remove(event.getEntity().getUUID());
+    }
+
+    /**
+     * Clear all rate-limit state on server stop.
+     *
+     * <p>The map is static, so it outlives the server. Without this, entries survive into the next
+     * world loaded in the same process — the singleplayer "quit to title, load another world" path.
+     */
+    @SubscribeEvent
+    public static void onServerStop(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        LAST_NOTIFICATION_TIME.clear();
+    }
+
     private static ServerPlayer resolveAttacker(LivingDeathEvent event, LivingEntity victim) {
         if (event.getSource() != null) {
             if (event.getSource().getEntity() instanceof ServerPlayer sp) return sp;

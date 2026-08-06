@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_blizzard",
-  "sound_id": "minecraft:item.elytra.flying",
+  "sound_id": "minecraft:block.powder_snow.break",
   "particle_id": "minecraft:snowflake",
   "target": "AREA",
   "effects": [

@@ -1,7 +1,9 @@
 package com.ember.duality.registry;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.item.*;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -170,6 +172,29 @@ public class ModItems {
     public static final RegistryObject<Item> TITANIUM_PLATE = ITEMS.register("titanium_plate", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> SOUL_INFUSED_LEATHER = ITEMS.register("soul_infused_leather", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> PRISMATIC_GEM = ITEMS.register("prismatic_gem", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
+
+    // Sprint 3.0: Element Charms — each grants one active elemental skill (G / H Curios slots).
+    // Rarity follows Design Bible 17 section 3: normal elements are loot-tier, Light and Darkness are boss-exclusive.
+    public static final RegistryObject<Item> FIRE_CHARM = ITEMS.register("fire_charm",
+            () -> new ElementCharmItem(ElementIds.FIRE, skill("fireball"), Rarity.RARE));
+    public static final RegistryObject<Item> WATER_CHARM = ITEMS.register("water_charm",
+            () -> new ElementCharmItem(ElementIds.WATER, skill("water_blade"), Rarity.RARE));
+    public static final RegistryObject<Item> EARTH_CHARM = ITEMS.register("earth_charm",
+            () -> new ElementCharmItem(ElementIds.EARTH, skill("rock_spike"), Rarity.RARE));
+    public static final RegistryObject<Item> LIGHTNING_CHARM = ITEMS.register("lightning_charm",
+            () -> new ElementCharmItem(ElementIds.LIGHTNING, skill("lightning_strike"), Rarity.RARE));
+    public static final RegistryObject<Item> NATURE_CHARM = ITEMS.register("nature_charm",
+            () -> new ElementCharmItem(ElementIds.NATURE, skill("thorn_whip"), Rarity.RARE));
+    public static final RegistryObject<Item> ICE_CHARM = ITEMS.register("ice_charm",
+            () -> new ElementCharmItem(ElementIds.ICE, skill("ice_spear"), Rarity.RARE));
+    public static final RegistryObject<Item> LIGHT_CHARM = ITEMS.register("light_charm",
+            () -> new ElementCharmItem(ElementIds.LIGHT, skill("radiant_beam"), Rarity.EPIC));
+    public static final RegistryObject<Item> DARKNESS_CHARM = ITEMS.register("darkness_charm",
+            () -> new ElementCharmItem(ElementIds.DARKNESS, skill("void_burst"), Rarity.EPIC));
+
+    private static ResourceLocation skill(String path) {
+        return new ResourceLocation(Duality.MOD_ID, path);
+    }
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

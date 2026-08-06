@@ -16,7 +16,7 @@
   "interruptible": false,
   "animation_id": "duality:cast_aegis",
   "sound_id": "minecraft:block.bell.use",
-  "particle_id": "minecraft:instant_effect",
+  "particle_id": "minecraft:end_rod",
   "target": "SELF",
   "effects": [
     {

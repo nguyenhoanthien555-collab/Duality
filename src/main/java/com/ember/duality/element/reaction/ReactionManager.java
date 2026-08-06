@@ -38,8 +38,17 @@ public final class ReactionManager {
 
         long currentGameTime = entity.level().getGameTime();
 
-        // Evaluate incoming element against existing active afflictions
-        for (ElementAffliction existing : storage.getAllAfflictions()) {
+        // Evaluate incoming element against existing active afflictions.
+        // Iterate a snapshot: getAllAfflictions() is an unmodifiable *view* over the backing map,
+        // and the reactions below consume elements through ElementManager.removeElement /
+        // applyElement. Mutating the map while a live iterator is open throws
+        // ConcurrentModificationException on the next step.
+        for (ElementAffliction existing : new ArrayList<>(storage.getAllAfflictions())) {
+            // A reaction earlier in this loop may already have consumed this element.
+            if (!storage.hasAffliction(existing.getElementId())) {
+                continue;
+            }
+
             // Do not react an element with itself unless explicit
             if (existing.getElementId().equals(incoming.elementId())) {
                 continue;

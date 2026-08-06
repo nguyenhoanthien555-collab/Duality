@@ -10,7 +10,7 @@
   "ricochet": 0,
   "homingStrength": 0.0,
   "movementType": "NO_GRAVITY",
-  "trailParticle": "minecraft:composter",
+  "trailParticle": "minecraft:spore_blossom_air",
   "impactParticle": "minecraft:happy_villager",
   "travelSound": "minecraft:block.grass.hit",
   "impactSound": "minecraft:block.roots.break",

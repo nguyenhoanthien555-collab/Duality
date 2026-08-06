@@ -10,7 +10,7 @@
   "ricochet": 0,
   "homingStrength": 0.0,
   "movementType": "BALLISTIC",
-  "trailParticle": "minecraft:glow",
+  "trailParticle": "minecraft:end_rod",
   "impactParticle": "minecraft:glow",
   "travelSound": "minecraft:entity.arrow.shoot",
   "impactSound": "minecraft:entity.arrow.hit",

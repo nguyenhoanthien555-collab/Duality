@@ -1,8 +1,7 @@
 package com.ember.duality;
 
-import com.ember.duality.Duality;
 import com.ember.duality.alignment.AlignmentManager;
-import com.ember.duality.artifact.effect.ArtifactEffectManager;
+import com.ember.duality.equipment.EquipmentEffectEngine;
 import com.ember.duality.resonance.ResonanceManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,13 +14,16 @@ import java.util.*;
 
 /**
  * Unified Curios poller — scans all equipment slots once per 40 ticks
- * and distributes results to AlignmentManager, ArtifactEffectManager,
+ * and distributes results to AlignmentManager, EquipmentEffectEngine,
  * and ResonanceManager. Cuts Curios API calls from 3 to 1 per cycle.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class CuriosPoller {
 
     private static final int POLL_INTERVAL = 40;
+
+    /** Consumers whose failure has already been reported, so a recurring fault logs once. */
+    private static final Set<String> REPORTED_FAILURES = new HashSet<>();
 
     private CuriosPoller() {}
 
@@ -33,10 +35,22 @@ public final class CuriosPoller {
 
         Set<ResourceLocation> equipped = scanAll(player);
 
-        // Feed to registered consumers (allows empty set to clear un-equipped items)
-        try { AlignmentManager.onCuriosPoll(player, equipped); } catch (Exception ignored) {}
-        try { ArtifactEffectManager.onCuriosPoll(player, equipped); } catch (Exception ignored) {}
-        try { ResonanceManager.onCuriosPoll(player, equipped); } catch (Exception ignored) {}
+        // Feed to registered consumers (allows empty set to clear un-equipped items).
+        // One consumer failing must not starve the others, but it must not vanish either.
+        feed("alignment", () -> AlignmentManager.onCuriosPoll(player, equipped));
+        feed("equipment", () -> EquipmentEffectEngine.onEquipmentPoll(player, equipped));
+        feed("resonance", () -> ResonanceManager.onCuriosPoll(player, equipped));
+    }
+
+    private static void feed(String consumer, Runnable action) {
+        try {
+            action.run();
+        } catch (Exception e) {
+            if (REPORTED_FAILURES.add(consumer)) {
+                Duality.LOGGER.error("Curios poll consumer '{}' failed; further failures suppressed",
+                        consumer, e);
+            }
+        }
     }
 
     /** Scan ALL Curios slots once. Returns set of equipped item ResourceLocations. */

@@ -31,7 +31,7 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:dragon_breath",
+      "particle": "minecraft:reverse_portal",
       "count": 35
     }
   ],

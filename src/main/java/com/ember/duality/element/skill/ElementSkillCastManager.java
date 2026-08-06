@@ -1,6 +1,7 @@
 package com.ember.duality.element.skill;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.skill.effect.ParticleEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -88,7 +89,46 @@ public final class ElementSkillCastManager {
         if (now >= cast.endTick()) {
             ACTIVE_CASTS.remove(uuid);
             ElementSkillExecutor.executeCastCompletion(cast.skill(), cast.context());
+            return;
         }
+
+        emitChannelTell(cast, entity, now);
+    }
+
+    /** Ticks between channel particles. Sparse so a 20-tick channel emits ~5 puffs, not 20. */
+    private static final int CHANNEL_TELL_INTERVAL_TICKS = 4;
+    /** Radius the gathering ring starts at, in blocks. Contracts toward the caster as the cast completes. */
+    private static final double CHANNEL_TELL_START_RADIUS = 1.0;
+
+    /**
+     * Charge-up tell emitted while a skill is channeling.
+     *
+     * <p>Casting previously produced nothing at all until the cast completed, so a 20-tick channel
+     * such as Blizzard looked identical to standing still. This emits a single particle per interval
+     * on a ring that contracts toward the caster as the cast nears completion — the shrinking radius
+     * encodes cast progress, giving both the caster and nearby players a read on timing.
+     *
+     * <p>One particle per emission, four ticks apart: at most ~5 particles for the longest authored
+     * cast. Deliberately below the density of the release flourish so the release still lands as the
+     * louder moment.
+     */
+    private static void emitChannelTell(@Nonnull ActiveCast cast, @Nonnull LivingEntity caster, long now) {
+        if (now % CHANNEL_TELL_INTERVAL_TICKS != 0) return;
+        if (!(caster.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+
+        int total = Math.max(1, cast.skill().getCastTimeTicks());
+        double elapsed = now - cast.startTick();
+        double progress = Math.min(1.0, Math.max(0.0, elapsed / total));
+
+        // Ring contracts as the cast completes, so the visual resolves inward onto the caster.
+        double radius = CHANNEL_TELL_START_RADIUS * (1.0 - progress) + 0.15;
+        double angle = progress * Math.PI * 4.0;
+
+        double x = caster.getX() + Math.cos(angle) * radius;
+        double y = caster.getY() + caster.getBbHeight() * 0.5;
+        double z = caster.getZ() + Math.sin(angle) * radius;
+
+        ParticleEffect.emitBurst(serverLevel, cast.skill().getParticleId(), x, y, z, 1, 0.0, 0.0);
     }
 
     public static void clearAll() {

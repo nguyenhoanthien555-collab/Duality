@@ -15,8 +15,8 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_pillar",
-  "sound_id": "minecraft:entity.generic.explode",
-  "particle_id": "minecraft:lava",
+  "sound_id": "minecraft:entity.blaze.shoot",
+  "particle_id": "minecraft:flame",
   "target": "AREA",
   "effects": [
     {

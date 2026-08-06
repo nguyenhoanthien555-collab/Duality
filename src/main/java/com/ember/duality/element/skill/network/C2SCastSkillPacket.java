@@ -8,7 +8,8 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Client-to-Server network packet triggered when keybind Z, X, C, V, or R is pressed or released.
+ * Client-to-Server network packet triggered when an Element Charm cast keybind (G or H) is pressed
+ * or released. The server rejects any slot index that does not address a Charm slot.
  */
 public record C2SCastSkillPacket(
         int slotIndex,

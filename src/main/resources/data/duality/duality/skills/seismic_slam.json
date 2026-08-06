@@ -15,8 +15,8 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_slam",
-  "sound_id": "minecraft:entity.dragon_fireball.explode",
-  "particle_id": "minecraft:explosion",
+  "sound_id": "minecraft:block.anvil.land",
+  "particle_id": "minecraft:ash",
   "target": "AREA",
   "effects": [
     {
@@ -35,8 +35,8 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:explosion",
-      "count": 15
+      "particle": "minecraft:ash",
+      "count": 30
     }
   ],
   "tags": ["offense", "earth", "aoe", "ultimate"]

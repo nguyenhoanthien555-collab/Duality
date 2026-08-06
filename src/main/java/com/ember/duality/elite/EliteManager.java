@@ -63,11 +63,20 @@ public final class EliteManager {
                 entity.getUUID(), profile.getEliteId(), profile.getDisplayName());
     }
 
-    /** Remove elite status from an entity. */
+    /**
+     * Remove elite status from an entity and drop all runtime state keyed to it.
+     *
+     * <p>Sprint 36: this cleared {@link #abilityCooldowns} but left the entity's entry in
+     * {@code CombatManager.entityCombat}, which {@link #initCombatAI} created on attach. That map
+     * is keyed by entity UUID and is ticked every server tick, so every elite that ever spawned
+     * kept an AI state machine running — and its {@code CombatMemory} — for the rest of the
+     * server's uptime, long after the mob was gone.
+     */
     public static void detach(LivingEntity entity) {
         entity.getPersistentData().remove(TAG_ELITE_ID);
         entity.getPersistentData().remove(TAG_ELITE_ROLLED);
         abilityCooldowns.remove(entity.getUUID());
+        CombatManager.shutdownEntity(entity.getUUID());
     }
 
     /** Re-apply combat AI on chunk reload (stat modifiers persist via NBT). */
@@ -96,9 +105,29 @@ public final class EliteManager {
         return found;
     }
 
-    /** Returns all active elites in memory (entities with the NBT tag). */
+    /**
+     * Returns all elites currently loaded in the level.
+     *
+     * <p>Sprint 36: this used to build an {@code AABB} spanning {@code Integer.MIN_VALUE} to
+     * {@code Integer.MAX_VALUE} on every axis and hand it to {@code getEntitiesOfClass}. Vanilla
+     * turns that box into a section-by-section sweep, so the call asked the entity storage to walk
+     * an effectively unbounded coordinate range — and {@code EliteAbilityEngine} runs it once per
+     * second per loaded level. It also risks overflow inside the AABB maths, since those bounds are
+     * widened before use.
+     *
+     * <p>{@code ServerLevel.getAllEntities()} iterates exactly the entities the level actually has
+     * loaded, which is what this method always meant. The fallback keeps the old behaviour for a
+     * non-server level, where {@code getAllEntities} is not available — no caller passes one today,
+     * but the signature accepts {@code Level}, so the branch must exist.
+     */
     public static List<LivingEntity> getActiveElites(net.minecraft.world.level.Level level) {
         List<LivingEntity> result = new ArrayList<>();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            for (net.minecraft.world.entity.Entity e : serverLevel.getAllEntities()) {
+                if (e instanceof LivingEntity le && isElite(le)) result.add(le);
+            }
+            return result;
+        }
         for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(
                         Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE,
@@ -213,5 +242,29 @@ public final class EliteManager {
             MinecraftForge.EVENT_BUS.post(new EliteEvents.EliteDefeated(entity, profile));
         }
         detach(entity);
+    }
+
+    /**
+     * Release runtime state when an elite leaves the level without dying.
+     *
+     * <p>Death is not the only way an elite stops existing: it can despawn on distance, be removed
+     * by a command, or simply have its chunk unloaded. None of those fire
+     * {@link LivingDeathEvent}, so before Sprint 36 the ability cooldowns and the per-entity combat
+     * AI state machine for every such mob stayed in memory permanently — a slow leak that also
+     * added a ticking AI entry per departed elite.
+     *
+     * <p>This deliberately does <strong>not</strong> touch the NBT tags. The elite identity is meant
+     * to persist with the entity; {@code MobRarityEvents} calls {@link #reapply} when it joins a
+     * level again, which rebuilds exactly the state released here. Dropping the runtime maps is the
+     * mirror image of that, and {@link #detach} remains the only path that revokes elite status.
+     */
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (!(event.getEntity() instanceof LivingEntity entity)) return;
+        if (!isElite(entity)) return;
+
+        abilityCooldowns.remove(entity.getUUID());
+        CombatManager.shutdownEntity(entity.getUUID());
     }
 }

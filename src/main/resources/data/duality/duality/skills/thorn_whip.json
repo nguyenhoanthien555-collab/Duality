@@ -16,7 +16,7 @@
   "interruptible": true,
   "animation_id": "duality:cast_whip",
   "sound_id": "minecraft:block.grass.hit",
-  "particle_id": "minecraft:composter",
+  "particle_id": "minecraft:spore_blossom_air",
   "target": "PROJECTILE",
   "effects": [
     {

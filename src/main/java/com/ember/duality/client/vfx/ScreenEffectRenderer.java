@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
@@ -48,16 +49,33 @@ public final class ScreenEffectRenderer {
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (effects.isEmpty()) return;
+        // RenderGuiOverlayEvent.Post fires once per registered overlay — roughly 25 times a frame.
+        // Without this filter every screen effect was drawn 25 times per frame with its alpha
+        // compounding, which both overdrew the blend and cost 25x the geometry it needed.
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
+
+        int tint = WorldEffectRenderer.activeEventTint();
+        if (effects.isEmpty() && tint == 0) return;
 
         long now = System.currentTimeMillis();
         Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) return;
         int w = mc.getWindow().getGuiScaledWidth();
         int h = mc.getWindow().getGuiScaledHeight();
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
+
+        // Living World event screen tint — held for as long as the server reports the event
+        // active. This is the "no screen tint" symptom from the Blood Moon report.
+        if (tint != 0) {
+            float ta = ((tint >> 24) & 0xFF) / 255f;
+            float tr = ((tint >> 16) & 0xFF) / 255f;
+            float tg = ((tint >> 8) & 0xFF) / 255f;
+            float tb = (tint & 0xFF) / 255f;
+            drawQuad(0, 0, w, h, tr, tg, tb, ta);
+        }
 
         for (ScreenState ss : effects.values()) {
             int durationMs = ss.profile.getDurationTicks() * 50;

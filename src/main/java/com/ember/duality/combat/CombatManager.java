@@ -83,6 +83,23 @@ public final class CombatManager {
         }
     }
 
+    /**
+     * Remove per-entity combat AI (elite path).
+     *
+     * <p>Counterpart to {@link #initForEntity}, which had none before Sprint 36. {@link #shutdown}
+     * only ever touched the encounter map, so entries added to {@link #entityCombat} were never
+     * removed by anything: every elite that spawned left a state machine being ticked by
+     * {@link #onServerTick} for the remaining uptime of the server. Idempotent — safe to call for
+     * an entity that was never initialised.
+     */
+    public static void shutdownEntity(UUID entityId) {
+        ActiveCombat ac = entityCombat.remove(entityId);
+        if (ac != null) {
+            transition(ac, CombatState.IDLE);
+            Duality.LOGGER.debug("Combat AI shutdown (entity): entity={}", entityId);
+        }
+    }
+
     // ===== STATE TRANSITIONS =====
 
     private static void transition(ActiveCombat ac, CombatState newState) {
@@ -367,6 +384,12 @@ public final class CombatManager {
     public static void onServerStop(ServerStoppedEvent event) {
         for (UUID id : new ArrayList<>(active.keySet())) {
             shutdown(id);
+        }
+        // Sprint 36: entityCombat was left untouched here. Both maps are static, so they outlive
+        // the server — any elite AI still registered would carry over into the next world loaded in
+        // the same process and keep ticking against UUIDs that no longer exist there.
+        for (UUID id : new ArrayList<>(entityCombat.keySet())) {
+            shutdownEntity(id);
         }
     }
 
