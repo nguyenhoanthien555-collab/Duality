@@ -1,0 +1,40 @@
+package com.ember.duality.worldgen;
+
+import com.ember.duality.Duality;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * Registry for Duality structure types.
+ * <p>
+ * A {@link StructureType} only binds a structure class to its codec; the structure instance itself
+ * (biomes, generation step, terrain adaptation) lives in {@code data/duality/worldgen/structure/},
+ * and its placement in {@code data/duality/worldgen/structure_set/}.
+ */
+public class ModStructures {
+
+    private static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
+            DeferredRegister.create(Registries.STRUCTURE_TYPE, Duality.MOD_ID);
+
+    public static final RegistryObject<StructureType<WardenDepthsStructure>> WARDEN_DEPTHS =
+            STRUCTURE_TYPES.register("warden_depths", () -> () -> WardenDepthsStructure.CODEC);
+
+    /**
+     * Key of the Warden Depths structure instance defined in {@code data/duality/worldgen/structure/}.
+     * <p>
+     * Lets runtime code ask the level's structure manager which Warden Depths piece a position falls in,
+     * rather than keeping a second record of where the dungeon's rooms are.
+     */
+    public static final ResourceKey<Structure> WARDEN_DEPTHS_KEY =
+            ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "warden_depths"));
+
+    public static void register(IEventBus eventBus) {
+        STRUCTURE_TYPES.register(eventBus);
+    }
+}

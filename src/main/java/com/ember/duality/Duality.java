@@ -7,7 +7,10 @@ import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModCreativeTab;
 import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModItems;
+import com.ember.duality.registry.ModRecipeSerializers;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.worldgen.ModStructurePieces;
+import com.ember.duality.worldgen.ModStructures;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -26,8 +29,11 @@ public class Duality {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModItems.register(modEventBus);
+        ModRecipeSerializers.register(modEventBus);
         ModSounds.register(modEventBus);
         ModEntities.register(modEventBus);
+        ModStructures.register(modEventBus);
+        ModStructurePieces.register(modEventBus);
         ModLootModifiers.register(modEventBus);
         ModCreativeTab.register(modEventBus);
         ModNetwork.register();

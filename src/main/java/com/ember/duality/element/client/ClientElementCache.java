@@ -18,74 +18,88 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ClientElementCache {
 
-    private static final Map<UUID, ElementStorage> CACHE = new ConcurrentHashMap<>();
-
     private ClientElementCache() {}
+
+    private static AfflictionSnapshot toElementSnapshot(com.ember.duality.element.network.AfflictionSnapshot netSnap) {
+        if (netSnap == null) return null;
+        return new AfflictionSnapshot(
+                netSnap.elementId(),
+                netSnap.duration(),
+                netSnap.duration(),
+                netSnap.intensity(),
+                netSnap.stacks(),
+                com.ember.duality.element.AfflictionSource.unknown(),
+                netSnap.applyTime(),
+                new CompoundTag()
+        );
+    }
 
     public static void handleFullSync(UUID entityUuid, CompoundTag data) {
         if (entityUuid == null) return;
         ElementStorage storage = ElementPersistence.load(data);
-        if (storage.isEmpty()) {
-            CACHE.remove(entityUuid);
-        } else {
-            CACHE.put(entityUuid, storage);
+        List<com.ember.duality.element.network.AfflictionSnapshot> list = new ArrayList<>();
+        for (ElementAffliction a : storage.getAllAfflictions()) {
+            list.add(new com.ember.duality.element.network.AfflictionSnapshot(
+                    a.getElementId(),
+                    a.getRemainingDuration(),
+                    a.getStackCount(),
+                    a.getIntensity(),
+                    a.getTimestamp()
+            ));
         }
+        com.ember.duality.element.network.ClientElementCache.updateSnapshot(entityUuid, 0, list, 0L);
     }
 
     public static void handleDelta(UUID entityUuid, ResourceLocation elementId, DeltaElementPacket.Action action, CompoundTag data) {
         if (entityUuid == null || elementId == null) return;
 
-        ElementStorage storage = CACHE.computeIfAbsent(entityUuid, k -> new ElementStorage());
+        List<com.ember.duality.element.network.AfflictionSnapshot> existing =
+                new ArrayList<>(com.ember.duality.element.network.ClientElementCache.getAfflictions(entityUuid));
 
         switch (action) {
             case APPLIED, REFRESHED -> {
                 if (data != null && !data.isEmpty()) {
                     try {
                         ElementAffliction affliction = ElementAffliction.load(data);
-                        storage.setAfflictionDirect(affliction);
+                        existing.removeIf(s -> s.elementId().equals(elementId));
+                        existing.add(new com.ember.duality.element.network.AfflictionSnapshot(
+                                affliction.getElementId(),
+                                affliction.getRemainingDuration(),
+                                affliction.getStackCount(),
+                                affliction.getIntensity(),
+                                affliction.getTimestamp()
+                        ));
                     } catch (Exception ignored) {}
                 }
             }
-            case REMOVED, EXPIRED -> storage.removeAffliction(elementId);
-            case CLEARED -> {
-                storage.clear();
-                CACHE.remove(entityUuid);
-            }
+            case REMOVED, EXPIRED -> existing.removeIf(s -> s.elementId().equals(elementId));
+            case CLEARED -> existing.clear();
         }
 
-        if (storage.isEmpty()) {
-            CACHE.remove(entityUuid);
-        }
+        com.ember.duality.element.network.ClientElementCache.updateSnapshot(entityUuid, 0, existing, 0L);
     }
 
     @Nullable
     public static AfflictionSnapshot getElement(UUID entityUuid, ResourceLocation elementId) {
         if (entityUuid == null || elementId == null) return null;
-        ElementStorage storage = CACHE.get(entityUuid);
-        if (storage == null) return null;
-        ElementAffliction affliction = storage.getAffliction(elementId);
-        return affliction != null ? affliction.createSnapshot() : null;
+        com.ember.duality.element.network.AfflictionSnapshot snap =
+                com.ember.duality.element.network.ClientElementCache.getElement(entityUuid, elementId);
+        return snap != null ? toElementSnapshot(snap) : null;
     }
 
     public static List<AfflictionSnapshot> getElements(UUID entityUuid) {
         if (entityUuid == null) return Collections.emptyList();
-        ElementStorage storage = CACHE.get(entityUuid);
-        if (storage == null || storage.isEmpty()) return Collections.emptyList();
-
-        List<AfflictionSnapshot> list = new ArrayList<>();
-        for (ElementAffliction a : storage.getAllAfflictions()) {
-            list.add(a.createSnapshot());
-        }
-        return Collections.unmodifiableList(list);
+        return com.ember.duality.element.network.ClientElementCache.getAfflictions(entityUuid).stream()
+                .map(ClientElementCache::toElementSnapshot)
+                .toList();
     }
 
     public static boolean hasElement(UUID entityUuid, ResourceLocation elementId) {
         if (entityUuid == null || elementId == null) return false;
-        ElementStorage storage = CACHE.get(entityUuid);
-        return storage != null && storage.hasAffliction(elementId);
+        return com.ember.duality.element.network.ClientElementCache.hasElement(entityUuid, elementId);
     }
 
     public static void clearAll() {
-        CACHE.clear();
+        com.ember.duality.element.network.ClientElementCache.clearAll();
     }
 }

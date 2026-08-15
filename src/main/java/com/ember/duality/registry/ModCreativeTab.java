@@ -125,8 +125,31 @@ public class ModCreativeTab {
                         output.accept(ModItems.LIGHTNING_CHARM.get());
                         output.accept(ModItems.NATURE_CHARM.get());
                         output.accept(ModItems.ICE_CHARM.get());
+                        output.accept(ModItems.WIND_CHARM.get());
                         output.accept(ModItems.LIGHT_CHARM.get());
                         output.accept(ModItems.DARKNESS_CHARM.get());
+
+                        // 6b. Element Sigils (the tier above a Basic Charm — same Curios slots)
+                        output.accept(ModItems.INFERNAL_SIGIL.get());
+                        output.accept(ModItems.TIDAL_SIGIL.get());
+                        output.accept(ModItems.VERDANT_SIGIL.get());
+                        output.accept(ModItems.STORM_SIGIL.get());
+                        output.accept(ModItems.FROST_SIGIL.get());
+                        output.accept(ModItems.SEISMIC_SIGIL.get());
+                        output.accept(ModItems.TEMPEST_SIGIL.get());
+                        output.accept(ModItems.SOLAR_SIGIL.get());
+                        output.accept(ModItems.ABYSSAL_SIGIL.get());
+
+                        // 6c. Element Rituals (the tier above a Sigil — same Curios slots)
+                        output.accept(ModItems.INFERNAL_RITUAL.get());
+                        output.accept(ModItems.TIDAL_RITUAL.get());
+                        output.accept(ModItems.VERDANT_RITUAL.get());
+                        output.accept(ModItems.STORM_RITUAL.get());
+                        output.accept(ModItems.FROST_RITUAL.get());
+                        output.accept(ModItems.SEISMIC_RITUAL.get());
+                        output.accept(ModItems.TEMPEST_RITUAL.get());
+                        output.accept(ModItems.SOLAR_RITUAL.get());
+                        output.accept(ModItems.ABYSSAL_RITUAL.get());
 
                         // 7. Duality Manual (Patchouli Guide Book)
                         var patchouliBook = BuiltInRegistries.ITEM.get(

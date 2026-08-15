@@ -5,7 +5,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -29,7 +28,19 @@ public final class ElementTickHandler {
         boolean stateChanged = false;
         List<AfflictionSnapshot> expiredSnapshots = null;
 
-        for (ElementAffliction affliction : storage.getAllAfflictions()) {
+        // Create a stable snapshot of active afflictions BEFORE iterating.
+        // During behavior.onTick() or Forge event posting (pre/post tick), damage callbacks,
+        // or elemental reaction triggers, elements may be applied to or removed from storage.
+        // Iterating over a snapshot prevents ConcurrentModificationException while maintaining
+        // deterministic tick ordering.
+        List<ElementAffliction> afflictionsSnapshot = new ArrayList<>(storage.getAllAfflictions());
+
+        for (ElementAffliction affliction : afflictionsSnapshot) {
+            // Check if this affliction was removed from storage during a prior element's tick in this cycle
+            if (!storage.hasAffliction(affliction.getElementId())) {
+                continue;
+            }
+
             AfflictionSnapshot snapshotBefore = affliction.createSnapshot();
 
             // 1. Pre-tick event (Cancelable)
@@ -74,10 +85,12 @@ public final class ElementTickHandler {
         // 7. Process expired afflictions cleanup
         if (expiredSnapshots != null && !expiredSnapshots.isEmpty()) {
             for (AfflictionSnapshot expired : expiredSnapshots) {
+                // Keep the live instance long enough for lifecycle cleanup. Several behaviours
+                // own transient attribute modifiers and need the original affliction context.
+                ElementAffliction expiredAffliction = storage.getAffliction(expired.elementId());
                 storage.removeAffliction(expired.elementId());
                 ElementBehavior behavior = ElementBehaviorRegistry.get(expired.elementId());
-                ElementAffliction liveRef = storage.getAffliction(expired.elementId());
-                behavior.onRemoved(entity, liveRef, ElementEvents.RemovalReason.MANUAL);
+                behavior.onRemoved(entity, expiredAffliction, ElementEvents.RemovalReason.EXPIRED);
                 MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementExpired(entity, expired));
             }
         }

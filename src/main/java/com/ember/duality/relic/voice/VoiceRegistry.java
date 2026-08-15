@@ -56,6 +56,11 @@ public final class VoiceRegistry {
         register(PERFECT_BALANCE_REPEAT, ModSounds.RELIC_VOICE_WARM.get(), HIGH, VoiceCategory.BALANCE);
         register(OVERLOAD_LIGHT, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
         register(OVERLOAD_DARK, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_EXTREME_100, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_EXTREME_SUSTAINED, ModSounds.RELIC_VOICE_ANCIENT.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_SUBTLE_WARNING, ModSounds.RELIC_VOICE_CURIOUS.get(), MEDIUM, VoiceCategory.BALANCE);
+        register(BALANCE_RECOVERY, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.BALANCE);
+        register(BALANCE_EQUILIBRIUM, ModSounds.RELIC_VOICE_LIGHT.get(), MEDIUM, VoiceCategory.BALANCE);
         register(AFFINITY_100, ModSounds.RELIC_VOICE_BREAK.get(), HIGH, VoiceCategory.AFFINITY);
 
         // === MEDIUM PRIORITY ===

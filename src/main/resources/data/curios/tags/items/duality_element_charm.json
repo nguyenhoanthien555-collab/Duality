@@ -8,6 +8,25 @@
     "duality:nature_charm",
     "duality:ice_charm",
     "duality:light_charm",
-    "duality:darkness_charm"
+    "duality:darkness_charm",
+    "duality:wind_charm",
+    "duality:infernal_sigil",
+    "duality:tidal_sigil",
+    "duality:verdant_sigil",
+    "duality:storm_sigil",
+    "duality:frost_sigil",
+    "duality:seismic_sigil",
+    "duality:tempest_sigil",
+    "duality:solar_sigil",
+    "duality:abyssal_sigil",
+    "duality:infernal_ritual",
+    "duality:tidal_ritual",
+    "duality:verdant_ritual",
+    "duality:storm_ritual",
+    "duality:frost_ritual",
+    "duality:seismic_ritual",
+    "duality:tempest_ritual",
+    "duality:solar_ritual",
+    "duality:abyssal_ritual"
   ]
 }

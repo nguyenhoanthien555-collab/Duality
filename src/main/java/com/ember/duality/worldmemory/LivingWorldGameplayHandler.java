@@ -108,18 +108,15 @@ public final class LivingWorldGameplayHandler {
         CodexDiscoveryState oldState = codexMemory.getEntryState(mobId);
         CodexDiscoveryState newState = CodexKnowledgeHelper.getStateFromKills(kills);
 
-        if (newState != oldState && newState.isAtLeast(oldState)) {
+        if (newState != oldState && newState.ordinal() > oldState.ordinal()) {
+            codexMemory.updateEntryState(mobId, CodexCategory.MOBS, newState, gameTime);
             if (newState == CodexDiscoveryState.DISCOVERED) {
-                codexMemory.discoverEntry(mobId, CodexCategory.MOBS, gameTime);
                 sendRateLimitedNotification(attackerPlayer, "NEW CREATURE DISCOVERED", victim.getDisplayName().getString(), 0x33FFDD);
             } else if (newState == CodexDiscoveryState.UNDERSTOOD) {
-                codexMemory.completeEntry(mobId, CodexCategory.MOBS);
                 sendRateLimitedNotification(attackerPlayer, "CREATURE RESEARCH I", victim.getDisplayName().getString() + " (10 Kills)", 0x00FF88);
             } else if (newState == CodexDiscoveryState.MASTERED) {
-                codexMemory.completeEntry(mobId, CodexCategory.MOBS);
                 sendRateLimitedNotification(attackerPlayer, "CREATURE RESEARCH II", victim.getDisplayName().getString() + " (50 Kills)", 0x00CCFF);
             } else if (newState == CodexDiscoveryState.LEGENDARY) {
-                codexMemory.completeEntry(mobId, CodexCategory.MOBS);
                 sendRateLimitedNotification(attackerPlayer, "CREATURE FULLY STUDIED", victim.getDisplayName().getString() + " (200 Kills)", 0xFFD700);
             }
         }

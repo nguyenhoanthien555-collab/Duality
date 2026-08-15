@@ -109,6 +109,19 @@ public final class DebugCommands {
         eventCmd.then(eventStop);
         duality.then(eventCmd);
 
+        // /duality test combatfeel <preset>
+        var testCmd = Commands.literal("test")
+                .requires(src -> src.hasPermission(2));
+
+        var testCombatFeel = Commands.literal("combatfeel")
+                .then(Commands.argument("preset", StringArgumentType.word())
+                        .executes(ctx -> testCombatFeel(
+                                ctx.getSource(),
+                                StringArgumentType.getString(ctx, "preset"))));
+
+        testCmd.then(testCombatFeel);
+        duality.then(testCmd);
+
         d.register(duality);
     }
 
@@ -383,6 +396,52 @@ public final class DebugCommands {
                 .append(Component.literal("Path: ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(data.getCurrentPath().name()).withStyle(ChatFormatting.YELLOW)),
                 false);
+        return 1;
+    }
+
+    private static int testCombatFeel(CommandSourceStack src, String preset) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+
+        net.minecraft.world.entity.LivingEntity target = player;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        for (double d = 0.5; d < 8.0; d += 0.5) {
+            net.minecraft.world.phys.Vec3 pos = eye.add(look.scale(d));
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(pos.x - 0.5, pos.y - 0.5, pos.z - 0.5, pos.x + 0.5, pos.y + 0.5, pos.z + 0.5);
+            var hits = player.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != player && e.isAlive());
+            if (!hits.isEmpty()) {
+                target = hits.get(0);
+                break;
+            }
+        }
+
+        final net.minecraft.world.entity.LivingEntity finalTarget = target;
+        switch (preset.toLowerCase()) {
+            case "hit", "flinch" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "flinch", 3, 0.3f);
+            }
+            case "stagger" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "stagger", 4, 0.4f);
+            }
+            case "knock", "knock_reaction" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "knock_reaction", 5, 0.5f);
+            }
+            case "trail" -> {
+                com.ember.duality.client.combatfeel.WeaponTrailRenderer.triggerDirect(player, net.minecraft.core.particles.ParticleTypes.CRIT, 4);
+            }
+            case "execution" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "execution_pose", 6, 0.6f);
+            }
+            default -> {
+                src.sendFailure(Component.literal("Unknown preset: " + preset + ". Options: hit, flinch, stagger, knock, trail, execution"));
+                return 0;
+            }
+        }
+
+        src.sendSuccess(() -> Component.literal("Triggered combatfeel preset '" + preset + "' on " + finalTarget.getDisplayName().getString()), true);
         return 1;
     }
 }

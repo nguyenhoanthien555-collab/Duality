@@ -3,6 +3,7 @@ package com.ember.duality.item;
 import com.ember.duality.Duality;
 import com.ember.duality.capability.DualityCapability;
 import com.ember.duality.state.DualityState;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -61,7 +62,7 @@ public final class EclipseBladeEvents {
         });
     }
 
-    // === Eclipse Presence: aura buff/debuff ===
+    // === Eclipse Presence & Relic Synergy Visual ===
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -72,6 +73,14 @@ public final class EclipseBladeEvents {
             if (!data.hasRelicEquipped()) return;
             DualityState state = data.getActiveState();
             if (state == null) return;
+
+            // Subtle Relic Synergy Visual: 1 single particle every 3 seconds (60 ticks)
+            if (player.tickCount % 60 == 0) {
+                var p = (state == DualityState.HOLY) ? ParticleTypes.END_ROD : ParticleTypes.SOUL;
+                player.serverLevel().sendParticles(p,
+                        player.getX(), player.getY() + 1.0, player.getZ(),
+                        1, 0.05, 0.1, 0.05, 0.01);
+            }
 
             if (player.tickCount % 30 != 0) return;
 

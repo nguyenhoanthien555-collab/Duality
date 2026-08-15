@@ -3,120 +3,127 @@ package com.ember.duality.client.combatfeel;
 import com.ember.duality.Duality;
 import com.ember.duality.combatfeel.CombatFeelContext;
 import com.ember.duality.combatfeel.CombatFeelProfile;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.*;
 
 /**
- * Renders interpolated weapon trails during swing arcs.
- *
- * Supports visual styles: single_slash, dual_slash, greatsword,
- * dagger, spear, execution_slash. Stores a short history of
- * entity positions and renders smooth particle trails between them.
- * Uses RenderLevelStageEvent for world-space rendering.
+ * Restrained, subtle weapon swing trail renderer.
+ * <p>
+ * Spawns 1 single particle per tick during an active swing window (max 3 ticks).
+ * Absolutely ZERO per-frame render loop particle spawning.
+ * Guarantees 100% cleanup after expiration.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class WeaponTrailRenderer {
 
-    private static final Map<ResourceLocation, TrailState> trails = new LinkedHashMap<>();
-    private static final Map<UUID, Deque<Vec3>> positions = new HashMap<>();
-    private static final int MAX_HISTORY = 10;
+    private static final Map<ResourceLocation, TrailState> trails = new HashMap<>();
+    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
 
     private WeaponTrailRenderer() {}
 
-    /** Start a weapon trail. */
+    /** Start a weapon trail effect. */
     public static void start(CombatFeelProfile profile, CombatFeelContext context) {
         LivingEntity entity = context.getSourceEntity();
         if (entity == null) return;
 
         ParticleOptions particle = resolveTrailParticle(profile.getPreset());
-        trails.put(profile.getId(),
-                new TrailState(profile, entity, particle, System.currentTimeMillis()));
-        positions.computeIfAbsent(entity.getUUID(), k -> new ArrayDeque<>(MAX_HISTORY));
+        int duration = Math.min(3, Math.max(1, profile.getDurationTicks()));
+
+        trails.put(profile.getId(), new TrailState(entity, particle, duration));
     }
 
-    /** Stop a weapon trail. */
+    /** Direct trigger helper for gameplay events & test commands. */
+    public static void triggerDirect(LivingEntity entity, ParticleOptions particle, int durationTicks) {
+        if (entity == null) return;
+        int clampedDuration = Math.min(3, Math.max(1, durationTicks));
+        ParticleOptions p = particle != null ? particle : ParticleTypes.CRIT;
+        ResourceLocation id = new ResourceLocation("duality", "trail_direct_" + entity.getUUID());
+        trails.put(id, new TrailState(entity, p, clampedDuration));
+    }
+
+    /** Stop a weapon trail effect. */
     public static void stop(ResourceLocation profileId) {
-        trails.remove(profileId);
+        if (profileId != null) {
+            trails.remove(profileId);
+        }
     }
 
-    /** Record entity positions each tick. */
-    public static void tickPositions() {
-        long now = System.currentTimeMillis();
-        List<ResourceLocation> expired = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, TrailState> e : trails.entrySet()) {
-            TrailState ts = e.getValue();
-            if (!ts.profile.isPersistent()
-                    && now - ts.startedAt > ts.profile.getDurationTicks() * 50L) {
-                expired.add(e.getKey());
+    /** Clear all trails on disconnect or level cleanup. */
+    public static void clearAll() {
+        trails.clear();
+        EXPIRED_BUFFER.clear();
+    }
+
+    /** Drive trail lifespan and spawn at most 1 single subtle particle per tick. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (trails.isEmpty()) return;
+
+        EXPIRED_BUFFER.clear();
+        for (Map.Entry<ResourceLocation, TrailState> entry : trails.entrySet()) {
+            TrailState ts = entry.getValue();
+
+            // Unconditional expiration check — guarantees 100% termination
+            if (!ts.entity.isAlive() || ts.elapsedTicks >= ts.durationTicks) {
+                EXPIRED_BUFFER.add(entry.getKey());
                 continue;
             }
-            Deque<Vec3> hist = positions.get(ts.entity.getUUID());
-            if (hist != null) {
-                hist.addLast(ts.entity.position().add(0, ts.entity.getBbHeight() * 0.7, 0));
-                while (hist.size() > MAX_HISTORY) hist.pollFirst();
+
+            ts.elapsedTicks++;
+
+            // Spawn 1 subtle particle per tick along the swing path
+            if (ts.entity.level() != null) {
+                Vec3 look = ts.entity.getLookAngle();
+                Vec3 up = new Vec3(0, 1, 0);
+                Vec3 right = look.cross(up).normalize();
+
+                double swingOffset = Math.sin((ts.elapsedTicks / (double) ts.durationTicks) * Math.PI) * 0.4 - 0.2;
+                Vec3 pos = ts.entity.position()
+                        .add(0, ts.entity.getBbHeight() * 0.65, 0)
+                        .add(look.scale(0.8))
+                        .add(right.scale(swingOffset));
+
+                ts.entity.level().addParticle(ts.particle, pos.x, pos.y, pos.z, 0, 0.01, 0);
             }
         }
-        for (ResourceLocation id : expired) stop(id);
-    }
 
-    /** Render trails in world space. */
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
-
-        for (TrailState ts : trails.values()) {
-            Deque<Vec3> hist = positions.get(ts.entity.getUUID());
-            if (hist == null || hist.size() < 2) continue;
-
-            Vec3[] pts = hist.toArray(new Vec3[0]);
-            for (int i = 1; i < pts.length; i++) {
-                Vec3 prev = pts[i - 1];
-                Vec3 curr = pts[i];
-                double dist = prev.distanceTo(curr);
-                int steps = Math.max(1, (int) (dist * 6));
-                for (int s = 0; s < steps; s++) {
-                    double t = (double) s / steps;
-                    double x = prev.x + (curr.x - prev.x) * t;
-                    double y = prev.y + (curr.y - prev.y) * t;
-                    double z = prev.z + (curr.z - prev.z) * t;
-                    level.addParticle(ts.particle, x, y, z, 0, 0, 0);
-                }
-            }
+        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
+            trails.remove(EXPIRED_BUFFER.get(i));
         }
     }
 
     private static ParticleOptions resolveTrailParticle(String preset) {
-        if (preset == null) return ParticleTypes.END_ROD;
+        if (preset == null) return ParticleTypes.CRIT;
         return switch (preset) {
-            case "single_slash", "dual_slash" -> ParticleTypes.END_ROD;
-            case "greatsword" -> ParticleTypes.SWEEP_ATTACK;
-            case "dagger" -> ParticleTypes.CRIT;
+            case "holy", "greatsword" -> ParticleTypes.END_ROD;
+            case "dark", "execution_slash" -> ParticleTypes.SOUL_FIRE_FLAME;
+            case "blood", "dagger" -> ParticleTypes.DAMAGE_INDICATOR;
             case "spear" -> ParticleTypes.ELECTRIC_SPARK;
-            case "execution_slash" -> ParticleTypes.SOUL_FIRE_FLAME;
-            default -> ParticleTypes.END_ROD;
+            default -> ParticleTypes.CRIT;
         };
     }
 
-    private static class TrailState {
-        final CombatFeelProfile profile;
+    private static final class TrailState {
         final LivingEntity entity;
         final ParticleOptions particle;
-        final long startedAt;
-        TrailState(CombatFeelProfile p, LivingEntity e, ParticleOptions pt, long st) {
-            profile = p; entity = e; particle = pt; startedAt = st;
+        final int durationTicks;
+        int elapsedTicks;
+
+        TrailState(LivingEntity entity, ParticleOptions particle, int durationTicks) {
+            this.entity = entity;
+            this.particle = particle;
+            this.durationTicks = durationTicks;
+            this.elapsedTicks = 0;
         }
     }
 }

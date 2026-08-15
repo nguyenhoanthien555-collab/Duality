@@ -5,6 +5,6 @@
   "cooldownTicks": 0,
   "allowReverseOrder": true,
   "removePrimary": true,
-  "removeSecondary": false,
+  "removeSecondary": true,
   "executorType": "frozen"
 }

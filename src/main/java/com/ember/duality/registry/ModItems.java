@@ -11,7 +11,13 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class ModItems {
+
+    private static final Map<ResourceLocation, EnumMap<ElementCharmTier, RegistryObject<Item>>> CHARM_VARIANTS = new LinkedHashMap<>();
 
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, Duality.MOD_ID);
@@ -175,22 +181,96 @@ public class ModItems {
 
     // Sprint 3.0: Element Charms — each grants one active elemental skill (G / H Curios slots).
     // Rarity follows Design Bible 17 section 3: normal elements are loot-tier, Light and Darkness are boss-exclusive.
-    public static final RegistryObject<Item> FIRE_CHARM = ITEMS.register("fire_charm",
-            () -> new ElementCharmItem(ElementIds.FIRE, skill("fireball"), Rarity.RARE));
-    public static final RegistryObject<Item> WATER_CHARM = ITEMS.register("water_charm",
-            () -> new ElementCharmItem(ElementIds.WATER, skill("water_blade"), Rarity.RARE));
-    public static final RegistryObject<Item> EARTH_CHARM = ITEMS.register("earth_charm",
-            () -> new ElementCharmItem(ElementIds.EARTH, skill("rock_spike"), Rarity.RARE));
-    public static final RegistryObject<Item> LIGHTNING_CHARM = ITEMS.register("lightning_charm",
-            () -> new ElementCharmItem(ElementIds.LIGHTNING, skill("lightning_strike"), Rarity.RARE));
-    public static final RegistryObject<Item> NATURE_CHARM = ITEMS.register("nature_charm",
-            () -> new ElementCharmItem(ElementIds.NATURE, skill("thorn_whip"), Rarity.RARE));
-    public static final RegistryObject<Item> ICE_CHARM = ITEMS.register("ice_charm",
-            () -> new ElementCharmItem(ElementIds.ICE, skill("ice_spear"), Rarity.RARE));
-    public static final RegistryObject<Item> LIGHT_CHARM = ITEMS.register("light_charm",
-            () -> new ElementCharmItem(ElementIds.LIGHT, skill("radiant_beam"), Rarity.EPIC));
-    public static final RegistryObject<Item> DARKNESS_CHARM = ITEMS.register("darkness_charm",
-            () -> new ElementCharmItem(ElementIds.DARKNESS, skill("void_burst"), Rarity.EPIC));
+    public static final RegistryObject<Item> FIRE_CHARM = registerCharmVariants("fire_charm", ElementIds.FIRE, skill("fireball"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> WATER_CHARM = registerCharmVariants("water_charm", ElementIds.WATER, skill("water_blade"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> EARTH_CHARM = registerCharmVariants("earth_charm", ElementIds.EARTH, skill("rock_spike"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> LIGHTNING_CHARM = registerCharmVariants("lightning_charm", ElementIds.LIGHTNING, skill("lightning_strike"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> NATURE_CHARM = registerCharmVariants("nature_charm", ElementIds.NATURE, skill("thorn_whip"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> ICE_CHARM = registerCharmVariants("ice_charm", ElementIds.ICE, skill("ice_spear"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> WIND_CHARM = registerCharmVariants("wind_charm", ElementIds.WIND, skill("wind_blade"), Rarity.RARE).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> LIGHT_CHARM = registerCharmVariants("light_charm", ElementIds.LIGHT, skill("radiant_beam"), Rarity.EPIC).get(ElementCharmTier.BASE);
+    public static final RegistryObject<Item> DARKNESS_CHARM = registerCharmVariants("darkness_charm", ElementIds.DARKNESS, skill("void_burst"), Rarity.EPIC).get(ElementCharmTier.BASE);
+
+    // Elemental Charms+ Phase 1: Sigils — one per element, the tier above a Basic Charm.
+    // Same Curios slot and the same server-side cast path; the advance is in the skill each one casts.
+    public static final RegistryObject<Item> INFERNAL_SIGIL = registerSigil("infernal_sigil", ElementIds.FIRE, skill("infernal_sigil"));
+    public static final RegistryObject<Item> TIDAL_SIGIL = registerSigil("tidal_sigil", ElementIds.WATER, skill("tidal_sigil"));
+    public static final RegistryObject<Item> VERDANT_SIGIL = registerSigil("verdant_sigil", ElementIds.NATURE, skill("verdant_sigil"));
+    public static final RegistryObject<Item> STORM_SIGIL = registerSigil("storm_sigil", ElementIds.LIGHTNING, skill("storm_sigil"));
+    public static final RegistryObject<Item> FROST_SIGIL = registerSigil("frost_sigil", ElementIds.ICE, skill("frost_sigil"));
+    public static final RegistryObject<Item> SEISMIC_SIGIL = registerSigil("seismic_sigil", ElementIds.EARTH, skill("seismic_sigil"));
+    public static final RegistryObject<Item> TEMPEST_SIGIL = registerSigil("tempest_sigil", ElementIds.WIND, skill("tempest_sigil"));
+    public static final RegistryObject<Item> SOLAR_SIGIL = registerSigil("solar_sigil", ElementIds.LIGHT, skill("solar_sigil"));
+    public static final RegistryObject<Item> ABYSSAL_SIGIL = registerSigil("abyssal_sigil", ElementIds.DARKNESS, skill("abyssal_sigil"));
+
+    // Elemental Charms+ Phase 2: Rituals — one per element, the tier above a Sigil.
+    // Deliberately not a new item class, a new slot or a new tier ladder: a Ritual is a Sigil-shaped
+    // focus whose skill happens to be a channelled Ritual, so it rides the exact same Curios slot and
+    // the exact same server-side cast path. All of the advance lives in the skill and its circle.
+    public static final RegistryObject<Item> INFERNAL_RITUAL = registerSigil("infernal_ritual", ElementIds.FIRE, skill("infernal_ritual"));
+    public static final RegistryObject<Item> TIDAL_RITUAL = registerSigil("tidal_ritual", ElementIds.WATER, skill("tidal_ritual"));
+    public static final RegistryObject<Item> VERDANT_RITUAL = registerSigil("verdant_ritual", ElementIds.NATURE, skill("verdant_ritual"));
+    public static final RegistryObject<Item> STORM_RITUAL = registerSigil("storm_ritual", ElementIds.LIGHTNING, skill("storm_ritual"));
+    public static final RegistryObject<Item> FROST_RITUAL = registerSigil("frost_ritual", ElementIds.ICE, skill("frost_ritual"));
+    public static final RegistryObject<Item> SEISMIC_RITUAL = registerSigil("seismic_ritual", ElementIds.EARTH, skill("seismic_ritual"));
+    public static final RegistryObject<Item> TEMPEST_RITUAL = registerSigil("tempest_ritual", ElementIds.WIND, skill("tempest_ritual"));
+    public static final RegistryObject<Item> SOLAR_RITUAL = registerSigil("solar_ritual", ElementIds.LIGHT, skill("solar_ritual"));
+    public static final RegistryObject<Item> ABYSSAL_RITUAL = registerSigil("abyssal_ritual", ElementIds.DARKNESS, skill("abyssal_ritual"));
+
+    /**
+     * Registers one Sigil or Ritual focus. Not folded into {@link #registerCharmVariants} on purpose:
+     * neither tier has a tier ladder of its own, and both must stay out of {@code CHARM_VARIANTS} so the
+     * Charm upgrade recipe cannot walk one onto a Charm variant.
+     */
+    private static RegistryObject<Item> registerSigil(String name, ResourceLocation elementId, ResourceLocation skillId) {
+        return ITEMS.register(name,
+                () -> new ElementSigilItem(elementId, skillId, Rarity.EPIC, "item.duality." + name));
+    }
+
+    private static EnumMap<ElementCharmTier, RegistryObject<Item>> registerCharmVariants(
+            String baseName, ResourceLocation elementId, ResourceLocation skillId, Rarity baseRarity) {
+        EnumMap<ElementCharmTier, RegistryObject<Item>> variants = new EnumMap<>(ElementCharmTier.class);
+        for (ElementCharmTier tier : ElementCharmTier.values()) {
+            variants.put(tier, ITEMS.register(charmItemName(baseName, tier),
+                    () -> new ElementCharmItem(elementId, skillId, rarityFor(tier, baseRarity), tier)));
+        }
+        CHARM_VARIANTS.put(elementId, variants);
+        return variants;
+    }
+
+    private static String charmItemName(String baseName, ElementCharmTier tier) {
+        return switch (tier) {
+            case BASE -> baseName;
+            case PLUS -> baseName + "_plus";
+            case GREATER -> "greater_" + baseName;
+            case SUPERIOR -> "superior_" + baseName;
+            case MASTERWORK -> "masterwork_" + baseName;
+        };
+    }
+
+    private static Rarity rarityFor(ElementCharmTier tier, Rarity baseRarity) {
+        if (baseRarity == Rarity.EPIC) return Rarity.EPIC;
+        return tier.ordinal() >= ElementCharmTier.SUPERIOR.ordinal() ? Rarity.EPIC : Rarity.RARE;
+    }
+
+    /**
+     * Returns the next registered variant for a Charm, or null when it is already masterwork.
+     *
+     * <p>The identity check is what keeps the Charm upgrade ladder closed. Only the nine tier ladders
+     * built by {@link #registerCharmVariants} are upgradeable; anything else that is a
+     * {@link ElementCharmItem} by inheritance — a Sigil, or any later tier that reuses the class for
+     * its cast path — matches its element but is not the ladder entry for its tier, and upgrading it
+     * would silently hand back a Charm of a different line.
+     */
+    public static Item getNextCharmVariant(Item current) {
+        if (!(current instanceof ElementCharmItem charm) || charm.getTier().next() == null) return null;
+        EnumMap<ElementCharmTier, RegistryObject<Item>> variants = CHARM_VARIANTS.get(charm.getElementId());
+        if (variants == null) return null;
+        RegistryObject<Item> self = variants.get(charm.getTier());
+        if (self == null || !self.isPresent() || self.get() != current) return null;
+        RegistryObject<Item> next = variants.get(charm.getTier().next());
+        return next == null ? null : next.get();
+    }
 
     private static ResourceLocation skill(String path) {
         return new ResourceLocation(Duality.MOD_ID, path);

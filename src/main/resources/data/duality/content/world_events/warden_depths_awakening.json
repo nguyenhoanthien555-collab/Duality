@@ -1,0 +1,11 @@
+{
+  "displayName": "Warden Depths Awakening",
+  "eventType": "warden_depths_awakening",
+  "durationTicks": 12000,
+  "threatTier": "LEGENDARY",
+  "triggerType": "reactive",
+  "radius": 96.0,
+  "tags": ["dungeon", "warden_depths", "deep_dark", "discovery"],
+  "bannerText": "THE WARDEN DEPTHS STIR — Something below has felt you arrive.",
+  "indicatorColor": "#2A6E7A"
+}

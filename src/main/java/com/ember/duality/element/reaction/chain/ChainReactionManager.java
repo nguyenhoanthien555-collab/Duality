@@ -138,10 +138,35 @@ public final class ChainReactionManager {
         ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, entity.level().getGameTime());
 
         // Execute next reaction
-        ReactionResult result = nextDefinition.getExecutor().execute(context);
+        ReactionExecutor executor = nextDefinition.getExecutor();
+        ReactionResult result = executor.execute(context);
         MinecraftForge.EVENT_BUS.post(new ChainReactionEvents.ChainReactionStepEvent(entity, chainContext, rule));
 
         if (result.triggered()) {
+            executor.onTriggered(context, result);
+            MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, nextDefinition, result));
+
+            // Execute gameplay effects
+            if (result.effects() != null && !result.effects().isEmpty()) {
+                com.ember.duality.element.reaction.effect.ReactionEffectContext effectContext =
+                        new com.ember.duality.element.reaction.effect.ReactionEffectContext(entity, context, nextDefinition, result, entity.level().getGameTime());
+                com.ember.duality.element.reaction.effect.ReactionEffectExecutor.executeEffects(entity, result.effects(), effectContext);
+            }
+
+            // Elemental consumption
+            boolean shouldRemovePrimary = result.consumePrimary() || nextDefinition.isRemovePrimary();
+            boolean shouldRemoveSecondary = result.consumeSecondary() || nextDefinition.isRemoveSecondary();
+
+            if (shouldRemovePrimary) {
+                com.ember.duality.element.ElementManager.removeElement(entity, nextDefinition.getPrimaryElement(), com.ember.duality.element.ElementEvents.RemovalReason.REPLACEMENT);
+            }
+            if (shouldRemoveSecondary) {
+                com.ember.duality.element.ElementManager.removeElement(entity, nextDefinition.getSecondaryElement(), com.ember.duality.element.ElementEvents.RemovalReason.REPLACEMENT);
+            }
+
+            executor.onFinished(context, result);
+            MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionFinishedEvent(entity, nextDefinition, result));
+
             processChainStep(entity, context, result, nextNode, state);
         }
     }
@@ -162,6 +187,7 @@ public final class ChainReactionManager {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
 
+        List<DelayedChainTask> dueTasks = new ArrayList<>();
         synchronized (DELAYED_TASKS) {
             if (DELAYED_TASKS.isEmpty()) return;
 
@@ -170,13 +196,17 @@ public final class ChainReactionManager {
                 DelayedChainTask task = iterator.next();
                 if (task.target().level().getGameTime() >= task.executeAtTime()) {
                     iterator.remove();
-                    ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
-                    if (state != null && task.target().isAlive()) {
-                        ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
-                        if (nextDef != null) {
-                            executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
-                        }
-                    }
+                    dueTasks.add(task);
+                }
+            }
+        }
+
+        for (DelayedChainTask task : dueTasks) {
+            ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
+            if (state != null && task.target().isAlive()) {
+                ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
+                if (nextDef != null) {
+                    executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
                 }
             }
         }

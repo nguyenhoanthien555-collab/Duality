@@ -1,0 +1,60 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:relic_fragment",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:ancient_mechanism",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:celestial_string",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:divine_core",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:corrupted_core",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:duality_fragment",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.4 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:shadow_fragment", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:abyssal_memory", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:eclipse_fragment", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:holy_emblem", "weight": 2 }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.12 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:darkness_core", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:void_crystal", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:nether_soul", "weight": 1 }
+      ]
+    }
+  ]
+}

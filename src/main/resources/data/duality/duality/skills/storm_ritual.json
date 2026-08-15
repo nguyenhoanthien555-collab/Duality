@@ -1,0 +1,56 @@
+{
+  "id": "duality:storm_ritual",
+  "display_name": "Storm Ritual",
+  "description": "The shortest ritual and the most expensive. The circle charges rather than builds, and the field that follows discharges twice as often as any other -- brief, relentless, and it leaves you empty.",
+  "element_id": "duality:lightning",
+  "cooldown_ticks": 360,
+  "cast_time_ticks": 50,
+  "mana_cost": 84.0,
+  "stamina_cost": 0.0,
+  "range": 14.0,
+  "radius": 8.0,
+  "base_damage": 38.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ritual",
+  "sound_id": "minecraft:entity.lightning_bolt.thunder",
+  "particle_id": "minecraft:electric_spark",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 38.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:lightning",
+      "duration": 320,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:electric_spark",
+      "count": 30
+    }
+  ],
+  "field": {
+    "duration_ticks": 80,
+    "interval_ticks": 10,
+    "radius": 6.5,
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "value": 6.0
+      },
+      {
+        "type": "APPLY_ELEMENT",
+        "element": "duality:lightning",
+        "duration": 100,
+        "intensity": 2
+      }
+    ]
+  },
+  "tags": ["offense", "lightning", "ritual", "area", "field"]
+}

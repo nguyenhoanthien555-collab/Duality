@@ -95,6 +95,7 @@ public final class ElementAiManager {
 
     public static void tick(@Nonnull Mob mob) {
         if (mob == null || mob.level().isClientSide() || !mob.isAlive()) return;
+        if (!com.ember.duality.element.skill.ElementSkillUser.isSkillUser(mob)) return;
 
         boolean enabled = ElementConfig.enableElementAI != null ? ElementConfig.enableElementAI.get() : true;
         if (!enabled) return;

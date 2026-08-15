@@ -92,6 +92,9 @@ public final class PresenceManager {
     @SubscribeEvent
     public static void onThreatAssigned(ThreatEvents.Assigned event) {
         LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide() || !(entity.level() instanceof net.minecraft.server.level.ServerLevel)) return;
+        if (entityPresence.containsKey(entity.getUUID())) return;
+
         PresenceLevel level = PresenceLevel.fromThreatTier(event.getThreatTier());
         if (level == PresenceLevel.CALM) return; // Common/Uncommon don't create presence
 

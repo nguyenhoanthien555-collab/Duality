@@ -1,0 +1,58 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 3,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 15,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 4.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lapis_lazuli",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 6.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:echo_shard",
+          "weight": 8,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:artifact_core",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:relic_fragment",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.35 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:radiant_crystal", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:sacred_alloy", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:ancient_mechanism", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:celestial_string", "weight": 2 }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:ancient_memory", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:elemental_core", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:vial_of_twilight", "weight": 1 }
+      ]
+    }
+  ]
+}

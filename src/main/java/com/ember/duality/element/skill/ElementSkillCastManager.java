@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Handles ongoing skill cast timers, channeling ticks, interruption on hurt, and cast completion.
@@ -25,8 +26,26 @@ public final class ElementSkillCastManager {
             @Nonnull ElementSkill skill,
             @Nonnull ElementSkillContext context,
             long startTick,
-            long endTick
-    ) {}
+            long endTick,
+            @Nonnull AtomicBoolean disturbed
+    ) {
+        /** A channel that has not been disturbed since it started -- see {@link #isPerfect()}. */
+        public ActiveCast(@Nonnull LivingEntity caster, @Nonnull ElementSkill skill,
+                          @Nonnull ElementSkillContext context, long startTick, long endTick) {
+            this(caster, skill, context, startTick, endTick, new AtomicBoolean(false));
+        }
+
+        /**
+         * Whether the caster carried this channel from first tick to release untouched.
+         *
+         * <p>Damage that is too light to interrupt still marks the channel, which is the whole point:
+         * an uninterruptible-in-practice hit costs nothing today, so a Perfect Ritual has to be the
+         * reward for actually being unharassed rather than for merely surviving.
+         */
+        public boolean isPerfect() {
+            return !disturbed.get();
+        }
+    }
 
     private static final Map<UUID, ActiveCast> ACTIVE_CASTS = new ConcurrentHashMap<>();
 
@@ -36,6 +55,23 @@ public final class ElementSkillCastManager {
         return entityUuid != null && ACTIVE_CASTS.containsKey(entityUuid);
     }
 
+    /**
+     * Whether this entity is currently mid-channel, evicting an entry that can never resolve.
+     *
+     * <p>Distinct from {@link #isCasting(UUID)} on purpose: with the live caster in hand this can tell
+     * a real channel from a stranded one, so a caller using it as a gate cannot lock an entity out of
+     * casting forever the way a bare {@code containsKey} would. Every caller that gates on channel
+     * state must use this.
+     */
+    public static boolean isChannelActive(@Nonnull LivingEntity caster) {
+        if (caster == null) return false;
+        ActiveCast cast = ACTIVE_CASTS.get(caster.getUUID());
+        if (cast == null) return false;
+        if (!isAbandoned(cast, caster)) return true;
+        cancel(caster.getUUID(), "Abandoned channel");
+        return false;
+    }
+
     public static boolean startCast(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
         Objects.requireNonNull(skill, "Skill cannot be null");
         Objects.requireNonNull(context, "Context cannot be null");
@@ -43,8 +79,19 @@ public final class ElementSkillCastManager {
         LivingEntity caster = context.caster();
         UUID uuid = caster.getUUID();
 
-        if (isCasting(uuid)) {
-            return false;
+        ActiveCast existing = ACTIVE_CASTS.get(uuid);
+        if (existing != null) {
+            if (!isAbandoned(existing, caster)) {
+                return false;
+            }
+            // Only the tick handler clears a finished cast, so a caster that stops ticking mid-channel
+            // -- a player who logs out, an entity that dies or unloads -- leaves an entry nothing will
+            // ever remove. The map is keyed by UUID, so that entry survives a relog and keeps
+            // isCasting() true for good, refusing this caster every channeled skill for the rest of the
+            // server's uptime. Evicting it on the next attempt keeps the repair inside the existing
+            // lifecycle rather than adding a logout subscriber. Routed through cancel so the stranded
+            // channel's mana comes back with it rather than being silently kept.
+            cancel(uuid, "Abandoned channel");
         }
 
         long now = caster.level().getGameTime();
@@ -54,16 +101,69 @@ public final class ElementSkillCastManager {
         return true;
     }
 
-    public static void interruptCast(@Nonnull UUID entityUuid, String reason) {
-        if (entityUuid == null) return;
-        ActiveCast cast = ACTIVE_CASTS.remove(entityUuid);
-        if (cast != null) {
-            ElementSkillResult result = ElementSkillResult.failure("Interrupted: " + reason);
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
-                    new ElementSkillEvents.SkillFinishedEvent(cast.skill(), cast.context(), result)
-            );
+    /**
+     * Grace beyond a channel's own end tick before its entry is treated as abandoned rather than
+     * in progress. Generous on purpose: a live cast is cleared by the very next tick after
+     * {@code endTick}, so anything still present five seconds later is not being ticked at all.
+     */
+    private static final long ABANDONED_CAST_GRACE_TICKS = 100L;
+
+    /**
+     * Whether a recorded cast belongs to a caster that is no longer channeling it.
+     *
+     * <p>A relog produces a new {@code ServerPlayer} for the same UUID, so an identity mismatch is by
+     * itself proof the recorded cast can never complete.
+     */
+    private static boolean isAbandoned(@Nonnull ActiveCast cast, @Nonnull LivingEntity freshCaster) {
+        LivingEntity previous = cast.caster();
+        if (previous != freshCaster || previous.isRemoved() || !previous.isAlive()) {
+            return true;
         }
+        return freshCaster.level().getGameTime() > cast.endTick() + ABANDONED_CAST_GRACE_TICKS;
     }
+
+    public static void interruptCast(@Nonnull UUID entityUuid, String reason) {
+        cancel(entityUuid, "Interrupted: " + reason);
+    }
+
+    /**
+     * The one way a channel ends without resolving: evict it, refund it, and announce the cancellation.
+     *
+     * <p>Every terminal non-release path funnels through here — damage interruption, caster death or
+     * removal, and the lazy eviction of a channel whose caster stopped ticking. Keeping them in one
+     * method is what makes the resource policy checkable: the {@code remove} is the single atomic gate,
+     * so the refund and the {@code SkillFinishedEvent} that collapses the circle each happen exactly
+     * once per channel no matter how many paths fire for it.
+     *
+     * <p>The failing result is what drives {@code SpellCircleController} to dispatch {@code CANCELLED}
+     * rather than {@code RELEASE}, so the circle collapses instead of discharging. No cooldown is
+     * touched: cooldown is set by {@code ElementSkillExecutor} at resolution only, and a channel that
+     * ends here never resolved, so there is nothing to clear.
+     */
+    private static boolean cancel(@Nonnull UUID entityUuid, @Nonnull String reason) {
+        if (entityUuid == null) return false;
+        ActiveCast cast = ACTIVE_CASTS.remove(entityUuid);
+        if (cast == null) return false;
+
+        com.ember.duality.element.skill.controller.PlayerSkillController.refundChannelCost(
+                cast.caster(), cast.skill(), reason);
+
+        ElementSkillResult result = ElementSkillResult.failure(reason);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new ElementSkillEvents.SkillFinishedEvent(cast.skill(), cast.context(), result)
+        );
+        return true;
+    }
+
+    /**
+     * Damage below this breaks concentration but not the channel.
+     *
+     * <p>Matches the threshold the player controller has always used for its own interrupt so the two
+     * stop contradicting each other: before this, a single point of chip damage silently killed a
+     * channel while leaving the player's visible cast state untouched, which made a long Ritual channel
+     * impossible to hold anywhere near a mob. Lighter hits still cost the Perfect Ritual bonus.
+     */
+    private static final float CHANNEL_BREAK_DAMAGE = 4.0f;
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
@@ -71,7 +171,12 @@ public final class ElementSkillCastManager {
         if (entity == null || entity.level().isClientSide()) return;
 
         ActiveCast cast = ACTIVE_CASTS.get(entity.getUUID());
-        if (cast != null && cast.skill().isInterruptible()) {
+        if (cast == null) return;
+
+        // Any damage at all forfeits a perfect channel, even damage too light to break it.
+        cast.disturbed().set(true);
+
+        if (cast.skill().isInterruptible() && event.getAmount() > CHANNEL_BREAK_DAMAGE) {
             interruptCast(entity.getUUID(), "Damage taken");
         }
     }
@@ -85,20 +190,60 @@ public final class ElementSkillCastManager {
         ActiveCast cast = ACTIVE_CASTS.get(uuid);
         if (cast == null) return;
 
+        // Checked before completion on purpose: a caster that died on the tick its channel came due
+        // must cancel, not release. Without this ordering a dying player still discharges a Ritual.
+        if (isAbandoned(cast, entity)) {
+            cancel(uuid, "Channel abandoned");
+            return;
+        }
+
         long now = entity.level().getGameTime();
         if (now >= cast.endTick()) {
             ACTIVE_CASTS.remove(uuid);
-            ElementSkillExecutor.executeCastCompletion(cast.skill(), cast.context());
+            ElementSkillResult result = ElementSkillExecutor.executeCastCompletion(
+                    cast.skill(), completionContext(cast));
+            // A release that fails fatally spent mana on nothing, and the executor only sets a cooldown
+            // on success, so the channel's cost is refunded here to keep "no resolution, no cost".
+            if (result == null || !result.success()) {
+                com.ember.duality.element.skill.controller.PlayerSkillController.refundChannelCost(
+                        cast.caster(), cast.skill(), "Release failed");
+            }
             return;
         }
 
         emitChannelTell(cast, entity, now);
     }
 
+    /** Bonus elemental intensity a perfect channel adds on release. */
+    private static final int PERFECT_CHANNEL_INTENSITY_BONUS = 1;
+    /** Bonus elemental duration a perfect channel adds on release. */
+    private static final double PERFECT_CHANNEL_DURATION_MULTIPLIER = 1.25;
+
+    /**
+     * The context the release runs with, carrying the perfect-channel reward when one was earned.
+     *
+     * <p>Deliberately expressed as extra <em>elemental</em> pressure rather than extra damage: a longer,
+     * deeper application feeds the existing reaction rules, so a perfect Ritual reads as a better-formed
+     * spell instead of a bigger number, and the bonus stays inside the one system that already scales
+     * applications. Charms contribute their own bonus through the same two fields, so this reads the
+     * current values and adds to them — {@code withElementalApplication} overwrites, and dropping a
+     * charm's contribution here would make a perfect cast weaker than an ordinary one.
+     */
+    @Nonnull
+    private static ElementSkillContext completionContext(@Nonnull ActiveCast cast) {
+        if (!cast.isPerfect()) return cast.context();
+        ElementSkillContext context = cast.context();
+        return context.withElementalApplication(
+                context.getApplicationIntensityBonus() + PERFECT_CHANNEL_INTENSITY_BONUS,
+                context.getApplicationDurationMultiplier() * PERFECT_CHANNEL_DURATION_MULTIPLIER);
+    }
+
     /** Ticks between channel particles. Sparse so a 20-tick channel emits ~5 puffs, not 20. */
     private static final int CHANNEL_TELL_INTERVAL_TICKS = 4;
     /** Radius the gathering ring starts at, in blocks. Contracts toward the caster as the cast completes. */
     private static final double CHANNEL_TELL_START_RADIUS = 1.0;
+    /** How far above the ground a ground-anchored tell sits, in blocks: clear of the surface, still on it. */
+    private static final double CHANNEL_TELL_GROUND_LIFT = 0.1;
 
     /**
      * Charge-up tell emitted while a skill is channeling.
@@ -111,6 +256,11 @@ public final class ElementSkillCastManager {
      * <p>One particle per emission, four ticks apart: at most ~5 particles for the longest authored
      * cast. Deliberately below the density of the release flourish so the release still lands as the
      * louder moment.
+     *
+     * <p>The ring gathers around the cast's anchor when the circle is on the ground, not around the
+     * caster. A Ritual aimed at ground twelve blocks away was gathering its charge particles at the
+     * caster's waist while its circle burned on the ground it was actually about to hit, so the one
+     * cue that tells a bystander where to step was pointing at the wrong place for the entire channel.
      */
     private static void emitChannelTell(@Nonnull ActiveCast cast, @Nonnull LivingEntity caster, long now) {
         if (now % CHANNEL_TELL_INTERVAL_TICKS != 0) return;
@@ -120,13 +270,32 @@ public final class ElementSkillCastManager {
         double elapsed = now - cast.startTick();
         double progress = Math.min(1.0, Math.max(0.0, elapsed / total));
 
-        // Ring contracts as the cast completes, so the visual resolves inward onto the caster.
-        double radius = CHANNEL_TELL_START_RADIUS * (1.0 - progress) + 0.15;
+        com.ember.duality.element.skill.circle.SpellCircleAnchor anchor = cast.context().getCircleAnchor();
+        boolean grounded = anchor != null && anchor.plane().isGround();
+
+        // A ground circle's tell contracts from its own rim, so the gathering reads as the whole
+        // footprint drawing inward. An upright circle has no footprint, so it keeps the arm's-length ring.
+        double startRadius = grounded
+                ? Math.max(CHANNEL_TELL_START_RADIUS, anchor.radius())
+                : CHANNEL_TELL_START_RADIUS;
+
+        // Ring contracts as the cast completes, so the visual resolves inward onto the centre.
+        double radius = startRadius * (1.0 - progress) + 0.15;
         double angle = progress * Math.PI * 4.0;
 
-        double x = caster.getX() + Math.cos(angle) * radius;
-        double y = caster.getY() + caster.getBbHeight() * 0.5;
-        double z = caster.getZ() + Math.sin(angle) * radius;
+        double x;
+        double y;
+        double z;
+        if (grounded) {
+            net.minecraft.world.phys.Vec3 centre = anchor.position();
+            x = centre.x + Math.cos(angle) * radius;
+            y = centre.y + CHANNEL_TELL_GROUND_LIFT;
+            z = centre.z + Math.sin(angle) * radius;
+        } else {
+            x = caster.getX() + Math.cos(angle) * radius;
+            y = caster.getY() + caster.getBbHeight() * 0.5;
+            z = caster.getZ() + Math.sin(angle) * radius;
+        }
 
         ParticleEffect.emitBurst(serverLevel, cast.skill().getParticleId(), x, y, z, 1, 0.0, 0.0);
     }

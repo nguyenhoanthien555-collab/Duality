@@ -36,6 +36,11 @@ public class DiscoveryNotificationOverlay implements IGuiOverlay {
             return;
         }
 
+        // Cap queue size to 2 to prevent stale notification backlog
+        while (TOAST_QUEUE.size() >= 2) {
+            TOAST_QUEUE.poll();
+        }
+
         TOAST_QUEUE.add(new ToastMessage(title, subtitle, color));
     }
 

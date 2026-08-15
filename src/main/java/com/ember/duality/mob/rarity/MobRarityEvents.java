@@ -52,14 +52,8 @@ public final class MobRarityEvents {
         MobRarityManager.setRarity(entity, rarity);
         MobRarityApplier.apply(entity, rarity);
 
-        // Fire Threat Framework event
-        ThreatTier tier = ThreatTier.fromMobRarity(rarity);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ThreatEvents.Assigned(entity, tier));
-
         // Roll for elite status — composes with MobRarity, does not replace it
         rollElite(entity, rarity);
-
-        notifyNearby(entity, rarity);
     }
 
     @SubscribeEvent
@@ -71,6 +65,11 @@ public final class MobRarityEvents {
         if (MobRarityManager.hasRarity(entity)) {
             MobRarity rarity = MobRarityManager.getRarity(entity);
             MobRarityApplier.reapplyVisuals(entity, rarity);
+
+            // Fire Threat Framework event & notify nearby on main server thread
+            ThreatTier tier = ThreatTier.fromMobRarity(rarity);
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ThreatEvents.Assigned(entity, tier));
+            notifyNearby(entity, rarity);
         }
 
         // Re-check elite status on chunk reload

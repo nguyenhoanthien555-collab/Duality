@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Built-in executor for Bloom reaction (Water + Nature).
- * Heals the entity or spawns healing spores while preserving nature potency.
+ * Deals 3.0 reaction damage. Both Water and Nature are consumed.
  */
 public final class BloomReaction implements ReactionExecutor {
 
@@ -25,14 +25,14 @@ public final class BloomReaction implements ReactionExecutor {
         tag.putBoolean("bloom", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.heal(6.0f),
+                ReactionEffects.damage(3.0f),
                 ReactionEffects.metadata("bloom", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
                 true,  // consume Water
-                false, // keep Nature for growth
+                true,  // consume Nature
                 false, // cancel incoming
                 true,  // state changed
                 tag,

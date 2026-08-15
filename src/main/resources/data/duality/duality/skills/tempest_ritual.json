@@ -1,0 +1,64 @@
+{
+  "id": "duality:tempest_ritual",
+  "display_name": "Tempest Ritual",
+  "description": "The cheapest ritual and the fastest to come off cooldown, paid for in damage. What it does instead is move people: the cyclone throws everything off the circle and keeps the ground unusable.",
+  "element_id": "duality:wind",
+  "cooldown_ticks": 260,
+  "cast_time_ticks": 55,
+  "mana_cost": 68.0,
+  "stamina_cost": 0.0,
+  "range": 14.0,
+  "radius": 11.0,
+  "base_damage": 26.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ritual",
+  "sound_id": "minecraft:entity.ender_dragon.flap",
+  "particle_id": "minecraft:cloud",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 26.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 2.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:wind",
+      "duration": 320,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:cloud",
+      "count": 30
+    }
+  ],
+  "field": {
+    "duration_ticks": 120,
+    "interval_ticks": 15,
+    "radius": 8.5,
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "value": 4.0
+      },
+      {
+        "type": "KNOCKBACK",
+        "value": 1.0
+      },
+      {
+        "type": "APPLY_ELEMENT",
+        "element": "duality:wind",
+        "duration": 100,
+        "intensity": 2
+      }
+    ]
+  },
+  "tags": ["offense", "wind", "ritual", "area", "field", "displacement"]
+}

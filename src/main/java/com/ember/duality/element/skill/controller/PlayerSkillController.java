@@ -56,27 +56,40 @@ public final class PlayerSkillController {
                 return; // Already casting or preparing
             }
 
+            if (com.ember.duality.element.reaction.ReactionStateManager.isFrozen(player)) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=FROZEN reason=Player is currently frozen", player.getUUID(), slotIndex);
+                player.displayClientMessage(Component.literal("Cannot cast skills while Frozen!"), true);
+                return;
+            }
+
             // Element Charms are the only elemental casting system. Legacy Vision slots (0-4) are
             // rejected here rather than at the keybind alone, so that no remaining entry point --
             // a stale client sending the old packet, or the debug cast command -- can reach a
             // Vision skill and spend resources.
+            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PLAYER_INPUT player={} slot={}", player.getUUID(), slotIndex);
+
             if (!isCharmSlot(slotIndex)) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=INVALID_SLOT reason=Slot is not a charm slot", player.getUUID(), slotIndex);
                 return;
             }
 
-            ResourceLocation skillId = resolveCharmSkill(player, slotIndex - CHARM_SLOT_BASE);
-            if (skillId == null) {
+            ElementCharmItem charm = resolveCharm(player, slotIndex - CHARM_SLOT_BASE);
+            if (charm == null) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=NO_CHARM_EQUIPPED reason=No element charm equipped in slot", player.getUUID(), slotIndex);
                 return; // Empty Charm slot; feedback already sent
             }
+            ResourceLocation skillId = charm.getSkillId();
 
             ElementSkill skill = ElementSkillRegistry.lookup(skillId);
             if (skill == null) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=UNREGISTERED_SKILL reason=Skill not registered", player.getUUID(), skillId);
                 player.displayClientMessage(Component.literal("Skill not registered: " + skillId), true);
                 return;
             }
 
             // Cooldown check
             if (ElementSkillCooldownManager.isOnCooldown(player, skillId)) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=ON_COOLDOWN reason=Skill is currently on cooldown", player.getUUID(), skillId);
                 player.displayClientMessage(Component.literal("Skill on cooldown!"), true);
                 return;
             }
@@ -84,6 +97,8 @@ public final class PlayerSkillController {
             // Mana check. Charm skills are mana-only; the Ultimate Energy cost belonged to the
             // retired Vision slot 4 and is unreachable now that only Charm slots cast.
             if (state.getCurrentMana() < skill.getManaCost()) {
+                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=INSUFFICIENT_MANA reason=Not enough mana (current={} required={})",
+                        player.getUUID(), skillId, state.getCurrentMana(), skill.getManaCost());
                 player.displayClientMessage(Component.literal("Insufficient Mana! (" + (int) state.getCurrentMana() + "/" + (int) skill.getManaCost() + ")"), true);
                 return;
             }
@@ -99,12 +114,28 @@ public final class PlayerSkillController {
             }
 
             // Execute Skill via Runtime Executor
-            ElementSkillContext context = ElementSkillContext.of(player, null);
+            ElementSkillContext context = ElementSkillContext.of(player, null)
+                    .withElementalApplication(
+                            charm.getApplicationIntensityBonus(),
+                            charm.getApplicationDurationMultiplier()
+                    );
             ElementSkillResult result = ElementSkillExecutor.executeSkill(skillId, context);
+
+            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=SKILL_EXECUTION player={} slot={} skill={} success={}",
+                    player.getUUID(), slotIndex, skillId, result.success());
 
             if (result.success()) {
                 state.recordCast(skillId, player.level().getGameTime());
-                ElementSkillCooldownManager.setCooldown(player, skillId, skill.getCooldownTicks());
+                // Cooldown is deliberately NOT set here. A channeled skill returns success the moment
+                // its channel starts, so setting it here charged a full cooldown for a cast that had
+                // not happened yet and could still be interrupted. ElementSkillExecutor sets the
+                // cooldown when the skill actually resolves, which is the same tick for an instant
+                // cast and the release tick for a channel -- one authority, one semantic.
+            } else {
+                // Refund mana if skill execution failed or was cancelled by pre-cast event. This is
+                // the only refund path for a cast that never entered ACTIVE_CASTS; a channel that
+                // started and then failed is refunded by refundChannelCost below.
+                state.setCurrentMana(state.getCurrentMana() + skill.getManaCost());
             }
 
             // Always sync: the resource cost above was already deducted, so the client must see the
@@ -125,14 +156,14 @@ public final class PlayerSkillController {
      * Returns null when the slot is empty or does not hold an {@link ElementCharmItem}.
      */
     @Nullable
-    private static ResourceLocation resolveCharmSkill(@Nonnull ServerPlayer player, int charmSlot) {
+    private static ElementCharmItem resolveCharm(@Nonnull ServerPlayer player, int charmSlot) {
         ItemStack stack = CuriosSetup.getCharmInSlot(player, charmSlot);
         if (stack.isEmpty() || !(stack.getItem() instanceof ElementCharmItem charm)) {
             player.displayClientMessage(
                     Component.translatable("message.duality.charm.empty_slot", charmSlot + 1), true);
             return null;
         }
-        return charm.getSkillId();
+        return charm;
     }
 
     public static void interruptCast(@Nonnull ServerPlayer player, @Nonnull String reason) {        PlayerSkillState state = getState(player);
@@ -141,6 +172,32 @@ public final class PlayerSkillController {
             CombatFeedbackManager.broadcastCombatPopup(player, "INTERRUPTED!", CombatFeedbackManager.PopupType.DAMAGE, 0);
             syncToClient(player);
         }
+    }
+
+    /**
+     * Returns the mana a channel already paid for, because that channel will never resolve.
+     *
+     * <p>Mana is charged up front in {@link #handleCastInput} — before the channel starts — so that a
+     * player cannot queue a Ritual they cannot afford and cannot regenerate into it for free. The cost
+     * therefore has to come back on every path that ends a channel without a release, and it must come
+     * back exactly once. The single-shot guarantee is not implemented here: each caller reaches this
+     * only after it has itself removed the cast from {@code ACTIVE_CASTS}, and that removal is atomic,
+     * so two paths racing on the same channel produce exactly one refund.
+     *
+     * <p>Non-player casters no-op: mana lives in {@link PlayerSkillState}, which only players have, and
+     * mobs never paid anything for their casts.
+     */
+    public static void refundChannelCost(@Nonnull LivingEntity caster, @Nonnull ElementSkill skill,
+                                        @Nonnull String reason) {
+        if (!(caster instanceof ServerPlayer player)) return;
+        if (skill.getManaCost() <= 0.0) return;
+
+        PlayerSkillState state = getState(player);
+        // setCurrentMana clamps to the pool, so a refund arriving after regen cannot overfill it.
+        state.setCurrentMana(state.getCurrentMana() + skill.getManaCost());
+        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana={} reason={}",
+                player.getUUID(), skill.getId(), skill.getManaCost(), reason);
+        syncToClient(player);
     }
 
     @SubscribeEvent

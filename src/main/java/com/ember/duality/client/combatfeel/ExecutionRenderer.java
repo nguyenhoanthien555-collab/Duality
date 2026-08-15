@@ -16,26 +16,40 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Random;
 
 /**
- * Renders the full execution cinematic sequence.
- *
- * Highest priority — suppresses all other combat feel effects.
- * Sequence: camera lock → slow-motion → hit-stop → spark burst
- * → weapon trail flare → screen vignette → camera release.
- *
- * Entire sequence is timed through the profile's duration.
- * No hardcoded timing — everything driven by profile config.
+ * Restrained, tick-driven execution finisher renderer.
+ * <p>
+ * Spawns 1-2 subtle particles per game tick during execution sequences.
+ * Zero per-frame render loop particle spawning.
+ * Audio-independent: does not trigger or play any SoundEvents.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class ExecutionRenderer {
 
-    private static ExecutionState activeExecution;
+    private static ExecutionState activeExecution = null;
     private static final Random RNG = new Random();
 
     private ExecutionRenderer() {}
 
-    /** Begin the execution cinematic. */
+    /** Start a visual execution sequence. */
+    public static void start(CombatFeelProfile profile, CombatFeelContext context) {
+        LivingEntity target = context.getTargetEntity();
+        if (target == null) return;
+
+        int duration = Math.min(10, Math.max(1, profile.getDurationTicks()));
+        activeExecution = new ExecutionState(target, duration);
+    }
+
     public static void begin(CombatFeelProfile profile, CombatFeelContext context) {
-        activeExecution = new ExecutionState(profile, context, System.currentTimeMillis());
+        start(profile, context);
+    }
+
+    /** Clear active execution state. */
+    public static void clearAll() {
+        activeExecution = null;
+    }
+
+    public static void clear() {
+        clearAll();
     }
 
     @SubscribeEvent
@@ -43,96 +57,51 @@ public final class ExecutionRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         if (activeExecution == null) return;
 
+        if (!activeExecution.target.isAlive() || activeExecution.elapsedTicks >= activeExecution.durationTicks) {
+            activeExecution = null;
+            return;
+        }
+
+        activeExecution.elapsedTicks++;
+
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
 
-        long elapsed = System.currentTimeMillis() - activeExecution.startedAt;
-        int totalMs = activeExecution.profile.getDurationTicks() * 50;
-        float progress = Math.min(1f, (float) elapsed / totalMs);
+        float progress = (float) activeExecution.elapsedTicks / Math.max(1, activeExecution.durationTicks);
+        Vec3 pos = activeExecution.target.position().add(0, activeExecution.target.getBbHeight() * 0.5, 0);
 
-        Vec3 pos = getPosition(activeExecution.context);
-
-        // Stage 1 (0-15%): Camera lock + slow-motion (handled by HitStop + Camera)
-        // Stage 2 (15-40%): Initial spark burst
-        if (progress >= 0.15f && progress < 0.4f) {
-            for (int i = 0; i < 25; i++) {
+        // Stage 1 (0-50%): Target Lock Mote
+        if (progress < 0.50f) {
+            double angle = RNG.nextDouble() * Math.PI * 2;
+            double dist = 0.5 + RNG.nextDouble() * 0.3;
+            level.addParticle(ParticleTypes.END_ROD,
+                    pos.x + Math.cos(angle) * dist,
+                    pos.y + (RNG.nextDouble() - 0.5) * 0.5,
+                    pos.z + Math.sin(angle) * dist,
+                    0, 0.01, 0);
+        } else {
+            // Stage 2 (50-100%): Impact Burst (1-2 particles per tick max)
+            for (int i = 0; i < 2; i++) {
                 double angle = RNG.nextDouble() * Math.PI * 2;
-                double dist = RNG.nextDouble() * 3;
-                level.addParticle(ParticleTypes.FIREWORK,
+                double dist = RNG.nextDouble() * 0.8;
+                level.addParticle(ParticleTypes.CRIT,
                         pos.x + Math.cos(angle) * dist,
-                        pos.y + 1.0 + RNG.nextDouble() * 2,
+                        pos.y + RNG.nextDouble() * 0.5,
                         pos.z + Math.sin(angle) * dist,
-                        Math.cos(angle) * 0.15, 0.1, Math.sin(angle) * 0.15);
+                        Math.cos(angle) * 0.05, 0.04, Math.sin(angle) * 0.05);
             }
-        }
-
-        // Stage 3 (40-65%): Weapon trail flare + expanding ring
-        if (progress >= 0.4f && progress < 0.65f) {
-            double ringR = 4.0 * ((progress - 0.4f) / 0.25f);
-            int ringCount = 40;
-            for (int i = 0; i < ringCount; i++) {
-                double angle = (Math.PI * 2 * i) / ringCount;
-                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,
-                        pos.x + Math.cos(angle) * ringR,
-                        pos.y + 1.5,
-                        pos.z + Math.sin(angle) * ringR,
-                        0, 0.03, 0);
-            }
-        }
-
-        // Stage 4 (65-85%): Climax burst
-        if (progress >= 0.65f && progress < 0.85f) {
-            for (int i = 0; i < 50; i++) {
-                double angle = RNG.nextDouble() * Math.PI * 2;
-                double dist = RNG.nextDouble() * 5;
-                level.addParticle(ParticleTypes.END_ROD,
-                        pos.x + Math.cos(angle) * dist,
-                        pos.y + 1.0 + RNG.nextDouble() * 3,
-                        pos.z + Math.sin(angle) * dist,
-                        Math.cos(angle) * 0.3, 0.2, Math.sin(angle) * 0.3);
-            }
-            for (int i = 0; i < 30; i++) {
-                double angle = RNG.nextDouble() * Math.PI * 2;
-                double dist = RNG.nextDouble() * 4;
-                level.addParticle(ParticleTypes.DRAGON_BREATH,
-                        pos.x + Math.cos(angle) * dist,
-                        pos.y + 0.5,
-                        pos.z + Math.sin(angle) * dist,
-                        0, 0.02, 0);
-            }
-        }
-
-        // Stage 5 (85-100%): Screen vignette fade + camera release
-        if (progress >= 0.85f) {
-            for (int i = 0; i < 10; i++) {
-                double angle = RNG.nextDouble() * Math.PI * 2;
-                double dist = 1.0 + RNG.nextDouble() * 2;
-                float fadeOut = 1f - ((progress - 0.85f) / 0.15f);
-                level.addParticle(ParticleTypes.FIREWORK,
-                        pos.x + Math.cos(angle) * dist,
-                        pos.y + 1.0 + RNG.nextDouble(),
-                        pos.z + Math.sin(angle) * dist,
-                        0, 0.01, 0);
-            }
-        }
-
-        if (progress >= 1f) {
-            Duality.LOGGER.debug("Execution sequence complete");
-            activeExecution = null;
         }
     }
 
-    private static Vec3 getPosition(CombatFeelContext ctx) {
-        if (ctx.getTargetEntity() != null) return ctx.getTargetEntity().position();
-        if (ctx.getImpactPosition() != null) return Vec3.atCenterOf(ctx.getImpactPosition());
-        if (ctx.getPlayer() != null) return ctx.getPlayer().position();
-        return Vec3.ZERO;
-    }
+    private static final class ExecutionState {
+        final LivingEntity target;
+        final int durationTicks;
+        int elapsedTicks;
 
-    private static class ExecutionState {
-        final CombatFeelProfile profile;
-        final CombatFeelContext context;
-        final long startedAt;
-        ExecutionState(CombatFeelProfile p, CombatFeelContext c, long st) { profile = p; context = c; startedAt = st; }
+        ExecutionState(LivingEntity target, int durationTicks) {
+            this.target = target;
+            this.durationTicks = durationTicks;
+            this.elapsedTicks = 0;
+        }
     }
 }

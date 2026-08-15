@@ -45,7 +45,7 @@ public final class IceBehavior implements ElementBehavior {
         AttributeInstance attr = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        double targetSlow = ElementConfig.iceSlowAmount != null ? ElementConfig.iceSlowAmount.get() : -0.20;
+        double targetSlow = ElementConfig.iceSlowAmount != null ? ElementConfig.iceSlowAmount.get() : -0.25;
         AttributeModifier existing = attr.getModifier(ICE_SLOW_MODIFIER_UUID);
 
         if (existing == null) {

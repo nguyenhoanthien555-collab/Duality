@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "2"; // Increment on packet structure changes
+    private static final String PROTOCOL_VERSION = "3"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -62,8 +62,14 @@ public final class ModNetwork {
                 com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::encode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::decode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.skill.network.C2SCastSkillPacket.class,
                 com.ember.duality.element.skill.network.C2SCastSkillPacket::encode, com.ember.duality.element.skill.network.C2SCastSkillPacket::decode, com.ember.duality.element.skill.network.C2SCastSkillPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellCastVFXPacket.class,
+                com.ember.duality.element.network.S2CSpellCastVFXPacket::encode, com.ember.duality.element.network.S2CSpellCastVFXPacket::decode, com.ember.duality.element.network.S2CSpellCastVFXPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellImpactVFXPacket.class,
+                com.ember.duality.element.network.S2CSpellImpactVFXPacket::encode, com.ember.duality.element.network.S2CSpellImpactVFXPacket::decode, com.ember.duality.element.network.S2CSpellImpactVFXPacket::handle);
         CHANNEL.registerMessage(packetId++, S2CWorldEventStatePacket.class,
                 S2CWorldEventStatePacket::encode, S2CWorldEventStatePacket::decode, S2CWorldEventStatePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellCirclePacket.class,
+                com.ember.duality.element.network.S2CSpellCirclePacket::encode, com.ember.duality.element.network.S2CSpellCirclePacket::decode, com.ember.duality.element.network.S2CSpellCirclePacket::handle);
     }
 
     public static void syncDualityData(ServerPlayer player) {

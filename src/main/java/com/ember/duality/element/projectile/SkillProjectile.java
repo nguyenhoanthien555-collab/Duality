@@ -72,9 +72,13 @@ public class SkillProjectile extends Entity {
 
     private ResourceLocation skillId;
     private SkillEffectPipeline pipeline = new SkillEffectPipeline(Collections.emptyList());
+    private LivingEntity casterEntity;
     private int remainingLifetime = 100;
     private int pierceCount = 0;
     private int ricochetCount = 0;
+    private int applicationIntensityBonus;
+    private double applicationDurationMultiplier = 1.0;
+    private final java.util.Set<Integer> hitEntityIds = new java.util.HashSet<>();
 
     public SkillProjectile(EntityType<? extends SkillProjectile> type, Level level) {
         super(type, level);
@@ -84,6 +88,7 @@ public class SkillProjectile extends Entity {
 
     public SkillProjectile(Level level, LivingEntity caster, ProjectileDefinition definition, ElementSkill skill) {
         this(ModEntities.SKILL_PROJECTILE.get(), level);
+        this.casterEntity = caster;
         setCaster(caster);
         setProjectileDefinition(definition);
         if (skill != null) {
@@ -122,21 +127,43 @@ public class SkillProjectile extends Entity {
     }
 
     public void setCaster(@Nullable LivingEntity caster) {
+        this.casterEntity = caster;
         this.entityData.set(CASTER_UUID, caster != null ? Optional.of(caster.getUUID()) : Optional.empty());
     }
 
     @Nullable
     public LivingEntity getCaster() {
+        if (this.casterEntity != null && this.casterEntity.isAlive()) {
+            return this.casterEntity;
+        }
         Optional<UUID> uuid = this.entityData.get(CASTER_UUID);
         if (uuid.isPresent() && level() instanceof ServerLevel serverLevel) {
             Entity e = serverLevel.getEntity(uuid.get());
-            if (e instanceof LivingEntity living) return living;
+            if (e instanceof LivingEntity living) {
+                this.casterEntity = living;
+                return living;
+            }
+            if (serverLevel.getServer() != null) {
+                net.minecraft.server.level.ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(uuid.get());
+                if (player != null) {
+                    this.casterEntity = player;
+                    return player;
+                }
+            }
         }
         return null;
     }
 
     public ResourceLocation getSkillId() { return skillId; }
     public SkillEffectPipeline getPipeline() { return pipeline; }
+
+    public void setElementalApplicationModifiers(int intensityBonus, double durationMultiplier) {
+        this.applicationIntensityBonus = Math.max(0, intensityBonus);
+        this.applicationDurationMultiplier = Math.max(1.0, durationMultiplier);
+    }
+
+    public int getApplicationIntensityBonus() { return applicationIntensityBonus; }
+    public double getApplicationDurationMultiplier() { return applicationDurationMultiplier; }
 
     /**
      * Impact-phase pipeline: the skill pipeline minus spawn steps. Spawn effects run once at
@@ -157,6 +184,9 @@ public class SkillProjectile extends Entity {
     public void decrementPierce() { this.pierceCount = Math.max(0, this.pierceCount - 1); }
     public void decrementRicochet() { this.ricochetCount = Math.max(0, this.ricochetCount - 1); }
 
+    public boolean hasHitEntity(int entityId) { return this.hitEntityIds.contains(entityId); }
+    public void addHitEntity(int entityId) { this.hitEntityIds.add(entityId); }
+
     @Override
     public void tick() {
         super.tick();
@@ -165,7 +195,20 @@ public class SkillProjectile extends Entity {
 
             MinecraftForge.EVENT_BUS.post(new ProjectileEvents.ProjectileTickEvent(this));
 
-            if (!level().isClientSide()) {
+            if (level().isClientSide()) {
+                ProjectileDefinition def = getDefinition();
+                if (def != null && def.getTrailParticle() != null) {
+                    ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
+                    if (pType instanceof ParticleOptions options) {
+                        level().addParticle(options, getX(), getY(), getZ(), 0, 0.01, 0);
+                        Vec3 vel = getDeltaMovement();
+                        if (vel.lengthSqr() > 1.0e-4) {
+                            Vec3 back = vel.normalize().scale(-0.25);
+                            level().addParticle(options, getX() + back.x, getY() + back.y, getZ() + back.z, 0, 0, 0);
+                        }
+                    }
+                }
+            } else {
                 remainingLifetime--;
                 if (remainingLifetime <= 0) {
                     destroy("Lifetime expired");
@@ -173,21 +216,35 @@ public class SkillProjectile extends Entity {
                 }
 
                 // Process Movement & Collisions
-                ProjectileMovementController.tickMovement(this);
-                ProjectileCollisionHandler.checkCollisions(this);
+                ProjectileMovementController.computeVelocity(this);
+                ProjectileCollisionHandler.checkCollisionsAndMove(this);
 
                 ProjectileDefinition def = getDefinition();
 
-                // Spawn Trail Particles. Throttled by interval and by viewer distance so the trail
-                // still reads as this element's colour without covering the player's screen.
-                if (def != null && def.getTrailParticle() != null
-                        && tickCount % TRAIL_INTERVAL_TICKS == 0
-                        && level() instanceof ServerLevel serverLevel) {
-                    int count = trailCountForViewer(serverLevel);
-                    if (count > 0) {
-                        ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
-                        if (pType instanceof ParticleOptions options) {
-                            serverLevel.sendParticles(options, getX(), getY(), getZ(), count, 0.05, 0.05, 0.05, 0.02);
+                // Spawn Trail & Core Particles every tick so the moving magic missile is clearly visible
+                if (def != null && def.getTrailParticle() != null && level() instanceof ServerLevel serverLevel) {
+                    ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
+                    if (pType instanceof ParticleOptions options) {
+                        // Dense core particle right at projectile position
+                        serverLevel.sendParticles(options, getX(), getY(), getZ(), 2, 0.02, 0.02, 0.02, 0.01);
+
+                        // Trailing wake behind projectile motion vector
+                        Vec3 vel = getDeltaMovement();
+                        if (vel.lengthSqr() > 1.0e-4) {
+                            Vec3 norm = vel.normalize();
+                            Vec3 back = norm.scale(-0.25);
+                            serverLevel.sendParticles(options, getX() + back.x, getY() + back.y, getZ() + back.z, 1, 0.05, 0.05, 0.05, 0.02);
+
+                            // Dynamic branching electrical arcs for Lightning projectiles
+                            ElementSkill skill = skillId != null ? ElementSkillRegistry.lookup(skillId) : null;
+                            if (skill != null && "duality:lightning".equals(skill.getElementId().toString())) {
+                                Vec3 side = norm.cross(new Vec3(0, 1, 0));
+                                if (side.lengthSqr() < 1.0e-4) side = new Vec3(1, 0, 0);
+                                side = side.normalize();
+                                double offsetSign = (tickCount % 2 == 0) ? 0.25 : -0.25;
+                                Vec3 arcPos = position().add(side.scale(offsetSign));
+                                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, arcPos.x, arcPos.y, arcPos.z, 1, 0.02, 0.02, 0.02, 0.05);
+                            }
                         }
                     }
                 }
@@ -219,6 +276,20 @@ public class SkillProjectile extends Entity {
         if (level().isClientSide() || !isAlive()) return;
 
         MinecraftForge.EVENT_BUS.post(new ProjectileEvents.ProjectileDestroyEvent(this, reason));
+
+        // Dispatch element-specific impact VFX to tracking clients
+        ElementSkill skill = skillId != null ? ElementSkillRegistry.lookup(skillId) : null;
+        ResourceLocation elemId = skill != null ? skill.getElementId() : null;
+        if (elemId != null) {
+            com.ember.duality.element.network.ElementNetwork.sendTracking(
+                    this,
+                    new com.ember.duality.element.network.S2CSpellImpactVFXPacket(
+                            getX(), getY(), getZ(),
+                            elemId,
+                            skillId
+                    )
+            );
+        }
 
         ProjectileDefinition def = getDefinition();
         if (def != null && def.getImpactParticle() != null && level() instanceof ServerLevel serverLevel) {
@@ -265,6 +336,10 @@ public class SkillProjectile extends Entity {
         this.remainingLifetime = tag.getInt("remaining_lifetime");
         this.pierceCount = tag.getInt("pierce");
         this.ricochetCount = tag.getInt("ricochet");
+        this.applicationIntensityBonus = tag.getInt("application_intensity_bonus");
+        if (tag.contains("application_duration_multiplier")) {
+            this.applicationDurationMultiplier = Math.max(1.0, tag.getDouble("application_duration_multiplier"));
+        }
     }
 
     @Override
@@ -274,6 +349,8 @@ public class SkillProjectile extends Entity {
         tag.putInt("remaining_lifetime", remainingLifetime);
         tag.putInt("pierce", pierceCount);
         tag.putInt("ricochet", ricochetCount);
+        tag.putInt("application_intensity_bonus", applicationIntensityBonus);
+        tag.putDouble("application_duration_multiplier", applicationDurationMultiplier);
     }
 
     @Nonnull

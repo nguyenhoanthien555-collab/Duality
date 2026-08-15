@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Built-in executor for Magma reaction (Fire + Earth).
- * Melts enemy defenses with molten lava damage over time.
+ * Deals 7.0 direct reaction damage. Both Fire and Earth are consumed.
  */
 public final class MagmaReaction implements ReactionExecutor {
 

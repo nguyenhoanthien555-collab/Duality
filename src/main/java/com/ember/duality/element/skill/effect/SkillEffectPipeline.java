@@ -52,12 +52,14 @@ public final class SkillEffectPipeline {
                         boolean ok = effect.execute(context, skill, target);
                         long effectDur = System.nanoTime() - effectStart;
 
-                        ElementDebugManager.recordTraceStage(
-                                context.caster().getUUID(),
-                                "Effect Execution",
-                                "Effect " + effect.getType() + " on " + target.getName().getString() + (ok ? " [SUCCESS]" : " [FAIL]"),
-                                effectDur
-                        );
+                        if (context.caster() != null) {
+                            ElementDebugManager.recordTraceStage(
+                                    context.caster().getUUID(),
+                                    "Effect Execution",
+                                    "Effect " + effect.getType() + " on " + target.getName().getString() + (ok ? " [SUCCESS]" : " [FAIL]"),
+                                    effectDur
+                            );
+                        }
 
                         if (ok) {
                             successCount++;
@@ -78,12 +80,14 @@ public final class SkillEffectPipeline {
 
         long durationNanos = System.nanoTime() - startNanos;
 
-        ElementDebugManager.recordTraceStage(
-                context.caster().getUUID(),
-                "Effect Pipeline",
-                "Completed pipeline with " + successCount + " successes, " + failCount + " failures",
-                durationNanos
-        );
+        if (context.caster() != null) {
+            ElementDebugManager.recordTraceStage(
+                    context.caster().getUUID(),
+                    "Effect Pipeline",
+                    "Completed pipeline with " + successCount + " successes, " + failCount + " failures",
+                    durationNanos
+            );
+        }
 
         return new SkillExecutionReport(successCount, failCount, affected, durationNanos, warnings, fatal);
     }

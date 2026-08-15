@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Built-in executor for Melt reaction (Fire + Ice).
- * Consumes Ice (primary) while retaining Fire (secondary) and produces melt damage and metadata.
+ * Deals 6.0 direct reaction damage. Both Fire and Ice are consumed.
  */
 public final class MeltReaction implements ReactionExecutor {
 
@@ -25,14 +25,14 @@ public final class MeltReaction implements ReactionExecutor {
         tag.putBoolean("melt", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(3.0f),
+                ReactionEffects.damage(6.0f),
                 ReactionEffects.metadata("melt", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
-                true,  // consume primary (Ice)
-                false, // keep secondary (Fire)
+                true,  // consume Fire
+                true,  // consume Ice
                 false, // cancel incoming
                 true,  // state changed
                 tag,

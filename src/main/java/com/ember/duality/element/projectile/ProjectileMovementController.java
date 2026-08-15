@@ -13,7 +13,7 @@ public final class ProjectileMovementController {
 
     private ProjectileMovementController() {}
 
-    public static void tickMovement(@Nonnull SkillProjectile projectile) {
+    public static void computeVelocity(@Nonnull SkillProjectile projectile) {
         if (projectile == null || projectile.level().isClientSide()) return;
 
         ProjectileDefinition def = projectile.getDefinition();
@@ -49,7 +49,6 @@ public final class ProjectileMovementController {
         }
 
         projectile.setDeltaMovement(velocity);
-        projectile.setPos(projectile.getX() + velocity.x, projectile.getY() + velocity.y, projectile.getZ() + velocity.z);
     }
 
     private static LivingEntity findHomingTarget(SkillProjectile projectile, ProjectileDefinition def) {

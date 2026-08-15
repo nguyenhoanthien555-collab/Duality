@@ -1,12 +1,12 @@
 package com.ember.duality.client.vfx;
 
 import com.ember.duality.Duality;
-import com.ember.duality.client.ClientRenderAPI;
 import com.ember.duality.vfx.VFXCategory;
 import com.ember.duality.vfx.VFXContext;
 import com.ember.duality.vfx.VFXProfile;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -15,64 +15,32 @@ import java.util.*;
 
 /**
  * Central orchestrator for all Duality visual effect rendering.
- *
+ * <p>
  * Receives dispatch requests from ClientRenderAPI.dispatchVFX()
  * and routes them to the appropriate sub-renderer by VFXCategory.
- *
- * This is the ONLY entry point for visual rendering. Individual
- * renderers (ParticleRenderer, AuraRenderer, etc.) are stateless
- * workers called from this orchestrator.
- *
- * === ROUTING ===
- * PARTICLE, TRAIL           → ParticleRenderer
- * AURA, ENTITY              → AuraRenderer
- * AREA                      → AreaRenderer
- * CAMERA                    → CameraShakeRenderer
- * SCREEN, UI                → ScreenEffectRenderer
- * LIGHT                     → DynamicLightRenderer
- * WORLD                     → WorldEffectRenderer
- *
- * Does NOT: contain gameplay logic, modify framework state,
- * or make decisions about what effects to play.
- *
- * === DESIGN BIBLE REFERENCE ===
- * 12_VFX_GUIDELINES.md §1-5 — Visual Philosophy, Readability
- * 01_CORE_FRAMEWORK.md §8 — Rendering Separation
+ * Optimized with tick-driven durations and zero per-tick array allocations.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class VFXRenderer {
 
-    /** All active VFX instances: profile ID → active effect. */
-    private static final Map<ResourceLocation, ActiveVFX> active = new LinkedHashMap<>();
-
-    /** Cooldown timestamps: profile ID → expiration time. */
-    private static final Map<ResourceLocation, Long> cooldowns = new HashMap<>();
-
-    private static boolean initialized;
+    private static final Map<ResourceLocation, ActiveVFX> active = new HashMap<>();
+    private static final Map<ResourceLocation, Integer> cooldownTicks = new HashMap<>();
+    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
 
     private VFXRenderer() {}
 
-    // ===== PUBLIC API =====
-
-    /**
-     * Play a visual effect through the appropriate sub-renderer.
-     * Called by ClientRenderAPI.dispatchVFX().
-     */
+    /** Play a visual effect through the appropriate sub-renderer. */
     public static void play(VFXProfile profile, VFXContext context) {
-        ensureInit();
-
         // Cooldown check
-        Long cooldownEnd = cooldowns.get(profile.getId());
-        if (cooldownEnd != null && System.currentTimeMillis() < cooldownEnd) return;
+        Integer cd = cooldownTicks.get(profile.getId());
+        if (cd != null && cd > 0) return;
 
-        // Register as active
-        ActiveVFX av = new ActiveVFX(profile, context, System.currentTimeMillis());
+        int duration = Math.max(1, profile.getDurationTicks());
+        ActiveVFX av = new ActiveVFX(profile, context, duration);
         active.put(profile.getId(), av);
 
-        // Set cooldown
         if (profile.getCooldownTicks() > 0) {
-            cooldowns.put(profile.getId(),
-                    System.currentTimeMillis() + profile.getCooldownTicks() * 50L);
+            cooldownTicks.put(profile.getId(), profile.getCooldownTicks());
         }
 
         // Route to sub-renderer
@@ -80,7 +48,7 @@ public final class VFXRenderer {
             case PARTICLE, TRAIL -> ParticleRenderer.emit(profile, context);
             case AURA, ENTITY -> AuraRenderer.attach(profile, context);
             case AREA -> AreaRenderer.draw(profile, context);
-            case CAMERA -> CameraShakeRenderer.shake(profile, context);
+            case CAMERA -> {} // Camera shake disabled completely for CombatFeel
             case SCREEN, UI -> ScreenEffectRenderer.apply(profile, context);
             case LIGHT -> DynamicLightRenderer.spawn(profile, context);
             case WORLD -> WorldEffectRenderer.apply(profile, context);
@@ -89,37 +57,45 @@ public final class VFXRenderer {
         Duality.LOGGER.debug("VFXRenderer: played {} cat={}", profile.getId(), profile.getCategory());
     }
 
-    /**
-     * Stop a specific effect by profile ID.
-     */
+    /** Stop a specific effect by profile ID. */
     public static void stop(ResourceLocation vfxId) {
         ActiveVFX av = active.remove(vfxId);
         if (av == null) return;
 
         VFXCategory cat = av.profile.getCategory();
         switch (cat) {
+            case PARTICLE, TRAIL -> ParticleRenderer.stopLoop(vfxId.toString());
             case AURA, ENTITY -> AuraRenderer.detach(av.profile, av.context);
-            case AREA -> AreaRenderer.clear(av.profile, av.context);
+            case CAMERA -> {}
         }
     }
 
-    /**
-     * Stop all effects in a category.
-     */
+    /** Stop all active effects in the specified VFX category. */
     public static void stopCategory(VFXCategory category) {
-        List<ResourceLocation> toRemove = new ArrayList<>();
+        if (active.isEmpty()) return;
+        EXPIRED_BUFFER.clear();
         for (Map.Entry<ResourceLocation, ActiveVFX> entry : active.entrySet()) {
             if (entry.getValue().profile.getCategory() == category) {
-                toRemove.add(entry.getKey());
+                EXPIRED_BUFFER.add(entry.getKey());
             }
         }
-        for (ResourceLocation id : toRemove) stop(id);
+        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
+            stop(EXPIRED_BUFFER.get(i));
+        }
     }
 
-    /** Stop all effects. */
+    /** Shutdown & clear all active VFX on level logout. */
     public static void shutdown() {
+        EXPIRED_BUFFER.clear();
         for (ResourceLocation id : new ArrayList<>(active.keySet())) stop(id);
-        cooldowns.clear();
+        cooldownTicks.clear();
+        ParticleRenderer.clearAll();
+        AuraRenderer.clearAll();
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        shutdown();
     }
 
     // ===== TICK =====
@@ -128,40 +104,51 @@ public final class VFXRenderer {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
 
-        // Update aura positions
-        AuraRenderer.tick();
-
-        // Remove expired effects
-        long now = System.currentTimeMillis();
-        List<ResourceLocation> expired = new ArrayList<>();
-        for (Map.Entry<ResourceLocation, ActiveVFX> entry : active.entrySet()) {
-            ActiveVFX av = entry.getValue();
-            if (av.profile.isLoop() || av.profile.isPersistent()) continue;
-            int durationMs = av.profile.getDurationTicks() * 50;
-            if (now - av.startedAt > durationMs) {
-                expired.add(entry.getKey());
+        // Cooldown tick
+        if (!cooldownTicks.isEmpty()) {
+            Iterator<Map.Entry<ResourceLocation, Integer>> it = cooldownTicks.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<ResourceLocation, Integer> entry = it.next();
+                int rem = entry.getValue() - 1;
+                if (rem <= 0) {
+                    it.remove();
+                } else {
+                    entry.setValue(rem);
+                }
             }
         }
-        for (ResourceLocation id : expired) stop(id);
+
+        if (active.isEmpty()) return;
+
+        EXPIRED_BUFFER.clear();
+        for (Map.Entry<ResourceLocation, ActiveVFX> e : active.entrySet()) {
+            ActiveVFX av = e.getValue();
+            if (av.profile.isPersistent()) continue;
+            if (av.elapsedTicks >= av.durationTicks) {
+                EXPIRED_BUFFER.add(e.getKey());
+            } else {
+                av.elapsedTicks++;
+            }
+        }
+
+        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
+            stop(EXPIRED_BUFFER.get(i));
+        }
     }
-
-    private static void ensureInit() {
-        if (initialized) return;
-        initialized = true;
-        Duality.LOGGER.debug("VFXRenderer initialized");
-    }
-
-    // ===== QUERIES =====
-
-    public static boolean isPlaying(ResourceLocation vfxId) { return active.containsKey(vfxId); }
-    public static int getActiveCount() { return active.size(); }
 
     // ===== INNER TYPE =====
 
-    static class ActiveVFX {
+    private static final class ActiveVFX {
         final VFXProfile profile;
         final VFXContext context;
-        final long startedAt;
-        ActiveVFX(VFXProfile p, VFXContext c, long t) { profile = p; context = c; startedAt = t; }
+        final int durationTicks;
+        int elapsedTicks;
+
+        ActiveVFX(VFXProfile profile, VFXContext context, int durationTicks) {
+            this.profile = profile;
+            this.context = context;
+            this.durationTicks = durationTicks;
+            this.elapsedTicks = 0;
+        }
     }
 }

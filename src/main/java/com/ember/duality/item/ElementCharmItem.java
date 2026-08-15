@@ -36,12 +36,19 @@ public class ElementCharmItem extends Item implements ICurioItem {
 
     private final ResourceLocation elementId;
     private final ResourceLocation skillId;
+    private final ElementCharmTier tier;
 
     public ElementCharmItem(@Nonnull ResourceLocation elementId, @Nonnull ResourceLocation skillId,
                             @Nonnull Rarity rarity) {
+        this(elementId, skillId, rarity, ElementCharmTier.BASE);
+    }
+
+    public ElementCharmItem(@Nonnull ResourceLocation elementId, @Nonnull ResourceLocation skillId,
+                            @Nonnull Rarity rarity, @Nonnull ElementCharmTier tier) {
         super(new Item.Properties().stacksTo(1).rarity(rarity));
         this.elementId = elementId;
         this.skillId = skillId;
+        this.tier = tier == null ? ElementCharmTier.BASE : tier;
     }
 
     /** Skill this Charm casts, resolved against {@link ElementSkillRegistry} at call time. */
@@ -65,6 +72,35 @@ public class ElementCharmItem extends Item implements ICurioItem {
     public ResourceLocation getElementId() {
         ElementSkill skill = getSkill();
         return skill != null ? skill.getElementId() : elementId;
+    }
+
+    public ElementCharmTier getTier() {
+        return tier;
+    }
+
+    @Override
+    public String getDescriptionId() {
+        // Variants share the base Charm's localized name and description; the tier is added by
+        // getName so upgrades never degrade into untranslated registry IDs.
+        return "item.duality." + elementId.getPath() + "_charm";
+    }
+
+    @Override
+    public Component getName(@Nonnull ItemStack stack) {
+        Component baseName = Component.translatable(getDescriptionId());
+        return switch (tier) {
+            case BASE -> baseName;
+            case PLUS -> baseName.copy().append("+");
+            default -> Component.literal(tier.getDisplayPrefix()).append(baseName);
+        };
+    }
+
+    public int getApplicationIntensityBonus() {
+        return tier.getIntensityBonus();
+    }
+
+    public double getApplicationDurationMultiplier() {
+        return tier.getDurationMultiplier();
     }
 
     /** Light/Dark/Neutral alignment of this Charm's element (Design Bible 17, section 2). */
@@ -97,6 +133,11 @@ public class ElementCharmItem extends Item implements ICurioItem {
             elementName.withStyle(style -> style.withColor(TextColor.fromRgb(element.getColor())));
         }
         tooltip.add(label("tooltip.duality.charm.element").append(elementName));
+
+        if (tier != ElementCharmTier.BASE) {
+            tooltip.add(Component.literal(tier.getDisplayPrefix() + "Elemental Application")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
 
         String alignment = getAlignment();
         ChatFormatting alignmentColor = switch (alignment) {

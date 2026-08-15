@@ -5,7 +5,6 @@ import com.ember.duality.vfx.VFXProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,24 +12,17 @@ import java.util.*;
 
 /**
  * Spawns Minecraft particles based on VFXProfile presets.
- *
- * Handles PARTICLE and TRAIL categories. Supports burst emission,
- * continuous loops, entity-following, and radius-based distribution.
- * Preset strings map to Minecraft ParticleTypes constants.
- *
- * Does NOT: own entity state, make gameplay decisions, or modify
- * the world beyond visual particles.
+ * <p>
+ * Supports burst emission, continuous loops, entity-following, and radius-based distribution.
+ * Optimized with tick-driven loop lifetimes and reusable garbage-free collection buffers.
  */
 public final class ParticleRenderer {
 
-    /** Active looping particle effects: profile ID → loop state. */
-    private static final Map<String, LoopState> loops = new LinkedHashMap<>();
-
+    private static final Map<String, LoopState> loops = new HashMap<>();
+    private static final List<String> FINISHED_BUFFER = new ArrayList<>();
     private static final Random RNG = new Random();
 
     private ParticleRenderer() {}
-
-    // ===== EMIT =====
 
     /** Emit particles for a VFX profile. Looping effects register for tick updates. */
     public static void emit(VFXProfile profile, VFXContext context) {
@@ -44,19 +36,19 @@ public final class ParticleRenderer {
         int count = particleCount(profile, context);
 
         if (profile.isLoop()) {
-            loops.put(profile.getId().toString(), new LoopState(profile, context, particle, pos, count));
+            int duration = Math.max(1, profile.getDurationTicks());
+            loops.put(profile.getId().toString(), new LoopState(profile, context, particle, pos, count, duration));
         } else {
-            spawnBurst(level, particle, pos, profile.getRadius(), count, context);
+            spawnBurst(level, particle, pos, profile.getRadius(), count);
         }
     }
 
     /** Spawn a one-shot burst of particles. */
-    private static void spawnBurst(Level level, ParticleOptions particle, Vec3 pos,
-                                    double radius, int count, VFXContext context) {
+    private static void spawnBurst(Level level, ParticleOptions particle, Vec3 pos, double radius, int count) {
         for (int i = 0; i < count; i++) {
-            double ox = (RNG.nextDouble() - 0.5) * radius * 2;
+            double ox = (RNG.nextDouble() - 0.5) * radius * 2.0;
             double oy = RNG.nextDouble() * radius * 0.6;
-            double oz = (RNG.nextDouble() - 0.5) * radius * 2;
+            double oz = (RNG.nextDouble() - 0.5) * radius * 2.0;
             level.addParticle(particle,
                     pos.x + ox, pos.y + oy, pos.z + oz,
                     (RNG.nextDouble() - 0.5) * 0.1,
@@ -65,31 +57,29 @@ public final class ParticleRenderer {
         }
     }
 
-    // ===== TICK (for loops) =====
-
     /** Update all looping particle effects. Called from VFXRenderer tick. */
     public static void tickLoops() {
-        List<String> finished = new ArrayList<>();
-        long now = System.currentTimeMillis();
+        if (loops.isEmpty()) return;
 
+        FINISHED_BUFFER.clear();
         for (Map.Entry<String, LoopState> entry : loops.entrySet()) {
             LoopState ls = entry.getValue();
-            if (!ls.profile.isPersistent()) {
-                int durationMs = ls.profile.getDurationTicks() * 50;
-                if (now - ls.startedAt > durationMs) {
-                    finished.add(entry.getKey());
-                    continue;
-                }
+            if (!ls.profile.isPersistent() && ls.elapsedTicks >= ls.durationTicks) {
+                FINISHED_BUFFER.add(entry.getKey());
+                continue;
             }
 
+            ls.elapsedTicks++;
             Level level = getLevel(ls.context);
             if (level == null) continue;
 
             Vec3 pos = ls.followPos();
-            spawnBurst(level, ls.particle, pos, ls.profile.getRadius(), ls.count, ls.context);
+            spawnBurst(level, ls.particle, pos, ls.profile.getRadius(), ls.count);
         }
 
-        for (String key : finished) loops.remove(key);
+        for (int i = 0; i < FINISHED_BUFFER.size(); i++) {
+            loops.remove(FINISHED_BUFFER.get(i));
+        }
     }
 
     /** Stop a looping particle effect. */
@@ -97,9 +87,12 @@ public final class ParticleRenderer {
         loops.remove(profileId);
     }
 
-    // ===== PARTICLE RESOLUTION =====
+    /** Clear all looping particle effects. */
+    public static void clearAll() {
+        loops.clear();
+        FINISHED_BUFFER.clear();
+    }
 
-    /** Map a preset string to a Minecraft ParticleOptions. */
     private static ParticleOptions resolveParticle(String preset) {
         if (preset == null) return ParticleTypes.END_ROD;
         return switch (preset) {
@@ -133,21 +126,15 @@ public final class ParticleRenderer {
         };
     }
 
-    // ===== HELPERS =====
-
     private static Level getLevel(VFXContext context) {
         if (context.getPlayer() != null) return context.getPlayer().level();
-        Minecraft mc = Minecraft.getInstance();
-        return mc.level;
+        return Minecraft.getInstance().level;
     }
 
     private static Vec3 getPosition(VFXContext context) {
-        if (context.getSourceEntity() != null)
-            return context.getSourceEntity().position();
-        if (context.getPosition() != null)
-            return Vec3.atCenterOf(context.getPosition());
-        if (context.getPlayer() != null)
-            return context.getPlayer().position();
+        if (context.getSourceEntity() != null) return context.getSourceEntity().position();
+        if (context.getPosition() != null) return Vec3.atCenterOf(context.getPosition());
+        if (context.getPlayer() != null) return context.getPlayer().position();
         return Vec3.ZERO;
     }
 
@@ -155,23 +142,23 @@ public final class ParticleRenderer {
         return profile.getRadius() > 32 ? 20 : profile.getRadius() > 16 ? 12 : 6;
     }
 
-    // ===== INNER TYPE =====
-
-    private static class LoopState {
+    private static final class LoopState {
         final VFXProfile profile;
         final VFXContext context;
         final ParticleOptions particle;
         final Vec3 origin;
         final int count;
-        final long startedAt;
+        final int durationTicks;
+        int elapsedTicks;
 
-        LoopState(VFXProfile p, VFXContext c, ParticleOptions particle, Vec3 origin, int count) {
+        LoopState(VFXProfile p, VFXContext c, ParticleOptions particle, Vec3 origin, int count, int durationTicks) {
             this.profile = p;
             this.context = c;
             this.particle = particle;
             this.origin = origin;
             this.count = count;
-            this.startedAt = System.currentTimeMillis();
+            this.durationTicks = durationTicks;
+            this.elapsedTicks = 0;
         }
 
         Vec3 followPos() {

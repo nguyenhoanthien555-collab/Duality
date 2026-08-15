@@ -1,0 +1,68 @@
+{
+  "id": "duality:abyssal_ritual",
+  "display_name": "Abyssal Ritual",
+  "description": "Decay given somewhere to settle. The release is not the worst of the nine, but the rot left behind withers for nine seconds and the longest cooldown in the set is the price of setting it down at all.",
+  "element_id": "duality:darkness",
+  "cooldown_ticks": 380,
+  "cast_time_ticks": 72,
+  "mana_cost": 82.0,
+  "stamina_cost": 0.0,
+  "range": 14.0,
+  "radius": 9.0,
+  "base_damage": 36.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ritual",
+  "sound_id": "minecraft:block.end_portal.spawn",
+  "particle_id": "minecraft:sculk_soul",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 36.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:wither",
+      "duration": 160,
+      "intensity": 1
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:darkness",
+      "duration": 400,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:sculk_soul",
+      "count": 30
+    }
+  ],
+  "field": {
+    "duration_ticks": 180,
+    "interval_ticks": 20,
+    "radius": 7.5,
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "value": 5.0
+      },
+      {
+        "type": "STATUS",
+        "status": "minecraft:wither",
+        "duration": 100,
+        "intensity": 0
+      },
+      {
+        "type": "APPLY_ELEMENT",
+        "element": "duality:darkness",
+        "duration": 120,
+        "intensity": 2
+      }
+    ]
+  },
+  "tags": ["offense", "darkness", "ritual", "area", "field"]
+}

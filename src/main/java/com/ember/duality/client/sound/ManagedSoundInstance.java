@@ -120,12 +120,16 @@ public class ManagedSoundInstance {
         BlockPos pos = context.getPosition() != null ? context.getPosition() : BlockPos.ZERO;
         SoundSource source = mapCategory(profile.getCategory());
 
+        net.minecraft.util.RandomSource random = (Minecraft.getInstance().level != null)
+                ? Minecraft.getInstance().level.getRandom()
+                : net.minecraft.util.RandomSource.create();
+
         return new SimpleSoundInstance(
                 profile.getId(),
                 source,
                 profile.getVolume(),
                 profile.getPitch(),
-                Minecraft.getInstance().level.getRandom(),
+                random,
                 profile.isLoop(),
                 0,
                 SimpleSoundInstance.Attenuation.LINEAR,

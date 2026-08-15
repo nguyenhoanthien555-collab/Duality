@@ -20,7 +20,6 @@ public record ReactionContext(
         AfflictionSource source
 ) {
     public ReactionContext {
-        if (entity == null) throw new IllegalArgumentException("Entity cannot be null in ReactionContext");
         if (existingAffliction == null) throw new IllegalArgumentException("Existing affliction cannot be null in ReactionContext");
         if (incomingAffliction == null) throw new IllegalArgumentException("Incoming affliction cannot be null in ReactionContext");
         if (storage == null) throw new IllegalArgumentException("Storage cannot be null in ReactionContext");

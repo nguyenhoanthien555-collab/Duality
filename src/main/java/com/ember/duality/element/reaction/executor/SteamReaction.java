@@ -28,6 +28,7 @@ public final class SteamReaction implements ReactionExecutor {
         float dmg = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 4.0f;
         List<ReactionEffect> effects = List.of(
                 ReactionEffects.damage(dmg),
+                ReactionEffects.knockback(0.4),
                 ReactionEffects.metadata("steam", true)
         );
 

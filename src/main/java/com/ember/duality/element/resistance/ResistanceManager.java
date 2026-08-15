@@ -136,7 +136,11 @@ public final class ResistanceManager {
                     com.ember.duality.equipment.EquipmentEffectEngine.resistanceModifier(entity, id);
             float equipmentMult = (float) Math.max(0.0, 1.0 - equipmentModifier);
 
-            float rawMultiplier = genericMult * reactionMult * resMult * vulnMult * equipmentMult;
+            // Wind-generated resistance reduction (e.g. 0.40f reduction raises multiplier by +40%)
+            float windReduction = WindResistanceManager.getReduction(entity, id, entity.level() != null ? entity.level().getGameTime() : 0L);
+            float windMult = 1.0f + windReduction;
+
+            float rawMultiplier = genericMult * reactionMult * resMult * vulnMult * equipmentMult * windMult;
             float clamped = Math.min(10.0f, Math.max(0.0f, rawMultiplier));
 
             long dur = System.nanoTime() - startNanos;

@@ -1,6 +1,6 @@
 {
   "primaryElement": "duality:lightning",
-  "secondaryElement": "duality:wind",
+  "secondaryElement": "duality:fire",
   "priority": 185,
   "cooldownTicks": 0,
   "allowReverseOrder": true,

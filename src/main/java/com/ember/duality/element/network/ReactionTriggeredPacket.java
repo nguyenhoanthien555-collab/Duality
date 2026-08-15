@@ -14,6 +14,9 @@ import java.util.function.Supplier;
  */
 public record ReactionTriggeredPacket(
         int entityId,
+        double x,
+        double y,
+        double z,
         ResourceLocation reactionId,
         ResourceLocation primaryElement,
         ResourceLocation secondaryElement,
@@ -28,6 +31,9 @@ public record ReactionTriggeredPacket(
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(entityId);
+        buf.writeDouble(x);
+        buf.writeDouble(y);
+        buf.writeDouble(z);
         buf.writeResourceLocation(reactionId);
         buf.writeResourceLocation(primaryElement);
         buf.writeResourceLocation(secondaryElement);
@@ -36,11 +42,14 @@ public record ReactionTriggeredPacket(
 
     public static ReactionTriggeredPacket decode(FriendlyByteBuf buf) {
         int id = buf.readVarInt();
+        double x = buf.readDouble();
+        double y = buf.readDouble();
+        double z = buf.readDouble();
         ResourceLocation reactionId = buf.readResourceLocation();
         ResourceLocation primary = buf.readResourceLocation();
         ResourceLocation secondary = buf.readResourceLocation();
         CompoundTag meta = buf.readNbt();
-        return new ReactionTriggeredPacket(id, reactionId, primary, secondary, meta);
+        return new ReactionTriggeredPacket(id, x, y, z, reactionId, primary, secondary, meta);
     }
 
     public static void handle(ReactionTriggeredPacket msg, Supplier<NetworkEvent.Context> ctx) {

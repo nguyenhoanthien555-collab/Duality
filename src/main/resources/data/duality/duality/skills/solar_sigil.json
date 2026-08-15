@@ -1,0 +1,45 @@
+{
+  "id": "duality:solar_sigil",
+  "display_name": "Solar Sigil",
+  "description": "Inscribes a radiant sigil and holds a lance of daylight down a long line, marking what it passes through and saturating it with Light.",
+  "element_id": "duality:light",
+  "cooldown_ticks": 56,
+  "cast_time_ticks": 15,
+  "mana_cost": 40.0,
+  "stamina_cost": 0.0,
+  "range": 24.0,
+  "radius": 0.0,
+  "base_damage": 24.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:block.beacon.power_select",
+  "particle_id": "minecraft:end_rod",
+  "target": "LINE",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 24.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:glowing",
+      "duration": 200,
+      "intensity": 0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:light",
+      "duration": 260,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:end_rod",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "light", "sigil", "line"]
+}

@@ -58,6 +58,9 @@ public final class RelicWhisper {
     private static final Set<UUID> seenBossEncounter = new HashSet<>();
     private static final Map<UUID, Long> equipTime = new HashMap<>();
     private static final Map<UUID, DialogueDB.Trigger> pendingDeath = new HashMap<>();
+    private static final Map<UUID, Long> lastExtremeWhisperTick = new HashMap<>();
+    private static final Map<UUID, Integer> extremeWhisperCount = new HashMap<>();
+    private static final Map<UUID, Integer> lastBalanceValue = new HashMap<>();
 
     // ===== TICK =====
     @SubscribeEvent
@@ -119,6 +122,45 @@ public final class RelicWhisper {
             else if (aff >= 75 && old < 75) { affinityMilestone.put(pid, 75); req(player, AFFINITY_75); }
             else if (aff >= 50 && old < 50) { affinityMilestone.put(pid, 50); req(player, AFFINITY_50); }
             else if (aff >= 25 && old < 25) { affinityMilestone.put(pid, 25); req(player, AFFINITY_25); }
+
+            // Balance State-Aware Transition & Progressive Sustained Extreme Silence
+            int currentBal = data.getBalance();
+            Integer prevBal = lastBalanceValue.get(pid);
+
+            if (prevBal != null) {
+                boolean wasExtreme = Math.abs(prevBal) >= 90;
+                boolean isExtremeNow = Math.abs(currentBal) >= 90;
+
+                // Recovery check: player moving back toward center from extreme
+                if (wasExtreme && !isExtremeNow && Math.abs(currentBal) < 70) {
+                    req(player, BALANCE_RECOVERY);
+                    extremeWhisperCount.put(pid, 0);
+                }
+
+                // Equilibrium check: balance returned to 0 neutral
+                if (prevBal != 0 && currentBal == 0) {
+                    req(player, BALANCE_EQUILIBRIUM);
+                }
+
+                // Progressive silence for sustained extreme state
+                if (isExtremeNow) {
+                    long lastWhisper = lastExtremeWhisperTick.getOrDefault(pid, now);
+                    int count = extremeWhisperCount.getOrDefault(pid, 0);
+
+                    // Required silence duration increases with each repeated reminder (60s -> 120s)
+                    long requiredSilenceTicks = count <= 1 ? 1200L : 2400L;
+
+                    if (now - lastWhisper >= requiredSilenceTicks) {
+                        lastExtremeWhisperTick.put(pid, now);
+                        extremeWhisperCount.put(pid, count + 1);
+                        req(player, BALANCE_EXTREME_SUSTAINED);
+                    }
+                } else {
+                    extremeWhisperCount.put(pid, 0);
+                }
+            }
+
+            lastBalanceValue.put(pid, currentBal);
         });
     }
 
@@ -241,6 +283,7 @@ public final class RelicWhisper {
 
     public static void onBalanceBreak(ServerPlayer player) { req(player, BALANCE_BREAK); }
     public static void onOverload(ServerPlayer player, boolean isLight) {
+        lastExtremeWhisperTick.put(player.getUUID(), player.level().getGameTime());
         req(player, isLight ? OVERLOAD_LIGHT : OVERLOAD_DARK);
     }
     /** Equinox Slash trigger — event-driven. */
@@ -278,6 +321,9 @@ public final class RelicWhisper {
         seenBossEncounter.remove(pid);
         equipTime.remove(pid);
         pendingDeath.remove(pid);
+        lastExtremeWhisperTick.remove(pid);
+        extremeWhisperCount.remove(pid);
+        lastBalanceValue.remove(pid);
     }
 
     // ===== INTERNAL =====

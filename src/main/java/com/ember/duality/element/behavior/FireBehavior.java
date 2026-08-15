@@ -9,13 +9,20 @@ import com.ember.duality.element.tick.TickResult;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Built-in behavior for Fire element: applies periodic burn damage at configurable tick intervals.
+ * Built-in behavior for Fire element: ignites target and applies periodic burn damage.
  */
 public final class FireBehavior implements ElementBehavior {
 
     public static final FireBehavior INSTANCE = new FireBehavior();
 
     private FireBehavior() {}
+
+    @Override
+    public void onApplied(LivingEntity entity, ElementAffliction affliction) {
+        if (entity != null && !entity.level().isClientSide()) {
+            entity.setSecondsOnFire(5);
+        }
+    }
 
     @Override
     public TickResult onTick(ElementTickContext context) {
@@ -35,9 +42,6 @@ public final class FireBehavior implements ElementBehavior {
 
         return TickResult.PASS;
     }
-
-    @Override
-    public void onApplied(LivingEntity entity, ElementAffliction affliction) {}
 
     @Override
     public void onRemoved(LivingEntity entity, ElementAffliction affliction, ElementEvents.RemovalReason reason) {}

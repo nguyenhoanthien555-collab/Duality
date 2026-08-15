@@ -28,5 +28,6 @@ public record SkillJson(
         @SerializedName("particle_id") String particleId,
         String target,
         List<EffectJson> effects,
-        List<String> tags
+        List<String> tags,
+        FieldJson field
 ) {}

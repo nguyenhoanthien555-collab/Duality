@@ -58,19 +58,18 @@ public class CodexMemoryData extends SavedData {
     }
 
     public void discoverEntry(String entryId, ResourceLocation category, long gameTime) {
-        CodexEntry entry = entries.computeIfAbsent(entryId, k ->
-                CodexEntry.builder().entryId(k).category(category).unlockTimestamp(gameTime).state(CodexDiscoveryState.DISCOVERED).build());
-        if (entry.getState() == CodexDiscoveryState.UNKNOWN) {
-            entry.setState(CodexDiscoveryState.DISCOVERED);
-            setDirty();
-        }
+        updateEntryState(entryId, category, CodexDiscoveryState.DISCOVERED, gameTime);
     }
 
     public void completeEntry(String entryId, ResourceLocation category) {
+        updateEntryState(entryId, category, CodexDiscoveryState.MASTERED, 0L);
+    }
+
+    public void updateEntryState(String entryId, ResourceLocation category, CodexDiscoveryState state, long gameTime) {
         CodexEntry entry = entries.computeIfAbsent(entryId, k ->
-                CodexEntry.builder().entryId(k).category(category).state(CodexDiscoveryState.MASTERED).build());
-        if (!entry.getState().isMastered()) {
-            entry.setState(CodexDiscoveryState.MASTERED);
+                CodexEntry.builder().entryId(k).category(category).unlockTimestamp(gameTime).state(state).build());
+        if (entry.getState() != state) {
+            entry.setState(state);
             setDirty();
         }
     }

@@ -8,8 +8,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -25,23 +23,37 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Eclipse Blade — Legendary weapon with Holy/Unholy mark stacking and detonation.
+ * <p>
+ * Basic attacks, mark stacking, and detonation work independently.
+ * Full passive potential (state biasing, Corrupted Edge, Soul Harvest, Eclipse Presence)
+ * requires The Call of God relic equipped.
+ * <p>
+ * Audio-free and visual-subtle per design specifications.
+ */
 public class EclipseBladeItem extends SwordItem {
 
     private static final int MAX_MARKS = 5;
     private static final float BASE_BURST_DMG = 10f;
 
     // target UUID -> list of marks: true=Holy(☀), false=Unholy(☾)
-    private static final Map<UUID, List<Boolean>> MARKS = new WeakHashMap<>();
-    // player UUID -> last fail message tick (anti-spam)
-    private static final Map<UUID, Long> LAST_FAIL = new WeakHashMap<>();
+    private static final Map<UUID, List<Boolean>> MARKS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_FAIL = new ConcurrentHashMap<>();
 
     public EclipseBladeItem() {
         super(Tiers.NETHERITE, 3, -2.2F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    // ---- Attack: apply random mark ----
+    /** Clear marks when a target is dead or combat ends. */
+    public static void clearTargetMarks(UUID targetUuid) {
+        MARKS.remove(targetUuid);
+    }
+
+    // ---- Attack: apply mark ----
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!(attacker instanceof ServerPlayer player)) return super.hurtEnemy(stack, target, attacker);
@@ -49,16 +61,15 @@ public class EclipseBladeItem extends SwordItem {
 
         UUID tid = target.getUUID();
         List<Boolean> marks = MARKS.computeIfAbsent(tid, k -> new ArrayList<>());
-        if (marks.size() >= MAX_MARKS) return super.hurtEnemy(stack, target, attacker); // already full
+        if (marks.size() >= MAX_MARKS) return super.hurtEnemy(stack, target, attacker);
 
-        // Mark type biased by player's duality state
+        // Mark type biased by player's duality state when relic is equipped
         boolean isHoly = rollHolyMark(player);
         marks.add(isHoly);
+
+        // 1-2 subtle particles at target center (Holy: END_ROD, Unholy: SOUL)
         applyMarkParticle(player, target, isHoly, marks.size());
         syncMarksToClient(player, target, marks);
-
-        // Update visual stack display above target
-        showMarkIcons(player, target, marks);
 
         if (marks.size() >= MAX_MARKS) {
             onMaxStacksReached(player, target, marks);
@@ -68,30 +79,15 @@ public class EclipseBladeItem extends SwordItem {
     }
 
     private void applyMarkParticle(ServerPlayer player, LivingEntity target, boolean isHoly, int count) {
-        double r = 0.8 + count * 0.15;
         var particle = isHoly ? ParticleTypes.END_ROD : ParticleTypes.SOUL;
-        player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                isHoly ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.WARDEN_HEARTBEAT,
-                SoundSource.PLAYERS, 0.25F, isHoly ? 1.8F : 0.4F);
-        for (int i = 0; i < 5; i++) {
-            double a = Math.PI * 2 * i / 5;
+        // 1-2 particles max directly at target center
+        for (int i = 0; i < 2; i++) {
+            double a = Math.PI * 2 * i / 2.0;
             player.serverLevel().sendParticles(particle,
-                    target.getX() + Math.cos(a) * r, target.getY() + target.getBbHeight() * 0.6, target.getZ() + Math.sin(a) * r,
-                    1, 0.0, 0.02, 0.0, 0.0);
-        }
-    }
-
-    private void showMarkIcons(ServerPlayer player, LivingEntity target, List<Boolean> marks) {
-        double baseY = target.getY() + target.getBbHeight() + 1.4;
-        double spacing = 0.5;
-        double startX = target.getX() - (marks.size() - 1) * spacing / 2.0;
-        for (int i = 0; i < marks.size(); i++) {
-            boolean isHoly = marks.get(i);
-            var particle = isHoly ? ParticleTypes.END_ROD : ParticleTypes.SOUL;
-            double px = startX + i * spacing;
-            // Send to all nearby players so everyone sees the icons
-            player.serverLevel().sendParticles(particle, px, baseY, target.getZ(),
-                    1, 0.0, 0.0, 0.0, 0.0);
+                    target.getX() + Math.cos(a) * 0.4,
+                    target.getY() + target.getBbHeight() * 0.5,
+                    target.getZ() + Math.sin(a) * 0.4,
+                    1, 0.01, 0.01, 0.01, 0.0);
         }
     }
 
@@ -99,8 +95,15 @@ public class EclipseBladeItem extends SwordItem {
         float holyRatio = (float) marks.stream().filter(b -> b).count() / MAX_MARKS;
         float unholyRatio = 1f - holyRatio;
 
-        player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5F, 1.5F);
+        // Subtle 2-particle burst around target on reaching 5 stacks
+        for (int i = 0; i < 2; i++) {
+            double a = Math.PI * 2 * i / 2.0;
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    target.getX() + Math.cos(a) * 0.6,
+                    target.getY() + target.getBbHeight() * 0.5,
+                    target.getZ() + Math.sin(a) * 0.6,
+                    1, 0.0, 0.02, 0.0, 0.0);
+        }
 
         // Apply debuffs based on dominant type
         if (holyRatio >= 0.6f) {
@@ -123,20 +126,17 @@ public class EclipseBladeItem extends SwordItem {
 
         List<Boolean> marks = MARKS.get(target.getUUID());
         if (marks == null || marks.size() < MAX_MARKS) {
-            // Anti-spam fail sound: max once per 1.5s
             long now = sp.level().getGameTime();
             Long last = LAST_FAIL.get(sp.getUUID());
             if (last == null || (now - last) > 30) {
                 LAST_FAIL.put(sp.getUUID(), now);
-                sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                        SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.15F, 0.4F);
-                sp.displayClientMessage(Component.literal("Both forces must reach their peak.")
+                sp.displayClientMessage(Component.literal("Both forces must reach 5 marks to detonate.")
                         .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC), true);
             }
             return InteractionResultHolder.pass(stack);
         }
 
-        // Burst!
+        // Detonate Burst!
         MARKS.remove(target.getUUID());
         syncMarksClear(sp, target);
         triggerEclipse(sp, target, marks);
@@ -150,7 +150,6 @@ public class EclipseBladeItem extends SwordItem {
         float holyRatio = (float) holyCount / MAX_MARKS;
         float unholyRatio = (float) unholyCount / MAX_MARKS;
 
-        // Full alignment bonus
         boolean fullAlign = (holyCount == MAX_MARKS || unholyCount == MAX_MARKS);
         float mult = fullAlign ? 2.0f : 1.0f;
 
@@ -158,32 +157,7 @@ public class EclipseBladeItem extends SwordItem {
         float unholyDmg = BASE_BURST_DMG * unholyRatio * mult;
         float totalDmg = holyDmg + unholyDmg;
 
-        // Sound — Light=heavenly choir, Dark=abyssal scream
-        if (holyCount > unholyCount) {
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, fullAlign ? 1.5f : 0.8f, 2.0f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, fullAlign ? 1.2f : 0.7f, 1.5f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, fullAlign ? 1.0f : 0.6f, 2.5f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, fullAlign ? 0.8f : 0.4f, 2.0f);
-        } else if (unholyCount > holyCount) {
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, fullAlign ? 0.7f : 0.4f, 0.2f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, fullAlign ? 0.6f : 0.3f, 0.3f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.WITHER_HURT, SoundSource.PLAYERS, fullAlign ? 0.5f : 0.3f, 0.4f);
-        } else {
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, fullAlign ? 0.5f : 0.3f, 0.5f);
-            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, fullAlign ? 0.4f : 0.25f, 2.0f);
-        }
-
-        // Damage: AoE 4 blocks
-        AABB area = target.getBoundingBox().inflate(4.0);
+        AABB area = target.getBoundingBox().inflate(3.0);
         for (LivingEntity e : target.level().getEntitiesOfClass(LivingEntity.class, area,
                 e -> e != player && e.isAlive())) {
             e.hurt(player.level().damageSources().magic(), e == target ? totalDmg : totalDmg * 0.5f);
@@ -191,54 +165,36 @@ public class EclipseBladeItem extends SwordItem {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, fullAlign ? 3 : 2, false, false));
         }
 
-        // Visual
-        int ringCount = fullAlign ? 24 : 18;
-        double ringRadius = fullAlign ? 5.5 : 4.0;
-        for (int i = 0; i < ringCount; i++) {
-            double a = Math.PI * 2 * i / ringCount;
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                    target.getX() + Math.cos(a) * ringRadius, target.getY() + 1.0, target.getZ() + Math.sin(a) * ringRadius,
-                    1, 0.0, 0.06, 0.0, 0.0);
-        }
-        for (int i = 0; i < ringCount; i++) {
-            double a = Math.PI * 2 * i / ringCount;
-            player.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                    target.getX() + Math.cos(a) * ringRadius, target.getY() + 1.0, target.getZ() + Math.sin(a) * ringRadius,
-                    1, 0.0, 0.06, 0.0, 0.0);
-        }
-        for (int i = 0; i < 10; i++) {
-            double a = Math.PI * 2 * i / 10;
-            double r = fullAlign ? 3.5 : 2.5;
-            player.serverLevel().sendParticles(ParticleTypes.DRAGON_BREATH,
-                    target.getX() + Math.cos(a) * r, target.getY() + 0.5, target.getZ() + Math.sin(a) * r,
-                    1, 0.0, 0.03, 0.0, 0.0);
-        }
-        // Center column - extra tall for full alignment
-        int colH = fullAlign ? 15 : 10;
-        for (int i = 0; i < colH; i++) {
-            player.serverLevel().sendParticles(ParticleTypes.FIREWORK,
-                    target.getX(), target.getY() + i * 0.25, target.getZ(),
-                    1, 0.05, 0.1, 0.05, 0.0);
+        // SFX: Detonation audio dispatch based on alignment
+        if (fullAlign) {
+            player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    net.minecraft.sounds.SoundEvents.WITHER_DEATH, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.6f);
+            player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1.5f);
+        } else {
+            player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.2f);
+            player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.5f);
         }
 
-        // Full alignment: extra visual effects
-        if (fullAlign) {
-            boolean isHoly = holyCount == MAX_MARKS;
-            var extraParticle = isHoly ? ParticleTypes.INSTANT_EFFECT : ParticleTypes.DRAGON_BREATH;
-            for (int i = 0; i < 50; i++) {
-                double a = Math.PI * 2 * i / 50;
-                double r = 6.0;
-                player.serverLevel().sendParticles(extraParticle,
-                        target.getX() + Math.cos(a) * r, target.getY() + 0.3, target.getZ() + Math.sin(a) * r,
-                        1, 0.0, 0.08, 0.0, 0.0);
-            }
-            player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    isHoly ? SoundEvents.BELL_RESONATE : SoundEvents.WITHER_DEATH,
-                    SoundSource.PLAYERS, 0.4f, isHoly ? 1.5f : 0.4f);
+        // VFX: Vibrant radial 12-particle burst ring + central FLASH core
+        player.serverLevel().sendParticles(ParticleTypes.FLASH,
+                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                1, 0, 0, 0, 0);
+
+        var burstParticle = holyRatio >= 0.5f ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME;
+        for (int i = 0; i < 12; i++) {
+            double angle = Math.PI * 2 * i / 12.0;
+            double vx = Math.cos(angle) * 0.25;
+            double vz = Math.sin(angle) * 0.25;
+            player.serverLevel().sendParticles(burstParticle,
+                    target.getX() + Math.cos(angle) * 0.4,
+                    target.getY() + target.getBbHeight() * 0.5,
+                    target.getZ() + Math.sin(angle) * 0.4,
+                    1, vx, 0.05, vz, 0.08);
         }
     }
-
-    // ---- Helpers ----
 
     private void syncMarksToClient(ServerPlayer player, LivingEntity target, List<Boolean> marks) {
         ModNetwork.CHANNEL.send(
@@ -287,27 +243,22 @@ public class EclipseBladeItem extends SwordItem {
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("Eclipse Blade").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        tooltip.add(Component.literal("Requires The Call of God for full potential").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
         tooltip.add(Component.empty());
         tooltip.add(Component.literal("\"Two forces exist within this blade.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         tooltip.add(Component.literal("Neither can overcome the other.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("☀ Holy Mark  —  ☾ Unholy Mark").withStyle(ChatFormatting.WHITE));
-        tooltip.add(Component.literal("Your duality state biases the mark type.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Holy: 75% ☀  |  Unholy: 75% ☾").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Without relic: 50/50.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Up to 5 marks per target.").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("• Eclipse Marks  [On Hit]").withStyle(ChatFormatting.WHITE));
+        tooltip.add(Component.literal("  Applies ☀ Holy or ☾ Unholy mark (up to 5)").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("  Holy: 75% ☀  |  Unholy: 75% ☾  (50/50 without relic)").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Eclipse  [Right-Click]").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("Detonate all 5 marks at once.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Damage scales with mark ratio.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Full alignment: ☀☀☀☀☀ or ☾☾☾☾☾ = x2 damage!").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("• Eclipse Detonation  [Right-Click]").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("  Detonates 5 marks for burst magic damage").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("  Full 5☀ or 5☾ alignment = x2 damage bonus").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Passives  [requires The Call of God]").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.literal("Corrupted Edge: Unholy dmg +corruption%").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("  Holy dmg -corruption%. Cleanse before battle!").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Soul Harvest: Kill cleanses 15 in Holy,").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("  heals 2♥ +5 corruption in Unholy.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Eclipse Presence: 6-block aura.").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("  Holy: allies haste. Unholy: enemies slowed.").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("• Relic Passives  [Requires The Call of God]").withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.literal("  Corrupted Edge: Damage scales with soul corruption").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("  Soul Harvest: Kills restore health / cleanse corruption").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("  Eclipse Presence: 6-block aura (Haste / Slowness)").withStyle(ChatFormatting.GRAY));
     }
 }

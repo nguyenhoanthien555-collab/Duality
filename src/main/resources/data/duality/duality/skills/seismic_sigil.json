@@ -1,0 +1,43 @@
+{
+  "id": "duality:seismic_sigil",
+  "display_name": "Seismic Sigil",
+  "description": "Inscribes a weighted sigil on the ground and drops it, cracking the earth beneath everything standing on the mark and throwing it clear.",
+  "element_id": "duality:earth",
+  "cooldown_ticks": 48,
+  "cast_time_ticks": 14,
+  "mana_cost": 32.0,
+  "stamina_cost": 0.0,
+  "range": 16.0,
+  "radius": 5.5,
+  "base_damage": 21.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:block.deepslate.break",
+  "particle_id": "minecraft:ash",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 21.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 0.9
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:earth",
+      "duration": 260,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:ash",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "earth", "sigil", "aoe"]
+}

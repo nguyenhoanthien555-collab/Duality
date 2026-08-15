@@ -96,5 +96,9 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.RADIANT_CRYSTAL.get(),
                 0.15F));
+
+        add("element_charms_structure_chests", new com.ember.duality.loot.AddElementCharmsModifier(
+                new LootItemCondition[]{},
+                0.01F));
     }
 }

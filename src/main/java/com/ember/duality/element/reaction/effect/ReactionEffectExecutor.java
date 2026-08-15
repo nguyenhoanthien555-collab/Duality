@@ -62,6 +62,7 @@ public final class ReactionEffectExecutor {
                 case DIRECT_DAMAGE -> {
                     float finalDamage = com.ember.duality.element.resistance.ReactionRules.calculateDamage(target, effectiveId, effect.getFloatParam());
                     if (finalDamage > 0.0f) {
+                        target.invulnerableTime = 0;
                         target.hurt(target.damageSources().magic(), finalDamage);
                     }
                 }

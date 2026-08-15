@@ -49,10 +49,16 @@ public final class DialogueDB {
         EQUIP_ECLIPSE_BLADE,
         KILL_STREAK,
         DIMENSION_RETURN,
-        SILENCE
+        SILENCE,
+        BALANCE_SUBTLE_WARNING,
+        BALANCE_EXTREME_100,
+        BALANCE_EXTREME_SUSTAINED,
+        BALANCE_RECOVERY,
+        BALANCE_EQUILIBRIUM
     }
 
     private static final Map<Trigger, List<String>> LINES = new HashMap<>();
+    private static final Map<Trigger, java.util.Deque<String>> RECENT_LINES = new HashMap<>();
 
     static {
         // === FIRST CONTACT ===
@@ -227,17 +233,56 @@ public final class DialogueDB {
             "You are burning too bright.",
             "Pull back.",
             "Even Light can destroy.",
-            "You are tipping.",
-            "Blinding."
+            "Solar radiance threatens to consume the shadow.",
+            "Blinding purity leaves no room for truth.",
+            "The brilliance is growing harsh.",
+            "Glaring light obscures what lies in shadow."
         ));
         LINES.put(Trigger.OVERLOAD_DARK, List.of(
             "The Darkness consumes.",
-            "You are drowning.",
-            "Too deep.",
-            "The void watches back.",
-            "You are losing yourself.",
+            "You are drowning in the abyss.",
+            "Too deep; the void watches back.",
+            "You are losing yourself to the shadow.",
             "Pull back from the edge.",
-            "Consuming."
+            "The dark grows hungry.",
+            "Shadows lengthen beyond your control.",
+            "Cold abyss pulls at your footing."
+        ));
+        LINES.put(Trigger.BALANCE_SUBTLE_WARNING, List.of(
+            "The scales begin to tilt.",
+            "A quiet shift in the flow.",
+            "The weight is altering.",
+            "I feel the harmony bending.",
+            "A faint imbalance takes root."
+        ));
+        LINES.put(Trigger.BALANCE_EXTREME_100, List.of(
+            "You have pushed the scales to their absolute boundary.",
+            "The fulcrum has locked at the precipice.",
+            "Total polarization... a dangerous peak.",
+            "At the razor's edge of total imbalance.",
+            "The duality strain reaches its limit."
+        ));
+        LINES.put(Trigger.BALANCE_EXTREME_SUSTAINED, List.of(
+            "You linger at the extreme... do you intend to stay?",
+            "The prolonged weight presses upon us both.",
+            "Sustained imbalance wears thin the fabric of control.",
+            "You walk a long, lonely path on one side.",
+            "How long will you remain in the deep?"
+        ));
+        LINES.put(Trigger.BALANCE_RECOVERY, List.of(
+            "The scales begin to settle.",
+            "Returning toward the center.",
+            "Harmony stirs once more.",
+            "A step back toward truth.",
+            "The tension eases as balance returns.",
+            "Equilibrium reclaims its ground."
+        ));
+        LINES.put(Trigger.BALANCE_EQUILIBRIUM, List.of(
+            "Equilibrium. Clear and still.",
+            "Neither Light nor Dark claims dominion.",
+            "The fulcrum is silent.",
+            "A pristine center.",
+            "In the middle, all forces rest."
         ));
 
         // === EQUINOX SLASH ===
@@ -426,7 +471,25 @@ public final class DialogueDB {
     public static String getRandom(Trigger trigger) {
         List<String> lines = LINES.get(trigger);
         if (lines == null || lines.isEmpty()) return null;
-        return lines.get((int) (Math.random() * lines.size()));
+
+        java.util.Deque<String> recent = RECENT_LINES.computeIfAbsent(trigger, k -> new java.util.ArrayDeque<>());
+
+        // Filter out recently spoken lines for this trigger
+        List<String> available = lines.stream()
+                .filter(l -> !recent.contains(l))
+                .toList();
+
+        // Fallback to all lines if all lines have been recently played
+        List<String> pool = available.isEmpty() ? lines : available;
+        String selected = pool.get((int) (Math.random() * pool.size()));
+
+        // Add to history (max capacity 4)
+        recent.addLast(selected);
+        if (recent.size() > 4) {
+            recent.removeFirst();
+        }
+
+        return selected;
     }
 
     public static boolean hasTrigger(Trigger trigger) {

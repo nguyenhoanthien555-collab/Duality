@@ -5,6 +5,7 @@ import com.ember.duality.element.skill.ElementSkill;
 import com.ember.duality.element.skill.ElementSkillBuilder;
 import com.ember.duality.element.skill.ElementSkillRegistry;
 import com.ember.duality.element.skill.effect.*;
+import com.ember.duality.element.skill.field.SkillField;
 import com.ember.duality.element.skill.target.TargetMode;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -19,7 +20,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -102,6 +106,8 @@ public final class SkillLoader extends SimpleJsonResourceReloadListener {
                     builder.addEffect(new ApplyElementEffect(elemId, 200, 1));
                 }
 
+                builder.field(parseField(dto.field(), elemId, dto.baseDamage()));
+
                 ElementSkill skill = builder.build();
                 loadedSkills.put(id, skill);
                 Duality.LOGGER.debug("Loaded skill definition: {} [{}]", id, elemId);
@@ -152,5 +158,33 @@ public final class SkillLoader extends SimpleJsonResourceReloadListener {
             Duality.LOGGER.error("Error parsing effect json: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Builds the optional lingering field a skill declared, or null when it declared none.
+     *
+     * <p>Its pulse effects go through the same {@link #parseEffect} the release effects do, so the
+     * field's damage, elemental application and statuses are the same objects the pipeline already
+     * knows — no field-specific effect type exists, and none is needed. A block that parses to no
+     * usable effect returns null rather than an empty field, so a typo produces an ordinary
+     * single-instant skill instead of an invisible no-op ticking on the server every interval.
+     */
+    @Nullable
+    private SkillField parseField(@Nullable FieldJson fj, ResourceLocation defaultElem, Double defaultDmg) {
+        if (fj == null || fj.effects() == null || fj.effects().isEmpty()) return null;
+
+        List<SkillEffect> pulse = new ArrayList<>();
+        for (EffectJson ej : fj.effects()) {
+            SkillEffect effect = parseEffect(ej, defaultElem, defaultDmg);
+            if (effect != null) pulse.add(effect);
+        }
+        if (pulse.isEmpty()) return null;
+
+        return new SkillField(
+                fj.durationTicks() != null ? fj.durationTicks() : 100,
+                fj.intervalTicks() != null ? fj.intervalTicks() : 20,
+                fj.radius() != null ? fj.radius() : 5.0,
+                new SkillEffectPipeline(pulse)
+        );
     }
 }

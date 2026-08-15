@@ -32,6 +32,27 @@ public final class ElementManager {
         long now = entity.level().getGameTime();
         AfflictionSource finalSource = source == null ? AfflictionSource.unknown() : source;
 
+        // Two-Aura Limit & Third Element Reset Rule:
+        // An entity may have at most TWO active elemental auras participating in elemental reactions.
+        // If a THIRD elemental aura is introduced:
+        // 1. Remove Aura A
+        // 2. Remove Aura B
+        // 3. Remove their associated reaction states
+        // 4. Apply Aura C
+        // Wind is the ONLY exception (acts as catalyst and does not occupy a normal aura slot).
+        if (existing == null && !ElementIds.WIND.equals(elementId)) {
+            List<ElementAffliction> nonWindAuras = storage.getAllAfflictions().stream()
+                    .filter(a -> !ElementIds.WIND.equals(a.getElementId()))
+                    .toList();
+
+            if (nonWindAuras.size() >= 2) {
+                for (ElementAffliction a : nonWindAuras) {
+                    removeElement(entity, a.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
+                }
+                com.ember.duality.element.reaction.ReactionStateManager.onAurasReset(entity);
+            }
+        }
+
         int maxCapacity = ElementConfig.maxAfflictionsPerEntity != null ? ElementConfig.maxAfflictionsPerEntity.get() : 9;
 
         // Capacity & Priority Displacement Check when adding a new element type
@@ -109,21 +130,21 @@ public final class ElementManager {
                 existing.refresh(finalDuration);
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION, finalSource));
             }
             case STACK -> {
                 existing.refresh(finalDuration);
                 existing.addStacks(1, def.getMaxStacks());
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK));
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK, finalSource));
             }
             case INTENSIFY -> {
                 existing.refresh(finalDuration);
                 existing.setIntensity(existing.getIntensity() + 1, def.getMaxIntensity());
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY));
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY, finalSource));
             }
             case REPLACE -> {
                 storage.setAfflictionDirect(proposedAffliction);
@@ -138,6 +159,10 @@ public final class ElementManager {
         com.ember.duality.element.debug.ElementDebugManager.recordTraceStage(uuid, "Application", "Applied " + elementId, appDur);
         return true;
         }
+    }
+
+    public static void registerCapability() {
+        // Capability is registered in ElementalMonsterCapability
     }
 
     public static boolean removeElement(LivingEntity entity, ResourceLocation elementId, ElementEvents.RemovalReason reason) {
@@ -190,7 +215,7 @@ public final class ElementManager {
         existing.refresh(newDuration);
         ElementStorageManager.markDirty(uuid);
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION, existing.getSource()));
         return true;
     }
 
@@ -209,9 +234,10 @@ public final class ElementManager {
 
         if (existing.isExpired()) {
             storage.removeAffliction(elementId);
+            com.ember.duality.element.tick.ElementBehaviorRegistry.get(elementId).onRemoved(entity, existing, ElementEvents.RemovalReason.EXPIRED);
             MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementExpired(entity, oldSnapshot));
         } else {
-            MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+            MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION, existing.getSource()));
         }
         return true;
     }
@@ -232,7 +258,7 @@ public final class ElementManager {
         existing.setIntensity(newIntensity, def.getMaxIntensity());
         ElementStorageManager.markDirty(uuid);
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY, existing.getSource()));
         return true;
     }
 
@@ -252,7 +278,7 @@ public final class ElementManager {
         existing.addStacks(stacksToAdd, def.getMaxStacks());
         ElementStorageManager.markDirty(uuid);
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK, existing.getSource()));
         return true;
     }
 }

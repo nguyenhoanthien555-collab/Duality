@@ -25,7 +25,7 @@ public final class ShatterReaction implements ReactionExecutor {
         tag.putBoolean("shatter", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(10.0f),
+                ReactionEffects.damage(9.0f),
                 ReactionEffects.metadata("shatter", true)
         );
 

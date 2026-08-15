@@ -1,6 +1,5 @@
 package com.ember.duality.element.reaction.executor;
 
-import com.ember.duality.element.ElementConfig;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -11,8 +10,8 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 
 /**
- * Built-in executor for Magnetize reaction (Earth + Lightning).
- * Consumes Lightning (primary) while retaining Earth (secondary) and produces slow effects and magnetized metadata.
+ * Built-in executor for Magnetize reaction (Lightning + Earth).
+ * Deals 4.0 reaction damage with a 40-tick magnetic slow (-30%). Both Lightning and Earth are consumed.
  */
 public final class MagnetizeReaction implements ReactionExecutor {
 
@@ -25,17 +24,16 @@ public final class MagnetizeReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("magnetized", true);
 
-        double slow = ElementConfig.slowAmount != null ? ElementConfig.slowAmount.get() : -0.30;
-
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.slow(40, slow),
+                ReactionEffects.damage(4.0f),
+                ReactionEffects.slow(40, -0.30),
                 ReactionEffects.metadata("magnetized", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
-                true,  // consume primary (Lightning)
-                false, // keep secondary (Earth)
+                true,  // consume Lightning
+                true,  // consume Earth
                 false, // cancel incoming
                 true,  // state changed
                 tag,

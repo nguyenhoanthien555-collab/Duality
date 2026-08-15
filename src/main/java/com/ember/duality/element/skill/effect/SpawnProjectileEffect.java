@@ -46,11 +46,18 @@ public final class SpawnProjectileEffect implements SkillEffect {
         if (def == null) return false;
 
         SkillProjectile projectile = new SkillProjectile(context.level(), caster, def, skill);
+        projectile.setElementalApplicationModifiers(
+                context.getApplicationIntensityBonus(),
+                context.getApplicationDurationMultiplier()
+        );
 
         ProjectileEvents.ProjectileSpawnEvent event = new ProjectileEvents.ProjectileSpawnEvent(projectile);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
 
         context.level().addFreshEntity(projectile);
+
+        com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PROJECTILE_SPAWNED entityId={} projectileDef={} skill={} caster={}",
+                projectile.getId(), projectileId, skill.getId(), caster.getUUID());
 
         emitLaunchPuff(context, def, caster);
 

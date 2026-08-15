@@ -1,13 +1,12 @@
 package com.ember.duality.client.combatfeel;
 
 import com.ember.duality.Duality;
-import com.ember.duality.client.ClientRenderAPI;
 import com.ember.duality.combatfeel.CombatFeelCategory;
 import com.ember.duality.combatfeel.CombatFeelContext;
-import com.ember.duality.combatfeel.CombatFeelEvents;
 import com.ember.duality.combatfeel.CombatFeelProfile;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -16,33 +15,28 @@ import java.util.*;
 
 /**
  * Central orchestrator for all combat feel rendering.
- *
+ * <p>
  * Receives dispatch from ClientRenderAPI.dispatchCombatFeel()
  * and routes to the appropriate sub-renderer by CombatFeelCategory.
- *
- * This is the ONLY entry point for combat feel rendering.
- * Individual renderers are stateless workers called from here.
- *
- * Does NOT: contain gameplay logic, modify framework state,
- * or make decisions about what effects to play.
+ * Optimized with tick-driven durations and zero per-tick array allocations.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class CombatFeelRenderer {
 
-    private static final Map<ResourceLocation, ActiveFeelRender> active = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, ActiveFeelRender> active = new HashMap<>();
+    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
 
     private CombatFeelRenderer() {}
 
-    // ===== PUBLIC API =====
-
     /** Called by ClientRenderAPI.dispatchCombatFeel(). */
     public static void play(CombatFeelProfile profile, CombatFeelContext context) {
-        ActiveFeelRender afr = new ActiveFeelRender(profile, context, System.currentTimeMillis());
+        int duration = Math.max(1, profile.getDurationTicks());
+        ActiveFeelRender afr = new ActiveFeelRender(profile, context, duration);
         active.put(profile.getId(), afr);
 
         switch (profile.getCategory()) {
             case HIT_STOP -> HitStopRenderer.play(profile, context);
-            case CAMERA_IMPULSE -> CameraImpulseRenderer.impulse(profile, context);
+            case CAMERA_IMPULSE -> {} // Camera shake completely disabled for CombatFeel
             case HIT_SPARK -> SparkRenderer.emit(profile, context);
             case WEAPON_TRAIL -> WeaponTrailRenderer.start(profile, context);
             case GROUND_IMPACT -> GroundImpactRenderer.burst(profile, context);
@@ -62,11 +56,21 @@ public final class CombatFeelRenderer {
         switch (afr.profile.getCategory()) {
             case WEAPON_TRAIL -> WeaponTrailRenderer.stop(id);
             case ENEMY_REACTION -> EnemyReactionRenderer.clear(afr.profile, afr.context);
+            case EXECUTION -> ExecutionRenderer.clear();
         }
     }
 
     public static void shutdown() {
+        EXPIRED_BUFFER.clear();
         for (ResourceLocation id : new ArrayList<>(active.keySet())) stop(id);
+        EnemyReactionRenderer.clearAll();
+        WeaponTrailRenderer.clearAll();
+        ExecutionRenderer.clear();
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        shutdown();
     }
 
     // ===== TICK =====
@@ -74,25 +78,37 @@ public final class CombatFeelRenderer {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        long now = System.currentTimeMillis();
-        List<ResourceLocation> expired = new ArrayList<>();
+        if (active.isEmpty()) return;
+
+        EXPIRED_BUFFER.clear();
         for (Map.Entry<ResourceLocation, ActiveFeelRender> e : active.entrySet()) {
             ActiveFeelRender afr = e.getValue();
             if (afr.profile.isPersistent()) continue;
-            if (now - afr.startedAt > afr.profile.getDurationTicks() * 50L) {
-                expired.add(e.getKey());
+            if (afr.elapsedTicks >= afr.durationTicks) {
+                EXPIRED_BUFFER.add(e.getKey());
+            } else {
+                afr.elapsedTicks++;
             }
         }
-        for (ResourceLocation id : expired) stop(id);
-        WeaponTrailRenderer.tickPositions();
+
+        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
+            stop(EXPIRED_BUFFER.get(i));
+        }
     }
 
     // ===== INNER TYPE =====
 
-    static class ActiveFeelRender {
+    private static final class ActiveFeelRender {
         final CombatFeelProfile profile;
         final CombatFeelContext context;
-        final long startedAt;
-        ActiveFeelRender(CombatFeelProfile p, CombatFeelContext c, long t) { profile = p; context = c; startedAt = t; }
+        final int durationTicks;
+        int elapsedTicks;
+
+        ActiveFeelRender(CombatFeelProfile profile, CombatFeelContext context, int durationTicks) {
+            this.profile = profile;
+            this.context = context;
+            this.durationTicks = durationTicks;
+            this.elapsedTicks = 0;
+        }
     }
 }
