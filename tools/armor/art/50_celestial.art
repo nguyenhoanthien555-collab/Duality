@@ -1,0 +1,469 @@
+#! Celestial -- the first aligned rung, and the tier that RADIATES FROM A CENTRE.
+#!
+#! Helmet: a winged armet.  A halo band is worked round the skull at rows 2-3 and
+#! stands proud again as a ring on hat.top; the cheeks carry feather-fin strokes
+#! that sweep down and back; the sight is a narrow painted void, with only a chin
+#! gap left open below it.  Side wings flare off hat.right/left and a crest with
+#! two dark flutes runs down the nape flare on hat.back.
+#!
+#! Construction: a sunburst boss of light accent at the sternum, rays fanning
+#! diagonally out across the breast with a dark accent shadow inside each ray;
+#! the fauld repeats the same centre.  Winged pauldrons -- arms.top and rows 0-2
+#! of every arm face flare into a feather fin.  Trim runs down the rerebrace and
+#! the greave; boot cuff, ankle trim and a rivet pair over the instep.
+
+@ celestial l1 head.top
+..####..
+.######.
+########
+###++###
+###++###
+########
+.######.
+..####..
+
+@ celestial l1 head.bottom
+........
+..####..
+.#=..=#.
+.#....#.
+.#....#.
+.#....#.
+..####..
+........
+
+@ celestial l1 head.front
+.######.
+########
+#======#
+#=~~~~=#
+##%##%##
+.#%##%#.
+.##..##.
+..####..
+
+@ celestial l1 head.right
+.######.
+########
+#======#
+#=oo==##
+###%*%##
+##%*%##.
+.#%*%#..
+..%*%...
+
+@ celestial l1 head.left = mirror head.right
+
+@ celestial l1 head.back
+.######.
+########
+#======#
+##oooo##
+.######.
+.#-##-#.
+.######.
+..####..
+
+@ celestial l1 hat.top
+..====..
+.=....=.
+=......=
+=......=
+=......=
+=......=
+.=....=.
+..====..
+
+@ celestial l1 hat.bottom
+........
+........
+.=....=.
+=......=
+=......=
+.=....=.
+........
+........
+
+@ celestial l1 hat.front
+...==...
+.=*==*=.
+==*==*==
+........
+........
+........
+........
+........
+
+@ celestial l1 hat.right
+...==...
+.=****=.
+=%*==*%=
+.=%%%%=.
+........
+........
+........
+........
+
+@ celestial l1 hat.left = mirror hat.right
+
+@ celestial l1 hat.back
+..====..
+#%#**#%#
+#%#**#%#
+#%#**#%#
+.######.
+........
+........
+........
+
+@ celestial l1 body.top
+########
+##%**%##
+#%*==*%#
+########
+
+@ celestial l1 body.bottom
+.######.
+.#%**%#.
+.#%**%#.
+.######.
+
+@ celestial l1 body.front
+#=*==*=#
+#%*##*%#
+#%#**#%#
+*##**##*
+#%#**#%#
+#%*##*%#
+#--##--#
+::::::::
+;oo==oo;
+#%#**#%#
+##%**%##
+.##**##.
+
+@ celestial l1 body.right
+#==#
+#%%#
+#%%#
+#%%#
+#**#
+#**#
+#--#
+::::
+;oo;
+####
+#%%#
+.##.
+
+@ celestial l1 body.left = mirror body.right
+
+@ celestial l1 body.back
+#=*==*=#
+#%####%#
+#%#--#%#
+###--###
+#%#--#%#
+#%####%#
+#--##--#
+::::::::
+;::::::;
+########
+##%--%##
+.##--##.
+
+@ celestial l1 arms.top
+%**%
+#**#
+.%%.
+..#.
+
+@ celestial l1 arms.bottom
+.##.
+####
+####
+.##.
+
+@ celestial l1 arms.front
+*##*
+#**#
+#%%#
+####
+#--#
+#++#
+####
+#%%#
+####
+====
+#oo#
+.##.
+
+@ celestial l1 arms.right
+*##*
+#**#
+#==#
+#==#
+#==#
+#++#
+####
+#%%#
+#%%#
+#--#
+#oo#
+.##.
+
+@ celestial l1 arms.left = mirror arms.right
+
+@ celestial l1 arms.back
+*##*
+#**#
+#%%#
+####
+#--#
+####
+#--#
+####
+#%%#
+====
+####
+.##.
+
+@ celestial l1 legs.top
+....
+....
+....
+....
+
+@ celestial l1 legs.bottom
+.##.
+#++#
+#++#
+.##.
+
+@ celestial l1 legs.front
+....
+....
+....
+....
+....
+####
+#==#
+#==#
+#==#
+#%%#
+#oo#
+.##.
+
+@ celestial l1 legs.right
+....
+....
+....
+....
+....
+####
+####
+#==#
+#%%#
+#%%#
+#%%#
+.##.
+
+@ celestial l1 legs.left = mirror legs.right
+
+@ celestial l1 legs.back
+....
+....
+....
+....
+....
+####
+####
+#==#
+####
+#--#
+####
+.##.
+
+@ celestial l2 body.top
+........
+........
+........
+........
+
+@ celestial l2 body.bottom
+.######.
+.#%**%#.
+.#%**%#.
+.######.
+
+@ celestial l2 body.front
+........
+........
+........
+........
+.######.
+.#%**%#.
+::::::::
+;oo==oo;
+########
+#%#**#%#
+#%#**#%#
+.##**##.
+
+@ celestial l2 body.right
+....
+....
+....
+....
+####
+#%%#
+::::
+;oo;
+####
+#**#
+#%%#
+.##.
+
+@ celestial l2 body.left = mirror body.right
+
+@ celestial l2 body.back
+........
+........
+........
+........
+.######.
+.#%--%#.
+::::::::
+;::::::;
+########
+#%#--#%#
+#%#--#%#
+.##--##.
+
+@ celestial l2 legs.top
+####
+#**#
+#%%#
+####
+
+@ celestial l2 legs.bottom
+.##.
+####
+####
+.##.
+
+@ celestial l2 legs.front
+####
+#%%#
+#%%#
+#--#
+.##.
+#++#
+#++#
+.##.
+#**#
+#%%#
+#oo#
+.##.
+
+@ celestial l2 legs.right
+####
+#%%#
+#==#
+#==#
+.==.
+#++#
+#++#
+.##.
+#%%#
+#%%#
+#%%#
+.##.
+
+@ celestial l2 legs.left = mirror legs.right
+
+@ celestial l2 legs.back
+####
+#--#
+####
+#--#
+.##.
+#%%#
+####
+.##.
+####
+####
+#--#
+.##.
+
+@ celestial icon helmet
+................
+.....TWWWWT.....
+...tT.HHHH.Tt...
+..T..HGGGGH..T..
+..T.HLAAAALH.T..
+.AATHLAAAALHTAA.
+.GGATHMMMMHTAGG.
+.aaGTKKKKKKTGaa.
+..aTHMNNNNMHTa..
+...THMBBBBMHT...
+...KHMbbbbMHK...
+...KHSMMMMSHK...
+...KHSD..DSHK...
+...KKS....SKK...
+....KK....KK....
+................
+
+@ celestial icon chestplate
+................
+.GG..........GG.
+GAAKKKKKKKKKKAAG
+AaaKHHHHHHHHKaaA
+.aaKHLLLLLLHKaa.
+..aKHMtTTtMHKa..
+...KHMGAAGMHK...
+...KHMAWWAMHK...
+...KHMaGGaMHK...
+...KHMNaaNMHK...
+...KuuuuuuuuK...
+...KuBuuuuBuK...
+...KMMMMMMMMK...
+...KSttKKttSK...
+...KDDK..KDDK...
+....KK....KK....
+
+@ celestial icon leggings
+................
+..KKKKKKKKKKKK..
+..KuuuuuuuuuuK..
+..KuBuuuuuuBuK..
+..KMMMMMMMMMMK..
+..KMaAaaaaAaMK..
+..KMSMMMMMMSMK..
+..KLSKK..KKSLK..
+..KSTK....KTSK..
+..KHMK....KMHK..
+..KTTK....KTTK..
+..KNMK....KMNK..
+..KHMK....KMHK..
+..KMSK....KSMK..
+..KDDK....KDDK..
+...KK......KK...
+
+@ celestial icon boots
+................
+...DDD....DDD...
+..DTTTD..DTTTD..
+.NDTLTD..DTLTDN.
+NHDHLHD..DHLHDHN
+.HDMLMD..DMLMDH.
+..DMSMD..DMSMD..
+..DMMMD..DMMMD..
+..DHLHD..DHLHD..
+..DSMSD..DSMSD..
+.DHMMMD..DMMMHD.
+.DLMMMD..DMMMLD.
+.DTMMMD..DMMMTD.
+.DMMMMD..DMMMMD.
+.DSSSSD..DSSSSD.
+..DDDD....DDDD..

@@ -20,7 +20,9 @@ public final class FireBehavior implements ElementBehavior {
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
         if (entity != null && !entity.level().isClientSide()) {
-            entity.setSecondsOnFire(5);
+            int seconds = Math.max(1, Math.round(
+                    ElementBehavior.scaleByIntensity(5.0f, ElementBehavior.intensityOf(affliction))));
+            entity.setSecondsOnFire(seconds);
         }
     }
 
@@ -34,6 +36,7 @@ public final class FireBehavior implements ElementBehavior {
         int interval = ElementConfig.fireTickInterval != null ? ElementConfig.fireTickInterval.get() : 20;
         if (context.tickCounter() > 0 && context.tickCounter() % interval == 0) {
             float damage = ElementConfig.fireDamage != null ? ElementConfig.fireDamage.get().floatValue() : 1.5f;
+            damage = ElementBehavior.scaleByIntensity(damage, context.affliction().getIntensity());
             if (damage > 0.0f) {
                 entity.hurt(entity.damageSources().inFire(), damage);
                 return TickResult.MUTATED;

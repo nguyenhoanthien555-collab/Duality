@@ -88,9 +88,10 @@ public final class MobEffectApplyType implements EquipmentEffectType {
             name = name + " " + roman(amplifier + 1);
         }
         String duration = EffectDescriptions.seconds(Math.max(1, params.getInt("duration", 60)));
+        String when = EffectDescriptions.triggerPhrase(effect.trigger());
         String text = params.getBoolean("self", false)
-                ? "Grants " + name + " (" + duration + ") on hit"
-                : "Applies " + name + " (" + duration + ") on hit";
+                ? "Grants " + name + " (" + duration + ") " + when
+                : "Applies " + name + " (" + duration + ") " + when;
         return List.of(EffectDescriptions.benefit(text));
     }
 

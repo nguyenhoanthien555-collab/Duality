@@ -59,6 +59,10 @@ public final class DualityConfig {
     public static ForgeConfigSpec.BooleanValue syncValidationEnabled;
     public static ForgeConfigSpec.BooleanValue devModeEnabled;
 
+    // Balance-gauge ambience (BalanceParticleHandler)
+    public static ForgeConfigSpec.BooleanValue balanceParticlesEnabled;
+    public static ForgeConfigSpec.DoubleValue balanceParticleDensity;
+
     static {
         B.push("balance");
         balanceDecayPerSecond = B.defineInRange("decay_per_second", 3.0, 0.0, 50.0);
@@ -121,6 +125,16 @@ public final class DualityConfig {
         debugProfilingEnabled = B.define("debug_profiling_enabled", false);
         syncValidationEnabled = B.define("sync_validation_enabled", false);
         devModeEnabled = B.define("dev_mode_enabled", false);
+        balanceParticlesEnabled = B
+                .comment("Draw the balance-gauge ambience around the wearer of The Call of God.",
+                        "Off removes the Light/Dark Overload and Perfect Balance particles entirely; the",
+                        "gauge, the sounds and the combat effects are unaffected.")
+                .define("balance_particles_enabled", true);
+        balanceParticleDensity = B
+                .comment("Scales how many balance ambience particles are emitted. 1.0 is the tuned default;",
+                        "lower it if the Overload states are still busier than you want. 0.0 is equivalent",
+                        "to balance_particles_enabled = false.")
+                .defineInRange("balance_particle_density", 1.0, 0.0, 1.0);
         B.pop();
 
         com.ember.duality.element.ElementConfig.register(B);

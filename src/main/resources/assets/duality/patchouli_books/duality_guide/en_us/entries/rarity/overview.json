@@ -6,21 +6,32 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Every hostile mob that $(o)naturally spawns$() has a chance to be something more.$(br2)The $(l)Mob Rarity System$() transforms ordinary enemies into elite threats with enhanced stats, visual effects, and better loot.$(br2)There are $(6)6 rarity tiers$(), from Common to Godlike."
+      "text": "Every hostile mob that spawns has a chance to be something more.$(br2)The $(l)Mob Rarity System$() gives it a tier — stronger stats, a coloured name, particles that give it away, and loot an ordinary mob would never carry.$(br2)There are $(6)six tiers$(), Common to Godlike, and the bottom one is by far the most likely."
     },
     {
       "type": "patchouli:text",
-      "text": "How it works:$(li)Every natural hostile spawn rolls a rarity$(li)Rarity is $(o)permanent$() — never rerolls$(li)Bosses (Ender Dragon, Wither, Warden) are $(4)never affected$()$(li)Command-spawned mobs are skipped$(li)Pets, villagers, and passive mobs are ignored$(br2)All chances are configurable in the mod config file."
+      "title": "How It Works",
+      "text": "$(li)Every eligible hostile rolls once, as it spawns$(li)The result is $(o)permanent$() and never rerolls$(li)Mobs from spawners and structures roll too$(li)Mobs placed by $(o)command$() are skipped$(li)Villagers, animals and anything not hostile are ignored$(br2)Only the $(l)Ender Dragon$() and the $(l)Wither$() are excluded outright. The $(l)Warden$() is not — it is always $(5)Epic$(), which is why it hits harder here than you remember."
     },
     {
       "type": "patchouli:text",
       "title": "Notifications",
-      "text": "When a $(6)Legendary$() or $(4)Godlike$() mob spawns within 48 blocks of you:$(br2)$(li)A unique sound plays$(li)A chat message appears:$(br)$(6)Legendary$(): \"A Legendary presence has appeared nearby...\"$(br)$(4)Godlike$(): \"You feel an overwhelming aura nearby...\"$(br2)The mob's location is $(o)never revealed$(). Search for it."
+      "text": "When a $(6)Legendary$() or $(4)Godlike$() mob turns up within $(o)48$() blocks — configurable — everyone in range gets:$(br2)$(li)A sound: a dragon's growl for Legendary, a wither's death rattle for Godlike$(li)A line above the hotbar:$(br)$(6)\"A Legendary presence has appeared nearby...\"$(br)$(4)\"You feel an overwhelming aura nearby...\"$(br2)Neither names the mob nor points at it. Go and look."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rarity Loot",
+      "text": "From $(9)Rare$() upward, a kill can pay out on top of the mob's ordinary drops.$(br2)Two conditions:$(li)The killing blow must come from a $(l)player$() — fall damage, cacti and mob infighting pay nothing$(li)The tier draws from $(o)its own pool only$(), never the pools beneath it$(br2)So a Godlike kill is not a Rare kill with extras. It is a different table."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Bands",
+      "text": "Chance rises with $(l)Looting$(), from the floor of the band at Looting 0 to the ceiling at Looting III:$(br2)$(li)$(9)Rare$() — $(o)0%$() to $(o)45%$(), one material$(li)$(5)Epic$() — $(o)20%$() to $(o)45%$(), one essence or core$(li)$(6)Legendary$() — $(o)45%$() to $(o)60%$(), $(o)two$() wearable artifacts$(li)$(4)Godlike$() — $(o)50%$() to $(o)60%$(), $(o)three$() relics$(br2)Read the first line again: a $(9)Rare$() mob killed with a plain sword drops nothing extra at all. Looting is the whole band."
     },
     {
       "type": "patchouli:text",
       "title": "Soul Value",
-      "text": "Each rarity tier has a $(l)Soul Value$() — a number representing how much soul energy the entity holds.$(br2)Future Duality mechanics will use soul values for progression, crafting, and relic upgrades.$(br2)Higher rarity = exponentially more souls.$(br2)A single Godlike mob is worth 100x a Common one."
+      "text": "Each tier also carries a $(l)Soul Value$(): $(o)1$() for Common, $(o)2$(), $(o)5$(), $(o)10$(), $(o)25$() for Legendary, and $(o)200$() for a Godlike. The curve steepens sharply at the top — one Godlike is worth two hundred Commons.$(br2)It is recorded when you land the kill, and that is currently all it does. $(o)No mechanic spends souls yet$() — no recipe, no upgrade, no relic reads the total.$(br2)It is groundwork. Treat the number as a measure of what you killed, not as a currency."
     }
   ]
 }

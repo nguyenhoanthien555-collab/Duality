@@ -7,8 +7,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -42,8 +40,13 @@ public class EclipseSmithingTemplateItem extends SmithingTemplateItem {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("\"The convergence of light and darkness.\"").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+        // SmithingTemplateItem.appendHoverText is what renders the "Applies to:" and "Ingredients:"
+        // block from the components passed to the constructor above. Overriding without calling super
+        // suppressed it entirely, so ECLIPSE_UPGRADE and ECLIPSE_INGREDIENTS were built, handed to the
+        // superclass, and never shown: the template gave the player no hint of what it upgrades.
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatable("item.duality.eclipse_smithing_template.lore")
+                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
     }
 }

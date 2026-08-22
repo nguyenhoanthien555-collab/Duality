@@ -1,0 +1,72 @@
+{
+  "name": "Artifacts",
+  "category": "duality:items",
+  "icon": "duality:holy_emblem",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Artifacts$() are passive. You never activate one — you wear it, and it changes your numbers for as long as it stays in the slot.$(br2)Open your Curios screen with $(k:curios.open.desc). The $(o)Artifact$() slot holds $(l)three$() at once, and all three are active together.$(br2)Several are tagged for a $(o)second$() slot as well and fit either — see the next page."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Artifacts With Two Homes",
+      "text": "These can sit in the Artifact slot or in the one named, so they need not compete with each other:$(br2)$(li)$(l)Book$() — the three sacred books$(li)$(l)Charm$() — Warden Heart, Abyssal Memory$(li)$(l)Necklace$() — Ancient Memory, Holy Emblem$(li)$(l)Ring$() — Elemental Core, Shadow Fragment, Eclipse Fragment$(br2)Worth planning around: it is how a three-item resonance set fits without eating all three artifact slots."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read The Numbers Properly",
+      "text": "$(4)This matters more than any single artifact.$()$(br2)A bonus that names an $(l)alignment$() — Light Damage, Darkness Damage — raises your $(o)spell$() damage only. It does nothing for your sword.$(br2)A bonus labelled $(l)Universal$() covers everything, melee included. So a $(o)+8% Universal$() is often worth more than a $(o)+12% Darkness$().$(br2)Defence is a flat reduction of incoming damage; the rest are ordinary attribute bonuses."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Effect Vocabulary",
+      "text": "Every artifact is built from these, so a listed effect always means exactly the same thing:$(br2)$(li)Light / Darkness Damage — $(o)+10%$(), or $(o)+12%$() on an Epic$(li)Universal Damage — $(o)+8%$()$(li)Defence — $(o)-10%$() taken, or $(o)-15%$() strong$(li)Experience — $(o)+15%$()$(li)Movement Speed — $(o)+8%$()$(li)Max Health — $(o)+4$() (two hearts)$(li)Knockback Resistance — $(o)+0.35$()$(li)Armour Toughness — $(o)+2$()$(br2)There are no hidden per-artifact values. If two artifacts list Defence, they give the same Defence."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Light Artifacts",
+      "text": "$(6)Holy Emblem$() — $(o)Rare$(). +10% Light, -10% taken. $(4)Curse:$() -10% Dark Resistance.$(br)$(6)Sunfire Emblem$() — $(o)Rare$(). +10% Light, -10% taken, and $(o)x1.25$() damage against undead. $(4)Curse:$() -10% Dark Resistance.$(br)$(6)Celestial Charm$() — $(o)Rare$(). +10% Light, +8% Speed. No curse.$(br)$(6)Aether Ring$() — $(o)Rare$(). +10% Light, +2 Toughness.$(br)$(6)Holy Crest$() — $(o)Epic$(). +12% Light, -15% taken. $(4)Curse:$() -10% Dark Resistance.$(br)$(6)Saint's Broken Halo$() — $(o)Epic$(). +12% Light, -15% taken, +8% Speed. $(4)Curse:$() every hit you take suppresses your Light damage by $(o)15%$() for $(o)5 seconds$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Darkness Artifacts: Rare",
+      "text": "$(5)Shadow Fragment$() — +10% Darkness, +8% Speed. $(4)Curse:$() -10% Light Resistance.$(br)$(5)Abyssal Memory$() — +10% Darkness, +0.35 Knockback.$(br)$(5)Abyssal Talisman$() — +10% Darkness, +0.35 Knockback.$(br)$(5)Shadow Band$() — +10% Darkness, +8% Speed.$(br)$(5)Phantom Mirror$() — +10% Darkness, +8% Speed.$(br2)Read those twice. Band and Mirror are one artifact under two names, as are Memory and Talisman."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Darkness Artifacts: Epic",
+      "text": "$(5)Warden Heart$() — +12% Darkness, +4 Health.$(br)$(5)Void Heart$() — +12% Darkness, +4 Health, and every hit heals you $(o)1.5$().$(br)$(5)Dark Amulet$() — +12% Darkness, +0.35 Knockback. $(4)Curse:$() -10% Light Resistance.$(br)$(5)Abyssal Crown$() — +12% Darkness, +4 Health, +2 Toughness. $(4)Curse:$() -10% Healing received.$(br2)$(l)Shadow Fragment$() is $(o)Shadow Band plus a curse$(). Wear it for the Isolation Oath, not its numbers."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Balanced Artifacts",
+      "text": "$(d)Duality Codex$() — $(o)Epic$(). +10% Light $(l)and$() +10% Darkness, -10% taken. No curse.$(br)$(d)Eclipse Fragment$() — $(o)Epic$(). +10% Light and +10% Darkness.$(br)$(d)Equinox Crown$() — $(o)Epic$(). +8% Universal, +4 Health, +2 Toughness.$(br)$(d)Elemental Core$() — $(o)Rare$(). +8% Universal, -10% taken, +0.35 Knockback. $(4)Curse:$() -5% Light and -5% Dark Resistance.$(br2)The Codex is the only Epic here with no curse at all."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Balanced, Continued",
+      "text": "$(d)Lightning Orb$() — $(o)Rare$(). +8% Universal, +8% Speed, and a $(o)20%$() chance per hit of $(o)4$() extra lightning damage.$(br)$(d)Frost Crystal$() — $(o)Rare$(). -10% taken, +0.35 Knockback, and every hit applies Slowness II for $(o)3s$().$(br)$(d)Vial of Twilight$() — $(o)Uncommon$(). +8% Universal, and nothing else.$(br2)The Vial is the cheapest thing that fills a slot, and it is also a $(l)Stage 3 Eclipse Blade$() ingredient. Do not wear your last one."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Utility Artifacts",
+      "text": "$(l)Ancient Memory$() — $(o)Uncommon$(). +15% Experience, and nothing else.$(br)$(l)Chrono Pendant$() — $(o)Rare$(). +8% Speed, +15% Experience.$(br)$(l)Soul Gem$() — $(o)Rare$(). +4 Health, +15% Experience.$(br2)$(o)Soul Gem$() and $(o)Vial of Twilight$() carry no alignment weight at all, so neither one nudges your Balance. They are the two safest slot-fillers for a Balance build."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Defensive Artifacts",
+      "text": "$(l)Titan Core$() — $(o)Epic$(). -15% taken, +4 Health, +0.35 Knockback. The tankiest single artifact in the mod.$(br)$(l)Warrior's Last Oath$() — $(o)Epic$(). The same three bonuses. $(4)Curse:$() below $(o)30%$() health you are hit with Slowness V for 3 seconds.$(br2)That curse is worse than it reads. Slowness V at low health means you cannot retreat — the Oath is for fights you intend to finish."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where Artifacts Come From",
+      "text": "Three paths, and most artifacts use more than one.$(br2)$(li)$(l)Crafted$() — the majority. Check the recipe book.$(li)$(l)Elite kills$() — the ten Legendary-band artifacts and the three Godlike-band ones drop only from elites you kill yourself. See $(l)Mob Rarity System$().$(li)$(l)Chest loot$() — the four overleaf.$(br2)Warden Heart is the exception: $(o)5%$() from the Warden itself, or a Warden Depths boss chest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Four You Can Find",
+      "text": "$(li)$(l)Ancient Memory$() — $(o)5%$() of dungeon chests$(li)$(l)Abyssal Memory$() — $(o)8%$() of bastion treasure$(li)$(l)Elemental Core$() — $(o)10%$() of nether fortress chests$(br2)And three Epic artifacts at $(o)3%$() each, one per structure:$(br2)$(li)$(l)Abyssal Crown$() — ancient cities$(li)$(l)Saint's Broken Halo$() — End City treasure$(li)$(l)Warrior's Last Oath$() — nether fortresses"
+    }
+  ]
+}

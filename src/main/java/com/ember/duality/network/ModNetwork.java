@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "3"; // Increment on packet structure changes
+    private static final String PROTOCOL_VERSION = "5"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -70,6 +70,17 @@ public final class ModNetwork {
                 S2CWorldEventStatePacket::encode, S2CWorldEventStatePacket::decode, S2CWorldEventStatePacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellCirclePacket.class,
                 com.ember.duality.element.network.S2CSpellCirclePacket::encode, com.ember.duality.element.network.S2CSpellCirclePacket::decode, com.ember.duality.element.network.S2CSpellCirclePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ElementalMonsterSnapshotPacket.class,
+                com.ember.duality.element.network.ElementalMonsterSnapshotPacket::encode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::decode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::handle);
+        CHANNEL.registerMessage(packetId++, SyncAlignmentPacket.class,
+                SyncAlignmentPacket::encode, SyncAlignmentPacket::decode, SyncAlignmentPacket::handle);
+    }
+
+    public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new SyncAlignmentPacket(player.getUUID(), data.getLightScore(), data.getDarkScore(), data.getBalanceScore(),
+                        data.getEffectiveDiff(), data.getLightItems(), data.getDarkItems(), data.getBalanceItems(),
+                        dominance, data.getCurrentPath()));
     }
 
     public static void syncDualityData(ServerPlayer player) {

@@ -1,0 +1,506 @@
+#! Heavy Equilibrium -- the terraced harness.
+#!
+#! CONSTRUCTION: terraces.  Every lame steps outward from the one above it, so the
+#! torso is a staircase in profile -- a plate, a `-` lap that ends one column short
+#! of the lap above it, then the next plate.  The bilateral split inherited from
+#! Equilibrium survives, but it is no longer a straight seam: the `~` void down the
+#! sternum zigzags, 3-4 then 2-3 then 4-5, a stepped chevron.  `%` rides the
+#! wearer's right of the chevron, `*` the wearer's left, and the back is the mirror
+#! of the front so the same flank keeps its ramp from either side.  Greaves and
+#! vambraces are terraced the same way, lap rows alternating which edge they reach.
+#!
+#! HELMET: a sealed great helm.  The forehead is three ledges climbing the brow --
+#! `+` face, `_` underside recess, each wider than the one above -- and the deepest
+#! step of all is the sight slit, painted in `~` because the helm is closed.  The
+#! outer shell carries the same terracing: a stepped brim on hat.front, a brow
+#! ledge stepping down to a riveted ear disc on the sides, a three-step nape flare
+#! on hat.back, and a stepped chevron crown on hat.top.  hat.bottom is left open --
+#! the gorget ring belongs to Heavy Celestial, this tier is steps.
+
+@ heavy_equilibrium l1 head.top
+########
+#o####o#
+#======#
+##++++##
+##++++##
+#_++++_#
+#======#
+########
+
+@ heavy_equilibrium l1 head.front
+###++###
+#_++++_#
+++++++++
+~~~~~~~~
+#_####_#
+##=oo=##
+#%%~~**#
+.######.
+
+@ heavy_equilibrium l1 head.right
+######++
+#####_++
+####_+++
+###__~~~
+#o####o#
+#======#
+.##%%##.
+.######.
+
+@ heavy_equilibrium l1 head.left
+++######
+++_#####
++++_####
+~~~__###
+#o####o#
+#======#
+.##**##.
+.######.
+
+@ heavy_equilibrium l1 head.back
+###++###
+##+__+##
+#++##++#
+~~~~~~~~
+##====##
+#=oooo=#
+########
+.######.
+
+@ heavy_equilibrium l1 head.bottom
+########
+#::::::#
+#;;;;;;#
+########
+#o####o#
+###~~###
+........
+........
+
+@ heavy_equilibrium l1 hat.top
+..####..
+.%%~~**.
+.%%~~**.
+##%~~*##
+##%~~*##
+.%%~~**.
+.%%~~**.
+..####..
+
+@ heavy_equilibrium l1 hat.front
+..+~~+..
+.++~~++.
++++~~+++
+........
+........
+........
+........
+........
+
+@ heavy_equilibrium l1 hat.right
+##...+++
+##..++++
+##_+++++
+##o++o#.
+.##++##.
+..####..
+........
+........
+
+@ heavy_equilibrium l1 hat.left = mirror hat.right
+
+@ heavy_equilibrium l1 hat.back
+..====..
+.######.
+########
+#~~~~~~#
+########
+.######.
+..====..
+........
+
+@ heavy_equilibrium l1 hat.bottom
+........
+........
+........
+........
+........
+........
+........
+........
+
+@ heavy_equilibrium l1 body.top
+########
+#=####=#
+##oooo##
+########
+
+@ heavy_equilibrium l1 body.bottom
+.%####*.
+########
+########
+.######.
+
+@ heavy_equilibrium l1 body.front
+#=#oo#=#
++%%~~**+
+#%%~~**#
+-------#
++%~~**#+
+#%~~**##
+#-------
++%%%~~*+
+#%%%~~*#
+::::::::
+;o=##=o;
+.######.
+
+@ heavy_equilibrium l1 body.right
+####
+#%%#
+#%%#
+---#
+#%%#
+#-##
+#---
+#%%#
+####
+::::
+;oo;
+.%%.
+
+@ heavy_equilibrium l1 body.left
+####
+#**#
+#**#
+#---
+#**#
+##-#
+---#
+#**#
+####
+::::
+;oo;
+.**.
+
+@ heavy_equilibrium l1 body.back
+#=#oo#=#
++**~~%%+
+#**~~%%#
+#-------
++#**~~%+
+##**~~%#
+-------#
++*~~%%%+
+#*~~%%%#
+::::::::
+;::::::;
+.######.
+
+@ heavy_equilibrium l1 arms.top
+####
+#oo#
+#oo#
+####
+
+@ heavy_equilibrium l1 arms.bottom
+.##.
+#..#
+#..#
+.##.
+
+@ heavy_equilibrium l1 arms.front
+####
+#++#
+####
+.--#
+#**#
+#++#
+#--.
+#**#
+.--#
+====
+#oo#
+.##.
+
+@ heavy_equilibrium l1 arms.right
+####
+#++#
+#--#
+.--#
+#%%#
+#++#
+#--.
+####
+.--#
+====
+#oo#
+.##.
+
+@ heavy_equilibrium l1 arms.left = mirror arms.right
+
+@ heavy_equilibrium l1 arms.back
+####
+#++#
+####
+.--#
+####
+#--#
+#--.
+####
+.--#
+====
+####
+.##.
+
+@ heavy_equilibrium l1 legs.top
+....
+....
+....
+....
+
+@ heavy_equilibrium l1 legs.bottom
+#--#
+-##-
+-##-
+#--#
+
+@ heavy_equilibrium l1 legs.front
+....
+....
+....
+....
+....
+.==.
+###.
+~~~#
+###.
+;##;
+#==#
+####
+
+@ heavy_equilibrium l1 legs.right
+....
+....
+....
+....
+....
+.==.
+.###
+#~~~
+.###
+;##;
+#--#
+####
+
+@ heavy_equilibrium l1 legs.left = mirror legs.right
+
+@ heavy_equilibrium l1 legs.back
+....
+....
+....
+....
+....
+.##.
+.###
+~~~#
+.###
+;##;
+####
+#==#
+
+@ heavy_equilibrium l2 body.top
+........
+........
+........
+........
+
+@ heavy_equilibrium l2 body.bottom
+.######.
+########
+########
+.######.
+
+@ heavy_equilibrium l2 body.front
+........
+........
+........
+........
+.+%~~*+.
+#%%~~**#
+::::::::
+;o=##=o;
+#-------
+##%~~*##
+#%%~~**#
+.##~~##.
+
+@ heavy_equilibrium l2 body.right
+....
+....
+....
+....
+#%%.
+#%%#
+::::
+;oo;
+---#
+#%%#
+#%%#
+.##.
+
+@ heavy_equilibrium l2 body.left
+....
+....
+....
+....
+.**#
+#**#
+::::
+;oo;
+#---
+#**#
+#**#
+.##.
+
+@ heavy_equilibrium l2 body.back
+........
+........
+........
+........
+.+*~~%+.
+#**~~%%#
+::::::::
+;::::::;
+-------#
+##*~~%##
+#**~~%%#
+.##~~##.
+
+@ heavy_equilibrium l2 legs.top
+####
+####
+####
+####
+
+@ heavy_equilibrium l2 legs.bottom
+.==.
+####
+####
+.##.
+
+@ heavy_equilibrium l2 legs.front
+####
+#%%#
+.--#
+#%%#
+#--.
+#++#
+#++#
+.--#
+#**#
+#--#
+#==#
+.**.
+
+@ heavy_equilibrium l2 legs.right
+####
+#%%#
+#--.
+#%%#
+.--#
+#++#
+####
+#--.
+#**#
+####
+#==#
+.%%.
+
+@ heavy_equilibrium l2 legs.left = mirror legs.right
+
+@ heavy_equilibrium l2 legs.back
+####
+####
+.--#
+####
+#--.
+#++#
+####
+.--#
+####
+#--#
+#==#
+.==.
+
+@ heavy_equilibrium icon helmet
+....KKKKKKKK....
+...KHHHHHHHHK...
+...KHLLLLLLHK...
+..KHLLLLLLLLHK..
+..KDDDDDDDDDDK..
+.KHLLLLLLLLLLHK.
+.KKKKKKKKKKKKKK.
+.KMSAAAABBBBSMK.
+.KMWTTTTTTTTWMK.
+.KMSSSSSSSSSSMK.
+..KMSSSSSSSSMK..
+..KMuuuuuuuMMK..
+...KDDDDDDDDK...
+....KKKKKKKK....
+................
+................
+
+@ heavy_equilibrium icon chestplate
+..KKKK....KKKK..
+.KHHHHK..KHHHHK.
+.KHLLLHKKHLLLHK.
+.KMLLLMMMMLLLMK.
+.KMWTTTTTTTTWMK.
+.KMAAAKKKKBBBMK.
+.KMSSSDDDDSSSMK.
+..KMAAAKKBBBMK..
+..KMSSSDDSSSMK..
+..KMAAAKKBBBMK..
+..KuuuuuuuuuuK..
+..KtMMMMMMMMtK..
+..KMSSSSSSSSMK..
+...KMSSSSSSMK...
+....KDDDDDDK....
+................
+
+@ heavy_equilibrium icon leggings
+................
+..KKKKKKKKKKKK..
+..KuuuuuuuuuuK..
+..KtMMMMMMMMtK..
+..KMSSSSSSSSMK..
+..KMAAAKKBBBMK..
+..KMDDDKKDDDMK..
+..KMSSK..KSSMK..
+..KMLLK..KLLMK..
+..KWTTK..KTTWK..
+..KMAAK..KBBMK..
+..KMSSK..KSSMK..
+..KMDSK..KSDMK..
+...KMSK..KSMK...
+...KDDK..KDDK...
+....KK....KK....
+
+@ heavy_equilibrium icon boots
+................
+................
+................
+...KKK....KKK...
+..KHHHK..KHHHK..
+..KWTTK..KTTWK..
+..KMLLK..KLLMK..
+..KuuuK..KuuuK..
+..KtMMK..KMMtK..
+.KKMMMKKKKMMMKK.
+.KHLMMMKKMMMLHK.
+.KMMMMMKKMMMMMK.
+.KMSSSMKKMSSSMK.
+.KDSSSDKKDSSSDK.
+..KKKKK..KKKKK..
+................

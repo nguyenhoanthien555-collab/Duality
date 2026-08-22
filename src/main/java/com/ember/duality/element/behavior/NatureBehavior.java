@@ -27,7 +27,7 @@ public final class NatureBehavior implements ElementBehavior {
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
-        applyModifier(entity);
+        applyModifier(entity, ElementBehavior.intensityOf(affliction));
     }
 
     @Override
@@ -37,23 +37,18 @@ public final class NatureBehavior implements ElementBehavior {
             return TickResult.PASS;
         }
 
-        applyModifier(entity);
+        int intensity = context.affliction().getIntensity();
+        applyModifier(entity, intensity);
 
         int interval = ElementConfig.natureTickInterval != null ? ElementConfig.natureTickInterval.get() : 25;
         if (context.tickCounter() > 0 && context.tickCounter() % interval == 0) {
             float amt = ElementConfig.natureHealAmount != null ? ElementConfig.natureHealAmount.get().floatValue() : 1.0f;
-            if (entity instanceof Player) {
-                if (entity.getHealth() < entity.getMaxHealth() && amt > 0.0f) {
-                    entity.heal(amt);
-                    return TickResult.MUTATED;
-                }
-            } else {
-                // Hostile/mob target: deal magic DOT, NEVER heal!
-                if (amt > 0.0f) {
-                    entity.hurt(entity.damageSources().magic(), amt);
-                    return TickResult.MUTATED;
-                }
+            amt = ElementBehavior.scaleByIntensity(amt, intensity);
+            if (entity instanceof Player && entity.getHealth() < entity.getMaxHealth() && amt > 0.0f) {
+                entity.heal(amt);
+                return TickResult.MUTATED;
             }
+            // Nature is normally NON-DAMAGING: no periodic damage to entities/villagers/animals from state alone.
         }
 
         return TickResult.PASS;
@@ -64,12 +59,12 @@ public final class NatureBehavior implements ElementBehavior {
         removeModifier(entity);
     }
 
-    private void applyModifier(LivingEntity entity) {
+    private void applyModifier(LivingEntity entity, int intensity) {
         if (entity == null || entity.level().isClientSide() || entity instanceof Player) return;
         AttributeInstance attr = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        double slowAmount = -0.10; // -10% entangle slow
+        double slowAmount = ElementBehavior.scaleByIntensity(-0.10, intensity); // -10% entangle slow at intensity 1
         AttributeModifier existing = attr.getModifier(NATURE_SLOW_MODIFIER_UUID);
 
         if (existing == null) {

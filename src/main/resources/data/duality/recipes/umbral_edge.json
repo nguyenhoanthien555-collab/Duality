@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FXF",
+    "PAP",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "duality:dark_piece"
+    },
+    "X": {
+      "item": "duality:shadow_fragment"
+    },
+    "P": {
+      "item": "duality:corrupted_essence"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:umbral_edge",
+    "count": 1
+  }
+}

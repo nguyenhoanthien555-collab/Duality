@@ -2,9 +2,15 @@ package com.ember.duality.client;
 
 import com.ember.duality.Duality;
 import com.ember.duality.combatfeel.*;
+import com.ember.duality.item.AethernoxBowItem;
+import com.ember.duality.item.GodslayersPrideItem;
+import com.ember.duality.item.StormchainItem;
+import com.ember.duality.item.ThunderheartItem;
+import com.ember.duality.registry.ModItems;
 import com.ember.duality.sound.*;
 import com.ember.duality.ui.*;
 import com.ember.duality.vfx.*;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,6 +32,86 @@ public final class DefaultProfiles {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         registerAll();
+        // ItemProperties is a plain HashMap that the render thread reads, so writes belong on the main
+        // thread — which is what enqueueWork exists for. Kept out of registerAll() because that method
+        // is public and safe to call from anywhere; this is not.
+        event.enqueueWork(DefaultProfiles::registerItemProperties);
+    }
+
+    // ===== ITEM MODEL PREDICATES =====
+
+    /**
+     * Draw predicates for the Aethernox Bow.
+     *
+     * <p>{@code aethernox_bow.json} overrides on {@code pulling} and {@code pull} to swap in its three
+     * drawing models, and without these two functions registered both predicates read 0 forever: the
+     * bow would bend in the hand of a vanilla bow and never in its own. Vanilla registers the same pair
+     * for {@link net.minecraft.world.item.Items#BOW} in {@code ItemProperties}' static initialiser,
+     * which only covers vanilla items.
+     *
+     * <p>{@code pull} divides by the bow's own charge window via
+     * {@link AethernoxBowItem#drawProgress}, not by a hardcoded 20, so Aethernox Resonant's shorter draw
+     * is reflected in the animation instead of the model finishing early and sitting there.
+     *
+     * <p>The overrides are keyed off {@code pull} alone so they stay correct for both charge windows.
+     * {@code pull: 0.5} is the midpoint of whichever window applies — tick 14 of 27, tick 11 of 22 — and
+     * {@code pull: 1.0} can only be reached once {@link AethernoxBowItem#drawProgress} clamps, which is
+     * the same tick {@link AethernoxBowItem#chargeTicks} declares and the same tick that fires
+     * {@code AETHERNOX_CHARGE_READY} and the draw ring. The third model is therefore the arming tell
+     * rather than an approximation of it: no draw state shows a fully bent bow while a release would
+     * still produce the bolt.
+     */
+    private static void registerItemProperties() {
+        ItemProperties.register(ModItems.AETHERNOX_BOW.get(), new ResourceLocation("pull"),
+                (stack, level, entity, seed) -> {
+                    if (entity == null || entity.getUseItem() != stack) return 0.0f;
+                    int drawTicks = stack.getUseDuration() - entity.getUseItemRemainingTicks();
+                    return AethernoxBowItem.drawProgress(stack, drawTicks);
+                });
+        ItemProperties.register(ModItems.AETHERNOX_BOW.get(), new ResourceLocation("pulling"),
+                (stack, level, entity, seed) ->
+                        entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
+
+        // Godslayer's Pride: its five sprites are selected by trophy stage. Namespaced, unlike the bow's two,
+        // because "pull" and "pulling" are vanilla predicate names this is deliberately reusing and
+        // "trophy_stage" is ours -- an unnamespaced one would sit in minecraft: alongside every other mod's.
+        //
+        // The value is GodslayersPrideItem.stage(stack) verbatim, 1..5, not a normalised fraction. Model
+        // predicates compare with >=, and godslayers_pride.json lists its four overrides at 2, 3, 4 and 5, so
+        // the integers are the thresholds and there is no scaling factor in two places to disagree about.
+        // Entity and level are ignored on purpose: the trophies are on the stack, which is what makes the
+        // weapon show its own history in a chest, on the ground and in another player's hand.
+        ItemProperties.register(ModItems.GODSLAYERS_PRIDE.get(),
+                new ResourceLocation(Duality.MOD_ID, "trophy_stage"),
+                (stack, level, entity, seed) -> GodslayersPrideItem.stage(stack));
+
+        // These two resources live on their own stacks and are synchronized by normal inventory updates, so
+        // they are safe model predicates. The thresholds deliberately mirror the mechanics: Stormchain only
+        // shows overload at a full bar, while Thunderheart is armed at exactly its full Energize value.
+        ItemProperties.register(ModItems.STORMCHAIN.get(), new ResourceLocation(Duality.MOD_ID, "overload"),
+                (stack, level, entity, seed) -> StormchainItem.charge(stack) >= StormchainItem.CHARGE_FULL ? 1.0f : 0.0f);
+        ItemProperties.register(ModItems.THUNDERHEART.get(), new ResourceLocation(Duality.MOD_ID, "energized"),
+                (stack, level, entity, seed) -> ThunderheartItem.isEnergized(stack) ? 1.0f : 0.0f);
+
+        // Voidforged Aegis: the raised guard. This one line is what makes a real block look like one.
+        // ItemInHandRenderer gives UseAnim.BLOCK no transform of its own -- its BLOCK case falls through to
+        // the same branch as NONE -- so vanilla's raised shield is not renderer behaviour at all, it is
+        // shield_blocking.json selected by this predicate, and ItemProperties' static initialiser registers
+        // it for Items.SHIELD alone. Unregistered, voidforged_aegis.json's blocking override is unreachable:
+        // the Aegis holds a genuine 72000-tick use state, ItemInHandRenderer.itemUsed zeroes the hand height
+        // once at the start, and the plate then sits in its idle position for the rest of the guard -- the
+        // single flicker with no sustained shield.
+        //
+        // Unnamespaced like the bow's pull/pulling, and for the same reason: "blocking" is a vanilla
+        // predicate name being deliberately reused, not one of ours.
+        //
+        // Read only from the use state, never from the stack: getUseItem() == stack is the same identity
+        // check LivingEntity.updatingUsingItem makes every tick, so the model is raised for exactly as long
+        // as the block is live and drops the tick it ends. Nothing here touches the ward stacks -- those live
+        // in entity persistent data via WeaponStacks, so presentation and passive stay independent.
+        ItemProperties.register(ModItems.VOIDFORGED_AEGIS.get(), new ResourceLocation("blocking"),
+                (stack, level, entity, seed) ->
+                        entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
     }
 
     /** Register all built-in profiles. Safe to call multiple times (idempotent). */

@@ -27,7 +27,7 @@ public final class AbyssalDecayReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("abyssal_decay", true);
 
-        float dmg = 7.0f;
+        float dmg = 4.0f;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {

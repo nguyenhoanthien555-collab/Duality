@@ -38,7 +38,7 @@ class S2CSpellCirclePacketTest {
         S2CSpellCirclePacket packet = new S2CSpellCirclePacket(
                 4711, CIRCLE, SpellCirclePhase.CHARGING, SpellCirclePlane.GROUND_AIM,
                 new Vec3(1024.5, 71.75, -2048.25), 137.5f, -33.25f, 6.5f,
-                123_456_789L, 123_456_809L);
+                123_456_789L, 123_456_809L, 4);
 
         S2CSpellCirclePacket decoded = roundTrip(packet);
 
@@ -54,6 +54,30 @@ class S2CSpellCirclePacketTest {
         assertEquals(6.5f, decoded.radius(), 1.0e-5);
         assertEquals(123_456_789L, decoded.startTick(), "A long-lived world's game time must not truncate");
         assertEquals(123_456_809L, decoded.endTick());
+        assertEquals(4, decoded.charmRung(),
+                "The rung decides how the inscription is drawn, so it has to survive the wire like the rest");
+    }
+
+    @Test
+    @DisplayName("The rung rides along from the cast, and a malformed one degrades to Basic")
+    void rungTravelsAndFloorsAtBasic() {
+        SpellCircleAnchor anchor = new SpellCircleAnchor(
+                Vec3.ZERO, 0.0f, 0.0f, SpellCirclePlane.VERTICAL_AIM, 3.0f);
+
+        for (int rung = 1; rung <= 5; rung++) {
+            assertEquals(rung, roundTrip(S2CSpellCirclePacket.of(
+                            1, CIRCLE, SpellCirclePhase.RELEASE, anchor, 0L, 0L, rung)).charmRung(),
+                    "Rung " + rung + " must reach the renderer as itself");
+        }
+
+        // Floored rather than refused: a circle is the only telegraph an active cast has, and dropping it
+        // over a presentation value would hide the cast entirely.
+        assertEquals(1, roundTrip(S2CSpellCirclePacket.of(
+                        1, CIRCLE, SpellCirclePhase.RELEASE, anchor, 0L, 0L, 0)).charmRung(),
+                "A zero rung must read as Basic");
+        assertEquals(1, roundTrip(S2CSpellCirclePacket.of(
+                        1, CIRCLE, SpellCirclePhase.RELEASE, anchor, 0L, 0L, -7)).charmRung(),
+                "A negative rung must not reach a varint write, which cannot encode it");
     }
 
     @Test
@@ -62,7 +86,7 @@ class S2CSpellCirclePacketTest {
         for (SpellCirclePhase phase : SpellCirclePhase.values()) {
             for (SpellCirclePlane plane : SpellCirclePlane.values()) {
                 S2CSpellCirclePacket decoded = roundTrip(new S2CSpellCirclePacket(
-                        1, CIRCLE, phase, plane, Vec3.ZERO, 0.0f, 0.0f, 2.0f, 40L, 60L));
+                        1, CIRCLE, phase, plane, Vec3.ZERO, 0.0f, 0.0f, 2.0f, 40L, 60L, 3));
                 assertEquals(phase, decoded.phase(), "Phase " + phase + " must survive the wire");
                 assertEquals(plane, decoded.plane(), "Plane " + plane + " must survive the wire");
             }
@@ -76,7 +100,7 @@ class S2CSpellCirclePacketTest {
                 new Vec3(12.5, 64.0, 30.25), 90.0f, 15.0f, SpellCirclePlane.GROUND_AIM, 4.0f);
 
         S2CSpellCirclePacket packet = S2CSpellCirclePacket.of(
-                9, CIRCLE, SpellCirclePhase.CHARGING, anchor, 200L, 220L);
+                9, CIRCLE, SpellCirclePhase.CHARGING, anchor, 200L, 220L, 5);
 
         assertEquals(anchor.position(), packet.position(),
                 "The client must draw where the server locked the cast, to the block");
@@ -96,17 +120,17 @@ class S2CSpellCirclePacketTest {
     void incompletePacketsAreRefused() {
         assertThrows(NullPointerException.class, () -> new S2CSpellCirclePacket(
                 1, null, SpellCirclePhase.RELEASE, SpellCirclePlane.GROUND_AIM,
-                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L));
+                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L, 1));
         assertThrows(NullPointerException.class, () -> new S2CSpellCirclePacket(
                 1, CIRCLE, null, SpellCirclePlane.GROUND_AIM,
-                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L));
+                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L, 1));
         assertThrows(NullPointerException.class, () -> new S2CSpellCirclePacket(
                 1, CIRCLE, SpellCirclePhase.RELEASE, null,
-                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L));
+                Vec3.ZERO, 0.0f, 0.0f, 1.0f, 0L, 0L, 1));
         assertThrows(NullPointerException.class, () -> new S2CSpellCirclePacket(
                 1, CIRCLE, SpellCirclePhase.RELEASE, SpellCirclePlane.GROUND_AIM,
-                null, 0.0f, 0.0f, 1.0f, 0L, 0L));
+                null, 0.0f, 0.0f, 1.0f, 0L, 0L, 1));
         assertThrows(NullPointerException.class, () -> S2CSpellCirclePacket.of(
-                1, CIRCLE, SpellCirclePhase.RELEASE, null, 0L, 0L));
+                1, CIRCLE, SpellCirclePhase.RELEASE, null, 0L, 0L, 1));
     }
 }

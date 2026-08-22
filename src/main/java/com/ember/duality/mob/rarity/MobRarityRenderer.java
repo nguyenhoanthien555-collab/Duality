@@ -11,10 +11,14 @@ public final class MobRarityRenderer {
     /**
      * Radius of the Godlike ground ring.
      *
-     * <p>Sprint 36: raised from 0.7. Godlike applies a 1.40 scale multiplier, so a scaled zombie is
-     * roughly 0.84 blocks wide — a 0.7 ring was drawing particles inside the model's own silhouette
-     * rather than around it. That is the larger half of "Godlike particles hide the mob"; emission
-     * rate alone was not the whole story. At 1.15 the ring reads as an aura the mob stands in.
+     * <p>Sprint 36: raised from 0.7 so the ring reads as an aura the mob stands in rather than a halo
+     * clinging to it. Sprint 36 justified the change by the Godlike 1.40 scale multiplier making a
+     * zombie roughly 0.84 blocks wide, which is not what happens: {@link MobRarity#getScale()} is read
+     * only by {@code ThreatTier.getScale()}, which nothing calls, so no rarity has ever changed an
+     * entity's size and a Godlike zombie is the vanilla 0.6 blocks wide. The wider ring is still the
+     * right value — 0.7 sits close enough to a 0.3 half-width silhouette to crowd it — but the reason
+     * is spacing, not scaling, and the old note would send the next reader looking for a resize that
+     * does not exist.
      */
     private static final double RING_RADIUS = 1.15;
 

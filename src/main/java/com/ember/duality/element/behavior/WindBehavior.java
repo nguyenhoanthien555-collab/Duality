@@ -27,12 +27,12 @@ public final class WindBehavior implements ElementBehavior {
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
-        applyModifier(entity);
+        applyModifier(entity, ElementBehavior.intensityOf(affliction));
     }
 
     @Override
     public TickResult onTick(ElementTickContext context) {
-        applyModifier(context.entity());
+        applyModifier(context.entity(), context.affliction().getIntensity());
         return TickResult.PASS;
     }
 
@@ -41,12 +41,12 @@ public final class WindBehavior implements ElementBehavior {
         removeModifier(entity);
     }
 
-    private void applyModifier(LivingEntity entity) {
+    private void applyModifier(LivingEntity entity, int intensity) {
         if (entity == null || entity.level().isClientSide() || entity instanceof Player) return;
         AttributeInstance attr = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        double targetSlow = -0.10; // -10% catalyst slow for mobs
+        double targetSlow = ElementBehavior.scaleByIntensity(-0.10, intensity); // -10% catalyst slow at intensity 1
         AttributeModifier existing = attr.getModifier(WIND_SPEED_MODIFIER_UUID);
 
         if (existing == null) {

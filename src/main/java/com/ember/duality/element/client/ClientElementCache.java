@@ -10,11 +10,24 @@ import net.minecraft.resources.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Read-only client-side cache mapping entity UUID to active {@link ElementStorage}.
- * Updated exclusively via network packets from the server authority.
+ * Converting facade over {@link com.ember.duality.element.network.ClientElementCache}, which is the one
+ * client-side store of elemental state. This class holds no map of its own: every read and write below
+ * delegates, translating between the network {@code AfflictionSnapshot} the cache stores and the
+ * {@link AfflictionSnapshot} that {@link com.ember.duality.element.ElementAPI} exposes.
+ *
+ * <p>It exists because {@code ElementAPI} is common code and the live cache is {@code @OnlyIn(Dist.CLIENT)},
+ * so the API cannot name it directly without risking a dedicated-server classload. Two classes end up
+ * sharing the simple name {@code ClientElementCache} — the one in {@code element.network} is the store,
+ * this one is the adapter.
+ *
+ * <p><strong>The translation is lossy in one direction.</strong> {@link #toElementSnapshot} has no
+ * {@code AfflictionSource} or original duration to work from, because the network snapshot carries
+ * neither, so it substitutes {@link com.ember.duality.element.AfflictionSource#unknown()} and repeats
+ * the remaining duration as the maximum. A client therefore cannot attribute an aura or draw it as a
+ * fraction of its original length. Widening the packet is the fix, and it is a protocol change rather
+ * than something to paper over here.
  */
 public final class ClientElementCache {
 

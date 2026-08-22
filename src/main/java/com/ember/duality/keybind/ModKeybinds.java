@@ -14,10 +14,20 @@ public final class ModKeybinds {
 
     public static final String CATEGORY = "key.categories.duality";
 
+    /**
+     * Hold for one second to flip Holy/Unholy — see {@code KeybindHandler}.
+     *
+     * <p>Defaulted to TAB, which is vanilla's {@code key.playerlist}. Both are hold gestures and
+     * {@code KeybindHandler} reads {@code isDown()} rather than consuming the click, so the two fired
+     * together: holding TAB to read the scoreboard in multiplayer switched the player's alignment state
+     * after 20 ticks, with no way to see the scoreboard without switching. V is unbound in vanilla and is
+     * one of the keys this mod itself freed when the Sprint 3.0 skill binds (Z, X, C, V, R) were retired.
+     * Anyone who had already rebound this keeps their choice: options.txt stores binds by mapping name.
+     */
     public static final KeyMapping SWITCH_STATE = new KeyMapping(
             "key.duality.switch_state",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_TAB,
+            GLFW.GLFW_KEY_V,
             CATEGORY
     );
 

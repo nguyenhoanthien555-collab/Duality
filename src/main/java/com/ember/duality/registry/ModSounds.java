@@ -20,6 +20,37 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> PERFECT_BALANCE_AMBIENT = register("perfect_balance_ambient");
     public static final RegistryObject<SoundEvent> RELIC_WHISPER = register("relic_whisper");
 
+    // Eclipse Blade detonation — one event per detonation profile, so the three shapes are audibly
+    // distinct. All three are composed from vanilla sound files in sounds.json; no custom .ogg exists.
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_HOLY = register("eclipse_detonate_holy");
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_UNHOLY = register("eclipse_detonate_unholy");
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_BALANCE = register("eclipse_detonate_balance");
+
+    // Eclipse armour — the full set's Eclipse Ward burst. Its own event rather than a reused detonation
+    // sound: the ward is a defensive moment and needs to be distinguishable from the blade going off.
+    public static final RegistryObject<SoundEvent> ECLIPSE_WARD = register("eclipse_ward");
+
+    // Aethernox Bow — draw, release, and the three charged-skill discharges.
+    public static final RegistryObject<SoundEvent> AETHERNOX_DRAW = register("aethernox_draw");
+    public static final RegistryObject<SoundEvent> AETHERNOX_CHARGE_READY = register("aethernox_charge_ready");
+    public static final RegistryObject<SoundEvent> AETHERNOX_HOLY_RELEASE = register("aethernox_holy_release");
+    public static final RegistryObject<SoundEvent> AETHERNOX_UNHOLY_RELEASE = register("aethernox_unholy_release");
+    public static final RegistryObject<SoundEvent> AETHERNOX_BALANCE_RELEASE = register("aethernox_balance_release");
+
+    // The eleven craftable weapons of the Light/Darkness/Balance line. One event per proc that a player has
+    // to be able to hear happen, all composed from vanilla sound files in sounds.json — the mod ships no
+    // .ogg of its own, and the integrity suite asserts none of these reference a duality: namespace file.
+    public static final RegistryObject<SoundEvent> LEVIATHAN_PIERCE = register("leviathan_pierce");
+    public static final RegistryObject<SoundEvent> STORMCHAIN_DISCHARGE = register("stormchain_discharge");
+    public static final RegistryObject<SoundEvent> THUNDERHEART_SURGE = register("thunderheart_surge");
+    public static final RegistryObject<SoundEvent> UMBRAL_VANISH = register("umbral_vanish");
+    public static final RegistryObject<SoundEvent> SOULREAPER_EXECUTE = register("soulreaper_execute");
+    public static final RegistryObject<SoundEvent> ABYSSAL_CARVE = register("abyssal_carve");
+    public static final RegistryObject<SoundEvent> GODSLAYER_ASCEND = register("godslayer_ascend");
+    public static final RegistryObject<SoundEvent> VOIDFORGED_BULWARK = register("voidforged_bulwark");
+    public static final RegistryObject<SoundEvent> EVERGUARD_BRACE = register("everguard_brace");
+    public static final RegistryObject<SoundEvent> BLOODFIRE_PHANTOM = register("bloodfire_phantom");
+
     // Voice sounds — replace .ogg files with real voice acting
     public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");

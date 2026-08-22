@@ -38,7 +38,7 @@ public class DualityReactionSemanticsCompleteTest {
     }
 
     @Test
-    @DisplayName("Test A: Steam Reaction (Fire + Water -> 4.0 dmg, BOTH consumed)")
+    @DisplayName("Test A: Steam Reaction (Fire + Water -> 2.5 dmg, BOTH consumed)")
     void testSteamReaction() {
         ReactionContext ctx = createContext(ElementIds.WATER, ElementIds.FIRE);
         ReactionResult result = SteamReaction.INSTANCE.execute(ctx);
@@ -52,7 +52,7 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(4.0f, dmg, 0.01f);
+        assertEquals(2.5f, dmg, 0.01f);
     }
 
     @Test
@@ -73,7 +73,7 @@ public class DualityReactionSemanticsCompleteTest {
     }
 
     @Test
-    @DisplayName("Test C: Firestorm Reaction (Fire + Wind -> 5.0 dmg, Fire KEPT, Wind consumed)")
+    @DisplayName("Test C: Firestorm Reaction (Fire + Wind -> 3.0 dmg, Fire KEPT, Wind consumed)")
     void testFirestormReaction() {
         ReactionContext ctx = createContext(ElementIds.WIND, ElementIds.FIRE);
         ReactionResult result = FirestormReaction.INSTANCE.execute(ctx);
@@ -86,11 +86,11 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(5.0f, dmg, 0.01f);
+        assertEquals(3.0f, dmg, 0.01f);
     }
 
     @Test
-    @DisplayName("Test D: Magma Reaction (Fire + Earth -> 7.0 dmg, BOTH consumed)")
+    @DisplayName("Test D: Magma Reaction (Fire + Earth -> 4.0 dmg, BOTH consumed)")
     void testMagmaReaction() {
         ReactionContext ctx = createContext(ElementIds.FIRE, ElementIds.EARTH);
         ReactionResult result = MagmaReaction.INSTANCE.execute(ctx);
@@ -103,11 +103,11 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(7.0f, dmg, 0.01f);
+        assertEquals(4.0f, dmg, 0.01f);
     }
 
     @Test
-    @DisplayName("Test E: Burning Reaction (Fire + Nature -> Nature KEPT, Fire consumed, 4.0 initial burst dmg)")
+    @DisplayName("Test E: Burning Reaction (Fire + Nature -> Nature KEPT, Fire consumed, 2.5 initial burst dmg)")
     void testBurningReaction() {
         ReactionContext ctx = createContext(ElementIds.FIRE, ElementIds.NATURE);
         ReactionResult result = BurningReaction.INSTANCE.execute(ctx);
@@ -120,7 +120,7 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(4.0f, dmg, 0.01f);
+        assertEquals(2.5f, dmg, 0.01f);
     }
 
     @Test
@@ -138,13 +138,13 @@ public class DualityReactionSemanticsCompleteTest {
     }
 
     @Test
-    @DisplayName("Test G: Shatter Trigger Semantics (9.0 Physical damage)")
+    @DisplayName("Test G: Shatter Trigger Semantics (5.0 Physical damage)")
     void testShatterReaction() {
         assertEquals(ReactionStateManager.SHATTER_ID, new ResourceLocation(Duality.MOD_ID, "shatter"));
     }
 
     @Test
-    @DisplayName("Test H: Electro-Charged Reaction (Water + Lightning -> BOTH REMAIN, 5.0 initial burst dmg)")
+    @DisplayName("Test H: Electro-Charged Reaction (Water + Lightning -> BOTH REMAIN, 3.0 initial burst dmg)")
     void testElectroChargedReaction() {
         ReactionContext ctx = createContext(ElementIds.LIGHTNING, ElementIds.WATER);
         ReactionResult result = ElectroChargedReaction.INSTANCE.execute(ctx);
@@ -157,11 +157,11 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(5.0f, dmg, 0.01f);
+        assertEquals(3.0f, dmg, 0.01f);
     }
 
     @Test
-    @DisplayName("Test I: Bloom Reaction (Water + Nature -> 3.0 dmg, BOTH consumed)")
+    @DisplayName("Test I: Bloom Reaction (Water + Nature -> spawns a core, NO instant damage, BOTH consumed)")
     void testBloomReaction() {
         ReactionContext ctx = createContext(ElementIds.WATER, ElementIds.NATURE);
         ReactionResult result = BloomReaction.INSTANCE.execute(ctx);
@@ -170,15 +170,23 @@ public class DualityReactionSemanticsCompleteTest {
         assertTrue(result.consumePrimary());
         assertTrue(result.consumeSecondary());
 
-        float dmg = result.effects().stream()
-                .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
-                .map(ReactionEffect::getFloatParam)
-                .findFirst().orElse(0.0f);
-        assertEquals(3.0f, dmg, 0.01f);
+        // Bloom no longer deals damage on contact - the Bloom Core's final burst owns all of it.
+        boolean hasDirectDamage = result.effects().stream()
+                .anyMatch(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE);
+        assertFalse(hasDirectDamage, "Bloom must emit no DIRECT_DAMAGE effect: damage belongs to the burst");
+
+        // The reaction still announces itself so the client VFX/audio routing fires.
+        assertTrue(result.effects().stream()
+                        .anyMatch(e -> e.getType() == ReactionEffect.Type.CUSTOM_METADATA),
+                "Bloom must still emit its metadata effect");
+        assertTrue(result.metadata().getBoolean("bloom"), "Bloom must still tag its state");
+
+        // The Nature hit that triggered the reaction is never cancelled.
+        assertFalse(result.cancelIncoming(), "Bloom must not cancel the incoming Nature application");
     }
 
     @Test
-    @DisplayName("Test J: Overcharge Reaction (Lightning + Fire -> 8.0 AoE dmg, BOTH consumed)")
+    @DisplayName("Test J: Overcharge Reaction (Lightning + Fire -> 4.5 AoE dmg, BOTH consumed)")
     void testOverchargeReaction() {
         ReactionContext ctx = createContext(ElementIds.LIGHTNING, ElementIds.FIRE);
         ReactionResult result = OverchargeReaction.INSTANCE.execute(ctx);
@@ -191,11 +199,11 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(8.0f, dmg, 0.01f);
+        assertEquals(4.5f, dmg, 0.01f);
     }
 
     @Test
-    @DisplayName("Test K: Magnetize Reaction (Lightning + Earth -> 4.0 dmg, BOTH consumed, 40t slow)")
+    @DisplayName("Test K: Magnetize Reaction (Lightning + Earth -> 2.5 dmg, BOTH consumed, 40t slow)")
     void testMagnetizeReaction() {
         ReactionContext ctx = createContext(ElementIds.LIGHTNING, ElementIds.EARTH);
         ReactionResult result = MagnetizeReaction.INSTANCE.execute(ctx);
@@ -208,34 +216,19 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(4.0f, dmg, 0.01f);
+        assertEquals(2.5f, dmg, 0.01f);
 
         boolean hasSlow = result.effects().stream().anyMatch(e -> e.getType() == ReactionEffect.Type.SLOW);
         assertTrue(hasSlow);
     }
 
     @Test
-    @DisplayName("Test L: Collapse Reaction (Light + Darkness -> 12.0 dmg, BOTH consumed)")
+    @DisplayName("Test L: Collapse Reaction (Darkness + Earth -> 6.0 dmg, BOTH consumed)")
     void testCollapseReaction() {
-        ReactionContext ctx = createContext(ElementIds.LIGHT, ElementIds.DARKNESS);
+        // Collapse moved off Light + Darkness so Eclipse could take the signature pair.
+        // Its executor, damage and consumption semantics are unchanged - only the pair moved.
+        ReactionContext ctx = createContext(ElementIds.EARTH, ElementIds.DARKNESS);
         ReactionResult result = CollapseReaction.INSTANCE.execute(ctx);
-
-        assertTrue(result.triggered());
-        assertTrue(result.consumePrimary());
-        assertTrue(result.consumeSecondary());
-
-        float dmg = result.effects().stream()
-                .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
-                .map(ReactionEffect::getFloatParam)
-                .findFirst().orElse(0.0f);
-        assertEquals(12.0f, dmg, 0.01f);
-    }
-
-    @Test
-    @DisplayName("Test M: Purify Reaction (Light + Fire -> 6.0 dmg, BOTH consumed)")
-    void testPurifyReaction() {
-        ReactionContext ctx = createContext(ElementIds.LIGHT, ElementIds.FIRE);
-        ReactionResult result = PurifyReaction.INSTANCE.execute(ctx);
 
         assertTrue(result.triggered());
         assertTrue(result.consumePrimary());
@@ -249,7 +242,24 @@ public class DualityReactionSemanticsCompleteTest {
     }
 
     @Test
-    @DisplayName("Test N: Abyssal Decay Reaction (Darkness + Water -> 7.0 dmg, BOTH consumed)")
+    @DisplayName("Test M: Purify Reaction (Light + Fire -> 3.5 dmg, BOTH consumed)")
+    void testPurifyReaction() {
+        ReactionContext ctx = createContext(ElementIds.LIGHT, ElementIds.FIRE);
+        ReactionResult result = PurifyReaction.INSTANCE.execute(ctx);
+
+        assertTrue(result.triggered());
+        assertTrue(result.consumePrimary());
+        assertTrue(result.consumeSecondary());
+
+        float dmg = result.effects().stream()
+                .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
+                .map(ReactionEffect::getFloatParam)
+                .findFirst().orElse(0.0f);
+        assertEquals(3.5f, dmg, 0.01f);
+    }
+
+    @Test
+    @DisplayName("Test N: Abyssal Decay Reaction (Darkness + Water -> 4.0 dmg, BOTH consumed)")
     void testAbyssalDecayReaction() {
         ReactionContext ctx = createContext(ElementIds.DARKNESS, ElementIds.WATER);
         ReactionResult result = AbyssalDecayReaction.INSTANCE.execute(ctx);
@@ -262,7 +272,7 @@ public class DualityReactionSemanticsCompleteTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(7.0f, dmg, 0.01f);
+        assertEquals(4.0f, dmg, 0.01f);
     }
 
     @Test

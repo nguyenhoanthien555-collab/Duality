@@ -86,38 +86,9 @@ public final class SkillTargetSelector {
                     }
                 }
                 case AREA -> {
-                    // A cast that was anchored when it began hits the ground its spell circle was drawn
-                    // on. Without this, a channeled AREA skill re-aimed at completion and landed
-                    // wherever the caster had drifted to looking — the telegraph lied.
-                    com.ember.duality.element.skill.circle.SpellCircleAnchor anchor = context.getCircleAnchor();
-
-                    // The circle's own radius, not the authored one. The anchor clamps what a datapack
-                    // asked for into what can be drawn, so reading the authored value here made the drawn
-                    // footprint and the hit area two different sizes for every skill outside the clamp —
-                    // a 1.0-radius skill drew 1.4 and hit 1.0, and anything over 16 drew 16 and hit more.
-                    double r = anchor != null ? anchor.radius() : skill.getRadius();
-                    if (r <= 0.0) r = 5.0;
-
-                    Vec3 origin;
-                    if (anchor != null) {
-                        origin = anchor.position();
-                    } else if (context.target() != null) {
-                        origin = context.target().position();
-                    } else if (caster != null) {
-                        double range = skill.getRange() > 0.0 ? skill.getRange() : 16.0;
-                        Vec3 eye = caster.getEyePosition();
-                        Vec3 look = caster.getLookAngle();
-                        Vec3 end = eye.add(look.scale(range));
-                        net.minecraft.world.phys.BlockHitResult hit = caster.level().clip(new net.minecraft.world.level.ClipContext(
-                                eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, caster
-                        ));
-                        origin = hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS ? hit.getLocation() : end;
-                    } else {
-                        origin = context.position();
-                    }
-
                     if (caster != null) {
-                        targets.addAll(selectInRadius(caster, skill, origin, r));
+                        targets.addAll(selectInRadius(caster, skill,
+                                resolveAreaOrigin(skill, context), resolveAreaRadius(skill, context)));
                     }
                 }
                 case NEAREST -> {
@@ -214,17 +185,71 @@ public final class SkillTargetSelector {
     }
 
     /**
+     * The radius an AREA cast actually covers.
+     *
+     * <p>The circle's own radius, not the authored one. The anchor clamps what a datapack asked for into
+     * what can be drawn, so reading the authored value here made the drawn footprint and the hit area two
+     * different sizes for every skill outside the clamp — a 1.0-radius skill drew 1.4 and hit 1.0, and
+     * anything over 16 drew 16 and hit more.
+     *
+     * <p>Exposed alongside {@link #resolveAreaOrigin} because a blast's footprint is now read twice per
+     * cast: here to decide who is inside it, and by {@code ElementSkillExecutor} to stamp it on the context
+     * so {@code DamageEffect} can fall off across it. Two derivations of the same disc is exactly how the
+     * drawn footprint and the hit area drifted apart before.
+     */
+    public static double resolveAreaRadius(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
+        com.ember.duality.element.skill.circle.SpellCircleAnchor anchor = context.getCircleAnchor();
+        double r = anchor != null ? anchor.radius() : skill.getRadius();
+        return r > 0.0 ? r : 5.0;
+    }
+
+    /**
+     * Where an AREA cast lands.
+     *
+     * <p>A cast that was anchored when it began hits the ground its spell circle was drawn on. Without
+     * this, a channeled AREA skill re-aimed at completion and landed wherever the caster had drifted to
+     * looking — the telegraph lied. The remaining fallbacks are for casts that were never anchored, a
+     * monster's spell among them: a resolved victim, else the surface the caster is looking at inside the
+     * skill's range, else the context's own position.
+     */
+    @Nonnull
+    public static Vec3 resolveAreaOrigin(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
+        com.ember.duality.element.skill.circle.SpellCircleAnchor anchor = context.getCircleAnchor();
+        if (anchor != null) {
+            return anchor.position();
+        }
+        if (context.target() != null) {
+            return context.target().position();
+        }
+
+        LivingEntity caster = context.caster();
+        if (caster != null) {
+            double range = skill.getRange() > 0.0 ? skill.getRange() : 16.0;
+            Vec3 eye = caster.getEyePosition();
+            Vec3 look = caster.getLookAngle();
+            Vec3 end = eye.add(look.scale(range));
+            net.minecraft.world.phys.BlockHitResult hit = caster.level().clip(new net.minecraft.world.level.ClipContext(
+                    eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, caster
+            ));
+            return hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS ? hit.getLocation() : end;
+        }
+        return context.position();
+    }
+
+    /**
      * Squared horizontal distance from a point to the nearest part of a collision box, ignoring height.
      *
      * <p>Zero when the point is inside the box's footprint. Height is deliberately left to the candidate
      * box: a ground circle covers the column above and below itself, which is what makes a field catch a
      * jumping target instead of losing it for the pulse it is airborne on.
      *
-     * <p>Package-private rather than private so the disc shape itself can be asserted headlessly. The
-     * alternative was a test that re-implemented this arithmetic, which would have proved only that the
-     * test could do the same sums.
+     * <p>Public rather than private so the disc shape itself can be asserted headlessly, and so
+     * {@code RadialFalloff} can measure a victim's distance from the epicentre with the same ruler that
+     * decided the victim was inside the blast at all. A second implementation of this arithmetic could put
+     * a target past the rim of the disc it was selected by, and a falloff computed off the end of its own
+     * curve is worse than no falloff.
      */
-    static double horizontalDistanceSqr(@Nonnull AABB box, @Nonnull Vec3 origin) {
+    public static double horizontalDistanceSqr(@Nonnull AABB box, @Nonnull Vec3 origin) {
         double dx = Math.max(box.minX - origin.x, Math.max(0.0, origin.x - box.maxX));
         double dz = Math.max(box.minZ - origin.z, Math.max(0.0, origin.z - box.maxZ));
         return dx * dx + dz * dz;

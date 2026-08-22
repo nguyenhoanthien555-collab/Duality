@@ -25,7 +25,7 @@ public final class SteamReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("steam", true);
 
-        float dmg = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 4.0f;
+        float dmg = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 2.5f;
         List<ReactionEffect> effects = List.of(
                 ReactionEffects.damage(dmg),
                 ReactionEffects.knockback(0.4),

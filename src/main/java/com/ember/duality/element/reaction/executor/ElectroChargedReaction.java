@@ -28,12 +28,12 @@ public final class ElectroChargedReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("electro", true);
 
-        float dmg = ElementConfig.electroDamage != null ? ElementConfig.electroDamage.get().floatValue() : 5.0f;
+        float dmg = ElementConfig.electroDamage != null ? ElementConfig.electroDamage.get().floatValue() : 3.0f;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
             // Start persistent Electro-Charged state: 100 ticks, 3.0 dmg every 20 ticks
-            ReactionStateManager.startElectroCharged(target, 100, 3.0f, 20, context.source());
+            ReactionStateManager.startElectroCharged(target, 100, 2.0f, 20, context.source());
         }
 
         List<ReactionEffect> effects = List.of(

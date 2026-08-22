@@ -33,13 +33,31 @@ public final class CuriosPoller {
         if (!(event.player instanceof ServerPlayer player)) return;
         if (player.tickCount % POLL_INTERVAL != 0) return;
 
+        refresh(player);
+    }
+
+    /**
+     * Scans every Curios slot once and feeds all three consumers.
+     *
+     * <p>Extracted from the tick handler so an equip or unequip can drive the same sequence
+     * immediately. It used to be the tick handler's body, and {@code AlignmentManager}'s immediate
+     * refresh called only the alignment consumer — so a change that made an item inactive left its
+     * attribute modifiers and resonance bonuses live for up to a full poll interval.
+     */
+    public static void refresh(ServerPlayer player) {
         Set<ResourceLocation> equipped = scanAll(player);
 
         // Feed to registered consumers (allows empty set to clear un-equipped items).
         // One consumer failing must not starve the others, but it must not vanish either.
         feed("alignment", () -> AlignmentManager.onCuriosPoll(player, equipped));
-        feed("equipment", () -> EquipmentEffectEngine.onEquipmentPoll(player, equipped));
-        feed("resonance", () -> ResonanceManager.onCuriosPoll(player, equipped));
+
+        // Equipped is not the same as active: an item whose affinity opposes the wearer's dominance
+        // stays in its slot and does nothing. Both consumers below already strip everything an id
+        // owns the moment it leaves their input set and restore it when it returns, so handing them
+        // the active subset is the entire gate — neither needed a change of its own.
+        Set<ResourceLocation> active = AlignmentManager.activeEquipment(player.getUUID(), equipped);
+        feed("equipment", () -> EquipmentEffectEngine.onEquipmentPoll(player, active));
+        feed("resonance", () -> ResonanceManager.onCuriosPoll(player, active));
     }
 
     private static void feed(String consumer, Runnable action) {

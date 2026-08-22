@@ -1,0 +1,471 @@
+#! Reinforced netherite -- the last conventional rung, built out of LAMES AND RIVETS.
+#!
+#! A close sallet with a bevor bolted across the jaw.  The sight is a painted void
+#! slit on the eye line, never a hole: the head is enclosed on all five visible
+#! faces and only the neck ring is open.  The hat shell carries a fore-aft comb, a
+#! brow reinforce, a short nape tail and a gorget segment under the chin -- nothing
+#! that could hang in front of the face.
+#!
+#! Construction: horizontal articulated lames stacked down torso, arms and legs.
+#! Every lame ends in a rivet PAIR and closes on a `-` lap at its bottom edge, and
+#! the lame heights alternate 2-1-2 so the torso never reads as even stripes.
+#! Scorched `=` trim runs along the plate edges, vertically at the armpit line, the
+#! vambrace and the greave so the trim has a real height.  Sabatons are heavy with a
+#! raised toe cap; the back adds a spine ridge so front and back are not the same
+#! plate twice.
+
+@ reinforced_netherite l1 head.top
+..####..
+.##++##.
+.#-++-#.
+###++###
+###++###
+.#-++-#.
+.##++##.
+..####..
+
+@ reinforced_netherite l1 head.bottom
+........
+........
+........
+........
+........
+........
+........
+........
+
+@ reinforced_netherite l1 head.front
+.######.
+#o====o#
+########
+##~~~~##
+#-####-#
+#oo##oo#
+.######.
+..####..
+
+@ reinforced_netherite l1 head.right
+.######.
+#o====o#
+########
+##~~~~##
+.=####=.
+.=-oo-=.
+.=####=.
+..####..
+
+@ reinforced_netherite l1 head.left = mirror head.right
+
+@ reinforced_netherite l1 head.back
+.######.
+#o====o#
+#-####-#
+.######.
+.##--##.
+.######.
+..####..
+........
+
+@ reinforced_netherite l1 hat.top
+...++...
+..+++...
+..o++o..
+.+-++-+.
+.++++++.
+..++++..
+..+++...
+...++...
+
+@ reinforced_netherite l1 hat.bottom
+........
+........
+........
+..o##o..
+..o##o..
+........
+........
+........
+
+@ reinforced_netherite l1 hat.front
+.++++++.
+.+o==o+.
+..####..
+........
+........
+........
+........
+........
+
+@ reinforced_netherite l1 hat.right
++++...++
++oo...++
++++.....
+.++.....
+........
+........
+........
+........
+
+@ reinforced_netherite l1 hat.left = mirror hat.right
+
+@ reinforced_netherite l1 hat.back
+..++++..
+.+o++o+.
+.++++++.
+..+--+..
+..++++..
+........
+........
+........
+
+@ reinforced_netherite l1 body.top
+##-##-##
+########
+##o##o##
+#=####=#
+
+@ reinforced_netherite l1 body.bottom
+.######.
+########
+##-##-##
+.######.
+
+@ reinforced_netherite l1 body.front
+.o====o.
+=######=
+=o-##-o=
+=######=
+########
+#o-##-o#
+#-####-#
+#======#
+#o####o#
+##-##-##
+########
+.##--##.
+
+@ reinforced_netherite l1 body.right
+#==#
+####
+o--o
+#==#
+####
+o--o
+#-##
+#==#
+#oo#
+##-#
+####
+.##.
+
+@ reinforced_netherite l1 body.left = mirror body.right
+
+@ reinforced_netherite l1 body.back
+.o====o.
+=##++##=
+=o-++-o=
+=#-++-#=
+###++###
+#o-++-o#
+#-#++#-#
+#=####=#
+#o####o#
+##-##-##
+.######.
+..####..
+
+@ reinforced_netherite l1 arms.top
+#--#
+####
+#oo#
+#==#
+
+@ reinforced_netherite l1 arms.bottom
+.##.
+#..#
+#..#
+.##.
+
+@ reinforced_netherite l1 arms.front
+#==#
+####
+o--o
+####
+o--o
+#++#
+=##=
+=--=
+=##=
+#==#
+#oo#
+.##.
+
+@ reinforced_netherite l1 arms.right
+#--#
+####
+o==o
+####
+#--#
+#++#
+####
+o--o
+#==#
+####
+#oo#
+.##.
+
+@ reinforced_netherite l1 arms.left = mirror arms.right
+
+@ reinforced_netherite l1 arms.back
+#==#
+####
+#--#
+####
+o--o
+####
+#==#
+####
+#--#
+#==#
+####
+.##.
+
+@ reinforced_netherite l1 legs.top
+....
+....
+....
+....
+
+@ reinforced_netherite l1 legs.bottom
+####
+#--#
+#--#
+####
+
+@ reinforced_netherite l1 legs.front
+....
+....
+....
+....
+....
+.##.
+o==o
+=##=
+=--=
+=##=
+#++#
+#++#
+
+@ reinforced_netherite l1 legs.right
+....
+....
+....
+....
+....
+.##.
+o==o
+=##=
+=--=
+=##=
+####
+#oo#
+
+@ reinforced_netherite l1 legs.left = mirror legs.right
+
+@ reinforced_netherite l1 legs.back
+....
+....
+....
+....
+....
+.##.
+o==o
+####
+#--#
+#==#
+####
+####
+
+@ reinforced_netherite l2 body.top
+........
+........
+........
+........
+
+@ reinforced_netherite l2 body.bottom
+.######.
+########
+##-##-##
+.######.
+
+@ reinforced_netherite l2 body.front
+........
+........
+........
+........
+.######.
+.o-##-o.
+#======#
+#o####o#
+########
+##-##-##
+.##..##.
+.##..##.
+
+@ reinforced_netherite l2 body.right
+....
+....
+....
+....
+####
+o--o
+#==#
+#oo#
+####
+##-#
+.##.
+.##.
+
+@ reinforced_netherite l2 body.left = mirror body.right
+
+@ reinforced_netherite l2 body.back
+........
+........
+........
+........
+.######.
+.o-##-o.
+#======#
+#o####o#
+###++###
+##-##-##
+.##..##.
+.##..##.
+
+@ reinforced_netherite l2 legs.top
+#==#
+####
+#--#
+####
+
+@ reinforced_netherite l2 legs.bottom
+.##.
+#..#
+#..#
+.##.
+
+@ reinforced_netherite l2 legs.front
+#==#
+####
+o--o
+####
+o--o
+#++#
+#++#
+=##=
+=--=
+=##=
+####
+.##.
+
+@ reinforced_netherite l2 legs.right
+#--#
+####
+#==#
+####
+o--o
+#++#
+####
+#--#
+#==#
+####
+o--o
+.##.
+
+@ reinforced_netherite l2 legs.left = mirror legs.right
+
+@ reinforced_netherite l2 legs.back
+#==#
+####
+#--#
+####
+o--o
+####
+#--#
+####
+#==#
+####
+#--#
+.##.
+
+@ reinforced_netherite icon helmet
+................
+................
+.....DDDDDD.....
+....DHHHHHHD....
+...DHLLLLLLHD...
+...DLWWWWWWLD...
+...DLTTTTTTLD...
+...DMKKKKKKMD...
+...DMoMMMMoMD...
+...DSMMMMMMSD...
+....DSMMMMSD....
+....DDSSSSDD....
+.....DDDDDD.....
+................
+................
+................
+
+@ reinforced_netherite icon chestplate
+................
+..DDDD....DDDD..
+.DHHHHD..DHHHHD.
+.DLMMLDDDDLMMLD.
+.DoMMMWWWWMMMoD.
+.DMLLLTTTTLLLMD.
+.DMoLLLLLLLLoMD.
+.DMSDDDDDDDDSMD.
+..DMSMMMMMMSMD..
+..DMoMMMMMMoMD..
+..DMSDDDDDDSMD..
+..DMSMMMMMMSMD..
+..DMoMMMMMMoMD..
+...DSMMMMMMSD...
+....DDDDDDDD....
+................
+
+@ reinforced_netherite icon leggings
+................
+................
+...DDDDDDDDDD...
+...DHHHHHHHHD...
+...DWWWWWWWWD...
+...DTTTTTTTTD...
+...DMoMMMMoMD...
+...DMSDDDDSMD...
+...DMSD..DSMD...
+...DMLD..DLMD...
+...DoLD..DLoD...
+...DMSD..DSMD...
+...DTMD..DMTD...
+...DMSD..DSMD...
+...DDSD..DSDD...
+....DD....DD....
+
+@ reinforced_netherite icon boots
+................
+................
+................
+................
+...DDD....DDD...
+...DWD....DWD...
+...DTD....DTD...
+..DDMDD..DDMDD..
+..DHLLD..DLLHD..
+..DMoLD..DLoMD..
+..DMMMD..DMMMD..
+.DDMMMDD.DDMMMDD
+.DHLLLLD.DLLLLHD
+.DMMMMMD.DMMMMMD
+.DSSSSSD.DSSSSSD
+..DDDDD...DDDDD.

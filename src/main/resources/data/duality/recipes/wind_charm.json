@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "ECE",
+    " E "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:feather"
+    },
+    "C": {
+      "item": "duality:elemental_core"
+    }
+  },
+  "result": {
+    "item": "duality:wind_charm",
+    "count": 1
+  }
+}

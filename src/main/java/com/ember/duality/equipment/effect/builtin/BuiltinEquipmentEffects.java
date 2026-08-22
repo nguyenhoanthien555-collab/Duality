@@ -28,11 +28,16 @@ public final class BuiltinEquipmentEffects {
         EquipmentEffectTypeRegistry.register(HealingPenaltyEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(DamageScaleEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(MarkStateEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(StackingProcEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ThresholdWardEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ManaRestoreEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ApplyElementEffectType.INSTANCE);
 
         EquipmentConditionRegistry.register(ChanceCondition.INSTANCE);
         EquipmentConditionRegistry.register(MobTypeCondition.INSTANCE);
         EquipmentConditionRegistry.register(StateActiveCondition.INSTANCE);
         EquipmentConditionRegistry.register(HealthBelowCondition.INSTANCE);
+        EquipmentConditionRegistry.register(TargetHealthCondition.INSTANCE);
 
         Duality.LOGGER.debug("BuiltinEquipmentEffects: {} effect types, {} conditions",
                 EquipmentEffectTypeRegistry.size(), EquipmentConditionRegistry.size());

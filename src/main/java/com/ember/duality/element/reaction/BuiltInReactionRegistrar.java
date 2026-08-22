@@ -11,7 +11,7 @@ public final class BuiltInReactionRegistrar {
     private BuiltInReactionRegistrar() {}
 
     /**
-     * Registers all 8 built-in elemental reaction executor suppliers into {@link ReactionExecutorFactory}.
+     * Registers all 21 built-in elemental reaction executor suppliers into {@link ReactionExecutorFactory}.
      */
     public static void registerAll() {
         ReactionExecutorFactory.register("steam", () -> SteamReaction.INSTANCE);
@@ -28,5 +28,18 @@ public final class BuiltInReactionRegistrar {
         ReactionExecutorFactory.register("purify", () -> PurifyReaction.INSTANCE);
         ReactionExecutorFactory.register("abyssal_decay", () -> AbyssalDecayReaction.INSTANCE);
         ReactionExecutorFactory.register("overcharge", () -> OverchargeReaction.INSTANCE);
+
+        // Light row resonances (Light survives, partner consumed)
+        ReactionExecutorFactory.register("cleanse", () -> CleanseReaction.INSTANCE);
+        ReactionExecutorFactory.register("aurora", () -> AuroraReaction.INSTANCE);
+        ReactionExecutorFactory.register("sanctum", () -> SanctumReaction.INSTANCE);
+        ReactionExecutorFactory.register("verdance", () -> VerdanceReaction.INSTANCE);
+
+        // Darkness row conflicts (both auras consumed)
+        ReactionExecutorFactory.register("void_current", () -> VoidCurrentReaction.INSTANCE);
+        ReactionExecutorFactory.register("blight", () -> BlightReaction.INSTANCE);
+
+        // Signature conflict
+        ReactionExecutorFactory.register("eclipse", () -> EclipseReaction.INSTANCE);
     }
 }

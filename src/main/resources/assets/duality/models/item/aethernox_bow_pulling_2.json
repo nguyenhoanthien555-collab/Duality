@@ -1,5 +1,5 @@
-﻿{
-  "parent": "minecraft:item/bow",
+{
+  "parent": "duality:item/aethernox_bow",
   "textures": {
     "layer0": "duality:item/aethernox_bow_pulling_2"
   }

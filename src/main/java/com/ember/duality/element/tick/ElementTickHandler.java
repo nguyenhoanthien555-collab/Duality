@@ -91,6 +91,7 @@ public final class ElementTickHandler {
                 storage.removeAffliction(expired.elementId());
                 ElementBehavior behavior = ElementBehaviorRegistry.get(expired.elementId());
                 behavior.onRemoved(entity, expiredAffliction, ElementEvents.RemovalReason.EXPIRED);
+                com.ember.duality.registry.ModMobEffects.removeMobEffect(entity, expired.elementId());
                 MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementExpired(entity, expired));
             }
         }

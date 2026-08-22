@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "EBE",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "duality:lunar_dust" },
+    "E": { "item": "duality:corrupted_essence" },
+    "B": { "item": "duality:artifact_core" }
+  },
+  "result": {
+    "item": "duality:corrupted_core",
+    "count": 1
+  }
+}

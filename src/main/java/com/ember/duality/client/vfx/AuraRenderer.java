@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -56,8 +56,12 @@ public final class AuraRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         if (auras.isEmpty()) return;
 
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
+        Minecraft mc = Minecraft.getInstance();
+
+        // Auras are entity-attached, so a paused tick must not advance the ring angle or the duration and must
+        // not stack another ring of particles onto a frozen position. Also covers a null level. See
+        // EntityParticleEmitter.
+        if (EntityParticleEmitter.suppressed(mc)) return;
 
         DEAD_BUFFER.clear();
         for (Map.Entry<String, AuraState> entry : auras.entrySet()) {
@@ -74,12 +78,14 @@ public final class AuraRenderer {
             // Spawn ring particles
             double r = as.profile.getRadius();
             int count = Math.max(4, (int) (r * 0.8));
+            Vec3 carry = EntityParticleEmitter.inheritedMotion(as.entity);
             for (int i = 0; i < count; i++) {
                 double angle = (Math.PI * 2 * i) / count + (as.elapsedTicks * 0.05);
                 double x = as.entity.getX() + Math.cos(angle) * r * 0.5;
                 double y = as.entity.getY() + as.entity.getBbHeight() * 0.5 + Math.sin(as.elapsedTicks * 0.03 + i) * 0.3;
                 double z = as.entity.getZ() + Math.sin(angle) * r * 0.5;
-                level.addParticle(as.particle, x, y, z, 0, 0.01, 0);
+                EntityParticleEmitter.emit(mc, carry, as.particle, x, y, z, 0, 0.01, 0,
+                        EntityParticleEmitter.DEFAULT_LIFETIME);
             }
         }
 

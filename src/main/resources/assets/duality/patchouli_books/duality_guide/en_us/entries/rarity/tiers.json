@@ -6,23 +6,28 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Common (70%)",
-      "text": "$(7)Common$() — standard enemies.$(br2)HP: x1.0 | DMG: x1.0 | Speed: x1.0$(br)Souls: 1$(br2)No visual effects or name changes.$(br2)These are ordinary mobs you've always known."
+      "title": "Common — 59.68%",
+      "text": "$(7)Common$() — an ordinary mob, and nearly six in ten are.$(br2)HP $(o)x1$() | Damage $(o)x1$() | Speed $(o)x1$()$(br)Souls: $(o)1$()$(br2)No particles, no name tag, no change of any kind. Common is the one tier that skips the system entirely — the code returns before it touches a single attribute.$(br2)All six weights below are config defaults, and they are meant to be edited."
     },
     {
       "type": "patchouli:text",
-      "title": "Uncommon (20%) & Rare (7%)",
-      "text": "$(a)Uncommon$()$(br)HP: x1.2 | DMG: x1.15 | Speed: x1.05$(br)Souls: 2$(br)$(7)-$() Subtle ambient particles.$(br2)$(9)Rare$()$(br)HP: x1.5 | DMG: x1.35 | Speed: x1.08$(br)Souls: 5$(br)$(7)-$() Permanent enchant particles."
+      "title": "Uncommon & Rare",
+      "text": "$(a)Uncommon$() — $(o)24%$()$(br)HP $(o)x1.2$() | DMG $(o)x1.15$() | Speed $(o)x1.05$() | Souls $(o)2$()$(br)$(7)-$() An occasional green sparkle.$(br2)$(9)Rare$() — $(o)10%$()$(br)HP $(o)x1.5$() | DMG $(o)x1.35$() | Speed $(o)x1.08$() | Souls $(o)5$()$(br)$(7)-$() A steady drift of enchanting glyphs.$(br2)$(9)Rare$() is the floor for two other systems: $(l)elite$() variants and rarity loot both start here."
     },
     {
       "type": "patchouli:text",
-      "title": "Epic (2%) & Legendary (0.9%)",
-      "text": "$(5)Epic$()$(br)HP: x2.5 | DMG: x1.75 | Speed: x1.10$(br)Souls: 10$(br)$(7)-$() Dragon breath particles, name always visible.$(br2)$(6)Legendary$()$(br)HP: x5 | DMG: x2.5 | Speed: x1.15$(br)Souls: 25$(br)$(7)-$() Soul fire ring, lightning particles, spawn notification."
+      "title": "Epic & Legendary",
+      "text": "$(5)Epic$() — $(o)5%$()$(br)HP $(o)x2.5$() | DMG $(o)x1.75$() | Speed $(o)x1.1$() | Souls $(o)10$()$(br)$(7)-$() Dragon breath and end rod motes. The name tag becomes visible from here up.$(br2)$(6)Legendary$() — $(o)1.2%$()$(br)HP $(o)x5$() | DMG $(o)x2.5$() | Speed $(o)x1.15$() | Souls $(o)25$()$(br)$(7)-$() Soul flame and a slowly turning ring of light, plus a warning when it spawns near you."
     },
     {
       "type": "patchouli:text",
-      "title": "Godlike (0.1%)",
-      "text": "$(4)Godlike$() — the rarest of the rare.$(br2)HP: $(4)x10$() | DMG: $(4)x4$() | Speed: $(4)x1.25$()$(br)Scale: +30% | Soul Value: $(4)100$()$(br2)$(7)-$() Dramatic particle ring, massive aura, screen-distance visible effects, spawn notification with thunderous sound.$(br2)If you see one... prepare for the fight of your life."
+      "title": "Godlike — 0.12%",
+      "text": "$(4)Godlike$() — about $(o)one spawn in eight hundred$().$(br2)HP $(4)x15$() | Damage $(4)x6$() | Speed $(4)x1.35$()$(br)Souls: $(4)200$()$(br2)$(7)-$() Every lower tier's particles at once, a turning ring of end rods at its feet, and a burst of enchanting light every three seconds.$(br2)Fifteen times the health of the thing you thought you were fighting, at six times the damage. It announces itself. Believe it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading The Signs",
+      "text": "Every tier above Common is renamed to $(o)[Tier] Mob$() in its own colour — but the tag is only $(l)visible$() from $(5)Epic$() upward. For Uncommon and Rare you have to look straight at the mob to see it.$(br2)Particles stack rather than replace, which is why a Godlike reads as an aura and a Rare reads as a sparkle.$(br2)The roll happens once, at spawn, and never repeats. A mob you ran from is exactly as strong when you return."
     }
   ]
 }

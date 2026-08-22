@@ -40,8 +40,11 @@ public final class ElementSkillExecutor {
             return ElementSkillResult.failure("Invalid caster or client-side execution.");
         }
 
-        // Safeguard: Verify caster is permitted to use elemental skills
-        if (!ElementSkillUser.isSkillUser(caster)) {
+        // Safeguard: Verify caster is permitted to use elemental skills.
+        // Two permissions, checked as alternatives: the player gate, unchanged, and the Elemental Monster
+        // gate, which only an Epic or Legendary monster carrying the spellcaster flag can pass. Anything
+        // that is neither still lands in logBlockedAttempt exactly as before.
+        if (!ElementSkillUser.isSkillUser(caster) && !ElementSkillUser.isMonsterSkillUser(caster)) {
             ElementSkillUser.logBlockedAttempt(caster, "Attempted to execute skill: " + skillId);
             return ElementSkillResult.failure("Entity is not permitted to cast elemental skills: " + caster.getName().getString());
         }
@@ -77,7 +80,14 @@ public final class ElementSkillExecutor {
         ElementSkillContext castContext = SpellCircleController.anchor(skill, context);
 
         // Handle Cast Channeling
-        if (!skill.isInstant() && skill.getCastTimeTicks() > 0) {
+        //
+        // The test is the effective cast time, not the authored one. A Charm above Basic adds a wind-up to
+        // a skill the datapack flagged instant, and reading the authored flag here would send that cast
+        // straight to instant resolution -- the tier would charge more mana for a wind-up that never
+        // happened. ElementSkillContext.scaledCastTimeTicks is the single authority on the question, and
+        // ElementSkillCastManager.startCast asks it again for the same answer rather than being handed a
+        // number that could disagree with this branch.
+        if (castContext.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant()) > 0) {
             boolean started = ElementSkillCastManager.startCast(skill, castContext);
             if (started) {
                 SpellCircleController.onChargeStarted(skill, castContext);
@@ -124,7 +134,8 @@ public final class ElementSkillExecutor {
                         : ElementSkillResult.failure("No projectile spawned for " + skill.getId());
 
                 if (launchResult.success() && skill.getCooldownTicks() > 0) {
-                    ElementSkillCooldownManager.setCooldown(caster, skill, skill.getCooldownTicks());
+                    ElementSkillCooldownManager.setCooldown(caster, skill,
+                            context.scaledCooldownTicks(skill.getCooldownTicks()));
                 }
 
                 ElementSkillEvents.SkillFinishedEvent launchFinished =
@@ -142,14 +153,29 @@ public final class ElementSkillExecutor {
             }
 
             // Part 5 — Target Selection
-            List<LivingEntity> targets = SkillTargetSelector.selectTargets(skill.getTargetMode(), skill, context);
+            //
+            // A radial release also records the footprint it resolved as, so DamageEffect can fall off
+            // across it instead of dealing full damage to everything inside the disc. Stamped from the
+            // selector's own helpers rather than from the skill's authored radius: the anchor clamps what a
+            // datapack asked for, and the two must agree or a victim at the rim measures past the rim.
+            //
+            // The stamp lives on this local and not on `context`, which is what SkillFieldManager is
+            // registered with below. That is what keeps a lingering field pulsing evenly: a field is a
+            // volume you are standing in, where a blast is one thing propagating out from a point.
+            ElementSkillContext resolved = skill.getTargetMode() == TargetMode.AREA
+                    ? context.withRadialFalloff(
+                            SkillTargetSelector.resolveAreaOrigin(skill, context),
+                            SkillTargetSelector.resolveAreaRadius(skill, context))
+                    : context;
+
+            List<LivingEntity> targets = SkillTargetSelector.selectTargets(skill.getTargetMode(), skill, resolved);
 
             // Fire Hit Event
             ElementSkillEvents.SkillHitEvent hitEvent = new ElementSkillEvents.SkillHitEvent(skill, context, targets, skill.getBaseDamage());
             MinecraftForge.EVENT_BUS.post(hitEvent);
 
             // Part 4 — Skill Effect Pipeline Execution
-            SkillExecutionReport report = skill.getPipeline().execute(context, skill, targets);
+            SkillExecutionReport report = skill.getPipeline().execute(resolved, skill, targets);
 
             long durationNanos = System.nanoTime() - startNanos;
 
@@ -162,8 +188,13 @@ public final class ElementSkillExecutor {
                     durationNanos
             );
 
+            // Charm-scaled, and scaled here rather than at the cast input because this is the one place
+            // both cast shapes converge: executeCastCompletion delegates straight to this method, so a
+            // channelled Ritual's cooldown is discounted on the tick it resolves and an interrupted
+            // channel never reaches a cooldown to discount.
             if (result.success() && skill.getCooldownTicks() > 0) {
-                ElementSkillCooldownManager.setCooldown(caster, skill, skill.getCooldownTicks());
+                ElementSkillCooldownManager.setCooldown(caster, skill,
+                        context.scaledCooldownTicks(skill.getCooldownTicks()));
             }
 
             // The sustained stage of a multi-stage skill, registered once per cast and independently of
@@ -199,13 +230,18 @@ public final class ElementSkillExecutor {
     /**
      * Whether this skill resolves on the same tick it is cast, with no channel in between.
      *
-     * <p>Mirrors the channel test in {@link #executeSkill} exactly. A skill flagged instant, and one
-     * with no authored cast time, both reach {@code executeInstantSkill} without ever passing through
-     * {@code ElementSkillCastManager}, so they are the only casts whose build-up has not already been
-     * announced by the time the release flourish runs.
+     * <p>Mirrors the channel test in {@link #executeSkill} exactly, which is why it takes the context and
+     * not the skill alone: the question is about this <em>cast</em>, not about the authoring. A fireball is
+     * instant off a Basic Charm and channels for eight ticks off an Advanced one, and answering from
+     * {@code skill.isInstant()} would tell the release flourish that the Advanced cast never had a
+     * build-up — replaying the whole four-stage animation after the spell had already landed.
+     *
+     * <p>Correct on the completion path for free: {@code executeCastCompletion} resolves with the very
+     * context the channel was opened on, so the stamp that routed the cast into a channel is still there to
+     * say the build-up has been shown.
      */
-    private static boolean isInstantCast(@Nonnull ElementSkill skill) {
-        return skill.isInstant() || skill.getCastTimeTicks() <= 0;
+    private static boolean isInstantCast(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
+        return context.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant()) <= 0;
     }
 
     /**
@@ -250,16 +286,45 @@ public final class ElementSkillExecutor {
         com.ember.duality.element.skill.audio.SpellAudio.playCharge(serverLevel, chargeOrigin, skill);
     }
 
-    /** Particles in the release flourish. Small: this reads as a gesture, not a smoke screen. */
+    /** Particles in the release flourish at the bottom rung. Small: this reads as a gesture, not a smoke screen. */
     private static final int CAST_FLOURISH_PARTICLES = 7;
     /** Radius of the flourish ring, in blocks. Sits at arm's length so it never covers the crosshair. */
     private static final double CAST_FLOURISH_RADIUS = 0.55;
     /** Cast audio stays below vanilla combat so repeated casting does not fatigue. */
     private static final float CAST_SOUND_VOLUME = 0.5f;
-    /** Points in a ground circle's release ring. Enough to read as a circle, few enough to see through. */
+    /** Points in a ground circle's release ring at the bottom rung. Reads as a circle, still see-through. */
     private static final int GROUND_FLOURISH_PARTICLES = 12;
     /** How far above the ground the release ring sits, in blocks. Matches the circle's own render lift. */
     private static final double GROUND_FLOURISH_LIFT = 0.1;
+
+    // How a Charm's rung reads and sounds. Every constant above is the BASIC figure and every step below
+    // is per rung above it, so a Masterwork cast is the same gesture performed harder rather than a
+    // different gesture: four dimensions the player can feel without a tooltip.
+    //
+    // Presentation only. None of this touches damage, cooldown, mana or application -- those move on
+    // ElementCharmTier, and duplicating them here would let a retune of the look silently retune the
+    // balance. The steps are small on purpose: five rungs have to stay distinguishable from each other
+    // while the top rung stays inside the budget the constants above were chosen for. That budget is why
+    // the ground ring's radius is not scaled -- it is drawn on the edge of the area that actually took
+    // damage, so widening it for a higher rung would draw a lie.
+
+    /** Extra gesture-ring particles per rung: 7 at BASIC through 15 at MASTERWORK. */
+    private static final int FLOURISH_PARTICLES_PER_RUNG = 2;
+    /** Extra ground-ring points per rung: 12 at BASIC through 24 at MASTERWORK. */
+    private static final int GROUND_PARTICLES_PER_RUNG = 3;
+    /** Gesture ring growth per rung, in blocks: 0.55 through 0.75, still short of the crosshair. */
+    private static final double FLOURISH_RADIUS_PER_RUNG = 0.05;
+    /** Volume growth per rung: 0.50 through 0.74, still under vanilla combat's 1.0. */
+    private static final float CAST_VOLUME_PER_RUNG = 0.06f;
+    /** Pitch drop per rung: 1.00 through 0.84. Down, not up -- a deeper voice reads as a heavier cast. */
+    private static final float CAST_PITCH_PER_RUNG = 0.04f;
+    /** Floor on the scaled pitch, so a future sixth rung cannot drop the chord into a growl. */
+    private static final float MIN_CAST_PITCH = 0.7f;
+
+    /** Rungs above BASIC for this cast: 0 for a Basic Charm and for every cast carrying no Charm at all. */
+    private static int rungsAboveBasic(@Nonnull ElementSkillContext context) {
+        return Math.max(0, context.getCharmRung() - 1);
+    }
 
     /**
      * Presentation raised at the moment a skill resolves, before any effect runs.
@@ -299,7 +364,7 @@ public final class ElementSkillExecutor {
                     )
             );
 
-            emitGroundFlourish(serverLevel, skill, centre, anchor.radius());
+            emitGroundFlourish(serverLevel, skill, centre, anchor.radius(), rungsAboveBasic(context));
         } else {
             soundOrigin = caster.position();
 
@@ -307,7 +372,7 @@ public final class ElementSkillExecutor {
             // resolves the instant it is made: a channelled skill had this sent at charge time, where the
             // four-stage build-up belongs, and sending it again here would replay the whole build-up
             // after the spell had already landed.
-            if (isInstantCast(skill)) {
+            if (isInstantCast(skill, context)) {
                 com.ember.duality.element.network.ElementNetwork.sendTrackingAndSelf(
                         caster,
                         new com.ember.duality.element.network.S2CSpellCastVFXPacket(
@@ -318,17 +383,25 @@ public final class ElementSkillExecutor {
                 );
             }
 
-            emitGestureFlourish(serverLevel, skill, caster);
+            emitGestureFlourish(serverLevel, skill, caster, rungsAboveBasic(context));
         }
 
         // The layered elemental chord first; the authored single sound only when this tier has no voice,
         // which is every Basic Charm. Either way it plays at the anchor rather than at the caster.
+        //
+        // The rung reaches audio only on this fallback branch, and that is where it belongs rather than a
+        // coincidence: SpellAudio composes chords for the SIGIL and RITUAL tiers and returns false for
+        // CHARM, so every Charm cast of every rung arrives here. Scaling the chord branch instead would
+        // change how Sigils and Rituals sound, which no Charm upgrade should be able to do.
         if (!com.ember.duality.element.skill.audio.SpellAudio.playRelease(serverLevel, soundOrigin, skill)
                 && skill.getSoundId() != null) {
             SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(skill.getSoundId());
             if (sound != null) {
+                int rungs = rungsAboveBasic(context);
+                float volume = Math.min(1.0f, CAST_SOUND_VOLUME + CAST_VOLUME_PER_RUNG * rungs);
+                float pitch = Math.max(MIN_CAST_PITCH, 1.0f - CAST_PITCH_PER_RUNG * rungs);
                 serverLevel.playSound(null, soundOrigin.x, soundOrigin.y, soundOrigin.z, sound,
-                        SoundSource.PLAYERS, CAST_SOUND_VOLUME, 1.0f);
+                        SoundSource.PLAYERS, volume, pitch);
             }
         }
     }
@@ -339,12 +412,17 @@ public final class ElementSkillExecutor {
      * <p>Drawn at the anchor's own radius rather than the authored one for the same reason AREA
      * targeting reads it there: the anchor is the clamped, drawn, hit-defining size, so the ring lands
      * exactly on the edge of the area that took damage.
+     *
+     * <p>{@code rungsAboveBasic} adds points to the ring, never radius, for exactly that reason: a denser
+     * rim still marks the true footprint, a wider one would mark a footprint the spell did not have.
      */
     private static void emitGroundFlourish(@Nonnull net.minecraft.server.level.ServerLevel serverLevel,
-                                           @Nonnull ElementSkill skill, @Nonnull Vec3 centre, double radius) {
+                                           @Nonnull ElementSkill skill, @Nonnull Vec3 centre, double radius,
+                                           int rungsAboveBasic) {
         double r = radius > 0.0 ? radius : CAST_FLOURISH_RADIUS;
-        for (int i = 0; i < GROUND_FLOURISH_PARTICLES; i++) {
-            double angle = (Math.PI * 2.0 * i) / GROUND_FLOURISH_PARTICLES;
+        int points = GROUND_FLOURISH_PARTICLES + GROUND_PARTICLES_PER_RUNG * Math.max(0, rungsAboveBasic);
+        for (int i = 0; i < points; i++) {
+            double angle = (Math.PI * 2.0 * i) / points;
             ParticleEffect.emitBurst(serverLevel, skill.getParticleId(),
                     centre.x + Math.cos(angle) * r,
                     centre.y + GROUND_FLOURISH_LIFT,
@@ -358,9 +436,14 @@ public final class ElementSkillExecutor {
      *
      * <p>Emitted as a ring rather than a centred blob: a ring reads as a deliberate cast gesture at a
      * glance and leaves the sightline down the crosshair clear.
+     *
+     * <p>This ring does grow with the rung, unlike the ground one — it marks nothing but the caster's own
+     * gesture, so there is no footprint for a wider ring to misreport. It grows by 0.05 per rung, which
+     * keeps the top rung at 0.75 blocks and so still short of the crosshair.
      */
     private static void emitGestureFlourish(@Nonnull net.minecraft.server.level.ServerLevel serverLevel,
-                                            @Nonnull ElementSkill skill, @Nonnull LivingEntity caster) {
+                                            @Nonnull ElementSkill skill, @Nonnull LivingEntity caster,
+                                            int rungsAboveBasic) {
         Vec3 look = caster.getLookAngle();
         Vec3 origin = caster.position()
                 .add(0.0, caster.getBbHeight() * 0.6, 0.0)
@@ -372,10 +455,13 @@ public final class ElementSkillExecutor {
         right = right.normalize();
         Vec3 up = right.cross(look).normalize();
 
-        for (int i = 0; i < CAST_FLOURISH_PARTICLES; i++) {
-            double angle = (Math.PI * 2.0 * i) / CAST_FLOURISH_PARTICLES;
-            Vec3 offset = right.scale(Math.cos(angle) * CAST_FLOURISH_RADIUS)
-                    .add(up.scale(Math.sin(angle) * CAST_FLOURISH_RADIUS));
+        int rungs = Math.max(0, rungsAboveBasic);
+        int points = CAST_FLOURISH_PARTICLES + FLOURISH_PARTICLES_PER_RUNG * rungs;
+        double ringRadius = CAST_FLOURISH_RADIUS + FLOURISH_RADIUS_PER_RUNG * rungs;
+        for (int i = 0; i < points; i++) {
+            double angle = (Math.PI * 2.0 * i) / points;
+            Vec3 offset = right.scale(Math.cos(angle) * ringRadius)
+                    .add(up.scale(Math.sin(angle) * ringRadius));
             ParticleEffect.emitBurst(serverLevel, skill.getParticleId(),
                     origin.x + offset.x, origin.y + offset.y, origin.z + offset.z,
                     1, 0.0, 0.0);

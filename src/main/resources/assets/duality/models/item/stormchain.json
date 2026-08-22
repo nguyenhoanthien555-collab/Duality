@@ -1,0 +1,15 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "duality:item/stormchain"
+  },
+  "display": {
+    "firstperson_righthand": { "rotation": [0, -90, -25], "translation": [1.0, 3.1, 1.0], "scale": [0.92, 0.92, 0.92] },
+    "firstperson_lefthand": { "rotation": [0, 90, 25], "translation": [1.0, 3.1, 1.0], "scale": [0.92, 0.92, 0.92] },
+    "thirdperson_righthand": { "rotation": [-80, 260, -85], "translation": [-1.0, -2.0, 2.5], "scale": [0.92, 0.92, 0.92] },
+    "thirdperson_lefthand": { "rotation": [-80, -260, 85], "translation": [-1.0, -2.0, 2.5], "scale": [0.92, 0.92, 0.92] }
+  },
+  "overrides": [
+    { "predicate": { "duality:overload": 1 }, "model": "duality:item/stormchain_overload" }
+  ]
+}

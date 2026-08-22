@@ -1,5 +1,28 @@
 # Advanced Charm Tier — Design Plan
 
+> **SUPERSEDED — 2026-08-16. Do not implement from this document.**
+>
+> A charm tier ladder shipped, but not the one proposed here. What is in the code now:
+>
+> | This document proposed | What shipped |
+> |---|---|
+> | Tier as one integer in NBT, 9 registrations (§3, §17) | One registered item per rung: 9 elements × 5 rungs = 45, which DB17 §4.1 point 3 explicitly permits |
+> | Lesser / Standard / Greater / Radiant-Abyssal / Transcendent (§3) | `ElementCharmTier.BASIC / IMPROVED / ADVANCED / SUPERIOR / MASTERWORK` |
+> | Higher tiers cost **more** mana, 1.00× → 1.45× (§6) | Higher tiers cost **less**, 1.00× → 0.80×, and the same for cooldown, 1.00× → 0.75× |
+> | No cost or cooldown hook exists (§6, §7) | Both exist: `ElementSkillContext.withCharmEfficiency` carries them, `PlayerSkillController` applies the mana one, `ElementSkillExecutor` applies the cooldown one at the single resolution point, both clamped to `(0, 1]` with a one-tick floor |
+> | `wind_charm` does not exist (§1) | It does, with a full ladder |
+> | Tier IV/V gated on `PlayerProgressionData` milestones and boss kills (§4) | Gated on materials only, through `ElementCharmUpgradeRecipe` |
+>
+> §1's "current state" table is stale on every row it shares with the table above. The parts of this
+> document that still hold are the *principles*, not the numbers: clamp at the funnel rather than at each
+> contributor (§7), no per-tier skill JSON (§13), no alignment gating of tier access (§10), reactions stay
+> tier-agnostic (§5.3), and no mutual scaling with a future Weapon Mastery (§9). Those were followed.
+>
+> Everything below is preserved as the original unimplemented proposal, for the reasoning rather than the
+> prescriptions.
+
+---
+
 **Status:** DESIGN ONLY — nothing in this document is implemented
 **Date:** 2026-08-05
 **Depends On:** `DesignBible/17_ELEMENT_CHARM_SYSTEM.md`

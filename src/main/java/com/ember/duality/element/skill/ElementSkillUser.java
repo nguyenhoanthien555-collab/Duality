@@ -1,6 +1,8 @@
 package com.ember.duality.element.skill;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.monster.ElementalMonsterApi;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -28,6 +30,28 @@ public final class ElementSkillUser {
 
         // ONLY Players are permitted to execute player elemental/charm skills.
         return entity instanceof Player;
+    }
+
+    /**
+     * Whether a non-player entity is permitted to cast as an Elemental Monster.
+     *
+     * <p>A separate permission from {@link #isSkillUser}, not a relaxation of it. That method's invariant —
+     * only a Player passes — is what stops an arbitrary mob from reaching the player charm pipeline, and it
+     * is deliberately left exactly as it was. This is a second, narrower door: it opens only for an entity
+     * that carries the Elemental Monster capability with the spellcaster flag set <i>and</i> currently holds
+     * an Epic or Legendary rarity, which is the tier gate from the specification. Every other mob, boss and
+     * LivingEntity still fails both checks and remains banned.
+     *
+     * <p>A Player never passes here. Players have their own permission, and letting one satisfy both would
+     * make it ambiguous which gate a cast came through.
+     */
+    public static boolean isMonsterSkillUser(@Nullable LivingEntity entity) {
+        if (entity == null || !entity.isAlive()) return false;
+        if (entity instanceof Player) return false;
+        if (ElementConfig.enableElementalMonsters != null && !ElementConfig.enableElementalMonsters.get()) {
+            return false;
+        }
+        return ElementalMonsterApi.isSpellcaster(entity);
     }
 
     /**

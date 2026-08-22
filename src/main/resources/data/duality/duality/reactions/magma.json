@@ -2,7 +2,7 @@
   "primaryElement": "duality:earth",
   "secondaryElement": "duality:fire",
   "priority": 160,
-  "cooldownTicks": 0,
+  "cooldownTicks": 45,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": false,

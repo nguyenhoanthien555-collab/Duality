@@ -120,7 +120,7 @@ class ElementSigilResourceWiringTest {
     }
 
     @Test
-    @DisplayName("Every Sigil has a model pointing at a texture that exists and is a real 16x16 sprite")
+    @DisplayName("Every Sigil has a model pointing at a texture that exists and is a real 16-wide sprite")
     void everySigilIsRendered() throws IOException {
         for (String path : SIGILS.keySet()) {
             JsonObject model = json("assets/duality/models/item/" + path + ".json");
@@ -130,8 +130,7 @@ class ElementSigilResourceWiringTest {
             assertEquals("duality:item/" + path, layer0,
                     path + " model points at the wrong texture");
 
-            byte[] png = resource("assets/duality/textures/item/" + path + ".png");
-            assertPng16(png, path);
+            assertSpriteSheet(path);
         }
     }
 
@@ -144,11 +143,12 @@ class ElementSigilResourceWiringTest {
      * {@code WiringTest} guards the nine Rituals against each other; this covers all eighteen at once and,
      * more importantly, guards them against the Basic Charm sprites they sit above.
      *
-     * <p>The Charms are compared against but not among themselves on purpose: {@code water_charm.png} and
-     * {@code wind_charm.png} are byte-identical in the shipped resources today. That is a real bug, it
-     * predates this tier, and fixing it means authoring a sprite for an item this pass does not own — so it
-     * is reported rather than asserted, and this test does not quietly become the place someone edits the
-     * Charm tier to satisfy.
+     * <p>The Charms are compared against but not among themselves on purpose: that is
+     * {@code ElementCharmResourceWiringTest}'s job, and it does it across all forty-five rungs rather than
+     * the nine Basic ones this list holds. It also does it on decoded pixels rather than file bytes, which
+     * is what {@code water_charm.png} and {@code wind_charm.png} needed — they shipped byte-identical,
+     * with Wind wearing Water's registered blue, and a byte comparison stops catching that as soon as one
+     * pixel is edited.
      */
     @Test
     @DisplayName("All eighteen sprites are their own, and none is a Basic Charm's")
@@ -184,8 +184,16 @@ class ElementSigilResourceWiringTest {
         }
     }
 
-    /** Reads the IHDR directly: a file that is present but not a usable sprite would still load as bytes. */
-    private static void assertPng16(byte[] png, String name) {
+    /**
+     * Reads the IHDR directly: a file that is present but not a usable sprite would still load as bytes.
+     *
+     * <p>Height is deliberately not pinned to 16. These sprites ship as vertical animation strips, so
+     * what matters is that the width is still one grid square and the height is a whole number of frames
+     * of that width. A strip must also carry its {@code .png.mcmeta}; without the sidecar Minecraft
+     * treats the whole column as one image and the item renders as a vertically squashed smear.
+     */
+    private static void assertSpriteSheet(String name) throws IOException {
+        byte[] png = resource("assets/duality/textures/item/" + name + ".png");
         assertTrue(png.length > 33, name + " texture is too short to be a PNG");
         byte[] signature = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
         for (int i = 0; i < signature.length; i++) {
@@ -195,9 +203,29 @@ class ElementSigilResourceWiringTest {
                 name + " texture has no image header");
 
         ByteBuffer header = ByteBuffer.wrap(png, 16, 10);
-        assertEquals(16, header.getInt(), name + " texture is not 16 pixels wide");
-        assertEquals(16, header.getInt(), name + " texture is not 16 pixels tall");
+        int width = header.getInt();
+        int height = header.getInt();
+        assertEquals(16, width, name + " texture is not 16 pixels wide");
         assertEquals(8, header.get(), name + " texture is not 8-bit");
-        assertEquals(6, header.get(), name + " texture has no alpha channel, so it renders on a black square");
+        assertEquals(6, header.get(),
+                name + " texture has no alpha channel, so it renders on a black square");
+
+        assertEquals(0, height % width, name + " texture is " + width + "x" + height
+                + ", which is not a whole number of square frames");
+        int frames = height / width;
+        if (frames == 1) {
+            return;
+        }
+
+        String metaPath = "assets/duality/textures/item/" + name + ".png.mcmeta";
+        assertNotNull(ElementSigilResourceWiringTest.class.getClassLoader().getResource(metaPath),
+                name + " ships a " + frames + "-frame strip with no .png.mcmeta, so every frame is drawn"
+                        + " at once and the item appears squashed");
+        JsonObject animation = json(metaPath).getAsJsonObject("animation");
+        assertNotNull(animation, name + ".png.mcmeta has no animation block");
+        assertTrue(animation.get("frametime").getAsInt() > 0, name + " animation has no frametime");
+        JsonArray declared = animation.getAsJsonArray("frames");
+        assertEquals(frames, declared.size(), name + " strip holds " + frames
+                + " frames but its .png.mcmeta declares " + declared.size());
     }
 }

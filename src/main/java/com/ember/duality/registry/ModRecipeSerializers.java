@@ -2,6 +2,7 @@ package com.ember.duality.registry;
 
 import com.ember.duality.Duality;
 import com.ember.duality.item.ElementCharmUpgradeRecipe;
+import com.ember.duality.item.LegendaryUpgradeRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,6 +18,9 @@ public final class ModRecipeSerializers {
 
     public static final RegistryObject<RecipeSerializer<ElementCharmUpgradeRecipe>> ELEMENT_CHARM_UPGRADE =
             SERIALIZERS.register("element_charm_upgrade", () -> new SimpleCraftingRecipeSerializer<>(ElementCharmUpgradeRecipe::new));
+
+    public static final RegistryObject<RecipeSerializer<LegendaryUpgradeRecipe>> LEGENDARY_UPGRADE =
+            SERIALIZERS.register("legendary_upgrade", () -> new SimpleCraftingRecipeSerializer<>(LegendaryUpgradeRecipe::new));
 
     private ModRecipeSerializers() {}
 

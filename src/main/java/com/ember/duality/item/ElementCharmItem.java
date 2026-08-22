@@ -3,6 +3,7 @@ package com.ember.duality.item;
 import com.ember.duality.element.ElementDefinition;
 import com.ember.duality.element.ElementRegistry;
 import com.ember.duality.element.skill.ElementSkill;
+import com.ember.duality.element.skill.ElementSkillContext;
 import com.ember.duality.element.skill.ElementSkillRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -40,7 +41,7 @@ public class ElementCharmItem extends Item implements ICurioItem {
 
     public ElementCharmItem(@Nonnull ResourceLocation elementId, @Nonnull ResourceLocation skillId,
                             @Nonnull Rarity rarity) {
-        this(elementId, skillId, rarity, ElementCharmTier.BASE);
+        this(elementId, skillId, rarity, ElementCharmTier.BASIC);
     }
 
     public ElementCharmItem(@Nonnull ResourceLocation elementId, @Nonnull ResourceLocation skillId,
@@ -48,7 +49,7 @@ public class ElementCharmItem extends Item implements ICurioItem {
         super(new Item.Properties().stacksTo(1).rarity(rarity));
         this.elementId = elementId;
         this.skillId = skillId;
-        this.tier = tier == null ? ElementCharmTier.BASE : tier;
+        this.tier = tier == null ? ElementCharmTier.BASIC : tier;
     }
 
     /** Skill this Charm casts, resolved against {@link ElementSkillRegistry} at call time. */
@@ -88,11 +89,10 @@ public class ElementCharmItem extends Item implements ICurioItem {
     @Override
     public Component getName(@Nonnull ItemStack stack) {
         Component baseName = Component.translatable(getDescriptionId());
-        return switch (tier) {
-            case BASE -> baseName;
-            case PLUS -> baseName.copy().append("+");
-            default -> Component.literal(tier.getDisplayPrefix()).append(baseName);
-        };
+        String nameKey = tier.getNameKey();
+        // The tier key takes the base name as an argument rather than prefixing it, so a translator
+        // can place the qualifier wherever their language needs it.
+        return nameKey == null ? baseName : Component.translatable(nameKey, baseName);
     }
 
     public int getApplicationIntensityBonus() {
@@ -103,23 +103,56 @@ public class ElementCharmItem extends Item implements ICurioItem {
         return tier.getDurationMultiplier();
     }
 
+    /** Cooldown multiplier this Charm's tier grants the skill it casts. At most 1. */
+    public double getCooldownMultiplier() {
+        return tier.getCooldownMultiplier();
+    }
+
+    /** Mana-cost multiplier this Charm's tier imposes on the skill it casts. At least 1. */
+    public double getManaCostMultiplier() {
+        return tier.getManaCostMultiplier();
+    }
+
+    /** Power multiplier this Charm's tier grants the skill it casts. At least 1. */
+    public double getPowerMultiplier() {
+        return tier.getPowerMultiplier();
+    }
+
     /** Light/Dark/Neutral alignment of this Charm's element (Design Bible 17, section 2). */
     public String getAlignment() {
         return ElementRegistry.getAlignment(getElementId());
     }
 
     /**
-     * Renders Element, Alignment, Skill Name, Base Damage and Base Cooldown (Sprint 3.0 decision D5).
+     * Renders Tier, Element, Alignment, Skill Name, Base Damage, Cast Time, Cooldown and Mana Cost.
      *
      * <p>Reads only registries already present on the calling side, so no packet is required.
      * {@link ElementRegistry} is filled during common setup and is therefore available to the client,
-     * but skill definitions load from the datapack on the server alone. The three skill-derived lines
+     * but skill definitions load from the datapack on the server alone. The five skill-derived lines
      * are consequently omitted when {@link #getSkill()} finds nothing, which is the case on a client
      * connected to a dedicated server.
+     *
+     * <p>The damage, cast time, cooldown and mana figures are the tier-scaled ones, computed through the
+     * same {@link ElementSkillContext} helpers the executor and the effect pipeline use, so the tooltip
+     * quotes the numbers the game will actually apply rather than a list price the player never pays and a
+     * baseline damage no rung above Basic ever deals.
+     *
+     * <p>Cast time is printed because above Basic it stops being zero. Every Charm skill is authored
+     * instant, so the wind-up a rung adds is the whole of what the player will feel there, and a tooltip
+     * that advertised a cheaper, stronger spell while silently adding a window they can be knocked out of
+     * would be describing a different item than the one in the slot.
      */
     @Override
     public void appendHoverText(@Nonnull ItemStack stack, @Nullable Level level,
                                 @Nonnull List<Component> tooltip, @Nonnull TooltipFlag flag) {
+        if (showsTierRung()) {
+            tooltip.add(label("tooltip.duality.charm.tier")
+                    .append(Component.translatable(tier.getTierNameKey())
+                            .withStyle(tierColor(), ChatFormatting.BOLD))
+                    .append(Component.literal(" (" + tier.getRung() + "/" + ElementCharmTier.rungCount() + ")")
+                            .withStyle(ChatFormatting.DARK_GRAY)));
+        }
+
         tooltip.add(label("tooltip.duality.charm.slot")
                 .append(Component.translatable("tooltip.duality.charm.slot_value")
                         .withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD)));
@@ -134,8 +167,12 @@ public class ElementCharmItem extends Item implements ICurioItem {
         }
         tooltip.add(label("tooltip.duality.charm.element").append(elementName));
 
-        if (tier != ElementCharmTier.BASE) {
-            tooltip.add(Component.literal(tier.getDisplayPrefix() + "Elemental Application")
+        String applicationKey = tier.getApplicationKey();
+        if (applicationKey != null) {
+            // The intensity and duration figures are read off the tier rather than written into the
+            // translation, so the line cannot say "+2" while the enum grants +3.
+            tooltip.add(Component.translatable(applicationKey,
+                            tier.getIntensityBonus(), oneDecimal(tier.getDurationMultiplier()))
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
@@ -154,14 +191,51 @@ public class ElementCharmItem extends Item implements ICurioItem {
             tooltip.add(label("tooltip.duality.charm.skill")
                     .append(skill.getDisplayName().copy().withStyle(ChatFormatting.AQUA)));
             tooltip.add(label("tooltip.duality.charm.damage")
-                    .append(Component.literal(oneDecimal(skill.getBaseDamage())).withStyle(ChatFormatting.RED)));
+                    .append(Component.literal(oneDecimal(ElementSkillContext.scalePower(
+                            skill.getBaseDamage(), tier.getPowerMultiplier()))).withStyle(ChatFormatting.RED)));
+            int castTimeTicks = ElementSkillContext.scaleCastTimeTicks(
+                    skill.getCastTimeTicks(), skill.isInstant(), tier.getCastTimeBonusTicks());
+            tooltip.add(label("tooltip.duality.charm.cast_time")
+                    .append(castTimeTicks <= 0
+                            ? Component.translatable("tooltip.duality.charm.instant")
+                                    .withStyle(ChatFormatting.GREEN)
+                            : Component.translatable("tooltip.duality.charm.seconds",
+                                    oneDecimal(castTimeTicks / 20.0)).withStyle(ChatFormatting.YELLOW)));
+            int cooldownTicks = ElementSkillContext.scaleCooldownTicks(
+                    skill.getCooldownTicks(), tier.getCooldownMultiplier());
             tooltip.add(label("tooltip.duality.charm.cooldown")
                     .append(Component.translatable("tooltip.duality.charm.seconds",
-                            oneDecimal(skill.getCooldownTicks() / 20.0)).withStyle(ChatFormatting.GOLD)));
+                            oneDecimal(cooldownTicks / 20.0)).withStyle(ChatFormatting.GOLD)));
+            double manaCost = ElementSkillContext.scaleManaCost(
+                    skill.getManaCost(), tier.getManaCostMultiplier());
+            tooltip.add(label("tooltip.duality.charm.mana")
+                    .append(Component.literal(oneDecimal(manaCost)).withStyle(ChatFormatting.BLUE)));
         }
 
         tooltip.add(Component.empty());
         tooltip.add(Component.translatable(getDescriptionId() + ".desc"));
+    }
+
+    /** Colour of the tier name on the rung line, so the ladder reads at a glance. */
+    private ChatFormatting tierColor() {
+        return switch (tier) {
+            case BASIC -> ChatFormatting.GRAY;
+            case IMPROVED -> ChatFormatting.WHITE;
+            case ADVANCED -> ChatFormatting.AQUA;
+            case SUPERIOR -> ChatFormatting.LIGHT_PURPLE;
+            case MASTERWORK -> ChatFormatting.GOLD;
+        };
+    }
+
+    /**
+     * Whether this item sits on the Charm tier ladder and should print its rung.
+     *
+     * <p>Subclasses that reuse this class purely for its cast path — a Sigil, a Ritual — are registered
+     * at {@link ElementCharmTier#BASIC} because the ladder does not apply to them, so they turn this off
+     * rather than advertise a rung they do not occupy.
+     */
+    protected boolean showsTierRung() {
+        return true;
     }
 
     /** Grey "{@code <label>: }" prefix shared by every Charm tooltip line. */

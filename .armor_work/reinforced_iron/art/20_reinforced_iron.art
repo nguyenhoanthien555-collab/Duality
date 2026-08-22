@@ -1,0 +1,475 @@
+#! Reinforced Iron -- the working soldier's rung.  Cold rolled steel and tanned
+#! leather, built to be hammered straight in the field rather than admired in a
+#! hall.
+#!
+#! Helmet: an open-faced sallet.  One-piece skull with a fore-aft comb, a brow
+#! reinforce standing proud over the eyes with its shadow cast into the eye
+#! sockets, cheek plates framing an open face, the jaw and chin left bare, and a
+#! neck lame riveted on behind a dark gap at the nape.
+#!
+#! Construction -- SPLINTS AND STRAPS.  The cuirass is two pieces: a breastplate
+#! and a plackart under it, meeting on a hard lap that steps sideways -- the seam
+#! runs a row higher across the sternum than it does at the flanks, so the
+#! plackart points up at the centre and down at the sides.  A leather strap
+#! crosses the plackart and is riveted home at the waist, and the collar is
+#! leather-lined.  Down each arm the vambrace is splinted: narrow vertical plate
+#! ribs with `_` flutes sunk between them, strapped at the gauntlet cuff.  The
+#! greaves under the cuisse are splinted the same way.  Boots are low hobnailed
+#! ankle boots -- a leather cuff strap, a rivet row across the sole edge, studs
+#! on the sole itself.
+
+@ reinforced_iron l1 head.top
+..####..
+.######.
+.#o++o#.
+.##++##.
+.##++##.
+.#o++o#.
+.######.
+..####..
+
+@ reinforced_iron l1 head.bottom
+........
+........
+........
+........
+........
+........
+........
+........
+
+@ reinforced_iron l1 head.front
+.######.
+#o####o#
+##----##
+##....##
+##....##
+........
+........
+........
+
+@ reinforced_iron l1 head.right
+.######.
+########
+########
+##oo..##
+.~~~..##
+.###....
+.#oo....
+........
+
+@ reinforced_iron l1 head.left = mirror head.right
+
+@ reinforced_iron l1 head.back
+..####..
+.######.
+.######.
+#o####o#
+.#~~~~#.
+..####..
+..o##o..
+........
+
+@ reinforced_iron l1 hat.top
+.######.
+...##...
+...++...
+...++...
+...++...
+...++...
+...++...
+..####..
+
+@ reinforced_iron l1 hat.bottom
+........
+........
+........
+........
+........
+........
+........
+........
+
+@ reinforced_iron l1 hat.front
+...##...
+..#++#..
+.##--##.
+........
+........
+........
+........
+........
+
+@ reinforced_iron l1 hat.right
+###.....
+###.....
+####....
+.###....
+.##.....
+..#.....
+........
+........
+
+@ reinforced_iron l1 hat.left = mirror hat.right
+
+@ reinforced_iron l1 hat.back
+..####..
+.######.
+.#o==o#.
+...##...
+........
+........
+........
+........
+
+@ reinforced_iron l1 body.top
+.######.
+##~~~~##
+##~~~~##
+.######.
+
+@ reinforced_iron l1 body.bottom
+.######.
+.#----#.
+.#----#.
+.######.
+
+@ reinforced_iron l1 body.front
+#==##==#
+#o#++#o#
+###++###
+###++###
+###++###
+##----##
+--######
+#o####o#
+;::::::;
+########
+##-##-##
+.######.
+
+@ reinforced_iron l1 body.right
+#==#
+####
+#oo#
+####
+####
+##--
+--##
+#oo#
+;::;
+####
+#--#
+.###
+
+@ reinforced_iron l1 body.left = mirror body.right
+
+@ reinforced_iron l1 body.back
+#==##==#
+########
+#-####-#
+########
+#o####o#
+---##---
+###--###
+########
+;::::::;
+########
+##-##-##
+.######.
+
+@ reinforced_iron l1 arms.top
+####
+#++#
+#++#
+####
+
+@ reinforced_iron l1 arms.bottom
+.##.
+#..#
+#..#
+.##.
+
+@ reinforced_iron l1 arms.front
+####
+#oo#
+####
+#--#
+####
+#++#
+#_#_
+#_#_
+#_#_
+;::;
+#oo#
+.##.
+
+@ reinforced_iron l1 arms.right
+####
+####
+#oo#
+#--#
+####
+#++#
+_#_#
+_#_#
+_#_#
+;::;
+#oo#
+.##.
+
+@ reinforced_iron l1 arms.left = mirror arms.right
+
+@ reinforced_iron l1 arms.back
+####
+#--#
+####
+####
+#--#
+####
+#_#_
+#_#_
+#_#_
+;::;
+####
+.##.
+
+@ reinforced_iron l1 legs.top
+....
+....
+....
+....
+
+@ reinforced_iron l1 legs.bottom
+####
+#oo#
+#oo#
+####
+
+@ reinforced_iron l1 legs.front
+....
+....
+....
+....
+....
+;::;
+####
+####
+#--#
+####
+####
+#oo#
+
+@ reinforced_iron l1 legs.right
+....
+....
+....
+....
+....
+::::
+####
+#--#
+####
+####
+####
+#oo#
+
+@ reinforced_iron l1 legs.left = mirror legs.right
+
+@ reinforced_iron l1 legs.back
+....
+....
+....
+....
+....
+;::;
+####
+####
+#--#
+####
+####
+#oo#
+
+@ reinforced_iron l2 body.top
+........
+........
+........
+........
+
+@ reinforced_iron l2 body.bottom
+.######.
+.#----#.
+.#----#.
+.######.
+
+@ reinforced_iron l2 body.front
+........
+........
+........
+........
+.######.
+##----##
+;::::::;
+#o=##=o#
+########
+###..###
+##....##
+.##..##.
+
+@ reinforced_iron l2 body.right
+....
+....
+....
+....
+####
+#--#
+;::;
+#oo#
+####
+####
+#--#
+.###
+
+@ reinforced_iron l2 body.left = mirror body.right
+
+@ reinforced_iron l2 body.back
+........
+........
+........
+........
+.######.
+##----##
+;::::::;
+#o####o#
+########
+###..###
+##....##
+.##..##.
+
+@ reinforced_iron l2 legs.top
+####
+#--#
+#--#
+####
+
+@ reinforced_iron l2 legs.bottom
+.##.
+####
+####
+.==.
+
+@ reinforced_iron l2 legs.front
+####
+#--#
+####
+#--#
+;::;
+#++#
+#++#
+#--#
+#_#_
+#_#_
+####
+.##.
+
+@ reinforced_iron l2 legs.right
+####
+####
+#--#
+####
+::::
+#++#
+####
+#--#
+_#_#
+_#_#
+####
+.##.
+
+@ reinforced_iron l2 legs.left = mirror legs.right
+
+@ reinforced_iron l2 legs.back
+####
+#--#
+####
+####
+;::;
+####
+####
+#--#
+#_#_
+#_#_
+####
+.##.
+
+@ reinforced_iron icon helmet
+................
+................
+.....KKKKKK.....
+...KKHHHHHHKK...
+..KHLLLLLLLLHK..
+..KLMMMMMMMMLK..
+.KKLMMMMMMMMLKK.
+.KTTTTTTTTTTTTK.
+.KKSSKKKKKKSSKK.
+..KMSK....KSMK..
+..KMSK....KSMK..
+..KDDK....KDDK..
+...KK......KK...
+................
+................
+................
+
+@ reinforced_iron icon chestplate
+................
+..KKK......KKK..
+.KHHHK....KHHHK.
+.KLMMKKKKKKMMLK.
+.KMMMHLLLLHMMMK.
+.KSMMMMMMMMMMSK.
+.KMSMMMMMMMMSMK.
+.KMMSSSSSSSSMMK.
+.KMMMSSSSMMMMMK.
+..KMMMMMMMMMMK..
+..KuuuuuuuuuuK..
+..KMTMMMMMMTMK..
+..KMMMKKKKMMMK..
+...KDMK..KMDK...
+....KK....KK....
+................
+
+@ reinforced_iron icon leggings
+................
+................
+...KKKKKKKKKK...
+..KMMMMMMMMMMK..
+..KuuuuuuuuuuK..
+..KMTMMMMMMTMK..
+..KMMMMMMMMMMK..
+..KSSSKKKKSSSK..
+..KMLMK..KMLMK..
+..KMHMK..KMHMK..
+..KuuuK..KuuuK..
+..KMSMK..KMSMK..
+..KMSMK..KMSMK..
+..KDSMK..KMSDK..
+...KKK....KKK...
+................
+
+@ reinforced_iron icon boots
+................
+................
+................
+................
+...KKKK..KKKK...
+..KuuuuKKuuuuK..
+..KMMMMKKMMMMK..
+..KMLMMKKMMLMK..
+..KMMMMKKMMMMK..
+.KKMMMMKKMMMMKK.
+.KHMMMMKKMMMMHK.
+.KMMMMMKKMMMMMK.
+.KSSSSSKKSSSSSK.
+.KHLHLHKKHLHLHK.
+..KKKKK..KKKKK..
+................

@@ -1,6 +1,7 @@
 package com.ember.duality.equipment;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.skill.ElementSkillEvents;
 import com.ember.duality.equipment.effect.EquipmentEffectContext;
 import com.ember.duality.equipment.effect.EquipmentTrigger;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,6 +63,34 @@ public final class EquipmentEventBridge {
         EquipmentEffectEngine.dispatch(EquipmentEffectContext.simple(
                 killer, event.getEntity(), EquipmentTrigger.KILL,
                 EquipmentEffectEngine.PLACEHOLDER_SOURCE));
+    }
+
+    /**
+     * Runs {@code SKILL_CAST} effects when the wearer resolves an Element Skill.
+     *
+     * <p>{@link EquipmentTrigger#SKILL_CAST} is documented as a dispatched trigger — "the wearer
+     * finished casting an Element Skill" — but had no handler, so an artifact binding an effect to it
+     * would have been silently inert. It is dispatched from {@code SkillCastEvent} rather than from
+     * {@code SkillPreCastEvent} because pre-cast is cancelable and may not resolve, and rather than
+     * from {@code SkillFinishedEvent} because that reports success or failure after the pipeline has
+     * already run. {@code SkillCastEvent} is posted exactly once per resolved cast, for instant skills
+     * and for a channel that completes alike, which is what the trigger's wording describes.
+     *
+     * <p>Skills are also cast by Elemental Monsters, which carry no equipment; only a player wearer
+     * has anything to dispatch. The skill's element is carried on the context so an effect can scope
+     * itself with {@code ElementScope}, exactly as the {@code SKILL_DAMAGE} query does.
+     */
+    @SubscribeEvent
+    public static void onSkillCast(ElementSkillEvents.SkillCastEvent event) {
+        if (!(event.getCaster() instanceof ServerPlayer caster)) {
+            return;
+        }
+        EquipmentEffectEngine.dispatch(EquipmentEffectContext.skill(
+                caster,
+                event.getContext().target(),
+                EquipmentTrigger.SKILL_CAST,
+                EquipmentEffectEngine.PLACEHOLDER_SOURCE,
+                event.getSkill().getElementId()));
     }
 
     /**

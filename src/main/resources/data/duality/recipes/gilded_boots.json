@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "G G"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "A": {
+      "item": "minecraft:golden_boots"
+    }
+  },
+  "result": {
+    "item": "duality:gilded_boots",
+    "count": 1
+  }
+}

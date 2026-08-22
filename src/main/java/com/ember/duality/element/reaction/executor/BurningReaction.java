@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Built-in executor for Burning reaction (Nature + Fire).
  * Nature MUST REMAIN as fuel/catalyst. Fire is consumed.
- * Starts a Duality-owned Burning reaction state dealing 2.0 damage every 20 ticks for 100 ticks.
+ * Starts a Duality-owned Burning reaction state dealing 1.5 damage every 20 ticks for 100 ticks.
  */
 public final class BurningReaction implements ReactionExecutor {
 
@@ -28,12 +28,12 @@ public final class BurningReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("burning", true);
 
-        float dmg = ElementConfig.burningDamage != null ? ElementConfig.burningDamage.get().floatValue() : 4.0f;
+        float dmg = ElementConfig.burningDamage != null ? ElementConfig.burningDamage.get().floatValue() : 2.5f;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Start persistent Duality Burning state: 100 ticks duration, 2.0 dmg every 20 ticks
-            ReactionStateManager.startBurning(target, 100, 2.0f, 20, context.source());
+            // Start persistent Duality Burning state: 100 ticks duration, 1.5 dmg every 20 ticks
+            ReactionStateManager.startBurning(target, 100, 1.5f, 20, context.source());
         }
 
         List<ReactionEffect> effects = List.of(

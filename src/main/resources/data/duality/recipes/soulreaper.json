@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FXF",
+    "PAP",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "duality:dark_piece"
+    },
+    "X": {
+      "item": "duality:grave_token"
+    },
+    "P": {
+      "item": "duality:lunar_dust"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:soulreaper",
+    "count": 1
+  }
+}

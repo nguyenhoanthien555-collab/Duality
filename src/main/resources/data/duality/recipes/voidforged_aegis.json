@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UVU",
+    "CAK",
+    "LND"
+  ],
+  "key": {
+    "U": {
+      "item": "duality:duality_fragment"
+    },
+    "V": {
+      "item": "duality:void_heart"
+    },
+    "C": {
+      "item": "duality:divine_core"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "K": {
+      "item": "duality:corrupted_core"
+    },
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    }
+  },
+  "result": {
+    "item": "duality:voidforged_aegis",
+    "count": 1
+  }
+}

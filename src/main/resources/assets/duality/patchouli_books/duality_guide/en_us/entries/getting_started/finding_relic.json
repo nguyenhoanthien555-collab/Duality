@@ -1,12 +1,12 @@
 {
   "name": "Finding the Relic",
-  "icon": "duality:the_call_of_god",
+  "icon": "minecraft:chest",
   "category": "duality:getting_started",
   "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l)The Call of God$() is a Curios relic found in dungeon chests across the world.$(br2)Drop chances:$(li)$(2)Dungeon$(): 5%$(li)$(2)Bastion Treasure$(): 8%$(li)$(2)End City$(): 8%$(li)$(2)Ancient City$(): 8%$(br2)All chances are configurable."
+      "text": "$(l)The Call of God$() is a Curios relic found in dungeon chests across the world.$(br2)Drop chances:$(li)$(2)Dungeon$(): 5%$(li)$(2)Bastion Treasure$(): 8%$(li)$(2)End City$(): 8%$(li)$(2)Ancient City$(): 8%$(br2)All chances are configurable.$(br2)$(4)Only one exists per world.$() The first chest to roll it marks the world, and no chest will produce a second. Those four rates are four chances at the $(o)same$() relic, not four separate finds."
     },
     {
       "type": "patchouli:text",

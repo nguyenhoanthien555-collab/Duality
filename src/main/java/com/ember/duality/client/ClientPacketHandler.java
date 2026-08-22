@@ -75,4 +75,11 @@ public final class ClientPacketHandler {
             }
         }
     }
+
+    public static void handleSyncAlignment(com.ember.duality.network.SyncAlignmentPacket packet) {
+        com.ember.duality.alignment.PlayerAlignmentData data = com.ember.duality.alignment.AlignmentManager.get(packet.getPlayerId());
+        data.setScores(packet.getLightScore(), packet.getDarkScore(), packet.getBalanceScore(), packet.getEffectiveDiff());
+        data.setItemCounts(packet.getLightItems(), packet.getDarkItems(), packet.getBalanceItems());
+        com.ember.duality.alignment.AlignmentManager.setClientDominance(packet.getPlayerId(), packet.getDominance());
+    }
 }

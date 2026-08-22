@@ -25,7 +25,7 @@ public final class MagmaReaction implements ReactionExecutor {
         tag.putBoolean("magma", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(7.0f),
+                ReactionEffects.damage(4.0f),
                 ReactionEffects.metadata("magma", true)
         );
 

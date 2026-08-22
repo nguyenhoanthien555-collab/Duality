@@ -24,6 +24,12 @@ public final class ClientElementNetworkHandler {
         ClientElementCache.updateResistance(packet.entityId(), packet.profileSnapshot());
     }
 
+    /** An Elemental Monster's server state. Stored in its own client table, not the affliction cache. */
+    public static void handleMonsterSnapshot(ElementalMonsterSnapshotPacket packet) {
+        if (packet == null) return;
+        ClientElementalMonsterCache.accept(packet);
+    }
+
     public static void handleReactionTriggered(ReactionTriggeredPacket packet) {
         if (packet == null) return;
         com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PACKET_RECEIVED entityId={} reaction={} x={} y={} z={}",

@@ -1,9 +1,11 @@
 package com.ember.duality.equipment;
 
 import com.ember.duality.Duality;
+import com.ember.duality.armor.DualityArmorSets;
 import com.ember.duality.equipment.effect.AttributeContribution;
 import com.ember.duality.equipment.effect.DamageInteraction;
 import com.ember.duality.equipment.effect.EffectCooldownStore;
+import com.ember.duality.equipment.effect.EffectStackStore;
 import com.ember.duality.equipment.effect.EffectStateStore;
 import com.ember.duality.equipment.effect.EquipmentConditionRegistry;
 import com.ember.duality.equipment.effect.EquipmentEffect;
@@ -81,6 +83,7 @@ public final class EquipmentEffectEngine {
         ACTIVE.put(playerId, managed);
         EffectCooldownStore.prune(playerId, gameTime);
         EffectStateStore.prune(playerId, gameTime);
+        EffectStackStore.prune(playerId, gameTime);
 
         if (!managed.isEmpty()) {
             dispatch(EquipmentEffectContext.simple(player, null, EquipmentTrigger.TICK, PLACEHOLDER_SOURCE));
@@ -233,13 +236,21 @@ public final class EquipmentEffectEngine {
      * carries no equipment and contributes nothing. Keeping the check here means damage sites call
      * one method instead of each repeating an {@code instanceof} guard.
      *
+     * <p>Duality armour is summed in here rather than inside {@link #multiplierFor} on purpose.
+     * {@code multiplierFor} early-returns when the player's ACTIVE equipment set is empty, which is the
+     * correct shortcut for artifacts and relics but would silently skip armour for any player not also
+     * wearing a Curio. Adding armour at this seam also means both existing call sites — the resistance
+     * manager and the skill damage effect — pick it up unchanged, so this method stays the single place
+     * gameplay asks "what does my gear give me for this element".
+     *
      * @return the summed bonus, applied by callers as {@code damage * (1 + bonus)}
      */
     public static double skillDamageBonus(@Nullable LivingEntity caster, @Nullable ResourceLocation elementId) {
         if (!(caster instanceof ServerPlayer player)) {
             return 0.0;
         }
-        return multiplierFor(player, EquipmentTrigger.SKILL_DAMAGE, elementId);
+        return multiplierFor(player, EquipmentTrigger.SKILL_DAMAGE, elementId)
+                + DualityArmorSets.damageBonus(player, elementId);
     }
 
     /**
@@ -253,13 +264,16 @@ public final class EquipmentEffectEngine {
      * {@code multiplier * (1 - bonus)}: a -0.10 contribution raises the incoming damage multiplier
      * by 10%, which is what "-10% Light Resistance" means to a player reading the tooltip.
      *
+     * <p>Duality armour is summed in here for the reason given on {@link #skillDamageBonus}.
+     *
      * @return the summed resistance modifier, 0.0 when the entity wears nothing relevant
      */
     public static double resistanceModifier(@Nullable LivingEntity entity, @Nullable ResourceLocation elementId) {
         if (!(entity instanceof ServerPlayer player)) {
             return 0.0;
         }
-        return multiplierFor(player, EquipmentTrigger.ELEMENT_RESISTANCE, elementId);
+        return multiplierFor(player, EquipmentTrigger.ELEMENT_RESISTANCE, elementId)
+                + DualityArmorSets.resistanceBonus(player, elementId);
     }
 
     // ===== COMBAT ENTRY POINTS =====
@@ -289,6 +303,7 @@ public final class EquipmentEffectEngine {
         ACTIVE.remove(playerId);
         EffectCooldownStore.clear(playerId);
         EffectStateStore.clear(playerId);
+        EffectStackStore.clear(playerId);
     }
 
     /** Exposed for diagnostics and for systems that need to know what the engine is tracking. */

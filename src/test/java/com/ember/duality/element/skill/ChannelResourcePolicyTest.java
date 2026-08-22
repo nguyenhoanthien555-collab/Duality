@@ -80,8 +80,19 @@ class ChannelResourcePolicyTest {
         assertEquals(1, occurrences(controller, "public static void refundChannelCost"),
                 "There must be exactly one channel refund method");
         // The controller's own failure refund is for a cast that never entered ACTIVE_CASTS at all.
-        assertEquals(1, occurrences(controller, "state.setCurrentMana(state.getCurrentMana() - skill.getManaCost())"),
+        assertEquals(1, occurrences(controller, "state.setCurrentMana(state.getCurrentMana() - manaCost)"),
                 "Mana is charged in exactly one place, before the channel starts");
+
+        // What is charged is the tier-discounted figure, so what comes back has to be that same figure.
+        // Refunding skill.getManaCost() against a discounted charge hands back more mana than the cast
+        // took, which turns every interruptible channel into a mana pump for an upgraded Charm.
+        assertTrue(controller.contains("state.recordManaCharge(skillId, manaCost)"),
+                "The charged amount is no longer recorded, so a refund can only guess at the list price");
+        assertTrue(controller.contains("state.consumeManaCharge(skill.getId())"),
+                "The channel refund no longer returns the amount that was actually charged");
+        assertEquals(0, occurrences(controller,
+                        "state.setCurrentMana(state.getCurrentMana() + skill.getManaCost())"),
+                "A refund path pays out the undiscounted cost, which is more than the cast was charged");
     }
 
     @Test
@@ -95,6 +106,12 @@ class ChannelResourcePolicyTest {
         // the ordinary resolution branch. A channel reaches them only through executeCastCompletion.
         assertEquals(2, occurrences(executor, "ElementSkillCooldownManager.setCooldown("),
                 "The cooldown call sites in the executor changed; a channel must be charged exactly once");
+        // Both sites take the Charm-scaled figure. A site that passed skill.getCooldownTicks() straight
+        // through would silently drop the tier's cooldown reduction for whichever cast shape it serves,
+        // which is how a whole progression dimension can plateau while every unit test still passes.
+        assertEquals(2, occurrences(executor, "context.scaledCooldownTicks(skill.getCooldownTicks())"),
+                "A cooldown is set from the unscaled skill value, so the Charm tier's cooldown reduction"
+                        + " does not reach that cast shape");
         assertTrue(executor.contains("return executeInstantSkill(skill, context);"),
                 "Channel completion no longer routes through the one resolution path, so a Ritual could"
                         + " take a different cooldown semantic than an instant cast");

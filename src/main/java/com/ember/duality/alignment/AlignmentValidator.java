@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
 import java.util.*;
@@ -59,65 +58,40 @@ public final class AlignmentValidator {
     public static void onCurioChange(CurioChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        // Always refresh alignment on ANY Curios change (equip or unequip)
-        AlignmentManager.refreshImmediate(player);
-
         ItemStack stack = event.getTo();
-        if (stack.isEmpty()) return; // Unequip only — no validation needed
+        if (stack.isEmpty()) {
+            // Unequip only — refresh immediately
+            AlignmentManager.refreshImmediate(player);
+            return;
+        }
 
         var itemKey = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (itemKey == null) return;
-        String itemId = itemKey.toString();
-        Affinity affinity = AlignmentManager.affinityOf(itemKey);
-        if (affinity == Affinity.NEUTRAL) return;
+        com.ember.duality.equipment.EquipmentProfile profile = com.ember.duality.equipment.EquipmentProfileLookup.find(itemKey);
+        if (profile == null) {
+            AlignmentManager.refreshImmediate(player);
+            return;
+        }
 
         UUID pid = player.getUUID();
-        AlignmentManager.Dominance dom = AlignmentManager.getDominance(pid);
-
-        // Balance items are NEVER rejected by dominance (only numeric check)
-        if (affinity == Affinity.BALANCED) {
-            AlignmentRequirement req = requirements.get(itemId);
-            if (req != null) {
-                PlayerAlignmentData data = AlignmentManager.get(pid);
-                String rejection = req.validate(data);
-                if (rejection != null) rejectAndReturn(player, stack, rejection);
-            }
-            return;
+        String rejection = AlignmentManager.validateEquipment(pid, profile);
+        if (rejection != null) {
+            notifyIncompatible(player, rejection);
         }
-
-        // Dominance-based rejection
-        if (affinity.isBlockedBy(dom)) {
-            String[] messages = affinity == Affinity.DARK ? LIGHT_REJECTS_DARK : DARK_REJECTS_LIGHT;
-            rejectAndReturn(player, stack, messages[RNG.nextInt(messages.length)]);
-            return;
-        }
-
-        // Numeric requirement check
-        AlignmentRequirement req = requirements.get(itemId);
-        if (req != null) {
-            PlayerAlignmentData data = AlignmentManager.get(pid);
-            String rejection = req.validate(data);
-            if (rejection != null) rejectAndReturn(player, stack, rejection);
-        }
+        AlignmentManager.refreshImmediate(player);
     }
 
-    private static void rejectAndReturn(ServerPlayer player, ItemStack stack, String message) {
-        // Remove from Curios slots
-        CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
-            inv.getCurios().values().forEach(handler -> {
-                for (int i = 0; i < handler.getSlots(); i++) {
-                    ItemStack equipped = handler.getStacks().getStackInSlot(i);
-                    if (!equipped.isEmpty() && equipped.getItem() == stack.getItem()) {
-                        if (!player.getInventory().add(equipped.copy())) {
-                            player.drop(equipped.copy(), false);
-                        }
-                        handler.getStacks().setStackInSlot(i, ItemStack.EMPTY);
-                        return;
-                    }
-                }
-            });
-        });
-
+    /**
+     * Tells the player the item they just equipped will not work for them.
+     *
+     * <p>Deliberately does not touch the stack. This used to pull the item out of its Curios slot and
+     * push it into the inventory — or drop it on the floor when the inventory was full — which meant a
+     * player could lose an artifact by walking their alignment in the wrong direction. The item now
+     * stays exactly where they put it and is simply inactive: the alignment poll leaves it out of the
+     * set it hands the effect engine and the resonance manager, so it carries no attributes, triggers
+     * or bonuses until their dominance is compatible again, at which point it resumes on its own.
+     */
+    private static void notifyIncompatible(ServerPlayer player, String message) {
         player.displayClientMessage(
                 Component.literal(message).withStyle(net.minecraft.ChatFormatting.RED), true);
         player.level().playSound(null, player.blockPosition(),

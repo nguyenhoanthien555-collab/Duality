@@ -1,1 +1,6 @@
-{"parent":"duality:item/lightning_charm"}
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "duality:item/superior_lightning_charm"
+  }
+}

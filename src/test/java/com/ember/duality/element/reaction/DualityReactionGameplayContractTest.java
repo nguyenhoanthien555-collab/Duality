@@ -61,7 +61,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(5.0f, dmg, 0.01f, "Firestorm base AoE damage must be 5.0");
+        assertEquals(3.0f, dmg, 0.01f, "Firestorm base AoE damage must be 3.0");
 
         // Verify Fire RES Down modifier invariants
         UUID fireResUuid = WindResistanceManager.getModifierUuidForElement(ElementIds.FIRE);
@@ -74,7 +74,7 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Burning: Duality-owned reaction state, Nature MUST remain, periodic 2.0 dmg, terminates if Nature expires")
+    @DisplayName("Burning: Duality-owned reaction state, Nature MUST remain, periodic 1.5 dmg, terminates if Nature expires")
     void testBurningSemantics() {
         ReactionContext ctx = createContext(ElementIds.FIRE, ElementIds.NATURE);
         ReactionResult result = BurningReaction.INSTANCE.execute(ctx);
@@ -94,7 +94,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(4.0f, initialDmg, 0.01f, "Burning initial burst damage must be 4.0");
+        assertEquals(2.5f, initialDmg, 0.01f, "Burning initial burst damage must be 2.5");
     }
 
     // ==========================================
@@ -124,7 +124,7 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Shatter: ONLY triggers from physical player attack against Frozen target, deals 9.0 physical damage")
+    @DisplayName("Shatter: ONLY triggers from physical player attack against Frozen target, deals 5.0 physical damage")
     void testShatterSemantics() {
         assertEquals(ReactionStateManager.SHATTER_ID, new ResourceLocation(Duality.MOD_ID, "shatter"));
 
@@ -146,7 +146,7 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Electro-Charged: Water & Lightning BOTH REMAIN, 5.0 initial dmg, 3.0 periodic, terminates if either aura expires")
+    @DisplayName("Electro-Charged: Water & Lightning BOTH REMAIN, 3.0 initial dmg, 2.0 periodic, terminates if either aura expires")
     void testElectroChargedSemantics() {
         ReactionContext ctx = createContext(ElementIds.LIGHTNING, ElementIds.WATER);
         ReactionResult result = ElectroChargedReaction.INSTANCE.execute(ctx);
@@ -159,7 +159,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(5.0f, dmg, 0.01f, "Electro-Charged initial burst damage must be 5.0");
+        assertEquals(3.0f, dmg, 0.01f, "Electro-Charged initial burst damage must be 3.0");
 
         // Simulate storage with both Water and Lightning
         storage.setAfflictionDirect(new ElementAffliction(ElementIds.WATER, 100, 1, 1, AfflictionSource.unknown(), 0L, new CompoundTag()));
@@ -255,7 +255,7 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Collapse: 12.0 direct damage, consumes Light and Darkness")
+    @DisplayName("Collapse: 6.0 direct damage, consumes Light and Darkness")
     void testCollapseSemantics() {
         ReactionContext ctx = createContext(ElementIds.LIGHT, ElementIds.DARKNESS);
         ReactionResult result = CollapseReaction.INSTANCE.execute(ctx);
@@ -268,7 +268,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(12.0f, dmg, 0.01f, "Collapse damage must be 12.0");
+        assertEquals(6.0f, dmg, 0.01f, "Collapse damage must be 6.0");
     }
 
     @Test

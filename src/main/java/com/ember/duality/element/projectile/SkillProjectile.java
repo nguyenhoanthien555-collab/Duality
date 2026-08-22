@@ -78,6 +78,7 @@ public class SkillProjectile extends Entity {
     private int ricochetCount = 0;
     private int applicationIntensityBonus;
     private double applicationDurationMultiplier = 1.0;
+    private double powerMultiplier = 1.0;
     private final java.util.Set<Integer> hitEntityIds = new java.util.HashSet<>();
 
     public SkillProjectile(EntityType<? extends SkillProjectile> type, Level level) {
@@ -164,6 +165,22 @@ public class SkillProjectile extends Entity {
 
     public int getApplicationIntensityBonus() { return applicationIntensityBonus; }
     public double getApplicationDurationMultiplier() { return applicationDurationMultiplier; }
+
+    /**
+     * Carries the casting Charm's power multiplier from launch to impact.
+     *
+     * <p>A projectile skill resolves its damage in {@code ProjectileCollisionHandler}, which builds a
+     * fresh context from the victim rather than reusing the cast's. Without the multiplier riding on the
+     * projectile itself, every projectile Charm — which is most of them — would drop back to baseline
+     * power on hit while melee-range and area Charms scaled, so the ladder would apply to some elements
+     * and not others. Persisted alongside the aura modifiers for the same reason they are: a projectile
+     * in flight across a save must land for what it was fired for.
+     */
+    public void setPowerMultiplier(double multiplier) {
+        this.powerMultiplier = Double.isFinite(multiplier) ? Math.max(1.0, multiplier) : 1.0;
+    }
+
+    public double getPowerMultiplier() { return powerMultiplier; }
 
     /**
      * Impact-phase pipeline: the skill pipeline minus spawn steps. Spawn effects run once at
@@ -340,6 +357,9 @@ public class SkillProjectile extends Entity {
         if (tag.contains("application_duration_multiplier")) {
             this.applicationDurationMultiplier = Math.max(1.0, tag.getDouble("application_duration_multiplier"));
         }
+        if (tag.contains("power_multiplier")) {
+            setPowerMultiplier(tag.getDouble("power_multiplier"));
+        }
     }
 
     @Override
@@ -351,6 +371,7 @@ public class SkillProjectile extends Entity {
         tag.putInt("ricochet", ricochetCount);
         tag.putInt("application_intensity_bonus", applicationIntensityBonus);
         tag.putDouble("application_duration_multiplier", applicationDurationMultiplier);
+        tag.putDouble("power_multiplier", powerMultiplier);
     }
 
     @Nonnull

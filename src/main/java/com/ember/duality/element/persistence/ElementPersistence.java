@@ -1,5 +1,6 @@
 package com.ember.duality.element.persistence;
 
+import com.ember.duality.Duality;
 import com.ember.duality.element.ElementAffliction;
 import com.ember.duality.element.ElementStorage;
 import net.minecraft.nbt.CompoundTag;
@@ -44,7 +45,13 @@ public final class ElementPersistence {
 
         int version = root.getInt("version");
         if (version > CURRENT_VERSION) {
-            // Forward compatibility warning log fallback
+            // Dropping the whole list is the right call — a future schema is not safe to guess at — but
+            // the log line this comment used to only describe was never actually written, so a player
+            // moving a world back to an older Duality build lost every elemental affliction on every
+            // entity with nothing anywhere to say it had happened.
+            Duality.LOGGER.warn("Elemental data was saved by a newer format (v{} > v{}); "
+                    + "discarding {} affliction(s) this version cannot read",
+                    version, CURRENT_VERSION, root.getList("afflictions", Tag.TAG_COMPOUND).size());
             return storage;
         }
 
@@ -54,7 +61,12 @@ public final class ElementPersistence {
             try {
                 ElementAffliction affliction = ElementAffliction.load(aTag);
                 storage.setAfflictionDirect(affliction);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                // Skipping one bad entry is better than failing the entity's whole load, but silence
+                // made a recurring corruption indistinguishable from an affliction that had expired.
+                Duality.LOGGER.warn("Skipping unreadable elemental affliction at index {} of {}: {}",
+                        i, list.size(), e.getMessage());
+            }
         }
 
         return storage;

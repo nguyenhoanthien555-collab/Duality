@@ -81,10 +81,10 @@ public final class LivingWorldGameplayHandler {
         boolean isBoss = victim instanceof EnderDragon || victim instanceof WitherBoss
                 || victim instanceof ElderGuardian || victim instanceof Warden
                 || maxHealth >= 200.0f;
+        ResourceLocation cat = isBoss ? com.ember.duality.codex.CodexCategory.BOSSES : com.ember.duality.codex.CodexCategory.BESTIARY;
 
         // Dynamic auto-registration into CodexRegistry for all vanilla & modded hostile mobs
         if (!com.ember.duality.codex.CodexRegistry.isRegistered(mobId)) {
-            ResourceLocation cat = isBoss ? com.ember.duality.codex.CodexCategory.BOSSES : com.ember.duality.codex.CodexCategory.BESTIARY;
             com.ember.duality.codex.CodexRegistry.register(
                     com.ember.duality.codex.CodexRegistry.Definition.builder()
                             .entryId(mobId)
@@ -109,7 +109,7 @@ public final class LivingWorldGameplayHandler {
         CodexDiscoveryState newState = CodexKnowledgeHelper.getStateFromKills(kills);
 
         if (newState != oldState && newState.ordinal() > oldState.ordinal()) {
-            codexMemory.updateEntryState(mobId, CodexCategory.MOBS, newState, gameTime);
+            codexMemory.updateEntryState(mobId, cat, newState, gameTime);
             if (newState == CodexDiscoveryState.DISCOVERED) {
                 sendRateLimitedNotification(attackerPlayer, "NEW CREATURE DISCOVERED", victim.getDisplayName().getString(), 0x33FFDD);
             } else if (newState == CodexDiscoveryState.UNDERSTOOD) {
@@ -122,14 +122,19 @@ public final class LivingWorldGameplayHandler {
         }
 
         // Priority 7: Elite Rewards & Chronicle Tracking
-        if (com.ember.duality.elite.EliteManager.isElite(victim)) {
+        //
+        // Player-kill gated, the same way MobRarityLoot gates rarity loot: without this, an elite that
+        // drowned, fell, walked into a cactus or lost a mob-on-mob fight still paid out 3 Experience
+        // Bottles and rolled the material table, so any mob farm that could kill elites minted artifact
+        // cores with no fight involved. It also wrote the "Elite Slayer" chronicle entry — "Slew your
+        // first Elite mob in combat" — for a death no player took part in, spending a once-per-world
+        // milestone on a drowning.
+        if (attackerPlayer != null && com.ember.duality.elite.EliteManager.isElite(victim)) {
             WorldMemoryData worldMemory = WorldMemoryData.get(serverLevel);
             if (!worldMemory.hasEventOccurred("first_elite_kill")) {
                 worldMemory.recordEvent("first_elite_kill");
                 worldMemory.addChronicleEntry("Elite Slayer", "Slew your first Elite mob in combat.", gameTime);
-                if (attackerPlayer != null) {
-                    sendRateLimitedNotification(attackerPlayer, "NEW CHRONICLE ENTRY", "Elite Slayer", 0xFF6600);
-                }
+                sendRateLimitedNotification(attackerPlayer, "NEW CHRONICLE ENTRY", "Elite Slayer", 0xFF6600);
             }
 
             // Elite Drops: EXP + Materials + Fragment Chances
@@ -179,27 +184,39 @@ public final class LivingWorldGameplayHandler {
         // 4. Boss Victory Check & Priority 4: Dynamic Boss Rewards
         if (isBoss) {
             WorldMemoryData worldMemory = WorldMemoryData.get(serverLevel);
+            codexMemory.updateEntryState(mobId, CodexCategory.BOSSES, kills >= 10 ? CodexDiscoveryState.LEGENDARY : CodexDiscoveryState.MASTERED, gameTime);
             if (!worldMemory.isBossDefeated(mobId)) {
                 worldMemory.markBossDefeated(mobId);
                 worldMemory.addChronicleEntry("Slayer of " + victim.getDisplayName().getString(), "Defeated " + victim.getDisplayName().getString() + " for the first time.", gameTime);
                 sendRateLimitedNotification(attackerPlayer, "LEGENDARY VICTORY", victim.getDisplayName().getString() + " Vanquished", 0xFFD700);
-            } else if (kills >= 2 && kills <= 9) {
-                // Repeat boss kills: reward celestial ingots and radiant crystals
-                victim.spawnAtLocation(ModItems.CELESTIAL_INGOT.get(), 2);
-                victim.spawnAtLocation(ModItems.RADIANT_CRYSTAL.get(), 1);
-            } else if (kills == 10) {
-                worldMemory.addChronicleEntry("Master Slayer: " + victim.getDisplayName().getString(), "Vanquished " + victim.getDisplayName().getString() + " 10 times!", gameTime);
-                sendRateLimitedNotification(attackerPlayer, "MASTER SLAYER", victim.getDisplayName().getString() + " Mastered (10 Kills)", 0xFF00FF);
+            } else {
+                // Repeat boss kills: reward celestial ingots and radiant crystals.
+                //
+                // This was "else if (kills >= 2 && kills <= 9)" followed by an exclusive
+                // "else if (kills == 10)". Two things fell out of that chain: the 10th kill traded its
+                // materials for the milestone, and every kill from the 11th on matched no branch at all
+                // and paid nothing. A boss the player had mastered became the one boss not worth
+                // fighting, and the only two elite-exclusive materials with no other renewable source
+                // (Celestial Ingot, Radiant Crystal) stopped renewing.
+                //
+                // The kills >= 2 guard stays because the two records are independent saved data:
+                // isBossDefeated lives in WorldMemoryData and the count in EnemyMemoryData, so a world
+                // where one was reset without the other must not pay a first kill twice.
+                if (kills >= 2) {
+                    victim.spawnAtLocation(ModItems.CELESTIAL_INGOT.get(), 2);
+                    victim.spawnAtLocation(ModItems.RADIANT_CRYSTAL.get(), 1);
+                }
+
+                if (kills == 10) {
+                    worldMemory.addChronicleEntry("Master Slayer: " + victim.getDisplayName().getString(), "Vanquished " + victim.getDisplayName().getString() + " 10 times!", gameTime);
+                    sendRateLimitedNotification(attackerPlayer, "MASTER SLAYER", victim.getDisplayName().getString() + " Mastered (10 Kills)", 0xFF00FF);
+                }
             }
 
-            // Task 2: Boss Unique Loot Drops
-            if (victim instanceof WitherBoss) {
-                victim.spawnAtLocation(ModItems.WITHERED_HEART.get());
-            } else if (victim instanceof EnderDragon) {
-                victim.spawnAtLocation(ModItems.DRAGON_SOUL.get());
-            } else if (victim instanceof Warden) {
-                victim.spawnAtLocation(ModItems.ECHO_CORE.get());
-            }
+            // The Withered Heart / Dragon Soul / Echo Core drops used to be repeated here. BossManager is
+            // the semantic owner of boss reward loot and drops all three on the same LivingDeathEvent, so
+            // every Wither, Ender Dragon and Warden yielded two of its material instead of one. This
+            // handler owns world memory and repeat-kill rewards; the unique drop is not its call to make.
         }
     }
 
@@ -225,7 +242,9 @@ public final class LivingWorldGameplayHandler {
                             net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.spawn(sl, target.blockPosition(), net.minecraft.world.entity.MobSpawnType.TRIGGERED);
                         }
                     }
-                } else if (id.contains("ancient_spider") || id.contains("spider")) {
+                } else if (id.contains("spider")) {
+                    // "ancient_spider" was tested first and is itself matched by "spider", so the extra
+                    // operand could never decide the branch.
                     target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 2, false, false));
                 }
             }
@@ -241,13 +260,21 @@ public final class LivingWorldGameplayHandler {
                     defender.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100, 1, false, false));
                 } else if (id.contains("void_enderman")) {
                     if (com.ember.duality.elite.EliteManager.isAbilityReady(defender, "void_blink", 60)) {
-                        com.ember.duality.elite.EliteManager.useAbility(defender, "void_blink", 60);
                         double bx = defender.getX() + (defender.getRandom().nextDouble() - 0.5) * 8.0;
                         double by = defender.getY();
                         double bz = defender.getZ() + (defender.getRandom().nextDouble() - 0.5) * 8.0;
-                        defender.teleportTo(bx, by, bz);
-                        if (defender.level() instanceof ServerLevel sl) {
-                            sl.sendParticles(ParticleTypes.PORTAL, defender.getX(), defender.getY() + 1.0, defender.getZ(), 20, 0.5, 0.5, 0.5, 0.1);
+                        // randomTeleport, not teleportTo: the raw move does no collision or support check,
+                        // so a blink rolled into a hillside or out over a ravine put the mob inside stone
+                        // (taking IN_WALL damage) or dropped it. This is the same call vanilla Endermen and
+                        // chorus fruit use — it walks down to a supporting block and refuses a blocked
+                        // destination. Particles stay authored below rather than broadcast by the call, and
+                        // the cooldown is only spent when the blink actually happened, so a refusal retries
+                        // on the next hit instead of granting free immunity for three seconds.
+                        if (defender.randomTeleport(bx, by, bz, false)) {
+                            com.ember.duality.elite.EliteManager.useAbility(defender, "void_blink", 60);
+                            if (defender.level() instanceof ServerLevel sl) {
+                                sl.sendParticles(ParticleTypes.PORTAL, defender.getX(), defender.getY() + 1.0, defender.getZ(), 20, 0.5, 0.5, 0.5, 0.1);
+                            }
                         }
                     }
                 }

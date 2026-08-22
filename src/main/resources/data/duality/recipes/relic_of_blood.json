@@ -1,15 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " S ",
-    "SRS",
-    " S "
+    " A ",
+    "GFG",
+    " A "
   ],
   "key": {
-    "S": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
       "item": "duality:soul_gem"
     },
-    "R": {
+    "F": {
       "item": "duality:relic_fragment"
     }
   },

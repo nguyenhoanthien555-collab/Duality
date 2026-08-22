@@ -2,14 +2,42 @@
   "name": "Aethernox Bow",
   "category": "duality:items",
   "icon": "duality:aethernox_bow",
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The Aethernox Bow features Eternal Quiver mechanics, allowing draw and firing without consuming arrows. Fires triple spectral arrow volleys."
+      "text": "The $(l)Aethernox Bow$() never runs dry. $(o)Eternal Quiver$() means a plain arrow is never spent — and none is needed at all. Only tipped and spectral arrows cost you one.$(br2)Every shot is an $(l)Aether Bolt$(), and its damage follows how far you drew. A flick of the button fires nothing, spends nothing and takes no cooldown; a snap shot is worth almost nothing.$(br2)Hold for $(o)1.35 seconds$() and the bow $(l)arms$(): the string reaches full bend, a ring closes on your hand, and a chime sounds on that exact tick."
     },
     {
       "type": "patchouli:text",
-      "text": "Fully charged shots in Holy state connect targets with Light Chains; in Unholy state, arrows trigger explosive corruption bursts."
+      "title": "Bolts Place Marks",
+      "text": "An uncharged bolt is how you bank power for the charged one.$(br2)$(6)Light$() places a $(6)☀ Judgement$() mark, up to $(o)three$().$(br)$(5)Dark$() places a $(5)☾ Void$() mark, up to $(o)three$(), and blinds briefly.$(br)$(4)Balanced$() alternates ☀ and ☾, so it builds both at once.$(br2)Marks persist $(o)15 seconds$() and belong to the archer who placed them. Another player's ☀ will not feed your lance, and yours will not feed theirs."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Charged Skill",
+      "text": "A full draw releases a skill instead of a bolt, spending the marks you placed. Cooldown is $(o)1.25 seconds$(), and it runs $(o)before$() the next draw rather than during it.$(br2)$(6)Divine Judgement$() — a lance through $(o)three$() bodies, $(o)+35%$() per ☀ spent, then it brands $(o)five$() nearby hostiles.$(br2)$(5)Abyssal Execution$() — a heavy bolt through $(o)two$(), and the ☾ marks detonate $(o)2 seconds$() later.$(br2)$(4)Absolute Equilibrium$() — collapses ☀ and ☾ together, largest when they were even."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Which Skill Fires",
+      "text": "Not the state you toggle — the $(l)gear you wear$().$(br2)While you carry any alignment equipment, its dominance decides: Light gives Judgement, Dark gives Execution, and a genuinely balanced loadout gives Equilibrium.$(br2)Carry $(o)no$() alignment gear and the bow falls back to your relic's Holy or Unholy state — which means $(l)Equilibrium is something you build toward$(), never something you get by owning nothing.$(br2)You aim the shot yourself. What it brands is filtered to hostiles; allies and pets are never marked."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Aethernox Resonant",
+      "text": "$(l)Stage 2 of 3$(), reached through the Legendary upgrade path.$(br2)$(li)Draw shortens to $(o)1.10 seconds$()$(li)Judgement brands $(o)seven$() instead of five$(li)Harder bolts and lances — every stage adds base damage$(br2)The draw animation follows the shorter window rather than finishing early and waiting, so the arming tell stays honest at both stages. Resonant also carries an enchantment glint."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Aethernox Eternal",
+      "text": "$(l)Stage 3 of 3$(), and it changes what a charged release is.$(br2)$(li)The charged skill $(o)echoes once$(), about a second later at reduced force$(li)It leaves a $(o)3 second$() field $(o)5 blocks$() around the impact$(br2)Both stages keep everything below them — Eternal still draws in 1.10 seconds and still brands seven."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Forging the Bow",
+      "recipe": "duality:aethernox_bow",
+      "text": "Two $(l)Ancient Bow Limbs$(), two $(l)Celestial Strings$(), two $(l)Ancient Mechanisms$() and one $(l)Divine Core$() — and two $(l)Echo Cores$() to seat the limbs.$(br2)The Echo Cores are the gate: they come out of the $(l)Warden Depths boss chest$(), so the bow is not built from the depths alone but from clearing them. Everything else traces back to Warden Depths materials — see $(l)Legendary Materials$() under Crafting & Progression.$(br2)The bow is $(o)Epic$(), fireproof, and has 2048 durability."
     }
   ]
 }

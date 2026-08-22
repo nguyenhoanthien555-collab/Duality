@@ -1,8 +1,8 @@
 {
-  "primaryElement": "duality:light",
-  "secondaryElement": "duality:darkness",
+  "primaryElement": "duality:darkness",
+  "secondaryElement": "duality:earth",
   "priority": 200,
-  "cooldownTicks": 0,
+  "cooldownTicks": 60,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

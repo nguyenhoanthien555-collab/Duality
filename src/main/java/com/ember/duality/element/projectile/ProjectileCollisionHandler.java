@@ -161,7 +161,10 @@ public final class ProjectileCollisionHandler {
                     .withElementalApplication(
                             projectile.getApplicationIntensityBonus(),
                             projectile.getApplicationDurationMultiplier()
-                    );
+                    )
+                    // Re-stamped from the projectile because this context is built fresh at impact: the
+                    // cast's own context is long gone by the time the bolt lands.
+                    .withCharmPower(projectile.getPowerMultiplier());
 
             try (var pipelineScope = ElementProfiler.profile(ElementProfiler.Operation.PROJECTILE_PIPELINE)) {
                 projectile.getPipeline().execute(context, skill, List.of(target));

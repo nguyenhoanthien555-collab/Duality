@@ -1,0 +1,448 @@
+#! Gilded -- the ceremonial rung, and deliberately the least armour on the ladder.
+#!
+#! A parade harness: an open gold circlet with an open crown, a nasal bar and a
+#! laurel fin, worn over a dark gambeson.  The face is bare, the crown is bare,
+#! and the crest is a single fore-aft laurel ridge -- everything above the brow is
+#! ornament rather than protection, which is what leaves the rest of the ladder
+#! somewhere to grow into.
+#!
+#! Construction: circlet + nasal + ear discs + nape lame; a ridged cuirass with
+#! pectoral bosses and a laurel band; studded belt over a fauld; pauldron,
+#! rerebrace, couter and vambrace down each arm with the hand bare; cuisse,
+#! poleyn and greave under a low gilded shoe.
+
+@ gilded l1 head.top
+........
+..####..
+.##..##.
+.#....#.
+.#....#.
+.##..##.
+..####..
+........
+
+@ gilded l1 head.front
+........
+.######.
+.#=..=#.
+...##...
+...##...
+..#..#..
+........
+........
+
+@ gilded l1 head.right
+........
+.######.
+########
+##oo=###
+##...###
+.##..##.
+.######.
+........
+
+@ gilded l1 head.left = mirror head.right
+
+@ gilded l1 head.back
+........
+.######.
+########
+#======#
+.######.
+..####..
+........
+........
+
+@ gilded l1 hat.top
+........
+...++...
+...++...
+..++++..
+..++++..
+...++...
+...++...
+........
+
+@ gilded l1 hat.front
+...++...
+..+==+..
+.######.
+........
+........
+........
+........
+........
+
+@ gilded l1 hat.right
+....++..
+...+++..
+..###...
+..##....
+........
+........
+........
+........
+
+@ gilded l1 hat.left = mirror hat.right
+
+@ gilded l1 hat.back
+...++...
+..+==+..
+.######.
+.######.
+........
+........
+........
+........
+
+@ gilded l1 body.top
+########
+########
+########
+########
+
+@ gilded l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ gilded l1 body.front
+#======#
+#=++++=#
+########
+#+####+#
+#+#oo#+#
+#++##++#
+#--##--#
+::::::::
+;o=..=o;
+########
+##-##-##
+.######.
+
+@ gilded l1 body.right
+####
+#==#
+####
+#++#
+#++#
+#++#
+#--#
+::::
+;oo;
+####
+##-#
+.###
+
+@ gilded l1 body.left = mirror body.right
+
+@ gilded l1 body.back
+#======#
+#=++++=#
+########
+#+####+#
+#+#--#+#
+#++##++#
+#--##--#
+::::::::
+;::::::;
+########
+##-##-##
+.######.
+
+@ gilded l1 arms.top
+.##.
+####
+####
+.##.
+
+@ gilded l1 arms.bottom
+....
+.##.
+.##.
+....
+
+@ gilded l1 arms.front
+####
+#++#
+####
+#--#
+####
+#oo#
+####
+#--#
+====
+####
+#oo#
+....
+
+@ gilded l1 arms.right
+####
+#++#
+####
+#--#
+####
+####
+#--#
+####
+====
+#oo#
+####
+....
+
+@ gilded l1 arms.left = mirror arms.right
+
+@ gilded l1 arms.back
+####
+#++#
+####
+#--#
+####
+####
+####
+#--#
+====
+####
+####
+....
+
+@ gilded l1 legs.top
+....
+....
+....
+....
+
+@ gilded l1 legs.bottom
+####
+####
+####
+####
+
+@ gilded l1 legs.front
+....
+....
+....
+....
+....
+....
+####
+#==#
+####
+#oo#
+####
+####
+
+@ gilded l1 legs.right
+....
+....
+....
+....
+....
+....
+####
+#==#
+####
+####
+#--#
+####
+
+@ gilded l1 legs.left = mirror legs.right
+
+@ gilded l1 legs.back
+....
+....
+....
+....
+....
+....
+####
+#==#
+####
+####
+####
+####
+
+@ gilded l2 body.top
+........
+........
+........
+........
+
+@ gilded l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ gilded l2 body.front
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;o=..=o;
+########
+###..###
+###..###
+.##..##.
+
+@ gilded l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+####
+####
+####
+.###
+
+@ gilded l2 body.left = mirror body.right
+
+@ gilded l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+########
+###..###
+###..###
+.##..##.
+
+@ gilded l2 legs.top
+####
+####
+####
+####
+
+@ gilded l2 legs.bottom
+....
+.##.
+.##.
+....
+
+@ gilded l2 legs.front
+####
+#++#
+#++#
+####
+#--#
+#oo#
+####
+#++#
+####
+####
+####
+....
+
+@ gilded l2 legs.right
+####
+#++#
+####
+####
+#--#
+####
+####
+#++#
+####
+####
+####
+....
+
+@ gilded l2 legs.left = mirror legs.right
+
+@ gilded l2 legs.back
+####
+####
+####
+####
+#--#
+####
+####
+####
+####
+####
+####
+....
+
+@ gilded icon helmet
+................
+................
+....KKKKKKKK....
+...KHHHHHHHHK...
+..KHLLLLLLLLHK..
+..KLMMMMMMMMLK..
+..KTTTTTTTTTTK..
+..KLMoMMMMoMLK..
+..KMMKKKKKKMMK..
+..KMSK....KSMK..
+..KMSK....KSMK..
+..KDSK....KSDK..
+...KK......KK...
+................
+................
+................
+
+@ gilded icon chestplate
+................
+..KKKK....KKKK..
+.KHHHHK..KHHHHK.
+.KLMMLKKKKLMMLK.
+.KMTTTTTTTTTTMK.
+.KMLLLLLLLLLLMK.
+.KMLoMMMMMMoLMK.
+.KMLMMSSSSMMLMK.
+..KMMMSSSSMMMK..
+..KMMMMMMMMMMK..
+..KuuuuuuuuuuK..
+..KuHuuuuHuuuK..
+..KMMMMMMMMMMK..
+...KMMSSSSMMK...
+....KKK..KKK....
+................
+
+@ gilded icon leggings
+................
+................
+...KKKKKKKKKK...
+...KuuuuuuuuK...
+...KuHuuuuHuK...
+...KMMMMMMMMK...
+...KMSKKKKSMK...
+...KMSK..KSMK...
+...KLMK..KMLK...
+...KTTK..KTTK...
+...KLMK..KMLK...
+...KMSK..KSMK...
+...KMSK..KSMK...
+...KDDK..KDDK...
+....KK....KK....
+................
+
+@ gilded icon boots
+................
+................
+................
+....KKK..KKK....
+...KTTTKKTTTK...
+...KLMLKKLMLK...
+...KMMMKKMMMK...
+...KMMMKKMMMK...
+..KKMMMKKMMMKK..
+..KHLLLKKLLLHK..
+.KHLMMMKKMMMLHK.
+.KMMMMMKKMMMMMK.
+.KDDDDDKKDDDDDK.
+..KKKKK..KKKKK..
+................
+................

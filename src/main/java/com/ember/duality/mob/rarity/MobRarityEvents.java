@@ -103,7 +103,11 @@ public final class MobRarityEvents {
         int souls = rarity.getSoulValue();
         Entity killer = event.getSource().getEntity();
         if (killer instanceof ServerPlayer player) {
-            MobRarityManager.addSouls(event.getEntity(), souls);
+            // Credit the killer, not the corpse. This previously wrote to
+            // event.getEntity() — the dying mob — whose persistent data is
+            // discarded moments later, so every soul ever earned was lost and
+            // the resolved `player` local went unused.
+            MobRarityManager.addSouls(player, souls);
             // Future: Duality relic integration for soul absorption
         }
     }
@@ -188,6 +192,12 @@ public final class MobRarityEvents {
         Level level = entity.level();
         if (level.isClientSide()) return;
 
+        // Once per mob, ever. The only caller is onEntityJoin, which fires on every deserialization —
+        // so a Godlike mob standing in a chunk the player keeps re-entering re-announced itself, with
+        // the Wither death scream, on each return trip. The flag lives in the entity's persistent data
+        // alongside the rarity itself, so it survives the reload that caused the repeat.
+        if (MobRarityManager.hasAnnounced(entity)) return;
+
         double range = DualityConfig.rarityNotifyRange.get();
 
         boolean isGodlike = rarity == MobRarity.GODLIKE;
@@ -195,13 +205,22 @@ public final class MobRarityEvents {
                 ? Component.translatable("duality.notify.godlike").withStyle(rarity.getColor())
                 : Component.translatable("duality.notify.legendary").withStyle(rarity.getColor());
 
+        boolean notified = false;
         for (Player p : level.players()) {
             if (p.distanceTo(entity) <= range) {
                 p.displayClientMessage(msg, true);
                 p.level().playSound(null, p.getX(), p.getY(), p.getZ(),
                         isGodlike ? SoundEvents.WITHER_DEATH : SoundEvents.ENDER_DRAGON_GROWL,
                         SoundSource.HOSTILE, isGodlike ? 0.8f : 0.5f, isGodlike ? 0.3f : 0.6f);
+                notified = true;
             }
+        }
+
+        // Only spend the flag once someone was actually there to hear it. Mobs usually spawn outside
+        // notify range, so marking unconditionally would consume the warning on an empty room and the
+        // player who later walks up on a Godlike mob would get no warning at all.
+        if (notified) {
+            MobRarityManager.markAnnounced(entity);
         }
     }
 }

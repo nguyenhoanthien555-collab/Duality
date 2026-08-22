@@ -9,8 +9,10 @@ public final class ClientSkillData {
 
     private static String visionId = "duality:fire_vision";
     private static int castStateOrdinal = 0;
-    private static double currentMana = 100.0;
-    private static double maxMana = 100.0;
+    // Matches PlayerSkillState's own pool so the HUD's first frame -- drawn before the first state packet
+    // arrives -- shows a full bar rather than a bar that is 62% full and then jumps.
+    private static double currentMana = 160.0;
+    private static double maxMana = 160.0;
     private static double ultimateEnergy = 0.0;
 
     /**

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FXF",
+    "PAP",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "duality:dark_piece"
+    },
+    "X": {
+      "item": "duality:abyssal_memory"
+    },
+    "P": {
+      "item": "duality:void_crystal"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:abyssal_cleaver",
+    "count": 1
+  }
+}

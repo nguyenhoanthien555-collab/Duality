@@ -25,7 +25,7 @@ public final class MagnetizeReaction implements ReactionExecutor {
         tag.putBoolean("magnetized", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(4.0f),
+                ReactionEffects.damage(2.5f),
                 ReactionEffects.slow(40, -0.30),
                 ReactionEffects.metadata("magnetized", true)
         );

@@ -89,11 +89,12 @@ public final class EquipmentEffectResolver {
      * Converts a defense bonus into proportional damage reduction.
      *
      * <p>The authored magnitudes are percentage-shaped — {@code 0.10} and {@code 0.15} — and every
-     * player-facing description states a percentage ("+5% Defense" in the Patchouli guide, "+5%
-     * Defense" in the artifact entries). Mapping them onto {@code generic.armor ADDITION} spent them
-     * as flat armor points instead, so {@code defense_bonus} granted 0.1 of a point against a
-     * netherite chestplate's 8 — roughly a fiftieth of the advertised value, across ten artifact
-     * declarations.
+     * player-facing description states a percentage: the Patchouli guide's artifact table reads
+     * "-10% taken, or -15% strong", and its Sacred Books entry spells the mapping out in as many
+     * words ("It multiplies the damage you take by 0.90, before armour"). Mapping them onto
+     * {@code generic.armor ADDITION} spent them as flat armor points instead, so
+     * {@code defense_bonus} granted 0.1 of a point against a netherite chestplate's 8 — roughly a
+     * fiftieth of the advertised value, across ten artifact declarations.
      *
      * <p>Reducing the incoming amount rather than raising armor also keeps the value truthful:
      * vanilla armor has diminishing returns and is bypassed entirely by several damage types, so an

@@ -2,14 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     " L ",
-    "LRL",
+    "OFO",
     " L "
   ],
   "key": {
     "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "O": {
       "item": "duality:lightning_orb"
     },
-    "R": {
+    "F": {
       "item": "duality:relic_fragment"
     }
   },

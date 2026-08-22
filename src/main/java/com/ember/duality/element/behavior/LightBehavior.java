@@ -46,7 +46,8 @@ public final class LightBehavior implements ElementBehavior {
 
         // Radiate holy damage against Undead targets every 30 ticks
         if (entity.isInvertedHealAndHarm() && context.tickCounter() > 0 && context.tickCounter() % 30 == 0) {
-            entity.hurt(entity.damageSources().magic(), 1.5f);
+            entity.hurt(entity.damageSources().magic(),
+                    ElementBehavior.scaleByIntensity(1.5f, context.affliction().getIntensity()));
             return TickResult.MUTATED;
         }
 

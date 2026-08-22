@@ -1,0 +1,471 @@
+#! Heavy unholy -- the last tier before the endgame, and the most aggressive
+#! silhouette on the ladder.
+#!
+#! Construction motif: SCALES AND SPIKES.  The harness is built from staggered
+#! courses of scale, authored as offset `-` lap lines so that no two adjacent rows
+#! break in the same column -- which is what stops a scale coat from reading as
+#! horizontal banding.  Every course ends in a barb, and each barb is a single
+#! column cut out of the silhouette, so the outline is saw-toothed from any angle.
+#!
+#! The helm is sealed: a painted `~` slit, twin horns running the full length of
+#! `hat.top` and out over the brow, and a `~` jaw grille worked into
+#! `hat.bottom`.
+#!
+#! Silhouette signature: spiked pauldron corners (`#.#.` / `.#.#` on `arms.top`),
+#! alternating barbs down every limb, and a sabaton whose sole is cut into claws.
+
+@ heavy_unholy l1 head.top
+########
+########
+########
+########
+########
+########
+########
+########
+
+@ heavy_unholy l1 head.front
+########
+########
+#~~~~~~#
+########
+##-##-##
+########
+##-##-##
+.######.
+
+@ heavy_unholy l1 head.right
+########
+########
+########
+##-##-##
+########
+##-##-##
+########
+.######.
+
+@ heavy_unholy l1 head.left = mirror head.right
+
+@ heavy_unholy l1 head.back
+########
+########
+##-##-##
+########
+##-##-##
+########
+########
+.######.
+
+@ heavy_unholy l1 head.bottom
+.#%%%%#.
+########
+##%%%%##
+##%%%%##
+##%%%%##
+########
+.#%%%%#.
+..%%%%..
+
+@ heavy_unholy l1 hat.top
+++....++
+++#..#++
+++#..#++
+++####++
+++####++
+++#..#++
+++#..#++
+++....++
+
+@ heavy_unholy l1 hat.front
+++....++
+++#==#++
+.######.
+........
+........
+........
+........
+........
+
+@ heavy_unholy l1 hat.right
+++++....
+.++++...
+..#####.
+.#######
+.######.
+.#####..
+........
+........
+
+@ heavy_unholy l1 hat.left = mirror hat.right
+
+@ heavy_unholy l1 hat.back
+++....++
+++#==#++
+.######.
+.######.
+.######.
+..####..
+........
+........
+
+@ heavy_unholy l1 hat.bottom
+.######.
+#~#~#~#~
+#......#
+#......#
+#......#
+#......#
+#~#~#~#~
+.######.
+
+@ heavy_unholy l1 body.top
+########
+########
+########
+########
+
+@ heavy_unholy l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ heavy_unholy l1 body.front
+#*##*##*
+##-##-##
+#-##-##-
+##%%%%##
+#-##-##-
+##-##-##
+#--##--#
+::::::::
+;o=..=o;
+#-##-##-
+.#-##-#.
+..-##-..
+
+@ heavy_unholy l1 body.right
+#*#.
+#*-#
+#*#.
+##%#
+#-#.
+##-#
+#--#
+::::
+;oo;
+#-#.
+##-#
+.*#.
+
+@ heavy_unholy l1 body.left = mirror body.right
+
+@ heavy_unholy l1 body.back
+#*##*##*
+##-##-##
+#-##-##-
+##-##-##
+#-##-##-
+##-##-##
+#--##--#
+::::::::
+;::::::;
+#-##-##-
+.#-##-#.
+.######.
+
+@ heavy_unholy l1 arms.top
+#.#.
+####
+####
+.#.#
+
+@ heavy_unholy l1 arms.bottom
+###.
+####
+####
+.###
+
+@ heavy_unholy l1 arms.front
+####
+#-#.
+##-#
+.#-#
+##-#
+#++#
+#-#.
+##-#
+.#-#
+====
+#oo#
+#.##
+
+@ heavy_unholy l1 arms.right
+####
+.#-#
+#-##
+#-#.
+#-##
+#++#
+.#-#
+#-##
+#-#.
+====
+####
+##.#
+
+@ heavy_unholy l1 arms.left = mirror arms.right
+
+@ heavy_unholy l1 arms.back
+####
+#-#.
+##-#
+.#-#
+##-#
+##-#
+#-#.
+##-#
+.#-#
+====
+####
+#.##
+
+@ heavy_unholy l1 legs.top
+....
+....
+....
+....
+
+@ heavy_unholy l1 legs.bottom
+#%#.
+####
+####
+.#%#
+
+@ heavy_unholy l1 legs.front
+....
+....
+....
+....
+....
+####
+#-#.
+##-#
+.#~#
+##%#
+====
+#.##
+
+@ heavy_unholy l1 legs.right
+....
+....
+....
+....
+....
+####
+.#-#
+#-##
+#~#.
+#%##
+====
+##.#
+
+@ heavy_unholy l1 legs.left = mirror legs.right
+
+@ heavy_unholy l1 legs.back
+....
+....
+....
+....
+....
+####
+#-#.
+##-#
+.#~#
+####
+####
+####
+
+@ heavy_unholy l2 body.top
+........
+........
+........
+........
+
+@ heavy_unholy l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ heavy_unholy l2 body.front
+........
+........
+........
+........
+.#%%%%#.
+.#%%%%#.
+::::::::
+;o=..=o;
+#-##-##-
+##-##-##
+##%##%##
+.#.#.#.#
+
+@ heavy_unholy l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#-#.
+##-#
+####
+.##.
+
+@ heavy_unholy l2 body.left = mirror body.right
+
+@ heavy_unholy l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+#-##-##-
+##-##-##
+########
+#.#.#.#.
+
+@ heavy_unholy l2 legs.top
+####
+####
+####
+####
+
+@ heavy_unholy l2 legs.bottom
+#.#.
+####
+####
+.#.#
+
+@ heavy_unholy l2 legs.front
+####
+#-#.
+##-#
+.#-#
+##-#
+#++#
+#++#
+#-#.
+##-#
+.#-#
+====
+####
+
+@ heavy_unholy l2 legs.right
+####
+.#-#
+#-##
+#-#.
+#-##
+#++#
+####
+.#-#
+#-##
+#-#.
+#-##
+.##.
+
+@ heavy_unholy l2 legs.left = mirror legs.right
+
+@ heavy_unholy l2 legs.back
+####
+#-#.
+##-#
+.#-#
+####
+####
+####
+#-#.
+##-#
+.#-#
+####
+.##.
+
+@ heavy_unholy icon helmet
+.K............K.
+.KK..........KK.
+.KHK........KHK.
+.KHHKKKKKKKKHHK.
+.KHLHHHTTHHHLHK.
+..KLMMMTTMMMLK..
+..KLMWWTTWWMLK..
+.KKLMMMTTMMMLKK.
+.KHLMKKTTKKMLHK.
+.KMSMK.tt.KMSMK.
+.KMSMK.tt.KMSMK.
+..KSSKKttKKSSK..
+..KDSMWWWWMSDK..
+....KbNNNNbK....
+.....KKKKKK.....
+................
+
+@ heavy_unholy icon chestplate
+KK..........KK..
+KHK........KHK..
+KHHKKKKKKKKHHK..
+KHLHHHBBHHHLHK..
+KLMMLMBBMLMMLK..
+.KMMLMBBMLMMK...
+.KMHMLBBLMHMK...
+.KMMMLBBLMMMK...
+.KGAaLBBLaAGK...
+.KuuuuuuuuuuK...
+.KuHuuuuuuHuK...
+.KMMMMTWWTMMK...
+.KMSSSTWWTSSK...
+..KDDDTWWTDDK...
+...KKKKKKKKK....
+................
+
+@ heavy_unholy icon leggings
+................
+................
+.KKKKKKKKKKKK...
+.KuuuuuuuuuuK...
+.KuHuuuuuuHuK...
+.KNNNNNNNNNNK...
+.KMMMTWWTMMMK...
+.KMSK....KSMK...
+.KLMK....KMLK...
+.KMSK....KSMK...
+.KWWK....KWWK...
+.KMSK....KSMK...
+.KLMK....KMLK...
+.KDSK....KSDK...
+..KK......KK....
+................
+
+@ heavy_unholy icon boots
+................
+................
+..K..K....K..K..
+..KKKK....KKKK..
+..KHLLK..KLLHK..
+..KLMMK..KMMLK..
+..KMSMK..KMSMK..
+..KWWWK..KWWWK..
+.KKMSMK..KMSMKK.
+.KHLMMK..KMMLHK.
+.KLMBBKK.KKBBMLK
+.KMSSSKK.KKSSSMK
+.KbNNNKK.KKNNNbK
+..KKKKK...KKKKK.
+................
+................

@@ -152,7 +152,20 @@ public final class EliteManager {
                     : AttributeModifier.Operation.MULTIPLY_BASE;
             inst.addPermanentModifier(new AttributeModifier(id, "Elite " + mod.attribute(), mod.value(), op));
         }
-        if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
+        // Fill the new health bar, the way MobRarityApplier does after its own multipliers.
+        //
+        // A MULTIPLY_BASE max_health modifier raises the ceiling without touching current health, and
+        // the elite roll runs immediately after the rarity roll has already healed the mob to its
+        // pre-elite maximum. A Rare zombie promoted to Ancient Revenant therefore left this method
+        // holding 30 health against a 100 ceiling (base 20, rarity +0.5, elite +3.5): visibly wounded
+        // on spawn, and no tougher than the plain Rare zombie it was a moment earlier, so the entire
+        // authored health multiplier bought nothing. The clamp this replaces only covered the opposite
+        // case, which a positive multiplier cannot produce.
+        //
+        // Safe against mid-fight top-ups: both callers promote at spawn — the roll in MobRarityEvents,
+        // and WardenDepths' champion promotion, which is guarded by isElite() and a finalize stamp —
+        // and chunk reload goes through reapply(), which re-inits combat AI without re-running this.
+        entity.setHealth(entity.getMaxHealth());
     }
 
     private static net.minecraft.world.entity.ai.attributes.Attribute resolveAttribute(String name) {
@@ -221,12 +234,46 @@ public final class EliteManager {
         abilityCooldowns.computeIfAbsent(entityId, k -> new HashMap<>())
                 .put(abilityId, gameTime + cooldownTicks);
     }
-    /** Fallback: approximate game ticks from system time (for contexts without Level access). */
+
+    /**
+     * The server's game time, for callers that hold only an entity UUID.
+     *
+     * <p>These two overloads used to read {@code System.currentTimeMillis() / 50} instead, and that is
+     * a different clock, not an approximation of the same one. {@link #abilityCooldowns} stores deadlines
+     * written by the {@code LivingEntity} overloads as {@code level.getGameTime() + cooldownTicks} —
+     * ticks since the world was created, in the low millions for a mature save — while epoch
+     * milliseconds over 50 is on the order of 3.5 × 10^10. The two writers share one map keyed by
+     * {@code (entity UUID, ability id)}, and {@code CombatManager} gates exactly the abilities
+     * {@code EliteAbilityEngine} does, so the mixing was guaranteed rather than incidental:
+     *
+     * <ul>
+     *   <li>a deadline written in wall-clock is always far in the future to a game-time reader, so
+     *       {@code EliteAbilityEngine} saw the ability as permanently on cooldown and stopped firing it;
+     *   <li>a deadline written in game time is always in the past to a wall-clock reader, so
+     *       {@code CombatManager} saw it as permanently ready and re-proposed it every decision.
+     * </ul>
+     *
+     * <p>Game time is also the clock the cooldown values are authored against — {@code cooldownTicks} on
+     * {@code AbilityRef} — and it pauses when the server pauses, which wall-clock does not.
+     *
+     * <p>Returns 0 with no server, where nothing can be on cooldown anyway: a null-safe read that keeps
+     * these overloads usable from a headless test.
+     */
+    private static long serverGameTime() {
+        net.minecraft.server.MinecraftServer server =
+                net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return 0L;
+        // Every dimension shares one game time: DerivedLevelData delegates getGameTime to the overworld's
+        // level data, so the overworld's value is the server's value and not merely one level's.
+        return server.overworld().getGameTime();
+    }
+
+    /** Convenience overloads for contexts without Level access; they read the server's game time. */
     public static boolean isAbilityReady(UUID entityId, String abilityId, int cooldownTicks) {
-        return isAbilityReady(entityId, abilityId, System.currentTimeMillis() / 50);
+        return isAbilityReady(entityId, abilityId, serverGameTime());
     }
     public static void useAbility(UUID entityId, String abilityId, int cooldownTicks) {
-        useAbility(entityId, abilityId, System.currentTimeMillis() / 50, cooldownTicks);
+        useAbility(entityId, abilityId, serverGameTime(), cooldownTicks);
     }
 
     // ===== DEATH HANDLER =====

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "CLC",
+    " E "
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "minecraft:chain"
+    },
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "E": {
+      "item": "duality:greater_essence"
+    }
+  },
+  "result": {
+    "item": "duality:stormchain",
+    "count": 1
+  }
+}

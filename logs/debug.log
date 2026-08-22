@@ -1,13 +1,13 @@
-[15Aug2026 21:25:03.131] [Test worker/DEBUG] [io.netty.util.internal.logging.InternalLoggerFactory/]: Using SLF4J as the default logging framework
-[15Aug2026 21:25:03.131] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.level: simple
-[15Aug2026 21:25:03.131] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.targetRecords: 4
-[15Aug2026 21:25:03.153] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: -Dio.netty.noUnsafe: false
-[15Aug2026 21:25:03.153] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: Java version: 17
-[15Aug2026 21:25:03.154] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.theUnsafe: available
-[15Aug2026 21:25:03.155] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.copyMemory: available
-[15Aug2026 21:25:03.155] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.storeFence: available
-[15Aug2026 21:25:03.156] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.Buffer.address: available
-[15Aug2026 21:25:03.156] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: direct buffer constructor: unavailable
+[22Aug2026 12:55:10.695] [Test worker/DEBUG] [io.netty.util.internal.logging.InternalLoggerFactory/]: Using SLF4J as the default logging framework
+[22Aug2026 12:55:10.698] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.level: simple
+[22Aug2026 12:55:10.698] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.targetRecords: 4
+[22Aug2026 12:55:10.711] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: -Dio.netty.noUnsafe: false
+[22Aug2026 12:55:10.711] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: Java version: 17
+[22Aug2026 12:55:10.711] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.theUnsafe: available
+[22Aug2026 12:55:10.713] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.copyMemory: available
+[22Aug2026 12:55:10.713] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: sun.misc.Unsafe.storeFence: available
+[22Aug2026 12:55:10.713] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.Buffer.address: available
+[22Aug2026 12:55:10.713] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: direct buffer constructor: unavailable
 java.lang.UnsupportedOperationException: Reflective setAccessible(true) disabled
 	at io.netty.util.internal.ReflectionUtil.trySetAccessible(ReflectionUtil.java:31) ~[netty-common-4.1.82.Final.jar:4.1.82.Final]
 	at io.netty.util.internal.PlatformDependent0$5.run(PlatformDependent0.java:288) ~[netty-common-4.1.82.Final.jar:4.1.82.Final]
@@ -17,7 +17,7 @@ java.lang.UnsupportedOperationException: Reflective setAccessible(true) disabled
 	at io.netty.util.internal.PlatformDependent.<clinit>(PlatformDependent.java:88) ~[netty-common-4.1.82.Final.jar:4.1.82.Final]
 	at io.netty.buffer.UnpooledByteBufAllocator.<clinit>(UnpooledByteBufAllocator.java:37) ~[netty-buffer-4.1.82.Final.jar:4.1.82.Final]
 	at io.netty.buffer.Unpooled.<clinit>(Unpooled.java:75) ~[netty-buffer-4.1.82.Final.jar:4.1.82.Final]
-	at com.ember.duality.element.network.ReactionTriggeredPacketTest.testEncodeDecodeWithCoordinates(ReactionTriggeredPacketTest.java:35) ~[test/:?]
+	at com.ember.duality.AlignmentGatingAndSyncTest.testSyncAlignmentPacketCodec(AlignmentGatingAndSyncTest.java:111) ~[test/:?]
 	at jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:?]
 	at jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[?:?]
 	at jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:?]
@@ -102,9 +102,9 @@ java.lang.UnsupportedOperationException: Reflective setAccessible(true) disabled
 	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:66) ~[?:?]
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69) ~[gradle-worker.jar:?]
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74) ~[gradle-worker.jar:?]
-[15Aug2026 21:25:03.163] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.Bits.unaligned: available, true
-[15Aug2026 21:25:03.163] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: jdk.internal.misc.Unsafe.allocateUninitializedArray(int): unavailable
-java.lang.IllegalAccessException: class io.netty.util.internal.PlatformDependent0$7 cannot access class jdk.internal.misc.Unsafe (in module java.base) because module java.base does not export jdk.internal.misc to unnamed module @6253c26
+[22Aug2026 12:55:10.718] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.Bits.unaligned: available, true
+[22Aug2026 12:55:10.718] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: jdk.internal.misc.Unsafe.allocateUninitializedArray(int): unavailable
+java.lang.IllegalAccessException: class io.netty.util.internal.PlatformDependent0$7 cannot access class jdk.internal.misc.Unsafe (in module java.base) because module java.base does not export jdk.internal.misc to unnamed module @659499f1
 	at jdk.internal.reflect.Reflection.newIllegalAccessException(Reflection.java:392) ~[?:?]
 	at java.lang.reflect.AccessibleObject.checkAccess(AccessibleObject.java:674) ~[?:?]
 	at java.lang.reflect.Method.invoke(Method.java:561) ~[?:?]
@@ -115,7 +115,7 @@ java.lang.IllegalAccessException: class io.netty.util.internal.PlatformDependent
 	at io.netty.util.internal.PlatformDependent.<clinit>(PlatformDependent.java:88) ~[netty-common-4.1.82.Final.jar:4.1.82.Final]
 	at io.netty.buffer.UnpooledByteBufAllocator.<clinit>(UnpooledByteBufAllocator.java:37) ~[netty-buffer-4.1.82.Final.jar:4.1.82.Final]
 	at io.netty.buffer.Unpooled.<clinit>(Unpooled.java:75) ~[netty-buffer-4.1.82.Final.jar:4.1.82.Final]
-	at com.ember.duality.element.network.ReactionTriggeredPacketTest.testEncodeDecodeWithCoordinates(ReactionTriggeredPacketTest.java:35) ~[test/:?]
+	at com.ember.duality.AlignmentGatingAndSyncTest.testSyncAlignmentPacketCodec(AlignmentGatingAndSyncTest.java:111) ~[test/:?]
 	at jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:?]
 	at jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[?:?]
 	at jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:?]
@@ -200,213 +200,398 @@ java.lang.IllegalAccessException: class io.netty.util.internal.PlatformDependent
 	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:66) ~[?:?]
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69) ~[gradle-worker.jar:?]
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74) ~[gradle-worker.jar:?]
-[15Aug2026 21:25:03.167] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.DirectByteBuffer.<init>(long, int): unavailable
-[15Aug2026 21:25:03.167] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: sun.misc.Unsafe: available
-[15Aug2026 21:25:03.167] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: maxDirectMemory: 536870912 bytes (maybe)
-[15Aug2026 21:25:03.167] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.tmpdir: C:\Users\HOANTH~1\AppData\Local\Temp (java.io.tmpdir)
-[15Aug2026 21:25:03.167] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.bitMode: 64 (sun.arch.data.model)
-[15Aug2026 21:25:03.168] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: Platform: Windows
-[15Aug2026 21:25:03.168] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.maxDirectMemory: -1 bytes
-[15Aug2026 21:25:03.168] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.uninitializedArrayAllocationThreshold: -1
-[15Aug2026 21:25:03.169] [Test worker/DEBUG] [io.netty.util.internal.CleanerJava9/]: java.nio.ByteBuffer.cleaner(): available
-[15Aug2026 21:25:03.169] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.noPreferDirect: false
-[15Aug2026 21:25:03.175] [Test worker/DEBUG] [io.netty.buffer.AbstractByteBuf/]: -Dio.netty.buffer.checkAccessible: true
-[15Aug2026 21:25:03.175] [Test worker/DEBUG] [io.netty.buffer.AbstractByteBuf/]: -Dio.netty.buffer.checkBounds: true
-[15Aug2026 21:25:03.176] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetectorFactory/]: Loaded default ResourceLeakDetector: io.netty.util.ResourceLeakDetector@4ad3d266
-[15Aug2026 21:25:03.181] [Test worker/DEBUG] [io.netty.util.internal.InternalThreadLocalMap/]: -Dio.netty.threadLocalMap.stringBuilder.initialSize: 1024
-[15Aug2026 21:25:03.181] [Test worker/DEBUG] [io.netty.util.internal.InternalThreadLocalMap/]: -Dio.netty.threadLocalMap.stringBuilder.maxSize: 4096
-[15Aug2026 21:25:03.183] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.numHeapArenas: 21
-[15Aug2026 21:25:03.183] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.numDirectArenas: 21
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.pageSize: 8192
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxOrder: 9
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.chunkSize: 4194304
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.smallCacheSize: 256
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.normalCacheSize: 64
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxCachedBufferCapacity: 32768
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.cacheTrimInterval: 8192
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.cacheTrimIntervalMillis: 0
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.useCacheForAllThreads: false
-[15Aug2026 21:25:03.184] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxCachedByteBuffersPerChunk: 1023
-[15Aug2026 21:25:03.190] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.allocator.type: pooled
-[15Aug2026 21:25:03.190] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.threadLocalDirectBufferSize: 0
-[15Aug2026 21:25:03.190] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.maxThreadLocalCharBufferSize: 16384
-[15Aug2026 21:25:03.301] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
-[15Aug2026 21:25:03.314] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
-[15Aug2026 21:25:03.316] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
-[15Aug2026 21:25:03.316] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
-[15Aug2026 21:25:03.316] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
-[15Aug2026 21:25:03.318] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
-[15Aug2026 21:25:03.318] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
-[15Aug2026 21:25:03.401] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
-[15Aug2026 21:25:03.404] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
-[15Aug2026 21:25:03.409] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
-[15Aug2026 21:25:03.409] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
-[15Aug2026 21:25:03.409] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
-[15Aug2026 21:25:03.409] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
-[15Aug2026 21:25:03.437] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
-[15Aug2026 21:25:03.437] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
-[15Aug2026 21:25:03.437] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
-[15Aug2026 21:25:03.467] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
-[15Aug2026 21:25:03.468] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
-[15Aug2026 21:25:03.470] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
-[15Aug2026 21:25:03.471] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
-[15Aug2026 21:25:03.472] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
-[15Aug2026 21:25:03.472] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:10.725] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent0/]: java.nio.DirectByteBuffer.<init>(long, int): unavailable
+[22Aug2026 12:55:10.725] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: sun.misc.Unsafe: available
+[22Aug2026 12:55:10.725] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: maxDirectMemory: 536870912 bytes (maybe)
+[22Aug2026 12:55:10.727] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.tmpdir: C:\Users\HOANTH~1\AppData\Local\Temp (java.io.tmpdir)
+[22Aug2026 12:55:10.727] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.bitMode: 64 (sun.arch.data.model)
+[22Aug2026 12:55:10.727] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: Platform: Windows
+[22Aug2026 12:55:10.728] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.maxDirectMemory: -1 bytes
+[22Aug2026 12:55:10.728] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.uninitializedArrayAllocationThreshold: -1
+[22Aug2026 12:55:10.728] [Test worker/DEBUG] [io.netty.util.internal.CleanerJava9/]: java.nio.ByteBuffer.cleaner(): available
+[22Aug2026 12:55:10.729] [Test worker/DEBUG] [io.netty.util.internal.PlatformDependent/]: -Dio.netty.noPreferDirect: false
+[22Aug2026 12:55:10.732] [Test worker/DEBUG] [io.netty.buffer.AbstractByteBuf/]: -Dio.netty.buffer.checkAccessible: true
+[22Aug2026 12:55:10.733] [Test worker/DEBUG] [io.netty.buffer.AbstractByteBuf/]: -Dio.netty.buffer.checkBounds: true
+[22Aug2026 12:55:10.733] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetectorFactory/]: Loaded default ResourceLeakDetector: io.netty.util.ResourceLeakDetector@2de50ee4
+[22Aug2026 12:55:10.800] [Test worker/DEBUG] [com.ember.duality.Duality/]: ArtifactEffectRegistry: registered 19 effects, 37 artifacts, 23 relics
+[22Aug2026 12:55:10.807] [Test worker/DEBUG] [com.ember.duality.Duality/]: ArtifactEffectRegistry: registered 19 effects, 37 artifacts, 23 relics
+[22Aug2026 12:55:10.808] [Test worker/DEBUG] [com.ember.duality.Duality/]: ArtifactEffectRegistry: registered 19 effects, 37 artifacts, 23 relics
+[22Aug2026 12:55:10.811] [Test worker/DEBUG] [com.ember.duality.Duality/]: ArtifactEffectRegistry: registered 19 effects, 37 artifacts, 23 relics
+[22Aug2026 12:55:10.814] [Test worker/DEBUG] [com.ember.duality.Duality/]: ArtifactEffectRegistry: registered 19 effects, 37 artifacts, 23 relics
+[22Aug2026 12:55:12.589] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.599] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.599] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.599] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.604] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.606] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.612] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.612] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.612] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.612] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.612] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.613] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.613] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.613] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.613] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.614] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.614] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.614] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.614] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.614] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.614] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.661] [Test worker/DEBUG] [io.netty.util.internal.InternalThreadLocalMap/]: -Dio.netty.threadLocalMap.stringBuilder.initialSize: 1024
+[22Aug2026 12:55:12.661] [Test worker/DEBUG] [io.netty.util.internal.InternalThreadLocalMap/]: -Dio.netty.threadLocalMap.stringBuilder.maxSize: 4096
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.numHeapArenas: 21
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.numDirectArenas: 21
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.pageSize: 8192
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxOrder: 9
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.chunkSize: 4194304
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.smallCacheSize: 256
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.normalCacheSize: 64
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxCachedBufferCapacity: 32768
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.cacheTrimInterval: 8192
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.cacheTrimIntervalMillis: 0
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.useCacheForAllThreads: false
+[22Aug2026 12:55:12.665] [Test worker/DEBUG] [io.netty.buffer.PooledByteBufAllocator/]: -Dio.netty.allocator.maxCachedByteBuffersPerChunk: 1023
+[22Aug2026 12:55:12.674] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.allocator.type: pooled
+[22Aug2026 12:55:12.674] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.threadLocalDirectBufferSize: 0
+[22Aug2026 12:55:12.674] [Test worker/DEBUG] [io.netty.buffer.ByteBufUtil/]: -Dio.netty.maxThreadLocalCharBufferSize: 16384
+[22Aug2026 12:55:12.691] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.693] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:synthetic_projectile
+[22Aug2026 12:55:12.694] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 projectile definitions from datapacks.
+[22Aug2026 12:55:12.697] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:chain_bolt
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:fireball
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:holy_arrow
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:ice_spear
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:lightning_orb
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:magic_missile
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:poison_dart
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:radiant_beam
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:rock_spike
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:shadow_bolt
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:thorn_whip
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:void_orb
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:water_blade
+[22Aug2026 12:55:12.697] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:wind_blade
+[22Aug2026 12:55:12.697] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 14 projectile definitions from datapacks.
+[22Aug2026 12:55:12.697] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.697] [Test worker/WARN] [com.ember.duality.Duality/]: Projectile 'duality:synthetic_projectile': unknown movementType 'arcing', using NORMAL instead. Valid values: [NORMAL, NO_GRAVITY, HOMING, BALLISTIC, LINEAR]
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:synthetic_projectile
+[22Aug2026 12:55:12.703] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 projectile definitions from datapacks.
+[22Aug2026 12:55:12.703] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:chain_bolt
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:fireball
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:holy_arrow
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:ice_spear
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:lightning_orb
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:magic_missile
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:poison_dart
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:radiant_beam
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:rock_spike
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:shadow_bolt
+[22Aug2026 12:55:12.703] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:thorn_whip
+[22Aug2026 12:55:12.706] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:void_orb
+[22Aug2026 12:55:12.706] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:water_blade
+[22Aug2026 12:55:12.706] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:wind_blade
+[22Aug2026 12:55:12.706] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 14 projectile definitions from datapacks.
+[22Aug2026 12:55:12.706] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.706] [Test worker/ERROR] [com.ember.duality.Duality/]: Missing required 'id' field in projectile JSON: duality:synthetic_projectile
+[22Aug2026 12:55:12.706] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 0 projectile definitions from datapacks.
+[22Aug2026 12:55:12.708] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.708] [Test worker/WARN] [com.ember.duality.Duality/]: Projectile 'duality:synthetic_projectile': unknown renderType 'model', using SPRITE instead. Valid values: [SPRITE, BILLBOARD, MODEL_3D]
+[22Aug2026 12:55:12.708] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:synthetic_projectile
+[22Aug2026 12:55:12.708] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 projectile definitions from datapacks.
+[22Aug2026 12:55:12.708] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack projectiles from data/*/duality/projectiles/...
+[22Aug2026 12:55:12.708] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded projectile definition: duality:synthetic_projectile
+[22Aug2026 12:55:12.708] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 projectile definitions from datapacks.
+[22Aug2026 12:55:12.881] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.881] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.881] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.882] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.883] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.883] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.883] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.883] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.884] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.885] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.885] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.912] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.912] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.918] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.919] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.919] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.940] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.940] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.940] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.942] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.943] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.943] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.960] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.961] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.962] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.963] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.964] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.964] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.971] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.971] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.971] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.971] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.974] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.974] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.974] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.974] [Test worker/WARN] [com.ember.duality.Duality/]: Skill effect type CUSTOM has no implementation; the effect was skipped
+[22Aug2026 12:55:12.974] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.974] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.975] [Test worker/WARN] [com.ember.duality.Duality/]: Skill effect type CUSTOM has no implementation; the effect was skipped
+[22Aug2026 12:55:12.975] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.975] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.975] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.975] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.976] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.976] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.976] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.976] [Test worker/ERROR] [com.ember.duality.Duality/]: Error parsing effect json: No enum constant com.ember.duality.element.skill.effect.SkillEffectType.NOT_A_REAL_EFFECT
+[22Aug2026 12:55:12.976] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.976] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.976] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.982] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_ritual [duality:darkness]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:abyssal_sigil [duality:darkness]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:blizzard [duality:ice]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:bubble_shield [duality:water]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:chain_lightning [duality:lightning]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:divine_aegis [duality:light]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:earthen_shield [duality:earth]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fire_blast [duality:fire]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:fireball [duality:fire]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:flame_pillar [duality:fire]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_nova [duality:ice]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_ritual [duality:ice]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:frost_sigil [duality:ice]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:healing_bloom [duality:nature]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:holy_nova [duality:light]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:ice_spear [duality:ice]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_ritual [duality:fire]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:infernal_sigil [duality:fire]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:lightning_strike [duality:lightning]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:radiant_beam [duality:light]
+[22Aug2026 12:55:12.983] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:rock_spike [duality:earth]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:root_tangle [duality:nature]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_ritual [duality:earth]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_sigil [duality:earth]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:seismic_slam [duality:earth]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:shadow_bolt [duality:darkness]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_ritual [duality:light]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:solar_sigil [duality:light]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:soul_drain [duality:darkness]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_ritual [duality:lightning]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:storm_sigil [duality:lightning]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_ritual [duality:wind]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tempest_sigil [duality:wind]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thorn_whip [duality:nature]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:thunder_step [duality:lightning]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_ritual [duality:water]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_sigil [duality:water]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:tidal_surge [duality:water]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_ritual [duality:nature]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:verdant_sigil [duality:nature]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:void_burst [duality:darkness]
+[22Aug2026 12:55:12.984] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:water_blade [duality:water]
+[22Aug2026 12:55:12.985] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:wind_blade [duality:wind]
+[22Aug2026 12:55:12.985] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 43 elemental skills from datapacks.
+[22Aug2026 12:55:12.987] [Test worker/INFO] [com.ember.duality.Duality/]: Loading datapack elemental skills from data/*/duality/skills/...
+[22Aug2026 12:55:12.987] [Test worker/WARN] [com.ember.duality.Duality/]: Skill 'duality:synthetic_skill': unknown target 'aoe', using SINGLE instead. Valid values: [SELF, SINGLE, AREA, CONE, LINE, PROJECTILE, NEAREST]
+[22Aug2026 12:55:12.987] [Test worker/DEBUG] [com.ember.duality.Duality/]: Loaded skill definition: duality:synthetic_skill [duality:fire]
+[22Aug2026 12:55:12.987] [Test worker/INFO] [com.ember.duality.Duality/]: Successfully loaded 1 elemental skills from datapacks.
+[22Aug2026 12:55:12.996] [Test worker/WARN] [com.ember.duality.Duality/]: EquipmentEffectResolver: duality:test_profile references unknown legacy effect 'no_such_effect_id'

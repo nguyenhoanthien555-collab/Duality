@@ -24,6 +24,10 @@ import javax.annotation.Nonnull;
  * <p>Release and cancellation both arrive through {@link ElementSkillEvents.SkillFinishedEvent}, the
  * single event the executor and {@code ElementSkillCastManager} already post on every terminal
  * outcome. Hooking it avoids sprinkling circle calls through the execution paths.
+ *
+ * <p>The one thing it forwards beyond placement is the casting Charm's rung, taken from the context the
+ * cast already carries. See {@link SpellCircleRung}: it changes how the inscription is drawn and never
+ * how large it is, because the radius here is the area the skill will actually hit.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class SpellCircleController {
@@ -73,10 +77,16 @@ public final class SpellCircleController {
 
         // Release and cancellation are instantaneous facts; their fade length is presentation and is
         // owned by the client. Only a charge has a real server-side window to report.
+        //
+        // The window is this cast's effective one, not the skill's authored one. A Charm above Basic gives
+        // an authored-instant skill a real wind-up, and quoting the authored zero here would paint a
+        // one-tick circle that finished charging before the channel it describes had started.
         long now = caster.level().getGameTime();
-        long end = phase == SpellCirclePhase.CHARGING ? now + Math.max(1, skill.getCastTimeTicks()) : now;
+        long end = phase == SpellCirclePhase.CHARGING
+                ? now + Math.max(1, context.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant()))
+                : now;
 
         ElementNetwork.sendTrackingAndSelf(caster, S2CSpellCirclePacket.of(
-                caster.getId(), definition.id(), phase, anchor, now, end));
+                caster.getId(), definition.id(), phase, anchor, now, end, context.getCharmRung()));
     }
 }

@@ -67,6 +67,12 @@ public final class ResonanceManager {
     }
 
     // ===== DEFAULT PROFILES =====
+    //
+    // The bonus-effect strings below are the declared summary of each set. They are kept literally in step
+    // with what ResonanceBonuses applies on activation, because they used to describe a different feature
+    // entirely -- Divine Covenant declared "Divine Smite +20%" and granted attack damage and health, and
+    // Dragon Ascension declared an experience bonus it never applied. Nothing reads them today, which is
+    // exactly why they were free to drift; anything that starts reading them should find the truth there.
 
     static {
         ResonanceRegistry.register(ResonanceProfile.builder()
@@ -74,8 +80,8 @@ public final class ResonanceManager {
                 .description("The light answers to those who fully commit.")
                 .addRequiredItem(id("golden_gospel")).addRequiredItem(id("holy_emblem"))
                 .addRequiredItem(id("celestial_core"))
-                .addBonusEffect("Divine Smite +20%").addBonusEffect("Holy resistance")
-                .addBonusEffect("Small regeneration").hidden(false).build());
+                .addBonusEffect("Attack damage +15%").addBonusEffect("Max health +4")
+                .addBonusEffect("Permanent Regeneration").hidden(false).build());
 
         // Isolation Oath
         ResonanceRegistry.register(ResonanceProfile.builder()
@@ -83,8 +89,8 @@ public final class ResonanceManager {
                 .description("Darkness rewards those who embrace solitude.")
                 .addRequiredItem(id("the_isolation")).addRequiredItem(id("shadow_fragment"))
                 .addRequiredItem(id("darkness_core"))
-                .addBonusEffect("Dark damage +20%").addBonusEffect("Corruption efficiency")
-                .addBonusEffect("Fear immunity").hidden(false).build());
+                .addBonusEffect("Attack damage +15%").addBonusEffect("Movement speed +20%")
+                .hidden(false).build());
 
         // Twilight Accord
         ResonanceRegistry.register(ResonanceProfile.builder()
@@ -92,24 +98,24 @@ public final class ResonanceManager {
                 .description("Perfect balance. Neither force dominates.")
                 .addRequiredItem(id("duality_codex")).addRequiredItem(id("eclipse_fragment"))
                 .addRequiredItem(id("origin_fragment"))
-                .addBonusEffect("Alignment drift reduced").addBonusEffect("Both Light/Dark damage")
-                .addBonusEffect("Stable Balance").hidden(false).build());
+                .addBonusEffect("Attack damage +10%").addBonusEffect("Armor +4")
+                .hidden(false).build());
 
         // Warden Legacy
         ResonanceRegistry.register(ResonanceProfile.builder()
                 .resonanceId(id("warden_legacy")).displayName("Warden Legacy")
                 .description("The ancient guardian's power lives on.")
                 .addRequiredItem(id("warden_heart")).addRequiredItem(id("darkness_core"))
-                .addBonusEffect("Armor +15%").addBonusEffect("Knockback resistance")
-                .addBonusEffect("Darkness resistance").hidden(false).build());
+                .addBonusEffect("Armor +8").addBonusEffect("Armor toughness +4")
+                .addBonusEffect("Knockback resistance +50%").hidden(false).build());
 
         // Dragon Ascension
         ResonanceRegistry.register(ResonanceProfile.builder()
                 .resonanceId(id("dragon_ascension")).displayName("Dragon Ascension")
                 .description("The last dragon's essence empowers you.")
                 .addRequiredItem(id("dragon_essence")).addRequiredItem(id("ancient_memory"))
-                .addBonusEffect("Experience gain +20%").addBonusEffect("Element efficiency")
-                .addBonusEffect("Universal damage +10%").hidden(false).build());
+                .addBonusEffect("Attack damage +8%").addBonusEffect("Max health +2")
+                .hidden(false).build());
     }
 
     private static ResourceLocation id(String path) {

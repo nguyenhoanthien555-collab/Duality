@@ -11,8 +11,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Phase 6 & 7 Verification: Tests registration, bidirectional lookup, and metadata
- * across all 14 Duality elemental reactions.
+ * Phase 6 &amp; 7 Verification: Tests registration, bidirectional lookup, and metadata
+ * across all 21 Duality elemental reactions.
  */
 class AllReactionsMatrixTest {
 
@@ -30,9 +30,20 @@ class AllReactionsMatrixTest {
             new ReactionPair("overcharge", ElementIds.LIGHTNING, ElementIds.FIRE),
             new ReactionPair("magnetize", ElementIds.LIGHTNING, ElementIds.EARTH),
             new ReactionPair("shatter", ElementIds.ICE, ElementIds.EARTH),
-            new ReactionPair("collapse", ElementIds.LIGHT, ElementIds.DARKNESS),
             new ReactionPair("purify", ElementIds.LIGHT, ElementIds.FIRE),
-            new ReactionPair("abyssal_decay", ElementIds.DARKNESS, ElementIds.WATER)
+            new ReactionPair("abyssal_decay", ElementIds.DARKNESS, ElementIds.WATER),
+            // Collapse moved off Light + Darkness so Eclipse could take the signature pair.
+            new ReactionPair("collapse", ElementIds.DARKNESS, ElementIds.EARTH),
+            // Light row resonances
+            new ReactionPair("cleanse", ElementIds.LIGHT, ElementIds.WATER),
+            new ReactionPair("aurora", ElementIds.LIGHT, ElementIds.LIGHTNING),
+            new ReactionPair("sanctum", ElementIds.LIGHT, ElementIds.EARTH),
+            new ReactionPair("verdance", ElementIds.LIGHT, ElementIds.NATURE),
+            // Darkness row conflicts
+            new ReactionPair("void_current", ElementIds.DARKNESS, ElementIds.LIGHTNING),
+            new ReactionPair("blight", ElementIds.DARKNESS, ElementIds.NATURE),
+            // Signature conflict
+            new ReactionPair("eclipse", ElementIds.LIGHT, ElementIds.DARKNESS)
     );
 
     @BeforeEach
@@ -53,7 +64,9 @@ class AllReactionsMatrixTest {
     }
 
     @Test
-    void testAllFourteenReactionsRegisteredAndBidirectional() {
+    void testAllTwentyOneReactionsRegisteredAndBidirectional() {
+        assertEquals(21, ALL_REACTIONS.size(), "The reaction matrix should hold 21 pairs");
+
         for (ReactionPair pair : ALL_REACTIONS) {
             ResourceLocation expectedId = new ResourceLocation("duality", pair.name());
 

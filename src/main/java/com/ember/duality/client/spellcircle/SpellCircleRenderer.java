@@ -7,6 +7,7 @@ import com.ember.duality.element.skill.circle.SpellCircleLayer;
 import com.ember.duality.element.skill.circle.SpellCirclePhase;
 import com.ember.duality.element.skill.circle.SpellCirclePlane;
 import com.ember.duality.element.skill.circle.SpellCircleRegistry;
+import com.ember.duality.element.skill.circle.SpellCircleRung;
 import com.ember.duality.element.skill.circle.SpellGlyphs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -76,7 +77,8 @@ public final class SpellCircleRenderer {
         if (circle == null || packet.phase() == SpellCirclePhase.CHARGING
                 || circle.definition != definition) {
             circle = new ActiveSpellCircle(packet.casterEntityId(), definition, packet.plane(),
-                    packet.position(), packet.yaw(), packet.pitch(), packet.radius());
+                    packet.position(), packet.yaw(), packet.pitch(), packet.radius(),
+                    packet.charmRung());
             ACTIVE.put(packet.casterEntityId(), circle);
         }
         circle.enterPhase(packet.phase(), packet.startTick(), packet.endTick());
@@ -246,23 +248,34 @@ public final class SpellCircleRenderer {
      * order they are written in does not decide what reads on top. What separates them is radius, colour
      * and spin: each layer takes its own signed rate from the definition, so the fringe, the sigils, the
      * lattice and the symbol all turn against one another and the circle never looks like one stamp.
+     *
+     * <p>The Charm's rung enters here and nowhere else, as three scalars from {@link SpellCircleRung}:
+     * line weight, fringe density and how fast those layers turn against one another. It is applied to
+     * the authored values rather than baked into the definitions so one circle per spell still covers
+     * every rung, and it is deliberately absent from {@code scaleFor} — the footprint is the skill's
+     * area, and a Masterwork Charm inscribes it harder rather than claiming more ground.
      */
     private static void drawLayers(VertexConsumer vc, Matrix4f pose, ActiveSpellCircle circle,
                                    float charge, float alpha, float seconds) {
         SpellCircleDefinition def = circle.definition;
         SpellCirclePhase phase = circle.phase();
+        int rung = circle.charmRung;
         int segments = def.arcSegments();
-        float stroke = def.strokeWidth();
+        float stroke = def.strokeWidth() * SpellCircleRung.strokeMultiplier(rung);
+        int ticks = SpellCircleRung.tickCount(def.tickCount(), rung);
         int primary = def.primaryColor();
         int accent = def.accentColor();
 
+        // The rung scales each layer's rate and leaves its sign alone, so a higher rung winds the same
+        // counter-rotation faster instead of reversing any part of it.
+        float spin = SpellCircleRung.spinMultiplier(rung);
         float base = (circle.casterEntityId * GOLDEN_ANGLE) % TWO_PI;
-        float outer = base + TWO_PI * def.outerSpinHz() * seconds;
-        float glyph = base + TWO_PI * def.glyphSpinHz() * seconds;
-        float inner = base + TWO_PI * def.innerSpinHz() * seconds;
-        float symbol = base + TWO_PI * def.symbolSpinHz() * seconds;
+        float outer = base + TWO_PI * def.outerSpinHz() * spin * seconds;
+        float glyph = base + TWO_PI * def.glyphSpinHz() * spin * seconds;
+        float inner = base + TWO_PI * def.innerSpinHz() * spin * seconds;
+        float symbol = base + TWO_PI * def.symbolSpinHz() * spin * seconds;
 
-        outerRing(vc, pose, def, phase, charge, alpha, outer, segments, stroke, primary, accent);
+        outerRing(vc, pose, phase, charge, alpha, outer, segments, stroke, ticks, primary, accent);
         ringStack(vc, pose, def, reveal(def, phase, charge, SpellCircleLayer.RING_STACK, alpha),
                 outer, segments, stroke, primary, accent);
         glyphRing(vc, pose, def, phase, charge, alpha, glyph, stroke, accent);
@@ -322,10 +335,14 @@ public final class SpellCircleRenderer {
      * <p>While charging, the companion line is the charge readout — it writes round from the ring's own
      * start angle as the channel fills, which is why {@code arcRing} exists. A circle that has already
      * released or been cancelled has nothing left to report, so the line closes.
+     *
+     * <p>The fringe count arrives already scaled for the Charm's rung. The fringe is drawn inward from
+     * the boundary, so a denser one reads as a more elaborate inscription without the circle ever
+     * covering more ground than the spell will.
      */
-    private static void outerRing(VertexConsumer vc, Matrix4f pose, SpellCircleDefinition def,
+    private static void outerRing(VertexConsumer vc, Matrix4f pose,
                                   SpellCirclePhase phase, float charge, float alpha, float rotation,
-                                  int segments, float stroke, int primary, int accent) {
+                                  int segments, float stroke, int ticks, int primary, int accent) {
         SpellCircleGeometry.ring(vc, pose, 1.0f, stroke, segments, primary, alpha, rotation);
 
         float companion = 1.0f - TICK_DEPTH * 1.7f;
@@ -338,7 +355,7 @@ public final class SpellCircleRenderer {
         }
 
         SpellCircleGeometry.radialTicks(vc, pose, 1.0f - TICK_DEPTH, TICK_DEPTH, stroke * 0.85f,
-                def.tickCount(), accent, alpha * 0.85f, rotation);
+                ticks, accent, alpha * 0.85f, rotation);
     }
 
     /**

@@ -17,8 +17,13 @@ import javax.annotation.Nonnull;
  * marks "recently_hit", and a {@code SKILL_DAMAGE} effect with this condition reads that marker to
  * weaken the damage.
  *
- * <p>Params: {@code key} — marker name (required). Namespaced automatically if bare, matching
- * {@link MarkStateEffectType}.
+ * <p>Params:
+ * <ul>
+ *   <li>{@code key} — marker name (required). Namespaced automatically if bare, matching
+ *       {@link MarkStateEffectType}.</li>
+ *   <li>{@code label} — optional player-facing wording for the window this gate opens, such as
+ *       {@code after casting}. Absent means the gate stays silent on tooltips.</li>
+ * </ul>
  */
 public final class StateActiveCondition implements EquipmentCondition {
 
@@ -49,8 +54,10 @@ public final class StateActiveCondition implements EquipmentCondition {
     @Nonnull
     @Override
     public String describe(@Nonnull EffectParams params) {
-        // The condition is invisible plumbing: the marker name is engine vocabulary, not user-facing
-        // prose. The tooltip derives from the effect being gated, not from the gate itself.
-        return "";
+        // The marker name is engine vocabulary, not prose — "light_suppressed" cannot be turned into a
+        // sentence generically, so the wording has to be authored. Where it is not, the gate stays
+        // silent exactly as before: an item whose own narrative covers the condition (Saint's Broken
+        // Halo says so in its curse line) would otherwise print the same mechanic twice.
+        return params.getString("label", "");
     }
 }

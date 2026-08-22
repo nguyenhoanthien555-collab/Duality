@@ -53,6 +53,7 @@ public final class HealWearerEffectType implements EquipmentEffectType {
             return List.of();
         }
         return List.of(EffectDescriptions.benefit(
-                "Restores " + EffectDescriptions.amount(amount) + " health on hit"));
+                "Restores " + EffectDescriptions.amount(amount) + " health "
+                        + EffectDescriptions.triggerPhrase(effect.trigger())));
     }
 }

@@ -24,6 +24,49 @@ public final class ElementAPI {
     // ─── CORE MUTATION METHODS ───
 
     /**
+     * Applies one {@link ElementApplication}, the generic request shape every producer of elemental state
+     * speaks in — spells, environmental exposure, monster abilities, potions, other mods.
+     *
+     * <p>This is the entry point to prefer over the positional {@link #addElement} overloads below. Both
+     * land in the same {@link ElementManager} call, so there is exactly one pipeline either way; the
+     * difference is that a five-argument call site cannot say which {@code int} is the duration and which
+     * is the intensity, and has silently transposed them before.
+     *
+     * @return true when the element landed, false when it was rejected — an unregistered element, a
+     *         cancelling listener, a {@code REJECT} stacking rule, or insufficient priority at capacity
+     */
+    public static boolean apply(ElementApplication application) {
+        if (application == null || !application.isResolvable()) {
+            return false;
+        }
+        return ElementManager.applyElement(
+                application.target(),
+                application.element(),
+                application.durationTicks(),
+                application.intensity(),
+                application.source());
+    }
+
+    /**
+     * Applies the target element of every request in a batch, returning how many landed.
+     *
+     * <p>Each is applied independently: one rejection does not abandon the rest, because a batch is a
+     * list of unrelated conditions (a mob standing in lava in the rain) rather than a transaction.
+     */
+    public static int applyAll(Collection<ElementApplication> applications) {
+        if (applications == null || applications.isEmpty()) {
+            return 0;
+        }
+        int applied = 0;
+        for (ElementApplication application : applications) {
+            if (apply(application)) {
+                applied++;
+            }
+        }
+        return applied;
+    }
+
+    /**
      * Applies an elemental affliction to the target living entity.
      * Server-side only.
      */

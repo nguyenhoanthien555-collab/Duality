@@ -61,8 +61,19 @@ public final class SkillLoader extends SimpleJsonResourceReloadListener {
                 TargetMode targetMode = TargetMode.SINGLE;
                 if (dto.target() != null) {
                     try {
-                        targetMode = TargetMode.valueOf(dto.target().toUpperCase());
-                    } catch (Exception ignored) {}
+                        targetMode = TargetMode.valueOf(dto.target().toUpperCase(java.util.Locale.ROOT));
+                    } catch (IllegalArgumentException e) {
+                        // SkillValidator does not cover 'target', and parseEffect below already logs an
+                        // unknown effect type — so this was the one authoring mistake in the file that
+                        // went unreported. A skill written as "aoe" instead of "AREA" loaded as SINGLE:
+                        // it cast, it damaged, and it hit one entity instead of a radius, which reads as
+                        // a balance problem rather than a typo. Locale.ROOT because a Turkish-locale
+                        // server upper-cases "line" to "LİNE" and would reject a valid definition.
+                        Duality.LOGGER.warn("Skill '{}': unknown target '{}', using {} instead. "
+                                        + "Valid values: {}",
+                                id, dto.target(), targetMode,
+                                java.util.Arrays.toString(TargetMode.values()));
+                    }
                 }
 
                 ElementSkillBuilder builder = new ElementSkillBuilder(id)
@@ -123,10 +134,11 @@ public final class SkillLoader extends SimpleJsonResourceReloadListener {
     private SkillEffect parseEffect(EffectJson ej, ResourceLocation defaultElem, Double defaultDmg) {
         if (ej == null || ej.type() == null) return null;
         try {
-            String tStr = ej.type().toUpperCase();
+            // Locale.ROOT: the default locale upper-cases "spawn_projectile" to "SPAWN_PROJECTİLE" on a
+            // Turkish-locale server, which matches neither the keyword nor any enum constant.
+            String tStr = ej.type().toUpperCase(java.util.Locale.ROOT);
             if (tStr.equals("SPAWN_PROJECTILE")) {
-                String projStr = ej.element() != null ? ej.element() : (ej.particle() != null ? ej.particle() : "duality:fireball");
-                return new SpawnProjectileEffect(new ResourceLocation(projStr));
+                return new SpawnProjectileEffect(new ResourceLocation(projectileId(ej)));
             }
             SkillEffectType type = SkillEffectType.valueOf(tStr);
             return switch (type) {
@@ -152,12 +164,37 @@ public final class SkillLoader extends SimpleJsonResourceReloadListener {
                         ej.duration() != null ? ej.duration() : 100,
                         ej.intensity() != null ? ej.intensity() : 0
                 );
-                default -> null;
+                // SPAWN_ENTITY is the type SpawnProjectileEffect itself reports, but the only spelling
+                // the parser accepted was the "SPAWN_PROJECTILE" keyword above — so an author who read
+                // SkillEffectType and wrote the constant's own name got a skill that cast and launched
+                // nothing. Both spellings build the same effect now.
+                case SPAWN_ENTITY -> new SpawnProjectileEffect(new ResourceLocation(projectileId(ej)));
+                // CUSTOM is the one constant with no effect class behind it. It parsed cleanly and then
+                // vanished, because the caller skips a null effect — a skill whose whole payload was
+                // CUSTOM registered as a cast that fires and does nothing. Reported rather than dropped
+                // from the enum, since the constant is part of the datapack-facing vocabulary. Listing
+                // both cases explicitly also retires the `default` branch, so a tenth constant is a
+                // compile error here instead of a silent skip.
+                case CUSTOM -> {
+                    Duality.LOGGER.warn("Skill effect type CUSTOM has no implementation; "
+                            + "the effect was skipped");
+                    yield null;
+                }
             };
         } catch (Exception e) {
             Duality.LOGGER.error("Error parsing effect json: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * The projectile a spawn effect launches: the {@code element} field, else {@code particle}, else the
+     * fireball. Shared so the {@code SPAWN_PROJECTILE} keyword and the {@code SPAWN_ENTITY} constant
+     * cannot drift apart in what they read.
+     */
+    private static String projectileId(EffectJson ej) {
+        if (ej.element() != null) return ej.element();
+        return ej.particle() != null ? ej.particle() : "duality:fireball";
     }
 
     /**

@@ -1,12 +1,14 @@
 package com.ember.duality;
 
 import com.ember.duality.capability.PlayerDualityData;
+import com.ember.duality.element.ElementalMonsterCapability;
 import com.ember.duality.loot.ModLootModifiers;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModCreativeTab;
 import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModItems;
+import com.ember.duality.registry.ModMobEffects;
 import com.ember.duality.registry.ModRecipeSerializers;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.worldgen.ModStructurePieces;
@@ -29,6 +31,7 @@ public class Duality {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModItems.register(modEventBus);
+        ModMobEffects.register(modEventBus);
         ModRecipeSerializers.register(modEventBus);
         ModSounds.register(modEventBus);
         ModEntities.register(modEventBus);
@@ -47,5 +50,6 @@ public class Duality {
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.register(PlayerDualityData.class);
+        event.register(ElementalMonsterCapability.class);
     }
 }

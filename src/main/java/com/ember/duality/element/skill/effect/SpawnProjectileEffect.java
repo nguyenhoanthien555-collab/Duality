@@ -50,6 +50,9 @@ public final class SpawnProjectileEffect implements SkillEffect {
                 context.getApplicationIntensityBonus(),
                 context.getApplicationDurationMultiplier()
         );
+        // Handed over at launch so the impact pipeline resolves for the rung that fired it; the collision
+        // handler builds its context from the victim and cannot see this cast's.
+        projectile.setPowerMultiplier(context.getPowerMultiplier());
 
         ProjectileEvents.ProjectileSpawnEvent event = new ProjectileEvents.ProjectileSpawnEvent(projectile);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;

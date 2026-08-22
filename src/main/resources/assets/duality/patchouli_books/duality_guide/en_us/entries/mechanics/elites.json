@@ -2,14 +2,61 @@
   "name": "Elite Mobs",
   "category": "duality:mechanics",
   "icon": "minecraft:zombie_head",
+  "sortnum": 7,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Elite mobs are empowered variants of standard monsters featuring specialized abilities (Infernal fire, Frozen slowness, Void blink, Storm lightning, Guardian shield, Spider web traps)."
+      "text": "An $(l)Elite$() is a second roll laid on top of rarity — a named variant with its own stat profile, its own combat intelligence, and its own way of hurting you.$(br2)Only a mob that already rolled $(9)Rare$() or better is eligible, and only eleven mob types have variants written for them at all.$(br2)The status is stored on the mob itself, so it survives chunk unload and reload."
     },
     {
       "type": "patchouli:text",
-      "text": "Elites drop bonus EXP, Relic Fragments, Artifact Cores, and Solar/Lunar Essences. Elites that slay 3 targets evolve into Living Legends."
+      "title": "Who Becomes One",
+      "text": "The elite roll happens once, at spawn, straight after the rarity roll. The rarity you already have sets the chance:$(br2)$(li)$(9)Rare$() — $(o)8%$()$(li)$(5)Epic$() — $(o)20%$()$(li)$(6)Legendary$() — $(o)50%$()$(li)$(4)Godlike$() — $(o)75%$()$(br2)Common and Uncommon never roll. A Godlike mob is more likely elite than not, which is a large part of why one is so dangerous."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Eleven",
+      "text": "Only these types have variants registered:$(br2)$(li)Zombie, Husk, Skeleton$(li)Creeper, Spider, Slime$(li)Witch, Enderman, Guardian$(li)Zoglin, Vindicator$(br2)Seventeen variants share those slots, and the pick is random among the ones for that type. A Zombie can come up Ancient, Infernal, Plague or an $(l)Ancient Revenant$(); a Skeleton can be Echo, Frozen or a $(l)Skeletal Lord$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Changes",
+      "text": "Each variant carries its own attribute multipliers — health, damage, speed, armour, knockback resistance — applied permanently at spawn, and it is healed to full afterwards.$(br2)It also receives a $(l)Combat Intelligence$() profile: an aggression bias, a defence weight and an observation window. An elite reads your habits rather than charging blindly.$(br2)In single player its variant name also appears in a small panel on the right of the screen."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Signature Effects",
+      "text": "Four variants carry an effect that rides along with their attacks:$(br2)$(li)$(4)Infernal$() — sets you alight for $(o)4s$()$(li)$(9)Frozen$() — Slowness II for $(o)4s$()$(li)$(d)Storm$() — calls a lightning bolt down on you, at most once every $(o)5s$()$(li)$(2)Ancient Spider$() — Slowness III for $(o)3s$()$(br2)None of these are on a timer you can wait out. They arrive with the hit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When You Strike Back",
+      "text": "Two variants answer $(o)your$() hit rather than landing one:$(br2)$(li)$(9)Guardian Champion$() — gains Resistance II for $(o)5s$() the moment it is damaged, so a burst opener is wasted on it$(li)$(5)Void Enderman$() — blinks away in a puff of portal particles, up to $(o)4$() blocks along each axis, no more than once every $(o)3s$()$(br2)Against the Guardian, sustained pressure beats one big swing. Against the Enderman, close the gap before it reopens it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Declared Abilities",
+      "text": "Three variants go further and run real abilities on cooldown. The check runs once a second, against whatever the elite is already hunting — or, if it is hunting nothing yet, the nearest player within $(o)16 blocks$():$(br2)$(li)$(l)Ancient Revenant$() — Necrotic Strike every $(o)5s$(), Plague Aura every $(o)10s$()$(li)$(l)Blight Husk$() — Sand Burst every $(o)7.5s$()$(li)$(l)Skeletal Lord$() — Arrow Volley every $(o)6s$(), Bone Shield every $(o)12.5s$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Those Do",
+      "text": "$(o)Necrotic Strike$() — magic damage plus a wither hit, and the elite heals for a third of it.$(br)$(o)Plague Aura$() — Poison II and Weakness II to players within $(o)6$() blocks, plus a blink of Darkness.$(br)$(o)Sand Burst$() — explosion damage, knockback, Blindness and Slowness III within $(o)4.5$() blocks.$(br)$(o)Arrow Volley$() — three burning critical arrows in a spread.$(br)$(o)Bone Shield$() — Resistance III, Fire Resistance and Regeneration on itself."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Living Legend",
+      "text": "An elite that kills $(o)three$() things stops being merely elite. It is renamed $(4)Living Legend$() and the Chronicle records that one rose.$(br2)The $(4)ELITE EVOLVED$() notice only reaches a player credited with that third kill, so an elite that earns the title out in the dark earns it silently — you meet the name instead.$(br2)It is a title rather than a second stat pass: nothing about its numbers changes, and it never loses the name."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What They Drop",
+      "text": "An elite $(o)you$() kill spawns $(o)3$() Experience Bottles and rolls once for a material:$(br2)$(li)$(o)30%$() Solar Essence$(li)$(o)20%$() Prismatic Gem$(li)$(o)15%$() Artifact Core$(li)$(o)15%$() Relic Fragment$(li)$(o)20%$() nothing$(br2)A $(6)Legendary$()-tier variant adds a $(o)15%$() Sunfire Emblem on top.$(br2)The kill must be yours — a pet, an arrow or a blow you set up all count — but an elite that drowns or loses a mob fight pays nothing. Separate from the rarity loot bands, which roll as well and are gated the same way; see $(l)Rarity Overview$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Experience",
+      "text": "Dropped experience is scaled by $(o)rarity$(), not by elite status, and it multiplies whatever the mob was already worth:$(br2)$(li)$(a)Uncommon$() — $(o)x1.5$()$(li)$(9)Rare$() — $(o)x2$()$(li)$(5)Epic$() — $(o)x3$()$(li)$(6)Legendary$() — $(o)x4.5$()$(li)$(4)Godlike$() — $(o)x5$()$(br2)A mob that was dropping no experience still drops none.$(br2)The first elite you kill also writes $(l)Elite Slayer$() into the Chronicle."
     }
   ]
 }

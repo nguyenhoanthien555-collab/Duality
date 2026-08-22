@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TST",
+    "GXG",
+    "TET"
+  ],
+  "key": {
+    "T": { "item": "duality:titanium_plate" },
+    "S": { "item": "duality:sacred_alloy" },
+    "G": { "item": "duality:prismatic_gem" },
+    "X": { "item": "duality:relic_fragment" },
+    "E": { "item": "duality:echo_core" }
+  },
+  "result": {
+    "item": "duality:colossus",
+    "count": 1
+  }
+}

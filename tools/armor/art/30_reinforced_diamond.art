@@ -1,0 +1,450 @@
+#! Reinforced diamond -- the first closed face on the ladder, and the first tier
+#! whose plate is *worked* rather than merely thick.
+#!
+#! Construction motif: FLUTING.  Every large plate is broken by vertical `_`
+#! flutes, which is how a real armourer stiffened a breastplate without adding
+#! mass -- and it is the exact opposite of the horizontal banding this rework
+#! exists to remove.  A bascinet with a half visor and a painted sight void, a
+#! crystal cabochon set at the brow, matching cabochons at each pectoral and each
+#! poleyn, splint-fluted vambraces phase-offset front to side, and a fitted
+#! sabaton with a narrow ankle.
+#!
+#! Silhouette signature: a waisted pauldron crown (`####/.##./.##./####`), a
+#! closed gauntlet at row 11, and flutes that notch the outer edge so the
+#! stiffening reads in profile.
+
+@ reinforced_diamond l1 head.top
+..####..
+.##++##.
+.##++##.
+.##++##.
+.##++##.
+.##++##.
+..####..
+...##...
+
+@ reinforced_diamond l1 head.front
+.######.
+########
+#=~~~~=#
+#_~~~~_#
+#_#__#_#
+#.#__#.#
+..#..#..
+........
+
+@ reinforced_diamond l1 head.right
+.######.
+########
+########
+###++###
+###++###
+.######.
+..####..
+........
+
+@ reinforced_diamond l1 head.left = mirror head.right
+
+@ reinforced_diamond l1 head.back
+..####..
+.######.
+#______#
+#______#
+.######.
+..####..
+........
+........
+
+@ reinforced_diamond l1 hat.top
+........
+..++++..
+...++...
+..++++..
+..++++..
+...++...
+..++++..
+........
+
+@ reinforced_diamond l1 hat.front
+...++...
+..+**+..
+.######.
+........
+........
+........
+........
+........
+
+@ reinforced_diamond l1 hat.right
+....++..
+...+++..
+..####..
+..####..
+.###....
+.##.....
+........
+........
+
+@ reinforced_diamond l1 hat.left = mirror hat.right
+
+@ reinforced_diamond l1 hat.back
+...++...
+..+==+..
+.######.
+.######.
+.######.
+........
+........
+........
+
+@ reinforced_diamond l1 body.top
+########
+########
+########
+.######.
+
+@ reinforced_diamond l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ reinforced_diamond l1 body.front
+#======#
+#_#__#_#
+#_#++#_#
+#_#++#_#
+#_#__#_#
+#_#__#_#
+#--##--#
+::::::::
+;o=..=o;
+########
+##_##_##
+.#_##_#.
+
+@ reinforced_diamond l1 body.right
+####
+#__#
+#++#
+#__#
+#__#
+#__#
+#--#
+::::
+;oo;
+####
+#__#
+.##.
+
+@ reinforced_diamond l1 body.left = mirror body.right
+
+@ reinforced_diamond l1 body.back
+#======#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#--##--#
+::::::::
+;::::::;
+########
+##_##_##
+.######.
+
+@ reinforced_diamond l1 arms.top
+####
+.##.
+.##.
+####
+
+@ reinforced_diamond l1 arms.bottom
+.##.
+####
+####
+.##.
+
+@ reinforced_diamond l1 arms.front
+####
+#__#
+#__#
+#--#
+#__#
+#++#
+#_#.
+#_#.
+#_#.
+====
+#oo#
+####
+
+@ reinforced_diamond l1 arms.right
+####
+#__#
+#__#
+#--#
+#__#
+#++#
+.#_#
+.#_#
+.#_#
+====
+####
+####
+
+@ reinforced_diamond l1 arms.left = mirror arms.right
+
+@ reinforced_diamond l1 arms.back
+####
+#__#
+#__#
+#--#
+#__#
+####
+#_#.
+#_#.
+#_#.
+====
+####
+####
+
+@ reinforced_diamond l1 legs.top
+....
+....
+....
+....
+
+@ reinforced_diamond l1 legs.bottom
+.##.
+####
+####
+.##.
+
+@ reinforced_diamond l1 legs.front
+....
+....
+....
+....
+....
+.##.
+.##.
+#__#
+####
+#++#
+####
+####
+
+@ reinforced_diamond l1 legs.right
+....
+....
+....
+....
+....
+.##.
+.##.
+#__#
+####
+####
+#--#
+####
+
+@ reinforced_diamond l1 legs.left = mirror legs.right
+
+@ reinforced_diamond l1 legs.back
+....
+....
+....
+....
+....
+.##.
+.##.
+#__#
+####
+####
+####
+####
+
+@ reinforced_diamond l2 body.top
+........
+........
+........
+........
+
+@ reinforced_diamond l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ reinforced_diamond l2 body.front
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;o=..=o;
+########
+##_##_##
+.#_##_#.
+#.#..#.#
+
+@ reinforced_diamond l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+####
+#__#
+####
+#..#
+
+@ reinforced_diamond l2 body.left = mirror body.right
+
+@ reinforced_diamond l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+########
+##_##_##
+.######.
+#.#..#.#
+
+@ reinforced_diamond l2 legs.top
+####
+####
+####
+####
+
+@ reinforced_diamond l2 legs.bottom
+.##.
+####
+####
+.##.
+
+@ reinforced_diamond l2 legs.front
+####
+#__#
+#__#
+#--#
+#__#
+#++#
+#++#
+####
+#_#.
+#_#.
+#_#.
+.##.
+
+@ reinforced_diamond l2 legs.right
+####
+#__#
+#__#
+#--#
+#__#
+#++#
+####
+####
+.#_#
+.#_#
+.#_#
+.##.
+
+@ reinforced_diamond l2 legs.left = mirror legs.right
+
+@ reinforced_diamond l2 legs.back
+####
+#__#
+#__#
+#--#
+#__#
+####
+####
+####
+#_#.
+#_#.
+#_#.
+.##.
+
+@ reinforced_diamond icon helmet
+................
+................
+.....KKKKKK.....
+....KHHHHHHK....
+...KHLLLLLLHK...
+...KLMMMMMMLK...
+..KKLMTTTTMLKK..
+..KHLKKKKKKLHK..
+..KMLK....KLMK..
+..KMSK....KSMK..
+..KMSKK..KKSMK..
+..KDSMK..KMSDK..
+...KKMK..KMKK...
+.....KK..KK.....
+................
+................
+
+@ reinforced_diamond icon chestplate
+................
+.KKK........KKK.
+KHHHK......KHHHK
+KLMLKKKKKKKKLMLK
+KMLKHTTTTTTHKLMK
+KMLKLMMMMMMLKLMK
+KMLKLMSSSSMLKLMK
+KMLKLMSSSSMLKLMK
+.KKKLMMMMMMLKKK.
+...KuuuuuuuuK...
+...KuHuuuuHuK...
+...KMMMMMMMMK...
+...KMSSSSSSMK...
+....KDDDDDDK....
+.....KKKKKK.....
+................
+
+@ reinforced_diamond icon leggings
+................
+...KKKKKKKKKK...
+..KKuuuuuuuuKK..
+..KuHuuuuuuHuK..
+..KMMMMMMMMMMK..
+..KMSKKKKKKSMK..
+..KMSK....KSMK..
+..KTTK....KTTK..
+..KLMK....KMLK..
+..KMSK....KSMK..
+..KMSK....KSMK..
+..KMSK....KSMK..
+.KMDDK....KDDMK.
+.KKDDK....KDDKK.
+..KKK......KKK..
+................
+
+@ reinforced_diamond icon boots
+................
+................
+................
+...KKKK..KKKK...
+..KHTTTKKTTTHK..
+..KLMMLKKLMMLK..
+..KMSSMKKMSSMK..
+..KMSSMKKMSSMK..
+.KKMSSMKKMSSMKK.
+.KHLSSLKKLSSLHK.
+.KHLMMMKKMMMLHK.
+.KMMMMMKKMMMMMK.
+.KDDDDDKKDDDDDK.
+..KKKKK..KKKKK..
+................
+................

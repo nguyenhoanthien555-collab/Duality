@@ -1,1 +1,6 @@
-{"parent":"duality:item/ice_charm"}
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "duality:item/masterwork_ice_charm"
+  }
+}

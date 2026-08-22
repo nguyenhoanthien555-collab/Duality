@@ -25,7 +25,7 @@ public final class PurifyReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("purify", true);
 
-        float dmg = 6.0f;
+        float dmg = 3.5f;
 
         List<ReactionEffect> effects = List.of(
                 ReactionEffects.damage(dmg),

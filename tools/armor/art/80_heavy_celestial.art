@@ -1,0 +1,471 @@
+#! Heavy celestial -- the first of the Heavy four, and the first fully sealed helm.
+#!
+#! Construction motif: CRUCIFORM AND BESAGEW.  A `=` cross is worked bodily into
+#! the harness: a vertical trim spine running the whole height of breast and back,
+#! crossed by a horizontal arm at the brow and again at the greave.  Where the two
+#! arms meet, a raised besagew disc (`+`) is set into the plate -- at the sternum,
+#! at each elbow, at each ankle and at each knee.  The shoulder carries two
+#! pauldrons rather than one, separated by a notch cut clean out of the
+#! silhouette, and `hat.bottom` carries a gorget ring.
+#!
+#! The sight is painted (`~`) either side of the cross spine, not left
+#! transparent: this helm is closed.  A tall cruciform comb stands on `hat.top`.
+#!
+#! Silhouette signature: the double-pauldron notch at row 3 (`.##.` between two
+#! full-width pauldrons) and a squared war-boot cuff.
+
+@ heavy_celestial l1 head.top
+########
+########
+########
+########
+########
+########
+########
+########
+
+@ heavy_celestial l1 head.front
+.##==##.
+###==###
+========
+#~~==~~#
+###==###
+###==###
+.##==##.
+.##==##.
+
+@ heavy_celestial l1 head.right
+########
+########
+########
+##++++##
+##++++##
+########
+########
+.######.
+
+@ heavy_celestial l1 head.left = mirror head.right
+
+@ heavy_celestial l1 head.back
+########
+########
+###==###
+###==###
+###==###
+.##==##.
+.######.
+..####..
+
+@ heavy_celestial l1 head.bottom
+..%%%%..
+.######.
+##%%%%##
+##%%%%##
+##%%%%##
+.######.
+..%%%%..
+........
+
+@ heavy_celestial l1 hat.top
+..++++..
+...++...
+...++...
+.++++++.
+.++++++.
+...++...
+...++...
+..++++..
+
+@ heavy_celestial l1 hat.front
+...++...
+..+==+..
+.######.
+........
+........
+........
+........
+........
+
+@ heavy_celestial l1 hat.right
+....++..
+...+++..
+..#####.
+.#######
+.######.
+.####...
+........
+........
+
+@ heavy_celestial l1 hat.left = mirror hat.right
+
+@ heavy_celestial l1 hat.back
+...++...
+..+==+..
+.######.
+.######.
+.######.
+.######.
+.######.
+..####..
+
+@ heavy_celestial l1 hat.bottom
+.######.
+##....##
+#......#
+#......#
+#......#
+#......#
+##....##
+.######.
+
+@ heavy_celestial l1 body.top
+########
+########
+########
+########
+
+@ heavy_celestial l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ heavy_celestial l1 body.front
+##*==*##
+#o#==#o#
+#-#==#-#
+========
+#-#++#-#
+#-#++#-#
+#--##--#
+::::::::
+;o=..=o;
+##*==*##
+.#*==*#.
+..*==*..
+
+@ heavy_celestial l1 body.right
+####
+#oo#
+#--#
+====
+#++#
+#++#
+#--#
+::::
+;oo;
+#**#
+####
+.##.
+
+@ heavy_celestial l1 body.left = mirror body.right
+
+@ heavy_celestial l1 body.back
+##*==*##
+#o#==#o#
+#-#==#-#
+========
+#-#==#-#
+#-#==#-#
+#--##--#
+::::::::
+;::::::;
+##*==*##
+.#*==*#.
+.######.
+
+@ heavy_celestial l1 arms.top
+####
+####
+####
+.##.
+
+@ heavy_celestial l1 arms.bottom
+.##.
+####
+####
+####
+
+@ heavy_celestial l1 arms.front
+####
+#oo#
+####
+.##.
+####
+#++#
+#++#
+####
+#--#
+====
+#oo#
+.##.
+
+@ heavy_celestial l1 arms.right
+####
+#oo#
+####
+.##.
+####
+#++#
+#++#
+####
+#--#
+====
+####
+.##.
+
+@ heavy_celestial l1 arms.left = mirror arms.right
+
+@ heavy_celestial l1 arms.back
+####
+####
+####
+.##.
+####
+####
+####
+####
+#--#
+====
+####
+.##.
+
+@ heavy_celestial l1 legs.top
+....
+....
+....
+....
+
+@ heavy_celestial l1 legs.bottom
+.##.
+####
+####
+####
+
+@ heavy_celestial l1 legs.front
+....
+....
+....
+....
+....
+####
+#~~#
+#++#
+#++#
+====
+####
+####
+
+@ heavy_celestial l1 legs.right
+....
+....
+....
+....
+....
+####
+#~~#
+####
+#++#
+====
+####
+####
+
+@ heavy_celestial l1 legs.left = mirror legs.right
+
+@ heavy_celestial l1 legs.back
+....
+....
+....
+....
+....
+####
+#~~#
+####
+####
+====
+####
+####
+
+@ heavy_celestial l2 body.top
+........
+........
+........
+........
+
+@ heavy_celestial l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ heavy_celestial l2 body.front
+........
+........
+........
+........
+.#*==*#.
+.#*==*#.
+::::::::
+;o=..=o;
+##*==*##
+##*==*##
+########
+...==...
+
+@ heavy_celestial l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#**#
+#**#
+####
+.##.
+
+@ heavy_celestial l2 body.left = mirror body.right
+
+@ heavy_celestial l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+##*==*##
+##*==*##
+########
+...==...
+
+@ heavy_celestial l2 legs.top
+####
+####
+####
+####
+
+@ heavy_celestial l2 legs.bottom
+####
+####
+####
+.##.
+
+@ heavy_celestial l2 legs.front
+####
+#==#
+####
+#--#
+####
+#++#
+#++#
+#--#
+#==#
+####
+#==#
+####
+
+@ heavy_celestial l2 legs.right
+####
+#==#
+####
+#--#
+####
+#++#
+####
+#--#
+#==#
+####
+#==#
+.##.
+
+@ heavy_celestial l2 legs.left = mirror legs.right
+
+@ heavy_celestial l2 legs.back
+####
+#==#
+####
+#--#
+####
+####
+####
+#--#
+#==#
+####
+####
+.##.
+
+@ heavy_celestial icon helmet
+......KTTK......
+.....KTWWTK.....
+....KKTWWTKK....
+...KHHTWWTHHK...
+..KHHHTWWTHHHK..
+..KHLLTWWTLLHK..
+.KKLMMTWWTMMLKK.
+.KHLMMTWWTMMLHK.
+.KHLMKKTTKKMLHK.
+.KMSMK.tt.KMSMK.
+.KMSMK.tt.KMSMK.
+.KMSSKKttKKSSMK.
+..KDSMWWWWMSDK..
+....KbNNNNbK....
+.....KKKKKK.....
+................
+
+@ heavy_celestial icon chestplate
+................
+KKKK......KKKK..
+KHHHK....KHHHK..
+KLMLK....KLMLK..
+KKKKKKKKKKKKKKK.
+KHLLLLTTLLLLLHK.
+KLMMMMTTMMMMMLK.
+KLMMoMTTMoMMMLK.
+KLMMMMTTMMMMMLK.
+.KKuuuTTuuuKKK..
+..KuHuTTuHuK....
+..KMMMTTMMMK....
+..KMSSWWSSMK....
+..KDDDDDDDDK....
+...KKKKKKKK.....
+................
+
+@ heavy_celestial icon leggings
+................
+................
+.KKKKKKKKKKKK...
+.KuuuuTTuuuuK...
+.KuHuuTTuuHuK...
+.KMMMMTTMMMMK...
+.KMSMKTTKMSMK...
+.KLMMKTTKMMLK...
+.KMSMK..KMSMK...
+.KWWMK..KMWWK...
+.KMSMK..KMSMK...
+.KLMMK..KMMLK...
+.KMSMK..KMSMK...
+.KDSDK..KDSDK...
+..KKK....KKK....
+................
+
+@ heavy_celestial icon boots
+................
+................
+..KKKK....KKKK..
+..KHLLK...KLLHK.
+..KLMMK...KMMLK.
+..KMKKK...KKKMK.
+..KWWWK...KWWWK.
+..KMSMK...KMSMK.
+.KKMSMK...KMSMKK
+.KHLMMK...KMMLHK
+.KLMMMKK.KKMMMLK
+.KMSSSKK.KKSSSMK
+.KDDDDKK.KKDDDDK
+..KKKKK...KKKKK.
+................
+................

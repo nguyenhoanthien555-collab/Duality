@@ -39,6 +39,15 @@ final class ActiveSpellCircle {
     final SpellCirclePlane plane;
     final float radius;
 
+    /**
+     * Which rung of the Charm ladder threw this cast, or 1 for every cast that carried no Charm.
+     *
+     * <p>Presentation only, and read exactly once per frame by the renderer. Held here rather than
+     * re-read per layer so a phase update cannot change the look of a circle mid-cast: the rung is a
+     * fact about the cast, settled when it began.
+     */
+    final int charmRung;
+
     private final Vec3 anchorPosition;
     private final float anchorYaw;
     private final float anchorPitch;
@@ -48,7 +57,8 @@ final class ActiveSpellCircle {
     private long phaseEndTick;
 
     ActiveSpellCircle(int casterEntityId, SpellCircleDefinition definition, SpellCirclePlane plane,
-                      Vec3 anchorPosition, float anchorYaw, float anchorPitch, float radius) {
+                      Vec3 anchorPosition, float anchorYaw, float anchorPitch, float radius,
+                      int charmRung) {
         this.casterEntityId = casterEntityId;
         this.definition = definition;
         this.plane = plane;
@@ -56,6 +66,7 @@ final class ActiveSpellCircle {
         this.anchorYaw = anchorYaw;
         this.anchorPitch = anchorPitch;
         this.radius = radius;
+        this.charmRung = Math.max(1, charmRung);
         this.phase = SpellCirclePhase.CHARGING;
     }
 

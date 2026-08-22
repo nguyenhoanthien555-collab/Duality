@@ -1,14 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " L ",
+    "ELE",
     "SCS",
-    " L "
+    "MLM"
   ],
   "key": {
     "L": { "item": "duality:ancient_bow_limb" },
     "S": { "item": "duality:celestial_string" },
-    "C": { "item": "duality:divine_core" }
+    "C": { "item": "duality:divine_core" },
+    "E": { "item": "duality:echo_core" },
+    "M": { "item": "duality:ancient_mechanism" }
   },
   "result": {
     "item": "duality:aethernox_bow",

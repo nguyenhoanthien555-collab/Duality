@@ -1,9 +1,0 @@
-﻿{
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {"item": "duality:light_piece"},
-    {"item": "duality:dark_piece"},
-    {"item": "minecraft:glass_bottle"}
-  ],
-  "result": {"item": "duality:vial_of_twilight", "count": 2}
-}

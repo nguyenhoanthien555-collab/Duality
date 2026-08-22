@@ -1,5 +1,6 @@
 package com.ember.duality.equipment.effect.builtin;
 
+import com.ember.duality.equipment.effect.EquipmentTrigger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -71,6 +72,32 @@ public final class EffectDescriptions {
             return String.valueOf((long) Math.rint(value));
         }
         return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /**
+     * Names the moment an effect fires, for types whose wording depends on their trigger.
+     *
+     * <p>Several types used to end their line with a hardcoded "on hit", which was true only because
+     * every shipped use happened to be bound to {@code ATTACK}. The same type bound to a kill or to a
+     * cast then advertised the wrong moment — and when the moment is the whole mechanic, that is not a
+     * cosmetic error: a player who reads "restores health on hit" will not learn that the relic in
+     * fact pays out when they cast.
+     *
+     * @return a phrase that reads naturally appended to a clause, e.g. {@code "on kill"}
+     */
+    @Nonnull
+    public static String triggerPhrase(@Nonnull EquipmentTrigger trigger) {
+        return switch (trigger) {
+            case ATTACK -> "on hit";
+            case KILL -> "on kill";
+            case DAMAGE_TAKEN -> "when you are hit";
+            case SKILL_CAST -> "when you cast";
+            case HEALING_RECEIVED -> "when you are healed";
+            case XP_GAIN -> "on experience gained";
+            // The remaining triggers are queries or the poll; nothing bound to them describes a moment
+            // the player can act on, so the vaguer phrasing is the honest one.
+            default -> "over time";
+        };
     }
 
     /** Turns a token such as {@code darkness} into {@code Darkness} for display. */

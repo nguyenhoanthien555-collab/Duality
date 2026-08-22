@@ -1,16 +1,27 @@
 {
   "name": "Welcome, Seeker",
-  "icon": "duality:the_call_of_god",
+  "icon": "minecraft:compass",
   "category": "duality:getting_started",
   "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Duality is a relic-based magic mod that grants you the power of Holy and Unholy.$(br2)You wield a mysterious artifact called $(l)The Call of God$(), which allows you to switch between two states at will.$(br2)Holy focuses on $(o)healing and protection$().$(br)Unholy focuses on $(o)damage and aggression$()."
+      "text": "Duality is a relic mod built on one idea: every power worth having has an opposite, and you are expected to hold both.$(br2)It begins with an artifact called $(l)The Call of God$(). Carry it and you can stand in one of two states — $(6)Holy$() or $(4)Unholy$() — and change between them whenever you like.$(br2)$(6)Holy$() leans on $(o)healing and protection$().$(br)$(4)Unholy$() leans on $(o)damage and aggression$()."
     },
     {
       "type": "patchouli:text",
-      "text": "This guidebook will walk you through everything you need to know:$(li)Finding your first relic$(li)Understanding duality states$(li)Mastering corruption$(li)Crafting the Eclipse Blade$(li)Surviving elite mobs$(br2)Flip through the categories on the right to begin."
+      "title": "The Catch",
+      "text": "Neither state is free.$(br2)Fighting while $(4)Unholy$() builds $(5)Corruption$(), which sharpens your damage and then quietly halves every heal you receive. It does not clear itself just because you switch back.$(br2)And a third meter, the $(l)Balance Gauge$(), tracks how far you have leaned. Pushed to either end it arms an $(l)Overload$() — a real burst of power with a real bill.$(br2)The mod is at its most generous to players who move."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How This Book Is Laid Out",
+      "text": "Seven chapters, roughly in the order you will need them:$(br2)$(li)$(l)Getting Started$() — find the relic, make your first switch$(li)$(l)Duality Mechanics$() — states, Balance, Corruption, elites$(li)$(l)Items & Equipment$() — the blade, the bow, relics, materials$(li)$(l)Crafting & Progression$() — charms and the endgame ladder$(li)$(l)World & Bosses$() — structures, encounters, events$(li)$(l)Mob Rarity System$() — what makes an enemy dangerous$(li)$(l)Frequently Asked Questions$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where To Start",
+      "text": "If you have just installed the mod, read $(l)Finding the Relic$() and $(l)Your First Switch$() next — in that order — and nothing else. Two entries is enough to begin playing.$(br2)Come back for $(l)Balance Gauge$() the first time an Overload catches you out, and for $(l)Corruption$() the first time your relic starts talking.$(br2)Everything in this book is written against the mod as it actually behaves. Where a system is groundwork rather than finished, it says so."
     }
   ]
 }

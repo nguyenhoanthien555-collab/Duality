@@ -42,8 +42,11 @@ public final class HealthBelowCondition implements EquipmentCondition {
     @Nonnull
     @Override
     public String describe(@Nonnull EffectParams params) {
-        // The condition is structural plumbing for the effect being gated; the tooltip derives from
-        // the gated effect's narrative ("Cannot retreat"), not from the gate itself ("when below X HP").
-        return "";
+        // Which half of the health bar an effect lives in is information the player needs in order to
+        // build around it, so this gate names itself. Where the item's own narrative already covers the
+        // condition — Warrior's Last Oath states it as a curse — the gated effect is marked silent and
+        // this is never consulted.
+        return "while below " + EffectDescriptions.percent(params.getDouble("fraction", 0.30)).substring(1)
+                + " health";
     }
 }

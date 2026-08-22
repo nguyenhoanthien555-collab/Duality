@@ -33,8 +33,11 @@ public class ArtifactItem extends Item implements ICurioItem {
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
         if (slotContext.entity() instanceof ServerPlayer sp) {
             var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
-            if (key != null && AlignmentManager.isBlockedByDominance(key, sp.getUUID())) {
-                return false;
+            if (key != null) {
+                EquipmentProfile profile = EquipmentProfileLookup.find(key);
+                if (profile != null && !AlignmentManager.isEquippable(sp.getUUID(), profile)) {
+                    return false;
+                }
             }
         }
         return true;

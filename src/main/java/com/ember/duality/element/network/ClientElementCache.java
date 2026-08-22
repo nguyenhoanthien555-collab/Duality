@@ -264,11 +264,11 @@ public final class ClientElementCache {
                 }
             }
             case "bloom" -> {
-                // Green spore blossom burst + composter sparkles
-                for (int i = 0; i < 8; i++) {
-                    double angle = Math.PI * 2 * i / 8.0;
-                    mc.level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, x + Math.cos(angle) * 0.3, y + 0.2, z + Math.sin(angle) * 0.3, 0, 0.04, 0);
-                    mc.level.addParticle(ParticleTypes.COMPOSTER, x, y, z, Math.cos(angle) * 0.08, 0.03, Math.sin(angle) * 0.08);
+                // Seeding only. The Bloom Core entity owns the real visual and bursts ~3s later,
+                // so this arm stays deliberately small - it fires long before the burst.
+                for (int i = 0; i < 3; i++) {
+                    double angle = Math.PI * 2 * i / 3.0;
+                    mc.level.addParticle(ParticleTypes.COMPOSTER, x + Math.cos(angle) * 0.15, y + 0.1, z + Math.sin(angle) * 0.15, 0, 0.02, 0);
                 }
             }
             case "magnetize" -> {
@@ -285,6 +285,78 @@ public final class ClientElementCache {
                     mc.level.addParticle(ParticleTypes.SOUL, x, y, z, Math.cos(angle) * 0.08, 0.03, Math.sin(angle) * 0.08);
                     mc.level.addParticle(ParticleTypes.SQUID_INK, x + Math.cos(angle) * 0.3, y, z + Math.sin(angle) * 0.3, 0, 0.01, 0);
                 }
+            }
+            case "cleanse" -> {
+                // Radiant wash: light motes rising through water droplet accents
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * 2 * i / 8.0;
+                    mc.level.addParticle(ParticleTypes.END_ROD, x + Math.cos(angle) * 0.25, y + 0.1, z + Math.sin(angle) * 0.25, 0, 0.08, 0);
+                    mc.level.addParticle(ParticleTypes.DRIPPING_WATER, x + Math.cos(angle) * 0.4, y + 0.5, z + Math.sin(angle) * 0.4, 0, 0, 0);
+                }
+                mc.level.addParticle(ParticleTypes.GLOW, x, y + 0.3, z, 0, 0.04, 0);
+            }
+            case "aurora" -> {
+                // Radiant arc: an outward light sweep with electric fringes
+                for (int i = 0; i < 10; i++) {
+                    double angle = Math.PI * 2 * i / 10.0;
+                    mc.level.addParticle(ParticleTypes.END_ROD, x, y, z, Math.cos(angle) * 0.18, 0.06, Math.sin(angle) * 0.18);
+                    mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, x + Math.cos(angle) * 0.3, y + 0.2, z + Math.sin(angle) * 0.3,
+                            Math.cos(angle) * 0.1, 0.04, Math.sin(angle) * 0.1);
+                }
+            }
+            case "sanctum" -> {
+                // Warded ring: a standing ring of light, no outward force
+                for (int i = 0; i < 12; i++) {
+                    double angle = Math.PI * 2 * i / 12.0;
+                    mc.level.addParticle(ParticleTypes.END_ROD, x + Math.cos(angle) * 0.7, y + 0.1, z + Math.sin(angle) * 0.7, 0, 0.02, 0);
+                }
+                mc.level.addParticle(ParticleTypes.GLOW, x, y + 0.4, z, 0, 0.03, 0);
+            }
+            case "verdance" -> {
+                // Sustaining bloomlight: green motes lifting on a column of light
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * 2 * i / 8.0;
+                    mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER, x + Math.cos(angle) * 0.35, y + 0.2, z + Math.sin(angle) * 0.35, 0, 0.05, 0);
+                    mc.level.addParticle(ParticleTypes.COMPOSTER, x, y, z, Math.cos(angle) * 0.05, 0.04, Math.sin(angle) * 0.05);
+                }
+            }
+            case "eclipse" -> {
+                // Polarity collapse: black and white halves fall INWARD to the contact point,
+                // hold on a dark centre, then release one thin outward shell.
+                // Deliberately not an explosion - no blast particle, no expanding fireball.
+                for (int i = 0; i < 10; i++) {
+                    double angle = Math.PI * 2 * i / 10.0;
+                    double cx = Math.cos(angle);
+                    double cz = Math.sin(angle);
+                    if (i % 2 == 0) {
+                        mc.level.addParticle(ParticleTypes.SQUID_INK, x + cx * 1.1, y + 0.3, z + cz * 1.1, -cx * 0.14, -0.01, -cz * 0.14);
+                    } else {
+                        mc.level.addParticle(ParticleTypes.END_ROD, x + cx * 1.1, y + 0.3, z + cz * 1.1, -cx * 0.14, -0.01, -cz * 0.14);
+                    }
+                }
+                mc.level.addParticle(ParticleTypes.SOUL, x, y + 0.3, z, 0, 0.01, 0);
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * 2 * i / 8.0;
+                    mc.level.addParticle(ParticleTypes.END_ROD, x, y + 0.3, z, Math.cos(angle) * 0.06, 0.02, Math.sin(angle) * 0.06);
+                }
+            }
+            case "void_current" -> {
+                // Dark current: ink smeared along forking electric arcs
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * 2 * i / 8.0;
+                    mc.level.addParticle(ParticleTypes.SQUID_INK, x, y, z, Math.cos(angle) * 0.12, 0.03, Math.sin(angle) * 0.12);
+                    mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z,
+                            (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.3);
+                }
+            }
+            case "blight" -> {
+                // Rot: green decay sinking into shadow
+                for (int i = 0; i < 8; i++) {
+                    double angle = Math.PI * 2 * i / 8.0;
+                    mc.level.addParticle(ParticleTypes.COMPOSTER, x + Math.cos(angle) * 0.3, y + 0.4, z + Math.sin(angle) * 0.3, 0, -0.04, 0);
+                    mc.level.addParticle(ParticleTypes.SQUID_INK, x, y + 0.1, z, Math.cos(angle) * 0.07, 0.01, Math.sin(angle) * 0.07);
+                }
+                mc.level.addParticle(ParticleTypes.SOUL, x, y + 0.2, z, 0, 0.02, 0);
             }
             default -> {
                 for (int i = 0; i < 6; i++) {
@@ -311,6 +383,13 @@ public final class ClientElementCache {
             case "magnetize" -> 0xAA5500; // Copper Brown
             case "bloom" -> 0x55FF55; // Green
             case "shatter" -> 0xAACCAA; // Frost Slate
+            case "cleanse" -> 0x88FFEE; // Radiant Aqua
+            case "aurora" -> 0xCCFFFF; // Pale Sky
+            case "sanctum" -> 0xFFF0AA; // Warded Gold
+            case "verdance" -> 0x88FF88; // Living Green
+            case "eclipse" -> 0xEEEEEE; // Polarity White
+            case "void_current" -> 0x6600AA; // Void Violet
+            case "blight" -> 0x556B2F; // Rot Olive
             default -> 0xFFFFFF;
         };
     }
@@ -328,6 +407,9 @@ public final class ClientElementCache {
             case "bloom" -> ParticleTypes.COMPOSTER;
             case "shatter" -> ParticleTypes.ITEM_SNOWBALL;
             case "magnetize" -> ParticleTypes.WAX_OFF;
+            case "cleanse", "sanctum", "aurora", "eclipse" -> ParticleTypes.END_ROD;
+            case "verdance" -> ParticleTypes.HAPPY_VILLAGER;
+            case "void_current", "blight" -> ParticleTypes.SQUID_INK;
             default -> ParticleTypes.CRIT;
         };
     }
@@ -342,6 +424,14 @@ public final class ClientElementCache {
             case "bloom" -> SoundEvents.BONE_MEAL_USE;
             case "collapse", "abyssal_decay" -> SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
             case "melt", "purify" -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            // New Light / Darkness matrix. Vanilla SoundEvents only - no new ModSounds entries,
+            // no sounds.json change, and nothing borrowed from the Eclipse Blade's audio.
+            case "cleanse" -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case "aurora" -> SoundEvents.LIGHTNING_BOLT_IMPACT;
+            case "sanctum" -> SoundEvents.BEACON_ACTIVATE;
+            case "verdance" -> SoundEvents.BONE_MEAL_USE;
+            case "eclipse" -> SoundEvents.BEACON_DEACTIVATE;
+            case "void_current", "blight" -> SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
             default -> null;
         };
     }

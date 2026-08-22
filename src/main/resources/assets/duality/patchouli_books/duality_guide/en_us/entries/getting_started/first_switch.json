@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Once the relic is equipped, press the $(l)Switch State$() keybind to change between Holy and Unholy.$(br2)Default key: Hold $(k:key.duality.switch_state) for 1 second.$(br2)You can rebind this in Options → Controls → Duality."
+      "text": "Once the relic is equipped, press the $(l)Switch State$() keybind to change between Holy and Unholy.$(br2)Default key: Hold $(k:duality.switch_state) for 1 second.$(br2)You can rebind this in Options → Controls → Duality."
     },
     {
       "type": "patchouli:text",

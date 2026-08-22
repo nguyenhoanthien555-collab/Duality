@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TPT",
+    "SAS",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "duality:titanium_plate"
+    },
+    "P": {
+      "item": "duality:celestial_ingot"
+    },
+    "S": {
+      "item": "duality:sacred_alloy"
+    },
+    "A": {
+      "item": "duality:equilibrium_helmet"
+    }
+  },
+  "result": {
+    "item": "duality:heavy_equilibrium_helmet",
+    "count": 1
+  }
+}

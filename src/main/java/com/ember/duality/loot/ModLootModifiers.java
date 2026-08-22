@@ -19,6 +19,9 @@ public class ModLootModifiers {
     public static final RegistryObject<Codec<AddElementCharmsModifier>> ADD_ELEMENT_CHARMS =
             LOOT_MODIFIERS.register("add_element_charms", () -> AddElementCharmsModifier.CODEC);
 
+    public static final RegistryObject<Codec<AddOneOfModifier>> ADD_ONE_OF =
+            LOOT_MODIFIERS.register("add_one_of", () -> AddOneOfModifier.CODEC);
+
     public static void register(IEventBus eventBus) {
         LOOT_MODIFIERS.register(eventBus);
     }

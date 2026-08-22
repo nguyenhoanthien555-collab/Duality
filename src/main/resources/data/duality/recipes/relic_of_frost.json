@@ -1,15 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " F ",
-    "FRF",
-    " F "
+    " I ",
+    "CFC",
+    " I "
   ],
   "key": {
-    "F": {
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "C": {
       "item": "duality:frost_crystal"
     },
-    "R": {
+    "F": {
       "item": "duality:relic_fragment"
     }
   },

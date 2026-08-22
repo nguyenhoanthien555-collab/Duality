@@ -19,7 +19,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -52,15 +54,15 @@ public final class ProjectileLoader extends SimpleJsonResourceReloadListener {
                 if (!ProjectileValidator.validate(dto, fileId)) return;
 
                 ResourceLocation id = new ResourceLocation(dto.id());
-                MovementType movement = MovementType.NORMAL;
-                if (dto.movementType() != null) {
-                    try { movement = MovementType.valueOf(dto.movementType().toUpperCase()); } catch (Exception ignored) {}
-                }
+                MovementType movement = dto.movementType() == null
+                        ? MovementType.NORMAL
+                        : parseEnum(MovementType.class, dto.movementType(),
+                                MovementType.NORMAL, "movementType", fileId);
 
-                ProjectileRenderType render = ProjectileRenderType.SPRITE;
-                if (dto.renderType() != null) {
-                    try { render = RENDER_TYPE_PLACEHOLDER(dto.renderType()); } catch (Exception ignored) {}
-                }
+                ProjectileRenderType render = dto.renderType() == null
+                        ? ProjectileRenderType.SPRITE
+                        : parseEnum(ProjectileRenderType.class, dto.renderType(),
+                                ProjectileRenderType.SPRITE, "renderType", fileId);
 
                 ProjectileBuilder builder = new ProjectileBuilder(id)
                         .displayName(dto.displayName() != null ? Component.literal(dto.displayName()) : Component.literal(id.getPath()))
@@ -94,11 +96,24 @@ public final class ProjectileLoader extends SimpleJsonResourceReloadListener {
         Duality.LOGGER.info("Successfully loaded {} projectile definitions from datapacks.", loaded.size());
     }
 
-    private static ProjectileRenderType RENDER_TYPE_PLACEHOLDER(String val) {
+    /**
+     * Parses an enum-valued projectile field, reporting an unrecognised value instead of hiding it.
+     *
+     * <p>Both call sites previously swallowed the parse failure, which made a mistyped constant
+     * indistinguishable from an omitted field: a projectile authored to home or arc loaded as
+     * {@code NORMAL}, flew straight, and said nothing — while every other parse failure in this loader
+     * is logged. {@link ProjectileValidator} does not cover these fields, so this is the only place the
+     * mistake can surface. {@link Locale#ROOT} rather than the default locale, because a Turkish-locale
+     * server upper-cases {@code linear} to {@code LİNEAR} and would reject a valid definition.
+     */
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String value, E fallback,
+                                                   String field, ResourceLocation fileId) {
         try {
-            return ProjectileRenderType.valueOf(val.toUpperCase());
-        } catch (Exception e) {
-            return ProjectileRenderType.SPRITE;
+            return Enum.valueOf(type, value.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            Duality.LOGGER.warn("Projectile '{}': unknown {} '{}', using {} instead. Valid values: {}",
+                    fileId, field, value, fallback, Arrays.toString(type.getEnumConstants()));
+            return fallback;
         }
     }
 }

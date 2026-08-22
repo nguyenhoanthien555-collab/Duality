@@ -50,8 +50,7 @@
       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:ancient_memory", "weight": 2 },
-        { "type": "minecraft:item", "name": "duality:elemental_core", "weight": 2 },
-        { "type": "minecraft:item", "name": "duality:vial_of_twilight", "weight": 1 }
+        { "type": "minecraft:item", "name": "duality:elemental_core", "weight": 2 }
       ]
     }
   ]

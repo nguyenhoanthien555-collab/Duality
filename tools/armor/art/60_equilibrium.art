@@ -1,0 +1,548 @@
+#! Equilibrium -- the tier where the mod's whole premise is worked into the steel.
+#!
+#! Construction motif: THE BILATERAL SPLIT.  Every face is halved: the light ramp
+#! (`*`) on one side, the dark ramp (`%`) on the other, meeting on a vertical `=`
+#! trim seam that runs the full height of the harness.  Because the split is the
+#! design, this is the one tier that must never declare `= mirror`: `head.left`,
+#! `body.left`, `arms.left` and `legs.left` are authored separately, so the two
+#! halves of the player are genuinely two different pieces of metal rather than
+#! one piece drawn twice.
+#!
+#! The helm is a twin-sight armet: a single `~` sight void split down the middle
+#! by the seam, which is what turns one slit into two.  A split comb above, a
+#! gorget ring on `hat.bottom`, chevron laps at every joint.
+#!
+#! Silhouette signature: a diagonal pauldron crown (`##../####/####/..##`) and a
+#! half gauntlet that closes on opposite sides front and back (`##..` / `..##`).
+
+@ equilibrium l1 head.top
+.######.
+########
+########
+########
+########
+########
+########
+.######.
+
+@ equilibrium l1 head.front
+.**==%%.
+***==%%%
+*#*==%#%
+~~~==~~~
+**#==#%%
+**#==#%%
+.*#==#%.
+..#==#..
+
+@ equilibrium l1 head.right
+.######.
+########
+###**###
+##****##
+##****##
+.######.
+..####..
+........
+
+@ equilibrium l1 head.left
+.######.
+########
+###%%###
+##%%%%##
+##%%%%##
+.######.
+..####..
+........
+
+@ equilibrium l1 head.back
+.######.
+########
+###==###
+###==###
+###==###
+.##==##.
+..####..
+........
+
+@ equilibrium l1 head.bottom
+........
+.######.
+.######.
+.######.
+.######.
+.######.
+.######.
+........
+
+@ equilibrium l1 hat.top
+..+..+..
+.++..++.
+.++==++.
+.++==++.
+.++==++.
+.++==++.
+.++..++.
+..+..+..
+
+@ equilibrium l1 hat.front
+..+==+..
+.+#==#+.
+.######.
+........
+........
+........
+........
+........
+
+@ equilibrium l1 hat.right
+...++...
+..++++..
+..####..
+.######.
+.#####..
+.###....
+........
+........
+
+@ equilibrium l1 hat.left
+...++...
+..++++..
+..####..
+.######.
+..#####.
+....###.
+........
+........
+
+@ equilibrium l1 hat.back
+..+==+..
+.+#==#+.
+.######.
+.######.
+..####..
+........
+........
+........
+
+@ equilibrium l1 hat.bottom
+........
+..####..
+.#....#.
+.#....#.
+.#....#.
+..####..
+........
+........
+
+@ equilibrium l1 body.top
+########
+###==###
+########
+.######.
+
+@ equilibrium l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ equilibrium l1 body.front
+##*==%##
+#**==%%#
+#*+==+%#
+#**==%%#
+#**==%%#
+#**==%%#
+#--==--#
+::::::::
+;o=..=o;
+##*==%##
+.#*==%#.
+..#==#..
+
+@ equilibrium l1 body.right
+####
+#**#
+#*+#
+#**#
+#**#
+#**#
+#--#
+::::
+;oo;
+####
+#**#
+.##.
+
+@ equilibrium l1 body.left
+####
+#%%#
+#+%#
+#%%#
+#%%#
+#%%#
+#--#
+::::
+;oo;
+####
+#%%#
+.##.
+
+@ equilibrium l1 body.back
+##*==%##
+#**==%%#
+#**==%%#
+#**==%%#
+#**==%%#
+#**==%%#
+#--==--#
+::::::::
+;::::::;
+##*==%##
+.#*==%#.
+.######.
+
+@ equilibrium l1 arms.top
+##..
+####
+####
+..##
+
+@ equilibrium l1 arms.bottom
+.##.
+####
+.##.
+....
+
+@ equilibrium l1 arms.front
+####
+**%%
+**%%
+-==-
+**%%
+*++%
+**%%
+-==-
+**%%
+====
+#oo#
+##..
+
+@ equilibrium l1 arms.right
+####
+#**#
+#**#
+.--#
+#**#
+#++#
+#**#
+.--#
+#**#
+====
+####
+##..
+
+@ equilibrium l1 arms.left
+####
+#%%#
+#%%#
+#--.
+#%%#
+#++#
+#%%#
+#--.
+#%%#
+====
+####
+..##
+
+@ equilibrium l1 arms.back
+####
+**%%
+**%%
+-==-
+**%%
+**%%
+**%%
+-==-
+**%%
+====
+####
+..##
+
+@ equilibrium l1 legs.top
+....
+....
+....
+....
+
+@ equilibrium l1 legs.bottom
+**..
+.**.
+.%%.
+..%%
+
+@ equilibrium l1 legs.front
+....
+....
+....
+....
+....
+**..
+**%%
+~==~
+**%%
+**%%
+####
+####
+
+@ equilibrium l1 legs.right
+....
+....
+....
+....
+....
+**..
+#**#
+~--#
+#**#
+#**#
+####
+####
+
+@ equilibrium l1 legs.left
+....
+....
+....
+....
+....
+..%%
+#%%#
+#--~
+#%%#
+#%%#
+####
+####
+
+@ equilibrium l1 legs.back
+....
+....
+....
+....
+....
+..%%
+**%%
+~==~
+**%%
+####
+####
+####
+
+@ equilibrium l2 body.top
+........
+........
+........
+........
+
+@ equilibrium l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ equilibrium l2 body.front
+........
+........
+........
+........
+.#*==%#.
+.#*==%#.
+::::::::
+;o=..=o;
+##*==%##
+##*==%##
+.*******
+.***....
+
+@ equilibrium l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#**#
+#**#
+####
+.***
+
+@ equilibrium l2 body.left
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#%%#
+#%%#
+####
+%...
+
+@ equilibrium l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+##*==%##
+##*==%##
+%%%%%%%.
+....%%%.
+
+@ equilibrium l2 legs.top
+####
+####
+####
+####
+
+@ equilibrium l2 legs.bottom
+####
+####
+####
+####
+
+@ equilibrium l2 legs.front
+####
+**%%
+**%%
+-==-
+**%%
+*++%
+*++%
+-==-
+**%%
+**%%
+**%%
+####
+
+@ equilibrium l2 legs.right
+####
+#**#
+.--#
+#**#
+#**#
+#++#
+####
+.--#
+#**#
+#**#
+#**#
+.##.
+
+@ equilibrium l2 legs.left
+####
+#%%#
+#--.
+#%%#
+#%%#
+#++#
+####
+#--.
+#%%#
+#%%#
+#%%#
+.##.
+
+@ equilibrium l2 legs.back
+####
+**%%
+-==-
+**%%
+**%%
+**%%
+####
+-==-
+**%%
+**%%
+**%%
+.##.
+
+@ equilibrium icon helmet
+................
+................
+.....KKKKKK.....
+....KHHTTHHK....
+...KAaTWWTbBK...
+...KAaTWWTbBK...
+...KKKTWWTKKK...
+...KAaTWWTbBK...
+...KMSTWWTBNK...
+...KMSTWWTBNK...
+...KDSK..KBNK...
+...KKDK..KBKK...
+....KK....KK....
+................
+................
+................
+
+@ equilibrium icon chestplate
+................
+..KKKK....KKKK..
+.KHAAK....KbbNK.
+.KAaaKKKKKKbbBK.
+.KAaaKTWWTKbbBK.
+.KAaaKTWWTKbbBK.
+.KKAaKTWWTKbBKK.
+..KAaKTWWTKbBK..
+..KMSKTWWTKBNK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KMMMMMMMMMMK..
+..KMSSTWWTSSMK..
+...KDDTWWTDDK...
+....KKKKKKKK....
+................
+
+@ equilibrium icon leggings
+................
+................
+..KKKKKKKKKKKK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KMMMMMMMMMMK..
+..KAaKTWWTKbBK..
+..KAaK....KbBK..
+..KAaK....KbBK..
+..KTTK....KTTK..
+..KAaK....KbBK..
+..KAaK....KbBK..
+..KAaK....KbBK..
+..KAaK....KDDK..
+..KDDK.....KK...
+...KK...........
+
+@ equilibrium icon boots
+................
+................
+................
+...KKKK..KKKK...
+..KHAaK..KbBNK..
+..KAaaK..KbbBK..
+..KTWTK..KTWTK..
+..KAaaK..KbbBK..
+.KKAaaK..KbbBKK.
+.KHAaaKKKKbbBNK.
+.KAaaaKKKKbbbBK.
+.KMSSSKKKKSSSMK.
+.KDDDDKKKKDDDDK.
+..KKKKK..KKKKK..
+................
+................

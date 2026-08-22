@@ -2,14 +2,41 @@
   "name": "World Events",
   "category": "duality:mechanics",
   "icon": "minecraft:clock",
+  "sortnum": 8,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "World Events (Blood Moon, Eclipse, Holy Rain, Corruption Storm) dynamically alter world atmospherics, mob spawn rates, and stat multipliers for 6 minutes."
+      "text": "Duality runs world events in two ways, and they behave very differently.$(br2)$(li)$(l)Encounters$() arrive on their own — a banner, a threat tier, and waves of mobs around a chosen player$(li)$(l)Atmospheric events$() change the sky and the rules of combat, and an operator has to call them$(br2)Both write $(o)Chronicle$() entries when they begin and when they end, so your world keeps a record either way."
     },
     {
       "type": "patchouli:text",
-      "text": "During events, unique environmental particles fill the skies, undead burn under Holy Rain, and atmospheric Chronicle entries are recorded."
+      "title": "What Arrives On Its Own",
+      "text": "Three encounters roll periodically against a chance. The server checks each on its own clock:$(br2)$(li)$(4)Blood Moon$() — checked every $(o)20 min$(), $(l)20%$()$(li)$(5)Skeletal Siege$() — every $(o)30 min$(), $(l)15%$()$(li)$(d)Echo Storm$() — every $(o)40 min$(), $(l)10%$()$(br2)An event already running never rolls again, and each centres on a $(o)random player$() — so on a busy server they land anywhere."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Waves",
+      "text": "Each encounter spawns its own mob in timed waves, all within a radius of the centre point:$(br2)$(li)$(4)Blood Moon$() — $(o)6$() waves of $(o)8$() zombies, one every $(o)30 s$(), 128 blocks$(li)$(5)Skeletal Siege$() — $(o)10$() waves of $(o)12$() skeletons, one every $(o)25 s$(), 112 blocks$(li)$(d)Echo Storm$() — $(o)4$() waves of $(o)5$() endermen, one every $(o)40 s$(), 96 blocks$(br2)The Siege is the long one: $(l)120$() skeletons over six minutes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Reacts To You",
+      "text": "Four more are $(o)reactive$() — nothing schedules them, something you did starts them:$(br2)$(li)$(l)Presence Surge$() — $(o)1 min$(), Epic$(li)$(l)Encounter Eruption$() — $(o)2 min$(), Legendary$(li)$(l)Godlike Arrival$() — $(o)5 min$(), Godlike$(li)$(l)Warden Depths Awakening$() — $(o)10 min$(), fires when you reach the Depths$(br2)The first three answer to the Presence system; the fourth to the structure itself."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Blood Moon & Eclipse",
+      "text": "The atmospheric four need $(o)/duality event start$(). Two of them darken the world:$(br2)$(l)Blood Moon$() — $(o)6 minutes$(). Every hostile within $(o)30 blocks$() of any player is kept under $(c)Strength I$() and $(c)Speed I$(). The sky burns red and embers drift past you.$(br2)$(l)Solar Eclipse$() — $(o)6 minutes$(). A dark tint, smoke, and a chronicle entry. $(o)It changes no combat numbers at all$() — it is dread, not danger."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Holy Rain & Corruption Storm",
+      "text": "The other two do touch the numbers.$(br2)$(6)Holy Rain$() — $(o)5 minutes$(). It forces rain, heals every wounded player $(c)1 HP$() every $(o)2 seconds$(), and deals $(c)2$() magic damage on the same beat to undead within $(o)15 blocks$(). Clear weather returns when it ends.$(br2)$(5)Corruption Storm$() — $(o)5 minutes$(). Your attack damage drops $(4)15%$() for the whole storm while hostiles within $(o)20 blocks$() gain $(c)Strength II$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What They Do Not Change",
+      "text": "No event alters how often mobs spawn. Vanilla spawning runs untouched from start to finish.$(br2)What changes is $(o)what the mobs you meet can do$() — and, for encounters, that extra mobs are placed deliberately in waves on top of the usual population.$(br2)$(4)One caveat.$() A commanded $(l)Blood Moon$() is the six-minute atmospheric one; the Blood Moon that arrives on its own is the four-minute zombie encounter. Same name, two events."
     }
   ]
 }

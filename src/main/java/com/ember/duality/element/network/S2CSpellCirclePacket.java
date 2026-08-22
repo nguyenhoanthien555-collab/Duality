@@ -3,6 +3,7 @@ package com.ember.duality.element.network;
 import com.ember.duality.element.skill.circle.SpellCircleAnchor;
 import com.ember.duality.element.skill.circle.SpellCirclePhase;
 import com.ember.duality.element.skill.circle.SpellCirclePlane;
+import com.ember.duality.element.skill.circle.SpellCircleRung;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -24,6 +25,11 @@ import java.util.function.Supplier;
  * <p>{@code startTick}/{@code endTick} are server game time. Because the client's game time tracks the
  * server's, charge progress is derived rather than timed locally, which is what keeps a 20-tick
  * Blizzard channel and its circle in step.
+ *
+ * <p>{@code charmRung} is the one field the anchor does not supply, because it belongs to the caster's
+ * equipment rather than to the placement of the cast. It rides along so the client can draw a
+ * Masterwork inscription differently from a Basic one; see {@link SpellCircleRung} for what it moves
+ * and, more importantly, for what it deliberately does not.
  */
 public record S2CSpellCirclePacket(
         int casterEntityId,
@@ -35,22 +41,32 @@ public record S2CSpellCirclePacket(
         float pitch,
         float radius,
         long startTick,
-        long endTick
+        long endTick,
+        int charmRung
 ) {
     public S2CSpellCirclePacket {
         Objects.requireNonNull(circleId, "Circle ID cannot be null in S2CSpellCirclePacket");
         Objects.requireNonNull(phase, "Phase cannot be null in S2CSpellCirclePacket");
         Objects.requireNonNull(plane, "Plane cannot be null in S2CSpellCirclePacket");
         Objects.requireNonNull(position, "Position cannot be null in S2CSpellCirclePacket");
+        // Floored rather than rejected: a rung is presentation, and a malformed one should degrade a
+        // circle to the bottom of the ladder rather than drop the only telegraph of an active cast.
+        charmRung = Math.max(1, charmRung);
     }
 
-    /** Builds a phase packet from the anchor the server resolved when the cast began. */
+    /**
+     * Builds a phase packet from the anchor the server resolved when the cast began.
+     *
+     * <p>The rung is passed separately because {@code SpellCircleAnchor} describes where a cast is and
+     * how wide, and the Charm that threw it is neither.
+     */
     public static S2CSpellCirclePacket of(int casterEntityId, ResourceLocation circleId,
                                           SpellCirclePhase phase, SpellCircleAnchor anchor,
-                                          long startTick, long endTick) {
+                                          long startTick, long endTick, int charmRung) {
         Objects.requireNonNull(anchor, "Anchor cannot be null in S2CSpellCirclePacket");
         return new S2CSpellCirclePacket(casterEntityId, circleId, phase, anchor.plane(),
-                anchor.position(), anchor.yaw(), anchor.pitch(), anchor.radius(), startTick, endTick);
+                anchor.position(), anchor.yaw(), anchor.pitch(), anchor.radius(), startTick, endTick,
+                charmRung);
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -66,6 +82,7 @@ public record S2CSpellCirclePacket(
         buf.writeFloat(radius);
         buf.writeVarLong(startTick);
         buf.writeVarLong(endTick);
+        buf.writeVarInt(charmRung);
     }
 
     public static S2CSpellCirclePacket decode(FriendlyByteBuf buf) {
@@ -79,7 +96,9 @@ public record S2CSpellCirclePacket(
         float radius = buf.readFloat();
         long startTick = buf.readVarLong();
         long endTick = buf.readVarLong();
-        return new S2CSpellCirclePacket(casterId, circleId, phase, plane, position, yaw, pitch, radius, startTick, endTick);
+        int charmRung = buf.readVarInt();
+        return new S2CSpellCirclePacket(casterId, circleId, phase, plane, position, yaw, pitch, radius,
+                startTick, endTick, charmRung);
     }
 
     /**

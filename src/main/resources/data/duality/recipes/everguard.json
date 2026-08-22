@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UXU",
+    "LAD",
+    " N "
+  ],
+  "key": {
+    "U": {
+      "item": "duality:prismatic_gem"
+    },
+    "X": {
+      "item": "duality:concord_seal"
+    },
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:everguard",
+    "count": 1
+  }
+}

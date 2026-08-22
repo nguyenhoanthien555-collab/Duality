@@ -131,11 +131,26 @@ public final class ChainReactionManager {
             return;
         }
 
+        long now = entity.level().getGameTime();
+        UUID uuid = entity.getUUID();
+
+        // A follow-up is a reaction, and it has to pay what a reaction pays. Neither of these checks was
+        // here: a chain ran its executor directly, so a chain step could land a reaction on an entity that
+        // is immune to one of its elements, or that has the exact same reaction still on cooldown from the
+        // hit that started the chain. Both are refused rather than terminating the chain, because a single
+        // blocked branch is not a reason to abandon the rest of the tree.
+        if (!com.ember.duality.element.resistance.ReactionRules.canReact(entity, nextDefinition)) {
+            return;
+        }
+        if (ReactionManager.isCoolingDown(uuid, nextDefinition.getId(), now)) {
+            return;
+        }
+
         state.visitedReactions.add(nextDefinition.getId());
         state.activationCount++;
 
         ChainReactionNode nextNode = new ChainReactionNode(nextDefinition, parentNode.depth() + 1, state.chainId, nextDefinition.getPrimaryElement(), new CompoundTag());
-        ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, entity.level().getGameTime());
+        ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, now);
 
         // Execute next reaction
         ReactionExecutor executor = nextDefinition.getExecutor();
@@ -143,13 +158,17 @@ public final class ChainReactionManager {
         MinecraftForge.EVENT_BUS.post(new ChainReactionEvents.ChainReactionStepEvent(entity, chainContext, rule));
 
         if (result.triggered()) {
+            // Stamped before the effects run, so a reaction whose own effects re-enter the element
+            // pipeline cannot see itself as ready and fire a second time inside one chain step.
+            ReactionManager.applyCooldown(uuid, nextDefinition, now);
+
             executor.onTriggered(context, result);
             MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, nextDefinition, result));
 
             // Execute gameplay effects
             if (result.effects() != null && !result.effects().isEmpty()) {
                 com.ember.duality.element.reaction.effect.ReactionEffectContext effectContext =
-                        new com.ember.duality.element.reaction.effect.ReactionEffectContext(entity, context, nextDefinition, result, entity.level().getGameTime());
+                        new com.ember.duality.element.reaction.effect.ReactionEffectContext(entity, context, nextDefinition, result, now);
                 com.ember.duality.element.reaction.effect.ReactionEffectExecutor.executeEffects(entity, result.effects(), effectContext);
             }
 

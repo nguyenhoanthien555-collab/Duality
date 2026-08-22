@@ -185,9 +185,7 @@ public final class ReactionManager {
                 com.ember.duality.element.reaction.chain.ChainReactionManager.onReactionTriggered(entity, context, reaction, result);
 
                 // Set cooldown
-                if (reaction.getCooldownTicks() > 0) {
-                    setCooldown(uuid, reaction.getId(), currentGameTime + reaction.getCooldownTicks());
-                }
+                applyCooldown(uuid, reaction, currentGameTime);
 
                 // If either element was consumed or cancelled, break early to prevent invalid multi-reacts in one frame
                 if (shouldRemovePrimary || shouldRemoveSecondary || result.cancelIncoming()) {
@@ -224,6 +222,22 @@ public final class ReactionManager {
         if (entityCooldowns == null) return false;
         Long readyTime = entityCooldowns.get(reactionId);
         return readyTime != null && currentTime < readyTime;
+    }
+
+    /**
+     * Starts {@code reaction}'s cooldown on {@code entityUuid}, or does nothing if it declares none.
+     *
+     * <p>Public because the chain engine fires reactions too. {@code ChainReactionManager.executeFollowUp}
+     * used to run an executor without ever reading or writing this map, which made a chain a way to have
+     * a reaction for free: the primary hit paid its cooldown, every follow-up in the chain did not, and a
+     * chain rule that led back toward its own start could re-fire a reaction that was still cooling down.
+     * Handing the chain engine this method rather than its own copy of the arithmetic keeps one owner of
+     * the cooldown map — the {@code cooldownTicks > 0} guard included, so a zero-cooldown reaction is not
+     * stamped with a ready-time equal to now and then read back as cooling down on the same tick.
+     */
+    public static void applyCooldown(UUID entityUuid, ReactionDefinition reaction, long currentTime) {
+        if (entityUuid == null || reaction == null || reaction.getCooldownTicks() <= 0) return;
+        setCooldown(entityUuid, reaction.getId(), currentTime + reaction.getCooldownTicks());
     }
 
     private static void setCooldown(UUID entityUuid, ResourceLocation reactionId, long readyTime) {

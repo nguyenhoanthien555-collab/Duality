@@ -72,6 +72,24 @@ public final class ElementSkillCastManager {
         return false;
     }
 
+    /**
+     * Whether this entity's channel, if it has one, may be broken by an outside interrupt.
+     *
+     * <p>Exists so the player controller can honour {@code isInterruptible} without reaching into the map.
+     * The controller's interrupt was dead code until now, and the cast manager's own damage subscriber has
+     * always made this check — so waking the controller up without exposing the question would have quietly
+     * made every uninterruptible skill interruptible.
+     *
+     * <p>Deliberately not routed through {@link #isChannelActive}: this answers a question about a skill,
+     * and a stranded entry is evicted by the gate the caller uses first. False for an entity with no
+     * channel, which reads correctly as "nothing here to interrupt".
+     */
+    public static boolean isChannelInterruptible(@Nonnull LivingEntity caster) {
+        if (caster == null) return false;
+        ActiveCast cast = ACTIVE_CASTS.get(caster.getUUID());
+        return cast != null && cast.skill().isInterruptible();
+    }
+
     public static boolean startCast(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
         Objects.requireNonNull(skill, "Skill cannot be null");
         Objects.requireNonNull(context, "Context cannot be null");
@@ -95,7 +113,12 @@ public final class ElementSkillCastManager {
         }
 
         long now = caster.level().getGameTime();
-        long end = now + skill.getCastTimeTicks();
+        // The effective cast time, not the authored one. A Charm above Basic buys its power partly with a
+        // wind-up, and it is the only thing that gives most Charm skills any channel at all -- every one of
+        // them is authored instant. Asked of the context rather than accepted as a parameter so this and
+        // the executor's channel branch cannot answer the question differently and strand a cast that
+        // started with a zero-length channel it would never tick out of.
+        long end = now + context.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant());
         ActiveCast cast = new ActiveCast(caster, skill, context, now, end);
         ACTIVE_CASTS.put(uuid, cast);
         return true;
@@ -122,8 +145,14 @@ public final class ElementSkillCastManager {
         return freshCaster.level().getGameTime() > cast.endTick() + ABANDONED_CAST_GRACE_TICKS;
     }
 
-    public static void interruptCast(@Nonnull UUID entityUuid, String reason) {
-        cancel(entityUuid, "Interrupted: " + reason);
+    /**
+     * Tears down a channel because something outside it said so.
+     *
+     * @return true when a channel was actually removed, so a caller can tell an interrupt that landed from
+     *         one aimed at an entity that was not channeling
+     */
+    public static boolean interruptCast(@Nonnull UUID entityUuid, String reason) {
+        return cancel(entityUuid, "Interrupted: " + reason);
     }
 
     /**
@@ -139,6 +168,10 @@ public final class ElementSkillCastManager {
      * rather than {@code RELEASE}, so the circle collapses instead of discharging. No cooldown is
      * touched: cooldown is set by {@code ElementSkillExecutor} at resolution only, and a channel that
      * ends here never resolved, so there is nothing to clear.
+     *
+     * <p>The caster's own cast state is reconciled last, after the refund, because that reset is also what
+     * lets them cast again — releasing the lock before the mana is back would open a window in which the
+     * player could be told they cannot afford a skill they have just been refunded for.
      */
     private static boolean cancel(@Nonnull UUID entityUuid, @Nonnull String reason) {
         if (entityUuid == null) return false;
@@ -152,6 +185,7 @@ public final class ElementSkillCastManager {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                 new ElementSkillEvents.SkillFinishedEvent(cast.skill(), cast.context(), result)
         );
+        com.ember.duality.element.skill.controller.PlayerSkillController.onChannelEnded(cast.caster());
         return true;
     }
 
@@ -208,6 +242,11 @@ public final class ElementSkillCastManager {
                 com.ember.duality.element.skill.controller.PlayerSkillController.refundChannelCost(
                         cast.caster(), cast.skill(), "Release failed");
             }
+            // Last, and on both outcomes: the caster is no longer channeling either way, and a cast state
+            // left on CASTING would refuse them every subsequent cast. Ordered after the refund for the
+            // reason given on cancel(), and after the resolution so that nothing the spell itself does can
+            // observe the caster as already free.
+            com.ember.duality.element.skill.controller.PlayerSkillController.onChannelEnded(cast.caster());
             return;
         }
 
@@ -266,7 +305,12 @@ public final class ElementSkillCastManager {
         if (now % CHANNEL_TELL_INTERVAL_TICKS != 0) return;
         if (!(caster.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
 
-        int total = Math.max(1, cast.skill().getCastTimeTicks());
+        // Measured from the channel's own recorded span, not from the skill's authored cast time. The two
+        // diverge the moment a Charm above Basic adds a wind-up: an authored-instant skill channeling for
+        // eight ticks would divide its elapsed time by one, so the ring would finish contracting on the
+        // first tick and then sit at the centre for the rest of the cast, telegraphing a release that had
+        // not happened.
+        long total = Math.max(1L, cast.endTick() - cast.startTick());
         double elapsed = now - cast.startTick();
         double progress = Math.min(1.0, Math.max(0.0, elapsed / total));
 

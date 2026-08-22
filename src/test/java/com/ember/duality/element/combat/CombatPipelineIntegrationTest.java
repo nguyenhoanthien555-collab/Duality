@@ -35,7 +35,7 @@ class CombatPipelineIntegrationTest {
 
     record ReactionTestEntry(String name, ResourceLocation a, ResourceLocation b) {}
 
-    private static final List<ReactionTestEntry> ALL_14_REACTIONS = List.of(
+    private static final List<ReactionTestEntry> ALL_REACTIONS = List.of(
             new ReactionTestEntry("steam", ElementIds.FIRE, ElementIds.WATER),
             new ReactionTestEntry("melt", ElementIds.FIRE, ElementIds.ICE),
             new ReactionTestEntry("firestorm", ElementIds.FIRE, ElementIds.WIND),
@@ -47,16 +47,27 @@ class CombatPipelineIntegrationTest {
             new ReactionTestEntry("overcharge", ElementIds.LIGHTNING, ElementIds.FIRE),
             new ReactionTestEntry("magnetize", ElementIds.LIGHTNING, ElementIds.EARTH),
             new ReactionTestEntry("shatter", ElementIds.ICE, ElementIds.EARTH),
-            new ReactionTestEntry("collapse", ElementIds.LIGHT, ElementIds.DARKNESS),
             new ReactionTestEntry("purify", ElementIds.LIGHT, ElementIds.FIRE),
-            new ReactionTestEntry("abyssal_decay", ElementIds.DARKNESS, ElementIds.WATER)
+            new ReactionTestEntry("abyssal_decay", ElementIds.DARKNESS, ElementIds.WATER),
+            // Collapse moved off Light + Darkness so Eclipse could take the signature pair.
+            new ReactionTestEntry("collapse", ElementIds.DARKNESS, ElementIds.EARTH),
+            // Light row resonances
+            new ReactionTestEntry("cleanse", ElementIds.LIGHT, ElementIds.WATER),
+            new ReactionTestEntry("aurora", ElementIds.LIGHT, ElementIds.LIGHTNING),
+            new ReactionTestEntry("sanctum", ElementIds.LIGHT, ElementIds.EARTH),
+            new ReactionTestEntry("verdance", ElementIds.LIGHT, ElementIds.NATURE),
+            // Darkness row conflicts
+            new ReactionTestEntry("void_current", ElementIds.DARKNESS, ElementIds.LIGHTNING),
+            new ReactionTestEntry("blight", ElementIds.DARKNESS, ElementIds.NATURE),
+            // Signature conflict
+            new ReactionTestEntry("eclipse", ElementIds.LIGHT, ElementIds.DARKNESS)
     );
 
     @BeforeEach
     void setupReactions() {
         BuiltInReactionRegistrar.registerAll();
         ReactionRegistry.clear();
-        for (ReactionTestEntry entry : ALL_14_REACTIONS) {
+        for (ReactionTestEntry entry : ALL_REACTIONS) {
             ResourceLocation id = new ResourceLocation("duality", entry.name());
             ReactionDefinition def = new ReactionDefinition.Builder(id)
                     .pair(entry.a(), entry.b())
@@ -104,7 +115,7 @@ class CombatPipelineIntegrationTest {
 
     @Test
     void testEndToEndReactionTriggerAndStateConsumptionBothOrders() {
-        for (ReactionTestEntry entry : ALL_14_REACTIONS) {
+        for (ReactionTestEntry entry : ALL_REACTIONS) {
             ResourceLocation expectedId = new ResourceLocation("duality", entry.name());
 
             // --- Order 1: Apply A first, then trigger with B ---

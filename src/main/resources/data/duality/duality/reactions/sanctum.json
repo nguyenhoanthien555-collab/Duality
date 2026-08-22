@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:light",
+  "secondaryElement": "duality:earth",
+  "priority": 165,
+  "cooldownTicks": 60,
+  "allowReverseOrder": true,
+  "removePrimary": false,
+  "removeSecondary": true,
+  "executorType": "sanctum"
+}

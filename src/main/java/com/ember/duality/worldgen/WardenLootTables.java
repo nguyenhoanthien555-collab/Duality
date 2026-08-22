@@ -41,13 +41,21 @@ public final class WardenLootTables {
     /**
      * The table a room of {@code tier} rewards from, or null for a tier that holds no rewards.
      * A null answer is the signal not to place a chest at all.
+     *
+     * <p>The table names sit one rung ahead of the tier names — MID draws {@code deep}, DEEP draws
+     * {@code rare} — so this mapping reads like an off-by-one and is not one. Verified against the table
+     * contents: {@code common} is dungeon staples, {@code deep} is refined material and artifact cores,
+     * {@code rare} is elemental/divine cores with a shot at a finished relic, {@code boss} is the warden
+     * heart and the apex artifacts. That is four ascending bands across four ascending tiers, correctly
+     * paired. Aligning the names would mean renaming the loot table files, which changes their resource
+     * ids, so the offset is documented here instead of "corrected" into a real bug.
      */
     public static ResourceLocation forTier(WardenDepthTier tier) {
         return switch (tier) {
             case EARLY -> COMMON;
-            case MID -> WardenLootTables.DEEP;
+            case MID -> DEEP;
             case DEEP -> RARE;
-            case BOSS -> WardenLootTables.BOSS;
+            case BOSS -> BOSS;
             default -> null;
         };
     }

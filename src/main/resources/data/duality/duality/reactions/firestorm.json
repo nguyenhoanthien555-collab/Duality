@@ -2,7 +2,7 @@
   "primaryElement": "duality:fire",
   "secondaryElement": "duality:wind",
   "priority": 130,
-  "cooldownTicks": 0,
+  "cooldownTicks": 40,
   "allowReverseOrder": true,
   "removePrimary": false,
   "removeSecondary": true,

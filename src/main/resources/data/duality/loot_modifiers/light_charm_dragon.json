@@ -1,0 +1,8 @@
+{
+  "type": "duality:add_item",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:entities/ender_dragon" }
+  ],
+  "item": "duality:light_charm",
+  "chance": 1.0
+}

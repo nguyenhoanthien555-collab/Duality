@@ -29,6 +29,12 @@ public enum MobRarity {
     private final double hpMult;
     private final double dmgMult;
     private final double speedMult;
+    /**
+     * Model size multiplier. Declared per tier but never applied to an entity: the only reader is
+     * {@code ThreatTier.getScale()}, which nothing calls. 1.20.1 has no scale attribute, so honouring
+     * this would need a render-time or bounding-box mechanism that does not exist here — it is kept as
+     * authored intent, not as live behaviour, and no comment elsewhere should claim a mob is resized.
+     */
     private final double scale;
     private final double kbResist;
     private final int soulValue;

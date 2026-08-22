@@ -4,10 +4,10 @@
   "reactionMultiplier": 1.0,
   "damageOverTimeMultiplier": 1.2,
   "healingMultiplier": 0.5,
+  "elementMultipliers": {
+    "duality:nature": 0.35
+  },
   "vulnerabilities": {
     "duality:fire": 1.5
-  },
-  "immunities": [
-    "duality:nature"
-  ]
+  }
 }

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FXF",
+    "PAP",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "duality:light_piece"
+    },
+    "X": {
+      "item": "duality:lightning_orb"
+    },
+    "P": {
+      "item": "duality:blessed_essence"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:thunderheart",
+    "count": 1
+  }
+}

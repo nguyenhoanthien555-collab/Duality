@@ -1,0 +1,476 @@
+#! Eclipse -- the endgame, and the tier whose rendering this rework exists to fix.
+#!
+#! The shipped Eclipse helmet was a featureless slab: its `hat` quadrant was 85%
+#! filled, and because `hat` is inflated +1.5 on every side it stood as an
+#! 11x11x11 shell around an 8x8x8 skull -- an overhanging brim with no visor and
+#! no face behind it.  The fix is not less helmet.  It is a helmet whose shell is
+#! spent on the things a shell is for: a cruciform comb, a deep nape flare and a
+#! gorget ring, with `hat.front` kept to rows 0-2 and `hat.left`/`hat.right` to
+#! rows 0-5 so nothing hangs in front of the face.  The sight is *painted* (`~`),
+#! not left transparent: this helm is closed, and that is the point.
+#!
+#! Construction motif: THE ECLIPSE.  A dark disc (`%`) ringed by a bright corona
+#! (`*`) is set into the breast, with dark rays running out of it up over the
+#! collar and down through the fauld.  The ring repeats at every joint -- pauldron
+#! crown, couter, poleyn, ankle -- so the whole harness reads as *closed and
+#! ringed* from any angle, and never as a slab.
+#!
+#! Silhouette signature: an open ring for a pauldron crown (`.**./#..#/#..#/.**.`),
+#! a fully sealed gauntlet at row 11, and a sabaton waisted at the arch.
+
+@ eclipse l1 head.top
+########
+########
+########
+########
+########
+########
+########
+########
+
+@ eclipse l1 head.front
+########
+########
+#~~~~~~#
+########
+##%%%%##
+##%%%%##
+########
+########
+
+@ eclipse l1 head.right
+########
+########
+########
+##%%%%##
+##%%%%##
+########
+########
+.######.
+
+@ eclipse l1 head.left = mirror head.right
+
+@ eclipse l1 head.back
+########
+########
+##====##
+##====##
+##====##
+########
+########
+.######.
+
+@ eclipse l1 head.bottom
+.#%%%%#.
+########
+##%%%%##
+##%%%%##
+##%%%%##
+##%%%%##
+########
+.#%%%%#.
+
+@ eclipse l1 hat.top
+..+==+..
+..+==+..
+..+==+..
+++++++++
+++++++++
+..+==+..
+..+==+..
+..+==+..
+
+@ eclipse l1 hat.front
+..+==+..
+.++==++.
+########
+........
+........
+........
+........
+........
+
+@ eclipse l1 hat.right
++++.....
++++++...
+########
+########
+#######.
+######..
+........
+........
+
+@ eclipse l1 hat.left = mirror hat.right
+
+@ eclipse l1 hat.back
+..+==+..
+.++==++.
+########
+########
+########
+########
+.######.
+..####..
+
+@ eclipse l1 hat.bottom
+.######.
+##....##
+#......#
+#......#
+#......#
+#......#
+##....##
+.######.
+
+@ eclipse l1 body.top
+########
+##%%%%##
+########
+########
+
+@ eclipse l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ eclipse l1 body.front
+##%##%##
+#******#
+#*~~~~*#
+#*~~~~*#
+#*~~~~*#
+#******#
+#--##--#
+::::::::
+;o=..=o;
+##%##%##
+.#%##%#.
+..%##%..
+
+@ eclipse l1 body.right
+#%#.
+#**#
+#*~#
+#*~#
+#*~#
+#**#
+#--#
+::::
+;oo;
+#%#.
+##%#
+.%%.
+
+@ eclipse l1 body.left = mirror body.right
+
+@ eclipse l1 body.back
+##%##%##
+#*#==#*#
+#*~==~*#
+#*~==~*#
+#*~==~*#
+#*#==#*#
+#--##--#
+::::::::
+;::::::;
+##%##%##
+.#%##%#.
+.######.
+
+@ eclipse l1 arms.top
+.**.
+#..#
+#..#
+.##.
+
+@ eclipse l1 arms.bottom
+.##.
+####
+####
+.**.
+
+@ eclipse l1 arms.front
+.##.
+####
+#*~#
+#*~#
+#*~#
+#++#
+#*~#
+#*~#
+#*~#
+====
+#oo#
+####
+
+@ eclipse l1 arms.right
+.##.
+####
+#~*#
+#~*#
+#~*#
+#++#
+#~*#
+#~*#
+#~*#
+====
+####
+####
+
+@ eclipse l1 arms.left = mirror arms.right
+
+@ eclipse l1 arms.back
+.##.
+####
+#%~#
+#%~#
+#%~#
+####
+#%~#
+#%~#
+#%~#
+====
+####
+####
+
+@ eclipse l1 legs.top
+....
+....
+....
+....
+
+@ eclipse l1 legs.bottom
+#%%#
+.##.
+.##.
+#%%#
+
+@ eclipse l1 legs.front
+....
+....
+....
+....
+....
+####
+#*~#
+#*~#
+#*~#
+====
+####
+####
+
+@ eclipse l1 legs.right
+....
+....
+....
+....
+....
+####
+#~*#
+#~*#
+#~*#
+====
+####
+####
+
+@ eclipse l1 legs.left = mirror legs.right
+
+@ eclipse l1 legs.back
+....
+....
+....
+....
+....
+####
+#%~#
+#%~#
+#%~#
+====
+####
+####
+
+@ eclipse l2 body.top
+........
+........
+........
+........
+
+@ eclipse l2 body.bottom
+.*####*.
+.######.
+.######.
+.*####*.
+
+@ eclipse l2 body.front
+........
+........
+........
+........
+.#%%%%#.
+.#*~~*#.
+::::::::
+;o=..=o;
+##%##%##
+##%##%##
+##%##%##
+##.##.##
+
+@ eclipse l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#%#.
+##%#
+####
+####
+
+@ eclipse l2 body.left = mirror body.right
+
+@ eclipse l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+##%##%##
+##%##%##
+########
+##.##.##
+
+@ eclipse l2 legs.top
+####
+####
+####
+####
+
+@ eclipse l2 legs.bottom
+####
+.##.
+.##.
+####
+
+@ eclipse l2 legs.front
+####
+#*~#
+#*~#
+#*~#
+####
+#++#
+#++#
+#%~#
+#%~#
+#%~#
+====
+####
+
+@ eclipse l2 legs.right
+####
+#~*#
+#~*#
+#~*#
+####
+#++#
+####
+#~%#
+#~%#
+#~%#
+====
+.##.
+
+@ eclipse l2 legs.left = mirror legs.right
+
+@ eclipse l2 legs.back
+####
+#%~#
+#%~#
+#%~#
+####
+####
+####
+#%~#
+#%~#
+#%~#
+====
+.##.
+
+@ eclipse icon helmet
+.......KK.......
+......KTTK......
+....KKKTTKKK....
+..KKTTTTTTTTKK..
+..KHHHHTTHHHHK..
+.KHLLLLTTLLLLHK.
+.KLMMMMTTMMMMLK.
+.KLMBBBTTBBBMLK.
+.KLMKKKTTKKKMLK.
+.KMSK..tt..KSMK.
+.KMSK..tt..KSMK.
+.KMSKKKttKKKSMK.
+..KDSMWWWWMSDK..
+....KbNNNNbK....
+.....KKKKKK.....
+................
+
+@ eclipse icon chestplate
+................
+..KKK......KKK..
+.KHHHK....KHHHK.
+.KLMMLNNNNLMMLK.
+.KLMMLGGGGLMMLK.
+.KLMMLGKKGLMMLK.
+.KLMMLGKKGLMMLK.
+.KKMMLGGGGLMMKK.
+..KMMLBBBBLMMK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KMMMTWWTMMMK..
+..KMSSTWWTSSMK..
+...KDDTWWTDDK...
+....KKKKKKKK....
+................
+
+@ eclipse icon leggings
+................
+..KKKKKKKKKKKK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KNNNNNNNNNNK..
+..KGAaTWWTaAGK..
+..KMSKKKKKKSMK..
+..KMSK....KSMK..
+..KLMK....KMLK..
+..KBBK....KBBK..
+..KMSK....KSMK..
+..KLMK....KMLK..
+..KWWK....KWWK..
+..KDSK....KSDK..
+..KKKK....KKKK..
+................
+
+@ eclipse icon boots
+................
+................
+................
+.KKKKKK..KKKKKK.
+.KHLLHK..KHLLHK.
+.KLMMLK..KLMMLK.
+.KTWWTK..KTWWTK.
+.KLAALK..KLAALK.
+.KLKKLK..KLKKLK.
+.KLAALK..KLAALK.
+.KMSSMKKKKMSSMK.
+.KMSSMK..KMSSMK.
+.KbNNbK..KbNNbK.
+.KDDDDK..KDDDDK.
+..KKKK....KKKK..
+................
+

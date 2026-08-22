@@ -33,7 +33,7 @@ public final class DarknessBehavior implements ElementBehavior {
         }
 
         if (!entity.level().isClientSide() && !(entity instanceof Player)) {
-            applyArmorShred(entity);
+            applyArmorShred(entity, ElementBehavior.intensityOf(affliction));
         }
     }
 
@@ -44,10 +44,11 @@ public final class DarknessBehavior implements ElementBehavior {
             return TickResult.PASS;
         }
 
-        applyArmorShred(entity);
+        int intensity = context.affliction().getIntensity();
+        applyArmorShred(entity, intensity);
 
         if (context.tickCounter() > 0 && context.tickCounter() % 20 == 0) {
-            entity.hurt(entity.damageSources().wither(), 1.0f);
+            entity.hurt(entity.damageSources().wither(), ElementBehavior.scaleByIntensity(1.0f, intensity));
             return TickResult.MUTATED;
         }
 
@@ -62,12 +63,12 @@ public final class DarknessBehavior implements ElementBehavior {
         removeArmorShred(entity);
     }
 
-    private void applyArmorShred(LivingEntity entity) {
+    private void applyArmorShred(LivingEntity entity, int intensity) {
         if (entity == null || entity.level().isClientSide() || entity instanceof Player) return;
         AttributeInstance attr = entity.getAttribute(Attributes.ARMOR);
         if (attr == null) return;
 
-        double shredAmount = -0.15; // -15% armor reduction
+        double shredAmount = ElementBehavior.scaleByIntensity(-0.15, intensity); // -15% armor at intensity 1
         AttributeModifier existing = attr.getModifier(DARKNESS_ARMOR_MODIFIER_UUID);
 
         if (existing == null) {

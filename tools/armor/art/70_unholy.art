@@ -1,0 +1,471 @@
+#! Unholy -- the last of the three aligned tiers, and the first sealed face.
+#!
+#! Construction motif: BONE AND BARBS.  The cuirass is built as a rib cage: paired
+#! vertical `_` flutes running down either side of a crimson enamel heart plate
+#! (`%`), with bone-pale strips (`*`) laid over the fauld.  Every joint ends in a
+#! barb rather than a lap, which is authored as a one-column notch out of the
+#! silhouette so it reads in profile as well as head on.
+#!
+#! The helm is a horned close helm: a painted `~` sight slit rather than a
+#! transparent one, twin horns sweeping up and back off `hat.top`, and a jaw
+#! grille worked into `hat.bottom`.
+#!
+#! Silhouette signature: barbed spaulder corners (`#..#` on `arms.top`), clawed
+#! knuckles (`#..#` at row 11) and a clawed sabaton whose sole is cut away
+#! between the toes.
+
+@ unholy l1 head.top
+.*####*.
+########
+########
+########
+########
+########
+########
+########
+
+@ unholy l1 head.front
+.######.
+########
+#______#
+#~~~~~~#
+##_##_##
+##_##_##
+.#_##_#.
+..####..
+
+@ unholy l1 head.right
+.######.
+########
+########
+##++++##
+##++++##
+########
+.######.
+..####..
+
+@ unholy l1 head.left = mirror head.right
+
+@ unholy l1 head.back
+.######.
+########
+#_####_#
+#_####_#
+########
+.######.
+..####..
+........
+
+@ unholy l1 head.bottom
+..####..
+.######.
+########
+########
+########
+########
+.######.
+..####..
+
+@ unholy l1 hat.top
+.+....+.
+.++..++.
+.++..++.
+.++##++.
+.++##++.
+.++..++.
+.++..++.
+..+..+..
+
+@ unholy l1 hat.front
+.+....+.
+.++==++.
+.######.
+........
+........
+........
+........
+........
+
+@ unholy l1 hat.right
+.+++....
+.+++....
+..####..
+.######.
+.#####..
+.###....
+........
+........
+
+@ unholy l1 hat.left = mirror hat.right
+
+@ unholy l1 hat.back
+.+....+.
+.++==++.
+.######.
+.######.
+.######.
+.######.
+..####..
+........
+
+@ unholy l1 hat.bottom
+..####..
+.#....#.
+#......#
+#......#
+#......#
+#......#
+.#....#.
+..####..
+
+@ unholy l1 body.top
+########
+########
+##****##
+.######.
+
+@ unholy l1 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ unholy l1 body.front
+#======#
+#_#__#_#
+#_#%%#_#
+#_#%%#_#
+#_#%%#_#
+#_#__#_#
+#--##--#
+::::::::
+;o=..=o;
+##*##*##
+.#*##*#.
+..*##*..
+
+@ unholy l1 body.right
+####
+#_#.
+#_##
+#_#.
+#_##
+#_#.
+#--#
+::::
+;oo;
+#*#.
+#*##
+.%%.
+
+@ unholy l1 body.left = mirror body.right
+
+@ unholy l1 body.back
+#======#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#_#__#_#
+#--##--#
+::::::::
+;::::::;
+##*##*##
+.#*##*#.
+.######.
+
+@ unholy l1 arms.top
+#..#
+.##.
+####
+####
+
+@ unholy l1 arms.bottom
+####
+#..#
+#..#
+####
+
+@ unholy l1 arms.front
+####
+#%%#
+#%%#
+#--.
+#__#
+#++#
+#_#.
+#_##
+#_#.
+====
+#oo#
+#..#
+
+@ unholy l1 arms.right
+####
+#%%#
+#%%#
+.--#
+#__#
+#++#
+.#_#
+##_#
+.#_#
+====
+####
+#..#
+
+@ unholy l1 arms.left = mirror arms.right
+
+@ unholy l1 arms.back
+####
+#%%#
+#%%#
+#--.
+####
+####
+#_#.
+#_##
+#_#.
+====
+####
+#..#
+
+@ unholy l1 legs.top
+....
+....
+....
+....
+
+@ unholy l1 legs.bottom
+#%%#
+#..#
+#..#
+#%%#
+
+@ unholy l1 legs.front
+....
+....
+....
+....
+....
+.##.
+####
+#~~#
+####
+#%%#
+####
+#..#
+
+@ unholy l1 legs.right
+....
+....
+....
+....
+....
+.##.
+####
+#~~#
+####
+#%%#
+#--#
+#%..
+
+@ unholy l1 legs.left = mirror legs.right
+
+@ unholy l1 legs.back
+....
+....
+....
+....
+....
+.##.
+####
+#~~#
+####
+####
+####
+####
+
+@ unholy l2 body.top
+........
+........
+........
+........
+
+@ unholy l2 body.bottom
+.######.
+.######.
+.######.
+.######.
+
+@ unholy l2 body.front
+........
+........
+........
+........
+.#%%%%#.
+.######.
+::::::::
+;o=..=o;
+##*##*##
+##*##*##
+.#*##*#.
+#..##..#
+
+@ unholy l2 body.right
+....
+....
+....
+....
+####
+####
+::::
+;oo;
+#*#.
+#*##
+####
+.##.
+
+@ unholy l2 body.left = mirror body.right
+
+@ unholy l2 body.back
+........
+........
+........
+........
+.######.
+.######.
+::::::::
+;::::::;
+##*##*##
+##*##*##
+.######.
+#..##..#
+
+@ unholy l2 legs.top
+####
+####
+####
+####
+
+@ unholy l2 legs.bottom
+####
+#..#
+#..#
+####
+
+@ unholy l2 legs.front
+####
+#_#.
+#_##
+#--.
+#__#
+#++#
+#++#
+#--.
+#_##
+#_#.
+#_##
+####
+
+@ unholy l2 legs.right
+####
+.#_#
+##_#
+.--#
+#__#
+#++#
+####
+.--#
+##_#
+.#_#
+##_#
+.##.
+
+@ unholy l2 legs.left = mirror legs.right
+
+@ unholy l2 legs.back
+####
+#_#.
+#_##
+#--.
+####
+####
+####
+#--.
+#_##
+#_#.
+####
+.##.
+
+@ unholy icon helmet
+................
+....KK....KK....
+...KGK....KGK...
+...KHK....KHK...
+...KHKKKKKKHK...
+..KKHHHTTHHHKK..
+..KHLLLTTLLLHK..
+..KLMMMTTMMMLK..
+..KLMKKTTKKMLK..
+..KMSK.tt.KSMK..
+..KMSK.tt.KSMK..
+..KDSKKttKKSDK..
+...KDMMWWMMDK...
+....KKKKKKKK....
+................
+................
+
+@ unholy icon chestplate
+................
+.KK..........KK.
+KBNK........KBNK
+KBBKKKKKKKKKKBBK
+KBBKHLLLLLLHKBBK
+.KKKLMMBBMMLKKK.
+..KKLMMBBMMLKK..
+..KHLMMBBMMLHK..
+..KLMMMBBMMMLK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KaAaMMMMaAaK..
+..KaAaMMMMaAaK..
+...KGaMMMMaGK...
+....KKKKKKKK....
+................
+
+@ unholy icon leggings
+................
+................
+..KKKKKKKKKKKK..
+..KuuuuuuuuuuK..
+..KuHuuuuuuHuK..
+..KaAaMMMMaAaK..
+..KaAaMMMMaAaK..
+..KGMK....KMGK..
+..KLMK....KMLK..
+..KMSK....KSMK..
+..KLLK....KLLK..
+..KMSK....KSMK..
+..KMSK....KSMK..
+..KDDK....KDDK..
+..K..K....K..K..
+..K..K....K..K..
+
+@ unholy icon boots
+................
+................
+...KK......KK...
+...KMK....KMK...
+..KKMKK..KKMKK..
+..KHLLK..KLLHK..
+..KLMMK..KMMLK..
+..KMKKK..KKKMK..
+.KKMBBK..KBBMKK.
+.KHLMMK..KMMLHK.
+.KLMMMKKKKMMMLK.
+.KMSSSKKKKSSSMK.
+.KbNKKKKKKKKbNK.
+..KK.KK..KK.KK..
+................
+................

@@ -53,8 +53,8 @@ public final class DualityCapability {
     private static final UUID DAMAGE_MOD_ID = UUID.fromString("d6e8779f-2b3c-5f4d-9e0f-1a2b3c4d5e6f");
     private static final double BASE_SPEED_BOOST = 0.20;  // 20% speed always
     private static final double DARK_SPEED_BOOST = 0.10;  // +10% extra in darkness = 30% total
-    private static final double BASE_DMG_BOOST = 0.10;    // 10% base damage
-    private static final double MAX_DMG_BOOST = 0.25;     // up to 25% at max corruption
+    private static final double BASE_DMG_BOOST = 0.10;    // 10% base damage, before any dark items
+    private static final double DMG_BOOST_PER_DARK_ITEM = 0.06;  // +6% ceiling per dark item
 
     @SubscribeEvent
     public static void attachToPlayer(AttachCapabilitiesEvent<Entity> event) {
@@ -68,11 +68,12 @@ public final class DualityCapability {
         if (event.phase != TickEvent.Phase.END) return;
 
         event.player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
-            // Give Duality Guide on first tick after joining
-            if (!data.hasReceivedGuideBook() && event.player instanceof ServerPlayer sp) {
-                data.markGuideBookReceived();
-                giveGuideBook(sp);
-            }
+            // The guide book is granted by onPlayerLogin and nowhere else. It used to be granted here as
+            // well, on the first tick after joining, and the two sites kept two independent "already
+            // given" records -- this one the capability flag, the other a WorldMemoryData key -- so
+            // neither could see that the other had already handed one over and a new player received two
+            // copies. This is also a per-player, every-tick handler, which is the wrong place to test a
+            // once-per-life condition.
 
             if (!data.hasRelicEquipped()) return;
 
@@ -167,7 +168,10 @@ public final class DualityCapability {
                 }
 
                 // DAMAGE: scales with corruption. Each dark item raises the ceiling.
-                double maxDmg = 0.10 + (darkItems * 0.06); // +6% per dark item (max ~34% with 4)
+                // The ceiling is reached at 100 corruption and half of it is granted at zero, so the
+                // range is 5%-10% bare and 17%-34% with four dark items. MAX_DMG_BOOST used to sit
+                // beside BASE_DMG_BOOST claiming a 25% cap; nothing read it and the real cap is 34%.
+                double maxDmg = BASE_DMG_BOOST + (darkItems * DMG_BOOST_PER_DARK_ITEM);
                 double corruptionScale = data.getSoulCorruption() / 100.0;
                 double dmgBoost = maxDmg * (0.5 + 0.5 * corruptionScale);
                 applyModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID, "Corrupted power", dmgBoost, AttributeModifier.Operation.MULTIPLY_BASE);
@@ -529,18 +533,23 @@ public final class DualityCapability {
                 worldMemory.recordEvent(firstLoginKey);
                 worldMemory.addChronicleEntry("The Awakened Journey", "Your journey into Duality has begun...", level.getGameTime());
 
-                var patchouliBook = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                        new net.minecraft.resources.ResourceLocation("patchouli", "guide_book"));
-                if (patchouliBook != net.minecraft.world.item.Items.AIR) {
-                    net.minecraft.world.item.ItemStack guide = new net.minecraft.world.item.ItemStack(patchouliBook);
-                    guide.getOrCreateTag().putString("patchouli:book", "duality:duality_guide");
-                    player.getInventory().add(guide);
-                }
-
                 ModNetwork.sendNotification(player, "DUALITY AWAKENED", "Your journey into Duality has begun...", 0x00FFCC);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         ModSounds.STATE_SWITCH.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F);
             }
+
+            // The book is gated on the capability flag rather than on the world-memory key above, and it
+            // is the only place in the mod that hands one out. The flag is the record whose name says what
+            // it means, it travels with the player through death (see onPlayerClone), and it is already
+            // true for every player who has ever ticked -- so nobody who has the book gets a second one.
+            // Marking only on success matters: a world without Patchouli installed grants nothing, and the
+            // player must still be able to receive the book if the mod is added later.
+            player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
+                if (!data.hasReceivedGuideBook() && giveGuideBook(player)) {
+                    data.markGuideBookReceived();
+                }
+            });
+            com.ember.duality.alignment.AlignmentManager.refreshImmediate(player);
         }
     }
 
@@ -552,6 +561,7 @@ public final class DualityCapability {
                 ModNetwork.syncState(player, data);
                 ModNetwork.syncBalance(player, data, false);
             });
+            com.ember.duality.alignment.AlignmentManager.refreshImmediate(player);
             syncWorldMemoryToPlayer(player);
         }
     }
@@ -576,16 +586,23 @@ public final class DualityCapability {
 
     // === Helpers ===
 
-    private static void giveGuideBook(ServerPlayer player) {
+    /**
+     * Hands the player their copy of the Duality Guide.
+     *
+     * @return true when a book actually reached the player, false when Patchouli is absent. The caller
+     *         records "already given" on true only, so an install of Patchouli after the fact still works.
+     */
+    private static boolean giveGuideBook(ServerPlayer player) {
         var patchouliItem = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                 new ResourceLocation("patchouli", "guide_book"));
-        if (patchouliItem == net.minecraft.world.item.Items.AIR) return;
+        if (patchouliItem == net.minecraft.world.item.Items.AIR) return false;
 
         ItemStack guide = new ItemStack(patchouliItem);
         guide.getOrCreateTag().putString("patchouli:book", "duality:duality_guide");
         if (!player.getInventory().add(guide)) {
             player.drop(guide, false);
         }
+        return true;
     }
 
     private static void applyModifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,

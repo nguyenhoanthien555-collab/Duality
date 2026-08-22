@@ -32,7 +32,19 @@ class ActiveSpellCircleTest {
     }
 
     private static ActiveSpellCircle circle(SpellCirclePlane plane) {
-        return new ActiveSpellCircle(7, definition(), plane, ANCHOR, 90.0f, 12.0f, 4.0f);
+        return new ActiveSpellCircle(7, definition(), plane, ANCHOR, 90.0f, 12.0f, 4.0f, 1);
+    }
+
+    @Test
+    @DisplayName("A circle keeps the rung it was created with, and floors a malformed one at Basic")
+    void rungIsHeldAndFloored() {
+        assertEquals(1, circle(SpellCirclePlane.GROUND_AIM).charmRung,
+                "A cast carrying no Charm draws at the bottom of the ladder, not at an absent rung");
+        assertEquals(5, new ActiveSpellCircle(7, definition(), SpellCirclePlane.GROUND_AIM,
+                ANCHOR, 0.0f, 0.0f, 4.0f, 5).charmRung);
+        assertEquals(1, new ActiveSpellCircle(7, definition(), SpellCirclePlane.GROUND_AIM,
+                        ANCHOR, 0.0f, 0.0f, 4.0f, 0).charmRung,
+                "A zero rung must degrade to Basic rather than reach the renderer as one");
     }
 
     @Test

@@ -32,6 +32,8 @@ public final class AlignmentManager {
     private static final Map<UUID, PlayerAlignmentData> alignments = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> lastCombatTick = new ConcurrentHashMap<>();
     private static final Map<UUID, Dominance> dominanceCache = new ConcurrentHashMap<>();
+    /** Per-player subset of the worn set whose effects are currently allowed to apply. */
+    private static final Map<UUID, Set<ResourceLocation>> activeCache = new ConcurrentHashMap<>();
     private static final long COMBAT_TIMEOUT_TICKS = 100; // 5 seconds
 
     public enum Dominance { LIGHT, DARK, BALANCED }
@@ -55,10 +57,32 @@ public final class AlignmentManager {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedIn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            refreshImmediate(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            refreshImmediate(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            refreshImmediate(player);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         UUID pid = event.getEntity().getUUID();
         lastCombatTick.remove(pid);
         dominanceCache.remove(pid);
+        activeCache.remove(pid);
         alignments.remove(pid);
     }
 
@@ -68,7 +92,18 @@ public final class AlignmentManager {
 
     // ===== ALIGNMENT POLLING =====
 
-    /** Called by CuriosPoller. Counts items for dominance (always), updates scores (combat only). */
+    /**
+     * Called by CuriosPoller. Counts items for dominance and refreshes the path scores, both
+     * unconditionally; only the {@code AlignmentChanged} announcement below is gated on combat.
+     * (This line used to read "updates scores (combat only)", which described the behaviour before
+     * the duplicate {@code setScores} call inside the combat branch was removed.)
+     *
+     * <p>Runs in two passes, because a worn item is not necessarily an active one. The first pass
+     * reads every worn item to decide which side the wearer is currently committed to; the second
+     * discards the items that oppose that commitment and recounts from what is left. A suppressed
+     * item therefore contributes nothing at all — no weight, no item count, no score, no effect on
+     * the HUD figures — while staying exactly where its owner put it.
+     */
     public static void onCuriosPoll(ServerPlayer player, Set<ResourceLocation> equipped) {
         UUID pid = player.getUUID();
 
@@ -77,11 +112,57 @@ public final class AlignmentManager {
         boolean inCombat = lastTick != null && (player.tickCount - lastTick) < COMBAT_TIMEOUT_TICKS;
         if (!inCombat) lastCombatTick.remove(pid);
 
-        // Count equipped items by affinity for dominance, and sum their weights for the HUD, in one
-        // pass. These used to be two loops over the same set reading the same table twice.
+        // Pass 1: provisional dominance, from everything worn.
+        Dominance provisional = dominanceFrom(equipped);
+
+        // Pass 2: drop what that dominance suppresses, then recount.
+        //
+        // Two passes are enough, and a third could not differ. Suppression only ever removes items
+        // that oppose the provisional dominance, and removing an opposing item can only reinforce
+        // it: under a provisional LIGHT the Dark and Balanced items leave, which drives darkItems
+        // and balanceItems to zero while leaving lightItems untouched and non-zero, so the recount
+        // yields LIGHT again. DARK is the mirror of that, and BALANCED suppresses nothing at all, so
+        // its recount is the same count. The fixed point is reached here, not approached.
+        Set<ResourceLocation> active = suppress(equipped, provisional);
+        activeCache.put(pid, active);
+
+        Tally counted = tally(active);
+        Dominance dom = dominanceOf(counted);
+        dominanceCache.put(pid, dom);
+
+        int scoreEffDiff = Math.abs(counted.light() - counted.dark()) - counted.balance();
+        if (scoreEffDiff < 0) scoreEffDiff = 0;
+
+        PlayerAlignmentData data = alignments.computeIfAbsent(pid, k -> new PlayerAlignmentData());
+        data.setItemCounts(counted.lightItems(), counted.darkItems(), counted.balanceItems());
+
+        // Path changes are only announced during combat, but the scores themselves always refresh —
+        // equip gating reads them outside combat too. The previous code set the scores, then set them
+        // again with identical arguments inside this branch and compared the path before and after,
+        // so the comparison could never differ and the event was unreachable.
+        AlignmentType old = data.getCurrentPath();
+        data.setScores(counted.light(), counted.dark(), counted.balance(), scoreEffDiff);
+        if (inCombat && data.getCurrentPath() != old) {
+            MinecraftForge.EVENT_BUS.post(new AlignmentEvents.AlignmentChanged(
+                    pid, old, data.getCurrentPath(), counted.light(), counted.dark(), counted.balance()));
+        }
+
+        com.ember.duality.network.ModNetwork.syncAlignment(player, data, dom);
+    }
+
+    /** Summed alignment weights and per-affinity item counts for one set of equipped ids. */
+    private record Tally(int light, int dark, int balance,
+                         int lightItems, int darkItems, int balanceItems) {}
+
+    /**
+     * Counts a set of equipped items by affinity and sums their weights in one pass. These used to be
+     * two loops over the same set reading the same table twice.
+     */
+    @Nonnull
+    private static Tally tally(@Nonnull Set<ResourceLocation> ids) {
         int lightItems = 0, darkItems = 0, balanceItems = 0;
         int light = 0, dark = 0, balance = 0;
-        for (ResourceLocation id : equipped) {
+        for (ResourceLocation id : ids) {
             AlignmentWeight weight = weightOf(id);
             if (weight.isNone()) continue;
 
@@ -93,34 +174,53 @@ public final class AlignmentManager {
             else if (weight.countsToward(Dominance.LIGHT)) lightItems++;
             else if (weight.countsToward(Dominance.DARK)) darkItems++;
         }
+        return new Tally(light, dark, balance, lightItems, darkItems, balanceItems);
+    }
 
-        // Dominance: effective_diff = (Light - Dark) - Balance
-        // Balance items directly reduce the Light/Dark difference
-        int effectiveDiff = (lightItems - darkItems) - balanceItems;
-        Dominance dom;
-        if (effectiveDiff >= 2) dom = Dominance.LIGHT;
-        else if (effectiveDiff <= -2) dom = Dominance.DARK;
-        else dom = Dominance.BALANCED;
-        // Pure balance / no items = always BALANCED
-        if (lightItems == 0 && darkItems == 0) dom = Dominance.BALANCED;
-        dominanceCache.put(pid, dom);
+    /** A single Light or Dark item gives dominance towards that path, provided it is not countered. */
+    @Nonnull
+    private static Dominance dominanceOf(@Nonnull Tally counted) {
+        if (counted.lightItems() == 0 && counted.darkItems() == 0) return Dominance.BALANCED;
+        if (counted.lightItems() > counted.darkItems()
+                && (counted.lightItems() - counted.balanceItems()) > 0) return Dominance.LIGHT;
+        if (counted.darkItems() > counted.lightItems()
+                && (counted.darkItems() - counted.balanceItems()) > 0) return Dominance.DARK;
+        return Dominance.BALANCED;
+    }
 
-        int scoreEffDiff = Math.abs(light - dark) - balance;
-        if (scoreEffDiff < 0) scoreEffDiff = 0;
+    /**
+     * The dominance a worn set produces, counting every item in it.
+     *
+     * <p>Public because the activation rule is stated in terms of it and is worth testing directly:
+     * the guarantee this class makes is that {@code dominanceFrom(resolveActive(worn))} equals
+     * {@code dominanceFrom(worn)}, which is what makes one filtering pass sufficient.
+     */
+    @Nonnull
+    public static Dominance dominanceFrom(@Nonnull Set<ResourceLocation> equipped) {
+        return dominanceOf(tally(equipped));
+    }
 
-        PlayerAlignmentData data = alignments.computeIfAbsent(pid, k -> new PlayerAlignmentData());
-        data.setItemCounts(lightItems, darkItems, balanceItems);
+    /**
+     * The subset of a worn set whose effects apply, under the dominance that same worn set produces.
+     *
+     * <p>The pure form of what {@link #onCuriosPoll} does, split out so the fixed-point property can
+     * be checked without a live player: applying this to its own result must return that result
+     * unchanged.
+     */
+    @Nonnull
+    public static Set<ResourceLocation> resolveActive(@Nonnull Set<ResourceLocation> equipped) {
+        return suppress(equipped, dominanceFrom(equipped));
+    }
 
-        // Path changes are only announced during combat, but the scores themselves always refresh —
-        // equip gating reads them outside combat too. The previous code set the scores, then set them
-        // again with identical arguments inside this branch and compared the path before and after,
-        // so the comparison could never differ and the event was unreachable.
-        AlignmentType old = data.getCurrentPath();
-        data.setScores(light, dark, balance, scoreEffDiff);
-        if (inCombat && data.getCurrentPath() != old) {
-            MinecraftForge.EVENT_BUS.post(new AlignmentEvents.AlignmentChanged(
-                    pid, old, data.getCurrentPath(), light, dark, balance));
+    /** Everything in {@code equipped} that the given dominance does not suppress. */
+    @Nonnull
+    private static Set<ResourceLocation> suppress(@Nonnull Set<ResourceLocation> equipped,
+                                                  @Nonnull Dominance dominance) {
+        Set<ResourceLocation> active = new HashSet<>();
+        for (ResourceLocation id : equipped) {
+            if (!affinityOf(id).isSuppressedBy(dominance)) active.add(id);
         }
+        return active;
     }
 
     // ===== QUERIES =====
@@ -133,16 +233,117 @@ public final class AlignmentManager {
         return dominanceCache.getOrDefault(pid, Dominance.BALANCED);
     }
 
+    public static void setClientDominance(UUID pid, Dominance dom) {
+        dominanceCache.put(pid, dom != null ? dom : Dominance.BALANCED);
+    }
+
+    /**
+     * The worn items whose effects are currently allowed to apply, as of the last poll.
+     *
+     * <p>An item missing from this set is still equipped — its stack has not moved and will not be
+     * moved — it simply does nothing. Callers hand this to the effect engine and the resonance
+     * manager in place of the raw worn set; both already remove everything an id owns when it leaves
+     * their input and restore it when it comes back.
+     *
+     * @param fallback returned when no poll has completed for this player yet, so a player whose
+     *                 alignment pass has not run keeps every effect rather than losing all of them
+     */
+    @Nonnull
+    public static Set<ResourceLocation> activeEquipment(@Nonnull UUID pid,
+                                                        @Nonnull Set<ResourceLocation> fallback) {
+        Set<ResourceLocation> active = activeCache.get(pid);
+        return active == null ? fallback : active;
+    }
+
+    /** The active worn set, or empty when no poll has completed for this player. */
+    @Nonnull
+    public static Set<ResourceLocation> activeEquipment(@Nonnull UUID pid) {
+        return activeCache.getOrDefault(pid, Collections.emptySet());
+    }
+
+    /**
+     * Whether one worn item's effects currently apply. Unknown players read as active, matching the
+     * fail-open behaviour of {@link #activeEquipment(UUID, Set)}.
+     */
+    public static boolean isActive(@Nonnull UUID pid, @Nonnull ResourceLocation id) {
+        Set<ResourceLocation> active = activeCache.get(pid);
+        return active == null || active.contains(id);
+    }
+
     public static int getEffectiveDiff(UUID pid) {
         PlayerAlignmentData data = get(pid);
         return data.getEffectiveDiff();
     }
 
-    /** Force immediate recalculation — called by AlignmentValidator on equip/unequip. */
+    /**
+     * Authoritative equipment gating check.
+     * Evaluates item alignment affinity against player dominance and rarity requirements:
+     * - COMMON / UNCOMMON: 0 requirement
+     * - RARE: 8 score
+     * - EPIC: 16 score
+     * - LEGENDARY: 24 score
+     * - MYTHIC: 32 score
+     *
+     * @return null if permitted, or the rejection reason string.
+     */
+    @javax.annotation.Nullable
+    public static String validateEquipment(UUID pid, @javax.annotation.Nullable EquipmentProfile profile) {
+        if (profile == null) return null;
+        Affinity affinity = profile.affinity();
+        if (affinity == Affinity.NEUTRAL) return null;
+
+        Dominance dom = getDominance(pid);
+        if (affinity.isBlockedBy(dom)) {
+            if (affinity == Affinity.DARK) {
+                return "Your soul rejects the darkness.";
+            } else if (affinity == Affinity.LIGHT) {
+                return "Your corruption cannot accept the light.";
+            }
+        }
+
+        int requiredScore = switch (profile.rarity()) {
+            case COMMON, UNCOMMON -> 0;
+            case RARE -> 8;
+            case EPIC -> 16;
+            case LEGENDARY -> 24;
+            case MYTHIC -> 32;
+        };
+
+        if (requiredScore > 0) {
+            PlayerAlignmentData data = get(pid);
+            if (affinity == Affinity.LIGHT) {
+                if (data.getLightScore() < requiredScore) {
+                    return "Requires at least " + requiredScore + " Light Alignment (" + profile.rarity().label() + ").";
+                }
+            } else if (affinity == Affinity.DARK) {
+                if (data.getDarkScore() < requiredScore) {
+                    return "Requires at least " + requiredScore + " Dark Alignment (" + profile.rarity().label() + ").";
+                }
+            } else if (affinity == Affinity.BALANCED) {
+                if (data.getEffectiveDiff() > 15 && data.getBalanceScore() < (requiredScore / 2)) {
+                    return "Requires balanced alignment (" + profile.rarity().label() + ").";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static boolean isEquippable(UUID pid, @javax.annotation.Nullable EquipmentProfile profile) {
+        return validateEquipment(pid, profile) == null;
+    }
+
+    /**
+     * Force immediate recalculation — called by AlignmentValidator on equip/unequip.
+     *
+     * <p>Drives the whole poll rather than this class alone. It used to call {@link #onCuriosPoll}
+     * by itself, which recomputed dominance at once but left the effect engine and the resonance
+     * manager to catch up on their own schedule — so an item that had just become inactive kept its
+     * attribute modifiers for up to a full poll interval. There is no recursion: the poller calls
+     * {@code onCuriosPoll} directly, never back into this method.
+     */
     public static void refreshImmediate(ServerPlayer player) {
-        UUID pid = player.getUUID();
-        Set<ResourceLocation> equipped = CuriosPoller.scanAll(player);
-        onCuriosPoll(player, equipped);
+        CuriosPoller.refresh(player);
     }
 
     /**

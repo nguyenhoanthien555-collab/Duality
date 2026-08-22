@@ -64,4 +64,24 @@ public enum Affinity {
         return (this == DARK && dominance == AlignmentManager.Dominance.LIGHT)
                 || (this == LIGHT && dominance == AlignmentManager.Dominance.DARK);
     }
+
+    /**
+     * Whether an item of this affinity, while still worn, has its effects suppressed under the given
+     * dominance.
+     *
+     * <p>Deliberately a wider rule than {@link #isBlockedBy}, and deliberately separate from it.
+     * {@code isBlockedBy} answers "may this be equipped", is consulted once at equip time, and leaves
+     * {@link #BALANCED} permitted under every dominance. This answers "does what is worn currently do
+     * anything", is re-evaluated on every Curios poll, and does suppress {@code BALANCED} off Balance:
+     * a Balance relic equipped while balanced goes inert the moment the wearer commits to Light or to
+     * Dark, and comes back when they return. Equipping rules are unchanged by this method.
+     */
+    public boolean isSuppressedBy(@Nonnull AlignmentManager.Dominance dominance) {
+        return switch (this) {
+            case LIGHT -> dominance == AlignmentManager.Dominance.DARK;
+            case DARK -> dominance == AlignmentManager.Dominance.LIGHT;
+            case BALANCED -> dominance != AlignmentManager.Dominance.BALANCED;
+            case NEUTRAL -> false;
+        };
+    }
 }

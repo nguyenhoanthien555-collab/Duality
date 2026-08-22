@@ -1,0 +1,73 @@
+{
+  "name": "Element Charms",
+  "icon": "duality:masterwork_fire_charm",
+  "category": "duality:progression",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Two Slots, Nine Charms",
+      "text": "There are $(l)two$() Element Charm slots and nine Charms. Slot one casts on $(k:duality.charm_slot_1)$(), slot two on $(k:duality.charm_slot_2)$().$(br2)A Charm is not a stat stick. It is a spell you carry, and the only thing it costs is $(9)mana$() — never stamina, never durability, never the Charm itself.$(br2)Each Charm is locked to one element and one skill. Choosing your two is the whole decision; the ladder below only makes the pair you chose better."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Five Rungs",
+      "text": "Every Charm climbs the same ladder, and $(o)all four$() of its dimensions move on $(o)every$() rung.$(br2)$(li)$(o)Basic$() — +0 int, x1.00 dur, x1.00 cd, x1.00 mana$(li)$(o)Improved$() — +1, x1.15, x0.94, x0.96$(li)$(o)Advanced$() — +2, x1.30, x0.88, x0.92$(li)$(o)Superior$() — +3, x1.45, x0.82, x0.86$(li)$(6)Masterwork$() — $(4)+4$(), x1.60, x0.75, x0.80$(br2)No rung multiplies the skill's damage. That number is the skill's, and a ladder that raised it would make Masterwork mandatory instead of desirable."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Intensity Buys",
+      "text": "$(l)Intensity$() is how hard the elemental aura lands after the hit. A Charm adds its rung's bonus to the skill's own base, and the aura's magnitude scales with the total:$(br2)$(li)intensity 1 — $(o)x1.00$()$(li)intensity 2 — $(o)x1.25$()$(li)intensity 3 — $(o)x1.50$()$(li)intensity 4 — $(o)x1.75$()$(li)intensity 5 — $(o)x2.00$()$(br2)So a Masterwork Charm's aura bites exactly $(4)twice$() as hard as a Basic one's. Burn and entropy damage per pulse, Ice and Nature and Wind slows, Darkness armour shred — all of it doubles."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Duration Compounds With It",
+      "text": "Intensity and duration multiply into the same total, which is where the ladder's real gap opens.$(br2)A $(o)Basic$() Fire Charm: $(o)200$() ticks of burning, $(o)1.5$() damage every second, ten pulses — $(o)15$() damage after the fireball itself.$(br2)A $(6)Masterwork$() Fire Charm: $(o)320$() ticks, $(o)3.0$() a pulse, sixteen pulses — $(4)48$() damage.$(br2)Three and a bit times the aura, from four upgrades that never touched the fireball's 8."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cheaper And Oftener",
+      "text": "The other two dimensions are felt in every fight rather than in any one hit. Taking $(l)Fireball$() up the ladder:$(br2)$(li)$(o)Basic$() — 25 mana, 2.00s$(li)$(o)Improved$() — 24 mana, 1.90s$(li)$(o)Advanced$() — 23 mana, 1.75s$(li)$(o)Superior$() — 21.5 mana, 1.65s$(li)$(6)Masterwork$() — $(4)20$() mana, $(4)1.50s$()$(br2)Those are the figures on the tooltip, and they are the figures the game charges. The Charm quotes what you pay, not a list price."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Upgrade Path",
+      "text": "One recipe covers the whole ladder: the Charm, plus what its $(o)current$() rung costs to leave. Any crafting grid, no station.$(br2)$(li)Basic to Improved — $(o)1$() Greater Essence$(li)Improved to Advanced — $(o)2$() Greater Essence$(li)Advanced to Superior — $(o)3$() Greater Essence + $(o)1$() Prismatic Gem$(li)Superior to Masterwork — $(o)4$() Greater Essence + $(o)1$() Titanium Plate$(br2)Ten Essences, one Gem and one Plate from Basic to Masterwork. Counts are per $(o)slot$(), so two Essences means two slots holding one each."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Nine Skills",
+      "text": "Damage, mana and cooldown at $(o)Basic$(). Range in blocks.$(br2)$(li)$(l)Water Blade$() — 10 dmg, 15 mana, 1.5s, 18$(li)$(l)Thorn Whip$() — 9, 18 mana, 1.5s, 14$(li)$(l)Rock Spike$() — 11, 20 mana, 1.75s, 16$(li)$(l)Fireball$() — 8, 25 mana, 2.0s, 16$(li)$(l)Wind Blade$() — 10, 25 mana, 2.0s, 20$(br2)These five are the cheap end. Water Blade at 15 mana and a 1.5 second cooldown is the most sustainable attack in the mod."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Nine, Continued",
+      "text": "$(li)$(6)Radiant Beam$() — 14 dmg, 25 mana, 2.25s, 22$(li)$(l)Ice Spear$() — 12, 30 mana, 3.0s, 20$(li)$(l)Lightning Strike$() — $(4)18$(), 40 mana, 4.0s, 24$(li)$(5)Void Burst$() — 16, 40 mana, 4.0s, 16$(br2)$(l)Radiant Beam$() is the bargain of the nine: Lightning's price minus 15, for 14 damage at 22 blocks.$(br2)$(l)Lightning Strike$() and $(l)Void Burst$() fire no projectile. Lightning picks a single target; Void Burst detonates in a $(o)5 block$() radius, the widest area of any Charm."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Which Aura You Get",
+      "text": "Every Charm applies its own element on hit. Base duration, and base intensity before the rung bonus:$(br2)$(li)Fire, Water, Nature, Light — $(o)200$() ticks, i1$(li)Earth — $(o)220$() ticks, i1$(li)Ice — $(o)160$() ticks, i1$(li)Wind — $(o)120$() ticks, i1$(li)Lightning — $(o)120$() ticks, $(o)i2$()$(li)Darkness — $(o)240$() ticks, $(o)i2$()$(br2)Lightning and Void Burst start a rung ahead, so a Masterwork one reaches intensity $(o)6$() — an aura at $(o)x2.25$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Masterwork Water Charm",
+      "text": "Worked through, so you can check the tooltip against it:$(br2)$(li)Mana $(o)15 to 12.0$() — x0.80$(li)Cooldown $(o)30 to 23$() ticks, 1.15s — x0.75$(li)Wet lasts $(o)200 to 320$() ticks — x1.60$(li)Intensity $(o)1 to 5$() — the aura at x2.00$(li)Damage $(o)10$(), unchanged$(br2)Twelve mana on a 1.15 second cooldown is close to a sustained beam. The Charm that started as the weakest of the nine ends as the one you can actually hold down."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Casting In Sequence",
+      "text": "Cast a second skill within $(o)40$() ticks — two seconds — of the last one and it lands at $(4)x1.5 damage$(), with $(l)COMBO!$() over the target.$(br2)It does not care which Charm, so the pairing that matters is two skills whose cooldowns interleave inside two seconds. Water Blade and Thorn Whip both come back in 1.5s at Basic and can chain indefinitely.$(br2)Lightning Strike alone cannot combo with itself: four seconds is twice the window. Carry something cheap in your other slot to open for it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where Charms Come From",
+      "text": "No Charm has a crafting recipe. Only the upgrades do.$(br2)Seven of the nine — Fire, Water, Earth, Lightning, Nature, Ice, Wind — are rolled $(o)independently at 1%$() each in every structure chest and in the Warden Depths. Seven separate rolls, so roughly a $(o)7%$() chance that some Charm is in a given chest.$(br2)The other two are boss-exclusive and $(o)guaranteed$():$(br2)$(li)$(6)Light Charm$() — the Ender Dragon$(li)$(5)Darkness Charm$() — the Wither"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rarity Reads The Ladder",
+      "text": "The seven found Charms are $(o)Rare$() at Basic, Improved and Advanced, and turn $(5)Epic$() at Superior. Light and Darkness are $(5)Epic$() at every rung — they are the two rarest Charms and the only two whose skills are not element-typed against your alignment.$(br2)Names follow the same ladder exactly: $(o)Fire Charm$(), $(o)Improved Fire Charm$(), $(o)Advanced Fire Charm$(), $(o)Superior Fire Charm$(), $(6)Masterwork Fire Charm$(). Forty-five Charms in all, and every one of them has its own texture."
+    }
+  ]
+}
