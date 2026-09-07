@@ -1323,6 +1323,9 @@ public class AethernoxBowItem extends BowItem {
         tooltip.add(Component.translatable("item.duality.aethernox_bow.tooltip.stage",
                         stage, LegendaryStage.STAGE_ABSOLUTE, stageName(stage))
                 .withStyle(ChatFormatting.AQUA));
+        // The rungs above this stack, priced from the bench's own step table. Without it the stage
+        // line is a claim about a path the game never shows the door to.
+        ForgeTooltip.appendNextForge(tooltip, stack);
         tooltip.add(Component.empty());
         tooltip.add(Component.translatable("item.duality.aethernox_bow.tooltip.lore1")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));

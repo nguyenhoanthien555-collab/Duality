@@ -1,5 +1,25 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-08-04
+## Last Updated: 2026-09-07
+
+---
+
+## PROGRESSION, ALIGNMENT UX, WEAPON FORGE & LIVING CODEX CONSOLIDATION (2026-09-07)
+
+See `docs/PROGRESSION_FORGE_CODEX_AUDIT.md` for the full audit and phase outcome.
+Highlights:
+
+- [x] Alignment UI: "inert" pseudo-stat caption removed (dimming kept);
+      `alignment_overlay_enabled` config gates rendering only
+- [x] Weapon Forge: `nextRungs`/`ForgeTooltip` surface the rung costs on both
+      legendaries from the bench's own step table
+- [x] Codex WEAPONS category + entries for both legendaries (pickup-chronicled)
+- [x] Six low-tier relics (COMMON/UNCOMMON, 1/1/1 per side) + two UNCOMMON
+      artifacts closing the 2/2/2 parity row
+- [x] Mastery system: `com.ember.duality.mastery` — curated catalog (8),
+      player-scoped server-authoritative manager (CodexManager pattern),
+      event-driven tracker (no tick handlers), Codex MASTERY tab, rewards are
+      title/lore/discovery only
+- [x] FTP Quest: does not exist in the repo — nothing to migrate (documented)
 
 ---
 

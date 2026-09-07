@@ -413,12 +413,14 @@ public final class LivingWorldGameplayHandler {
             if (!worldMemory.hasEventOccurred("first_eclipse_blade")) {
                 worldMemory.recordEvent("first_eclipse_blade");
                 worldMemory.addChronicleEntry("Blade of Eclipse Claimed", "Acquired the Eclipse Blade.", gameTime);
+                CodexMemoryData.get(level).completeEntry("duality:eclipse_blade", CodexCategory.WEAPONS);
                 sendRateLimitedNotification(player, "WORLD MEMORY UPDATED", "Blade of Eclipse Claimed", 0x00FFCC);
             }
         } else if (stack.getItem() == ModItems.AETHERNOX_BOW.get()) {
             if (!worldMemory.hasEventOccurred("first_aethernox_bow")) {
                 worldMemory.recordEvent("first_aethernox_bow");
                 worldMemory.addChronicleEntry("Aethernox Bow Acquired", "Wielded the Aethernox Bow.", gameTime);
+                CodexMemoryData.get(level).completeEntry("duality:aethernox_bow", CodexCategory.WEAPONS);
                 sendRateLimitedNotification(player, "WORLD MEMORY UPDATED", "Aethernox Bow Acquired", 0xFF9900);
             }
         }

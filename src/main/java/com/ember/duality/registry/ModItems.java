@@ -200,6 +200,18 @@ public class ModItems {
     public static final RegistryObject<Item> EQUINOX_COMPASS = ITEMS.register("equinox_compass", ArtifactItem::new);
     public static final RegistryObject<Item> CONCORD_SEAL = ITEMS.register("concord_seal", ArtifactItem::new);
 
+    // Two second UNCOMMONs for Light and Dark, closing the UNCOMMON artifact row at 2/2/2.
+    public static final RegistryObject<Item> SUNBEAD_ROSARY = ITEMS.register("sunbead_rosary", ArtifactItem::new);
+    public static final RegistryObject<Item> SEXTONS_FILE = ITEMS.register("sextons_file", ArtifactItem::new);
+
+    // Low-tier relics — the COMMON/UNCOMMON rung below EPIC, three to a side.
+    public static final RegistryObject<Item> KINDLED_WICK = ITEMS.register("kindled_wick", RelicItem::new);
+    public static final RegistryObject<Item> MORNING_CENSER = ITEMS.register("morning_censer", RelicItem::new);
+    public static final RegistryObject<Item> UMBRA_MOTE = ITEMS.register("umbra_mote", RelicItem::new);
+    public static final RegistryObject<Item> DIRGE_BELL = ITEMS.register("dirge_bell", RelicItem::new);
+    public static final RegistryObject<Item> LEVEL_STONE = ITEMS.register("level_stone", RelicItem::new);
+    public static final RegistryObject<Item> WAYFARERS_KNOT = ITEMS.register("wayfarers_knot", RelicItem::new);
+
     // Content Sprint: 15 New Relics
     public static final RegistryObject<Item> RELIC_OF_SOL = ITEMS.register("relic_of_sol", RelicItem::new);
     public static final RegistryObject<Item> RELIC_OF_LUNA = ITEMS.register("relic_of_luna", RelicItem::new);

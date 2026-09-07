@@ -492,6 +492,112 @@ public final class ArtifactEffectRegistry {
                         .build())
                 .origin(ArtifactOrigin.CRAFTED).build());
 
+        // --- Two more UNCOMMON artifacts: the 2/2/2 parity line ---
+        //
+        // The UNCOMMON artifact row shipped as 1 light / 1 dark / 0 balanced only by omission — the
+        // balanced line's UNCOMMON rung is equinox_compass, so the row is 2/0/0 + 0/2/0 + 0/2/0 in
+        // the census. These two close the row at one per side without touching the starters: they
+        // are both second UNCOMMONs for their sides, so each side keeps a choice at the rung rather
+        // than the one item.
+
+        // Sunbead Rosary — the other Light UNCOMMON. Where Pilgrim's Charm answers being hurt, the
+        // rosary answers spending: a strand of prayer beads pays out when its wearer casts, so the
+        // two UNCOMMONs of the Light line split by build shape rather than by number.
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("sunbead_rosary")).displayName("Sunbead Rosary")
+                .rarity("UNCOMMON").elementAffinity("light")
+                .description("A strand of beads, one of which catches light it should not have.")
+                .alignmentWeight(AlignmentWeight.light(5))
+                .addEffect("light_damage_uncommon")
+                .addEquipmentEffect(healOn(EquipmentTrigger.SKILL_CAST, 1.0f, 100))
+                .origin(ArtifactOrigin.CRAFTED).build());
+
+        // Sexton's File — the other Dark UNCOMMON. The sexton's trade is what is left after the
+        // burial: the file rasps and the dust falls, and every stroke the wearer lands leaves a
+        // trace of what it worked on. Slow, not damage — the mirror of the rosary's cast-heal.
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("sextons_file")).displayName("Sexton's File")
+                .rarity("UNCOMMON").elementAffinity("darkness")
+                .description("It rasps on nothing, and the dust that falls is not any dust you know.")
+                .alignmentWeight(AlignmentWeight.dark(5))
+                .addEffect("darkness_damage_uncommon")
+                .addEquipmentEffect(onHitMobEffect("minecraft:slowness", 40, 0))
+                .origin(ArtifactOrigin.CRAFTED).build());
+
+        // ===== Low-tier relics: the rung below EPIC =====
+        //
+        // Every relic in the registry sat at EPIC or above, which made the relic slot a slot you
+        // either already deserved or never touched — the same missing-bottom-rung problem the
+        // starter artifacts fixed for the artifact slot. Six items, three to a side, at COMMON /
+        // UNCOMMON, in the starter-ladder discipline: the Commons are one small damage line and
+        // nothing else, the Uncommons add exactly one gated mechanic that answers the item's name,
+        // and every number sits strictly under the EPIC tier's (0.10-0.12 on the damage line), so
+        // no low-rarity relic can outperform a high-rarity one on the same stat.
+        //
+        // The weights deliberately mirror the starter artifacts' 3/5 shape rather than the EPIC+
+        // relics' 12: a relic slot is earned later than an artifact slot, but the bottom of the
+        // ladder has to be climbable by the same arithmetic.
+
+        // --- COMMON: one line each, nothing else. ---
+
+        // Kindled Wick (Light) — the wick that has not gone out yet. One small light line.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("kindled_wick")).name("Kindled Wick")
+                .rarity("COMMON").source("Crafted").passiveEffect("+3% Light Damage")
+                .alignmentWeight(AlignmentWeight.light(3))
+                .addEquipmentEffect(relicDamage("light", 0.03))
+                .build());
+
+        // Umbra Mote (Dark) — a speck of shadow that drifts with whoever carries it.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("umbra_mote")).name("Umbra Mote")
+                .rarity("COMMON").source("Crafted").passiveEffect("+3% Dark Damage")
+                .alignmentWeight(AlignmentWeight.dark(3))
+                .addEquipmentEffect(relicDamage("dark", 0.03))
+                .build());
+
+        // Level Stone (Balance) — a plumb-bob that hangs true.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("level_stone")).name("Level Stone")
+                .rarity("COMMON").source("Crafted").passiveEffect("+3% Balanced Damage")
+                .alignmentWeight(AlignmentWeight.balanced(1, 3))
+                .addEquipmentEffect(relicDamage("balanced", 0.03))
+                .build());
+
+        // --- UNCOMMON: the line plus one gated mechanic, answering the name. ---
+
+        // Morning Censer (Light) — swung at first light, it leaves Light on what it passes. The
+        // first time a low-tier relic reaches the element reaction matrix; the LEGENDARY Celestial
+        // Core does the same at 120 ticks and full strength, so this is deliberately the weak draft.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("morning_censer")).name("Morning Censer")
+                .rarity("UNCOMMON").source("Crafted").passiveEffect("+6% Light Damage; strikes leave a trace of Light")
+                .alignmentWeight(AlignmentWeight.light(5))
+                .addEquipmentEffect(relicDamage("light", 0.06))
+                .addEquipmentEffect(applyElementOnHit(ElementIds.LIGHT, 60, 1, 60, "light", "chime"))
+                .build());
+
+        // Dirge Bell (Dark) — the bell tolls for what the wearer strikes, and what it tolls for
+        // goes weak. The small sibling of the GRAVEWAKE_CENSER Weakness shape, on a relic.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("dirge_bell")).name("Dirge Bell")
+                .rarity("UNCOMMON").source("Crafted").passiveEffect("+6% Dark Damage; strikes weaken their target")
+                .alignmentWeight(AlignmentWeight.dark(5))
+                .addEquipmentEffect(relicDamage("dark", 0.06))
+                .addEquipmentEffect(onHitMobEffect("minecraft:weakness", 40, 0))
+                .build());
+
+        // Wayfarer's Knot (Balance) — two cords, one bright and one dark, crossing. The traveller
+        // who ties it does not trip: the knot answers being shoved, with a cooldown, the way
+        // equinox_compass answers it with a stat.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("wayfarers_knot")).name("Wayfarer's Knot")
+                .rarity("UNCOMMON").source("Crafted").passiveEffect("+6% Balanced Damage; recovers footing when knocked back")
+                .alignmentWeight(AlignmentWeight.balanced(2, 5))
+                .addEquipmentEffect(relicDamage("balanced", 0.06))
+                .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 40, 0, 100))
+                .build());
+
         // ===== Legacy relics =====
         // These previously had behaviour but no profile: their bonuses lived only in the
         // hardcoded RELIC_EFFECTS table. Profiles added so the data is authoritative.

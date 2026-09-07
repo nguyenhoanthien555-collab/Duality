@@ -108,6 +108,8 @@ public class ModCreativeTab {
                         output.accept(ModItems.TWIN_COIN.get());
                         output.accept(ModItems.EQUINOX_COMPASS.get());
                         output.accept(ModItems.CONCORD_SEAL.get());
+                        output.accept(ModItems.SUNBEAD_ROSARY.get());
+                        output.accept(ModItems.SEXTONS_FILE.get());
 
                         // 4b. Curios Slot Artifacts (28 Items)
                         output.accept(ModItems.SHADOW_FRAGMENT.get());
@@ -139,7 +141,14 @@ public class ModCreativeTab {
                         output.accept(ModItems.LIGHTNING_ORB.get());
                         output.accept(ModItems.FROST_CRYSTAL.get());
 
-                        // 5. Curios Slot Relics (22 Items)
+                        // 5. Curios Slot Relics (28 Items) — the low-tier rung first, then the EPIC+
+                        // ladder, in the same side-then-rarity order the starter artifacts use.
+                        output.accept(ModItems.KINDLED_WICK.get());
+                        output.accept(ModItems.MORNING_CENSER.get());
+                        output.accept(ModItems.UMBRA_MOTE.get());
+                        output.accept(ModItems.DIRGE_BELL.get());
+                        output.accept(ModItems.LEVEL_STONE.get());
+                        output.accept(ModItems.WAYFARERS_KNOT.get());
                         output.accept(ModItems.DARKNESS_CORE.get());
                         output.accept(ModItems.NETHER_SOUL.get());
                         output.accept(ModItems.DRAGON_ESSENCE.get());

@@ -44,6 +44,43 @@ public final class LegendaryUpgradeRecipe extends CustomRecipe {
                         int toStage, @Nullable String toBranch, Map<Item, Integer> cost) {}
 
     /**
+     * A rung published for tooltips: everything a player needs to know about the next forge of their
+     * weapon, minus the weapon identity itself (the caller is holding it).
+     *
+     * @param toStage  the stage the rung forges to
+     * @param toBranch the branch the rung stamps, or {@code null} for "inherits"
+     * @param cost     ingredient counts, keyed by item
+     */
+    public record ForgeStep(int toStage, @Nullable String toBranch, Map<Item, Integer> cost) {}
+
+    /**
+     * The rungs available to this exact stack right now — its current stage, honouring a branch
+     * already taken where a rung requires one. Empty when the stack is at the top, or when the item
+     * is not a legendary weapon with a ladder.
+     *
+     * <p>This is the single source of truth for the upgrade path's presentation: the tooltips render
+     * from the same {@code steps()} table the bench matches against, so what the player is told a
+     * rung costs and what the grid actually charges cannot drift apart.
+     */
+    public static List<ForgeStep> nextRungs(ItemStack weapon) {
+        if (weapon.isEmpty()) return List.of();
+        if (!(weapon.getItem() instanceof EclipseBladeItem)
+                && !(weapon.getItem() instanceof AethernoxBowItem)) {
+            return List.of();
+        }
+        int stage = LegendaryStage.of(weapon);
+        String branch = LegendaryStage.branchOf(weapon);
+        List<ForgeStep> out = new ArrayList<>();
+        for (Step step : steps()) {
+            if (step.weapon() != weapon.getItem()) continue;
+            if (step.fromStage() != stage) continue;
+            if (step.fromBranch() != null && !step.fromBranch().equals(branch)) continue;
+            out.add(new ForgeStep(step.toStage(), step.toBranch(), step.cost()));
+        }
+        return out;
+    }
+
+    /**
      * Resolved on first match rather than in a static initialiser: {@link ModItems} entries are
      * {@code RegistryObject}s and calling {@code get()} during class-load would run before the item
      * registry is populated.

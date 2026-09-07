@@ -129,9 +129,43 @@ public final class CodexRegistry {
         registerBestiaryIfAbsent("minecraft:piglin", "Piglin");
         registerBestiaryIfAbsent("minecraft:hoglin", "Hoglin");
 
+        // Weapons — the two forgeable legendaries. Their acquisition is already chronicled on pickup
+        // by LivingWorldGameplayHandler; the definitions here give the Codex a category to put those
+        // records in, and give the two ladders a home the Mastery section can link to.
+        registerWeaponIfAbsent("duality:eclipse_blade", "Eclipse Blade",
+                "Two forces bound in one blade, neither overcoming the other. Forged in three stages.");
+        registerWeaponIfAbsent("duality:aethernox_bow", "Aethernox Bow",
+                "A bow that charges light and void, and reconciles them on release. Forged in three stages.");
+
+        // Mastery — the curated challenge catalog, pre-registered so the MASTERY tab renders the
+        // challenges before they are earned. MasteryManager.earn re-registers the earned entry
+        // (register() overwrites), and the player-scoped earn state travels through
+        // MasteryManager's own NBT — this registry is only the definition surface, never the
+        // progress surface, exactly like every other category.
+        for (com.ember.duality.mastery.MasteryCatalog.MasteryEntry entry
+                : com.ember.duality.mastery.MasteryCatalog.all()) {
+            if (!entries.containsKey(entry.id().toString())) {
+                entries.put(entry.id().toString(), Definition.builder()
+                        .entryId(entry.id().toString())
+                        .category(CodexCategory.MASTERY)
+                        .titleKey(entry.title())
+                        .descriptionKey(entry.description())
+                        .putProperty("requirement", entry.requirement())
+                        .putProperty("rewardTitle", entry.rewardTitle())
+                        .putProperty("rewardLore", entry.rewardLore())
+                        .build());
+            }
+        }
+
         // Chronicle
         registerChronicleIfAbsent("duality:bound_to_divine_will", "Bound to Divine Will", "Equipped The Call of God");
         registerChronicleIfAbsent("duality:balance_awakened", "Balance Awakened", "Harmonized Light and Darkness");
+    }
+
+    private static void registerWeaponIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.WEAPONS).titleKey(title).descriptionKey(desc).build());
+        }
     }
 
     private static void registerArtifactIfAbsent(String id, String title, String desc) {

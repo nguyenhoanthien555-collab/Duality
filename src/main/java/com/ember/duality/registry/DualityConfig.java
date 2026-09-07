@@ -63,6 +63,20 @@ public final class DualityConfig {
     public static ForgeConfigSpec.BooleanValue balanceParticlesEnabled;
     public static ForgeConfigSpec.DoubleValue balanceParticleDensity;
 
+    // Client-facing display toggle for the inventory alignment panel. Lives in the COMMON spec
+    // (the mod registers no CLIENT-type config); the value only gates rendering.
+    public static ForgeConfigSpec.BooleanValue showAlignmentOverlay;
+
+    /**
+     * Reads the overlay toggle defensively: before the Forge config system has loaded the spec's
+     * values, the {@link ForgeConfigSpec.BooleanValue} holder itself is null, and a client screen
+     * can render before config load completes on a fast world join. Default true, so an unloaded
+     * config preserves the panel rather than hiding it.
+     */
+    public static boolean showAlignmentOverlay() {
+        return showAlignmentOverlay == null || showAlignmentOverlay.get();
+    }
+
     static {
         B.push("balance");
         balanceDecayPerSecond = B.defineInRange("decay_per_second", 3.0, 0.0, 50.0);
@@ -135,6 +149,11 @@ public final class DualityConfig {
                         "lower it if the Overload states are still busier than you want. 0.0 is equivalent",
                         "to balance_particles_enabled = false.")
                 .defineInRange("balance_particle_density", 1.0, 0.0, 1.0);
+        showAlignmentOverlay = B
+                .comment("Draw the three-ledger alignment panel beside the inventory screen.",
+                        "Off stops rendering the panel only — the ledgers, the stance and the equip",
+                        "gate are server-side and are unaffected.")
+                .define("alignment_overlay_enabled", true);
         B.pop();
 
         com.ember.duality.element.ElementConfig.register(B);

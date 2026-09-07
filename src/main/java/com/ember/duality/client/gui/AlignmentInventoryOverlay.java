@@ -63,6 +63,10 @@ public final class AlignmentInventoryOverlay {
     public static void onInventoryRendered(ScreenEvent.Render.Post event) {
         if (!(event.getScreen() instanceof InventoryScreen screen)) return;
 
+        // The user-controlled display toggle, default on so the panel's presence is unchanged.
+        // Disabled means this overlay stops rendering — nothing else, and nothing gameplay-side.
+        if (!com.ember.duality.registry.DualityConfig.showAlignmentOverlay()) return;
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
@@ -99,9 +103,11 @@ public final class AlignmentInventoryOverlay {
                 textX, cursor, LABEL, false);
         cursor += LINE + 3;
 
-        // One row per ledger, each with its own bar. A pole that is inert under the current stance is drawn
-        // grey and labelled, which is how a contested wearer finds out why nothing is working: both poles
-        // read Inert at once, and no other screen says so.
+        // One row per ledger, each with its own bar. A pole that is inert under the current stance is
+        // drawn grey and nothing else — suppression is a state of the stance, not a stat, and the
+        // actionable version already lives where the player can act on it: the per-item tooltip line
+        // saying the item is incompatible with their stance. The row used to add a caption reading
+        // "inert" under the bar, which read as a fifth ledger value.
         cursor = row(g, mc, textX, cursor, Affinity.LIGHT, data.getLightScore(), LIGHT_COLOUR, stance);
         cursor = row(g, mc, textX, cursor, Affinity.DARK, data.getDarkScore(), DARK_COLOUR, stance);
         cursor = row(g, mc, textX, cursor, Affinity.BALANCED, data.getBalanceScore(), BALANCE_COLOUR, stance);
@@ -142,11 +148,9 @@ public final class AlignmentInventoryOverlay {
             g.fill(tickX, barY, tickX + 1, barY + BAR_HEIGHT, RUNG_TICK);
         }
 
-        if (inert) {
-            g.drawString(mc.font, Component.translatable("gui.duality.alignment.inert"),
-                    x, barY + BAR_HEIGHT + 1, INERT_COLOUR, false);
-            return y + LINE + BAR_HEIGHT + LINE + 2;
-        }
+        // Every row is the same height now: the inert "caption" is gone, so an inert pole costs
+        // its colour and nothing else. Row height stays uniform so the fixed panel height never
+        // over- or under-shoots the rows it contains.
         return y + LINE + BAR_HEIGHT + 4;
     }
 
@@ -162,13 +166,14 @@ public final class AlignmentInventoryOverlay {
     }
 
     /**
-     * The panel's height, assuming no row is inert.
+     * The panel's height.
      *
      * <p>Deliberately not recomputed from the rows: the panel is drawn to a fixed height so its background
-     * does not jump by a line when a stance change makes a pole inert. It is sized for the worst case.
+     * does not jump when a stance change dims a pole. With the inert caption gone, every row is
+     * {@code LINE + BAR_HEIGHT + 4} tall and this is exact rather than worst-case.
      */
     static int panelHeight() {
-        int rows = 3 * (LINE + BAR_HEIGHT + LINE + 2);
+        int rows = 3 * (LINE + BAR_HEIGHT + 4);
         return PADDING * 2 + LINE + 2 + LINE + 3 + rows + LINE;
     }
 

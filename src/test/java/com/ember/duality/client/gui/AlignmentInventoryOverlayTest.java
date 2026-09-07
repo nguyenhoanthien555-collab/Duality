@@ -123,13 +123,16 @@ public class AlignmentInventoryOverlayTest {
     }
 
     @Test
-    public void itMarksAnInertPoleRatherThanHidingIt() throws IOException {
-        // The contested case has no other explanation anywhere in the UI: both poles are worn, neither pays,
-        // and without this the player sees two healthy-looking ledgers and no working items.
+    public void anInertPoleIsDimmedNotCaptioned() throws IOException {
+        // Suppression is a state of the stance, not a stat. The row may read the activity rule to grey
+        // itself out, but the "inert" caption was a pseudo-stat — a fifth line that read like a ledger
+        // value — and the actionable version lives in the per-item tooltip instead. So: the dimming
+        // read stays, the label and the taller row it required are gone.
         String source = code(OVERLAY);
         assertTrue(source.contains("affinity.isSuppressedBy(stance)"),
-                "inertness must be read from the one activity rule, not recomputed");
-        assertTrue(source.contains("gui.duality.alignment.inert"));
+                "the grey treatment must still be read from the one activity rule, not recomputed");
+        assertFalse(source.contains("gui.duality.alignment.inert"),
+                "the inert caption was a pseudo-stat and must not come back");
     }
 
     @Test
@@ -147,10 +150,28 @@ public class AlignmentInventoryOverlayTest {
         for (String key : new String[]{
                 "gui.duality.alignment.title",
                 "gui.duality.alignment.stance",
-                "gui.duality.alignment.strain",
-                "gui.duality.alignment.inert"}) {
+                "gui.duality.alignment.strain"}) {
             assertTrue(lang.contains('"' + key + '"'), key + " must be defined in en_us.json");
         }
+        assertFalse(lang.contains("gui.duality.alignment.inert"),
+                "the caption key is dead now and should not linger in the language file");
+    }
+
+    @Test
+    public void thePanelCanBeToggledOffWithoutTouchingGameplay() throws IOException {
+        // The user-controlled display switch. The gate must be a render-time check on the config value,
+        // default true (so the panel's presence is unchanged for existing players), and nothing in the
+        // class may carry gameplay consequences for the disabled state.
+        String source = code(OVERLAY);
+        assertTrue(source.contains("showAlignmentOverlay()"),
+                "rendering must consult the toggle before drawing");
+        String config = code("src/main/java/com/ember/duality/registry/DualityConfig.java");
+        assertTrue(config.contains("alignment_overlay_enabled"),
+                "the toggle must be a named config option");
+        assertTrue(config.contains("define(\"alignment_overlay_enabled\", true)"),
+                "the default must preserve the current display");
+        assertTrue(config.contains("showAlignmentOverlay == null ||"),
+                "a not-yet-loaded config must default to showing, not hiding");
     }
 
     @Test

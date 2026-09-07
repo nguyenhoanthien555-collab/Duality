@@ -712,6 +712,9 @@ public class EclipseBladeItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.eclipse_blade.tooltip.stage",
                         stage, LegendaryStage.STAGE_ABSOLUTE, stageName(stack, stage))
                 .withStyle(ChatFormatting.AQUA));
+        // The rungs above this stack, priced from the bench's own step table. Without it the stage
+        // line is a claim about a path the game never shows the door to.
+        ForgeTooltip.appendNextForge(tooltip, stack);
         tooltip.add(Component.translatable("item.duality.eclipse_blade.tooltip.relic")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
         tooltip.add(Component.empty());

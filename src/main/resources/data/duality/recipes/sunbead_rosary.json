@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "GLG",
+    " S "
+  ],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "G": { "item": "minecraft:gold_nugget" },
+    "L": { "item": "duality:light_piece" }
+  },
+  "result": { "item": "duality:sunbead_rosary", "count": 1 }
+}

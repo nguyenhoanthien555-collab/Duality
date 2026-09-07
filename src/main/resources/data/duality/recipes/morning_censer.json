@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "BFL",
+    " C "
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "B": { "item": "minecraft:blaze_powder" },
+    "F": { "item": "duality:relic_fragment" },
+    "L": { "item": "duality:light_piece" }
+  },
+  "result": { "item": "duality:morning_censer", "count": 1 }
+}
