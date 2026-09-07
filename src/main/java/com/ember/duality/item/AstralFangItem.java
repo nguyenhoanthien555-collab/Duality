@@ -46,20 +46,22 @@ import java.util.List;
 public class AstralFangItem extends SwordItem {
 
     /** The ceiling on counted Light items. Five, so a full loadout is reachable but not open-ended. */
-    public static final int MAX_STACKS = 5;
+    public static final int MAX_STACKS = LegendaryRules.AstralFang.MAX_STACKS;
 
     /**
      * Per-stack bonuses. Attack speed and physical damage are attributes; the Light figure scales
      * {@link #LIGHT_ON_HIT}.
      *
-     * <p>At the cap these are +25% attack speed, +17.5% physical and +17.5% Light. Public because the tooltip
-     * is not the only reader — {@link AstralFangEvents} applies two of the three, and a weapon whose stated
-     * bonus and applied bonus come from different literals is a weapon that will eventually advertise a
-     * number it does not give.
+     * <p>At the cap these are +40% attack speed, +25% physical and +30% Light, up from +25%, +17.5% and
+     * +17.5%. The old rates asked the player to give up every Dark item in the mod and five equipment slots
+     * for a quarter more swing speed, which is not a bargain anybody has to think about -- the commitment was
+     * priced below what it costs. Public because the tooltip is not the only reader: {@link AstralFangEvents}
+     * applies two of the three, and a weapon whose stated bonus and applied bonus come from different literals
+     * is a weapon that will eventually advertise a number it does not give.
      */
-    public static final float SPEED_PER_STACK = 0.05f;
-    public static final float PHYSICAL_PER_STACK = 0.035f;
-    public static final float LIGHT_PER_STACK = 0.035f;
+    public static final float SPEED_PER_STACK = LegendaryRules.AstralFang.SPEED_PER_STACK;
+    public static final float PHYSICAL_PER_STACK = LegendaryRules.AstralFang.PHYSICAL_PER_STACK;
+    public static final float LIGHT_PER_STACK = LegendaryRules.AstralFang.LIGHT_PER_STACK;
 
     /**
      * Light-element damage dealt on every hit, before the per-stack bonus.
@@ -72,28 +74,40 @@ public class AstralFangItem extends SwordItem {
      * the Light bonus then scales, and which also gives the weapon a reason to be the Light weapon rather than
      * a stat stick with Light-coloured lore.
      *
-     * <p>One damage, so the component is a real part of the weapon without being the weapon. At the cap it is
-     * 1.175 a hit at 2.0 hits a second — 2.35 damage per second against 14.1 of melee.
+     * <p>One damage to two and a half. One was small enough that the line existed mainly to justify the word
+     * "Light" on the tooltip: 1.6 damage a second bare, and 2.35 at a full board, against a melee line the
+     * weapon is deliberately bad at. Two and a half makes it the part of the weapon that is actually always
+     * on -- 4.0 a second bare and 7.3 at the cap -- which is what a sustained-damage identity has to mean if
+     * it is not going to be a burst weapon with different words.
      */
-    private static final float LIGHT_ON_HIT = 1.0f;
+    private static final float LIGHT_ON_HIT = LegendaryRules.AstralFang.LIGHT_ON_HIT;
 
-    /** The affliction the Light component leaves, in ticks and intensity. */
-    private static final int LIGHT_DURATION = 40;
-    private static final int LIGHT_INTENSITY = 1;
+    /**
+     * The affliction the Light component leaves, in ticks and intensity.
+     *
+     * <p>Two seconds to three. Every hit reapplies it, so the duration is not what makes the affliction
+     * frequent -- what it changes is whether the affliction is still on the target during the gap after the
+     * wielder stops swinging, which is the window anything else reacts into.
+     */
+    private static final int LIGHT_DURATION = LegendaryRules.AstralFang.LIGHT_DURATION;
+    private static final int LIGHT_INTENSITY = LegendaryRules.AstralFang.LIGHT_INTENSITY;
 
     /**
      * 6.0 damage at 1.6 swings a second — the weakest line in the mod, and the wider total-DPS span of the
      * two Medium recipes on top of it.
      *
      * <p>Deliberately weak, because the stat line is not what this weapon is. Bare it is 9.6 damage a second
-     * plus its Light component, or 11.2 total, which is worse than a vanilla netherite sword; at five Light
-     * items it is 7.05 a hit at 2.0 a second plus a scaled component, or 16.45. That 11.2-to-16.45 span is the
-     * mechanic, and it only exists if the bottom of it is genuinely low.
+     * plus its Light component, or 13.6 total, which is worse than several of the weapons it sits beside; at
+     * five Light items it is 7.5 a hit at 2.24 a second plus a scaled component, or 24.1. That 13.6-to-24.1
+     * span is the mechanic, and it only exists if the bottom of it is genuinely low.
      *
      * <p>Diamond tier for the same reason Stormchain is: these are the two Medium-cost recipes and the tooltip
-     * should say so. The ceiling landing just under Thunderheart's 16.5 is intentional — a Medium recipe is
-     * allowed to reach a High recipe's output, but only by spending five equipment slots on one alignment and
-     * giving up every Dark item in the mod to do it.
+     * should say so. The ceiling landing just under the Eclipse Blade's 24.8 is intentional and it is the whole
+     * of this weapon's buff — a Medium recipe is allowed to reach the mod's Legendary benchmark, but only by
+     * spending five equipment slots on one alignment, giving up every Dark item in the mod to do it, and taking
+     * none of it as burst. Every point of that 24.1 is continuous: there is no window, no cooldown and no
+     * banked resource anywhere in this weapon, which is exactly what keeps it distinct from the three Light
+     * weapons that all pay out in one moment.
      */
     public AstralFangItem() {
         super(Tiers.DIAMOND, 2, -2.4F, new Item.Properties()
@@ -109,7 +123,7 @@ public class AstralFangItem extends SwordItem {
      */
     public static int stacks(Player player) {
         int light = AlignmentManager.getItemCounts(player.getUUID())[0];
-        return Math.min(MAX_STACKS, Math.max(0, light));
+        return LegendaryRules.AstralFang.clampStacks(light);
     }
 
     /** Whether {@code player} is holding a Fang in the hand whose attributes matter. */
@@ -124,7 +138,7 @@ public class AstralFangItem extends SwordItem {
         if (!target.isAlive()) return super.hurtEnemy(stack, target, attacker);
 
         int stacks = stacks(player);
-        float light = LIGHT_ON_HIT * (1f + LIGHT_PER_STACK * stacks);
+        float light = LegendaryRules.AstralFang.lightOnHit(stacks);
 
         // Pushed through the swing's own invulnerability window, or it is discarded for being smaller than the
         // hit that caused it -- which, at one damage, it always would be.
@@ -159,6 +173,14 @@ public class AstralFangItem extends SwordItem {
 
         tooltip.add(Component.translatable("item.duality.astral_fang.tooltip.stacks.header", MAX_STACKS)
                 .withStyle(ChatFormatting.WHITE));
+        // The live count, and the reason it is worth a line of its own: every number above it is a rate, and a
+        // rate is not what a player wants to know mid-fight. The board itself lives on the server -- see
+        // LegendaryStacksClientData -- so this is the one line here that is not derivable on the client.
+        int stacks = LegendaryRules.AstralFang.clampStacks(com.ember.duality.client.hud.LegendaryStacksClientData.astral());
+        tooltip.add(Component.translatable("item.duality.astral_fang.tooltip.stacks.live",
+                        stacks, MAX_STACKS, pct(SPEED_PER_STACK * stacks),
+                        pctOne(PHYSICAL_PER_STACK * stacks), pctOne(LIGHT_PER_STACK * stacks))
+                .withStyle(stacks > 0 ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.duality.astral_fang.tooltip.stacks.speed",
                         pct(SPEED_PER_STACK), pct(SPEED_PER_STACK * MAX_STACKS))
                 .withStyle(ChatFormatting.AQUA));
@@ -183,17 +205,19 @@ public class AstralFangItem extends SwordItem {
         return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
     }
 
-    /** {@code 0.05f} as "5". */
+    /** {@code 0.08f} as "8". */
     private static int pct(float fraction) {
         return Math.round(fraction * 100f);
     }
 
     /**
-     * {@code 0.035f} as "3.5", and {@code 0.175f} as "17.5".
+     * {@code 0.05f} as "5", and {@code 0.175f} as "17.5".
      *
-     * <p>Separate from {@link #pct} because rounding these to whole numbers would advertise 4% per stack and a
-     * cap of 18%, neither of which is what the weapon gives, and 4 x 5 does not equal 18 so the tooltip would
-     * not even be self-consistent.
+     * <p>Separate from {@link #pct} because a rate that is not a whole percentage has to survive to the
+     * tooltip: rounding 3.5% per stack to 4% would advertise a cap of 18% that the weapon does not give, and
+     * 4 x 5 does not equal 18 either, so the line would not even be self-consistent. The current rates all
+     * happen to be whole numbers and this still renders them as whole numbers -- it is here so that changing
+     * one of them cannot silently start lying.
      */
     private static String pctOne(float fraction) {
         float value = fraction * 100f;

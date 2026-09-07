@@ -12,7 +12,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "5"; // Increment on packet structure changes
+    private static final String PROTOCOL_VERSION = "6"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -74,6 +74,8 @@ public final class ModNetwork {
                 com.ember.duality.element.network.ElementalMonsterSnapshotPacket::encode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::decode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::handle);
         CHANNEL.registerMessage(packetId++, SyncAlignmentPacket.class,
                 SyncAlignmentPacket::encode, SyncAlignmentPacket::decode, SyncAlignmentPacket::handle);
+        CHANNEL.registerMessage(packetId++, S2CLegendaryStacksPacket.class,
+                S2CLegendaryStacksPacket::encode, S2CLegendaryStacksPacket::decode, S2CLegendaryStacksPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {
@@ -121,5 +123,20 @@ public final class ModNetwork {
     public static void syncWorldEventState(ServerPlayer player, String eventId) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new S2CWorldEventStatePacket(eventId));
+    }
+
+    /**
+     * Tell one player the legendary stack counters they are carrying, so their item tooltips can show the
+     * current number rather than only the rule that produces it.
+     *
+     * <p>Those boards live on {@code player.getPersistentData()}, which is server state and never synced, so
+     * without this the Aegis, Everguard and Bloodfire tooltips have no way to read the count they describe.
+     *
+     * @see com.ember.duality.item.LegendaryStackSync for the change check that decides when this is called
+     */
+    public static void syncLegendaryStacks(ServerPlayer player, int astral, int ward, int brace,
+                                           int seething, int phantom) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new S2CLegendaryStacksPacket(astral, ward, brace, seething, phantom));
     }
 }

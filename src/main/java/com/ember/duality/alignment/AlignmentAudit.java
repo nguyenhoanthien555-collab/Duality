@@ -22,6 +22,12 @@ import java.util.Map;
  * <p>This audit deliberately only reports. Reconciling a mismatch is a balance decision — it changes
  * which items a player can equip and how fast their alignment moves — so it belongs to a gameplay
  * pass, not to startup. What matters architecturally is that the drift is no longer invisible.
+ *
+ * <p>It also reports the second kind of gap, which is not a content bug at all: items whose authored weight
+ * differs from what {@link AlignmentWeight#ledger()} actually pays. Every Balance item is in that set by
+ * design — {@code balanced(6, 12)} is authored as {@code (6, 6, 12)} and pays {@code (0, 0, 12)} — and the
+ * count is logged so that the normalisation stays visible rather than becoming a silent discrepancy between
+ * what a tooltip shows and what the engine sums.
  */
 public final class AlignmentAudit {
 
@@ -51,6 +57,7 @@ public final class AlignmentAudit {
     public static void runAndLog() {
         List<Drift> drift = collect();
         int unweighted = countUnweighted();
+        List<Normalisation> normalised = collectNormalisations();
 
         if (drift.isEmpty()) {
             Duality.LOGGER.info("Alignment audit: {} items, no affinity/weight drift", managedCount());
@@ -67,6 +74,59 @@ public final class AlignmentAudit {
             Duality.LOGGER.info("Alignment audit: {} items carry no alignment weight and do not "
                     + "move alignment", unweighted);
         }
+
+        if (!normalised.isEmpty()) {
+            Duality.LOGGER.info("Alignment audit: {} items are authored with a weight the engine "
+                    + "normalises before summing (expected for every Balance item; each pays one ledger only)",
+                    normalised.size());
+            for (Normalisation entry : normalised) {
+                Duality.LOGGER.debug("  {}", entry.describe());
+            }
+        }
+    }
+
+    /**
+     * One item whose authored weight is not what the engine sums.
+     *
+     * @param id       the item
+     * @param authored the triple in the content file
+     * @param paid     what {@link AlignmentWeight#ledger()} contributes
+     */
+    public record Normalisation(@Nonnull ResourceLocation id,
+                                @Nonnull AlignmentWeight authored,
+                                @Nonnull AlignmentWeight paid) {
+
+        @Nonnull
+        public String describe() {
+            return id + ": authored " + triple(authored) + " pays " + triple(paid)
+                    + " (" + authored.affinity().token() + ")";
+        }
+
+        @Nonnull
+        private static String triple(@Nonnull AlignmentWeight weight) {
+            return weight.light() + "/" + weight.dark() + "/" + weight.balance();
+        }
+    }
+
+    /**
+     * Every managed item whose authored weight differs from what it pays.
+     *
+     * <p>Not a bug list. It is the visible record of the one calculation-layer normalisation in the alignment
+     * engine, kept so that a reader comparing a tooltip against a ledger total can see why they differ
+     * without reading {@code AlignmentWeight}. A Light or Dark item never appears here; every Balance item
+     * with a non-zero {@code side} figure always does.
+     */
+    @Nonnull
+    public static List<Normalisation> collectNormalisations() {
+        List<Normalisation> out = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, EquipmentProfile> entry : managed().entrySet()) {
+            AlignmentWeight authored = entry.getValue().alignmentWeight();
+            AlignmentWeight paid = authored.ledger();
+            if (!authored.equals(paid)) {
+                out.add(new Normalisation(entry.getKey(), authored, paid));
+            }
+        }
+        return out;
     }
 
     /** Every managed item whose declared token disagrees with its derived affinity. */

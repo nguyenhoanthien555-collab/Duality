@@ -171,7 +171,7 @@ public final class EverguardEvents {
 
         // Knockback resistance is an addition, because a player's is 0.0 and a percentage of 0.0 is 0.0 no
         // matter how many stacks are on the board. The attribute is already a 0-to-1 fraction, so adding
-        // 0.05 per stack is the 5% per stack that was asked for.
+        // 0.08 per stack is the 8% per stack the tooltip states.
         apply(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, KNOCKBACK_NAME, fraction,
                 AttributeModifier.Operation.ADDITION);
     }

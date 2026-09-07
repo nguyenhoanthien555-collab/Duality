@@ -26,7 +26,7 @@ import java.util.List;
  * is the whole balance of the weapon. Scaling on the amount would have made it a boss weapon and nothing else:
  * a 500-health Warden at half health is missing 250, and any per-point coefficient large enough to matter
  * against a 20-health zombie would be catastrophic against that. On the fraction, a target at 10% health is
- * worth the same multiplier whether it is a zombie or the Warden, the ceiling is a fixed 14 regardless of the
+ * worth the same multiplier whether it is a zombie or the Warden, the ceiling is a fixed 25 regardless of the
  * pool, and the weapon reads the same way in every fight.
  *
  * <p>The takedown reward is handled by {@link UmbralEdgeEvents}, which also owns the concealment state, because
@@ -37,21 +37,32 @@ public class UmbralEdgeItem extends SwordItem {
     /**
      * Umbral Strike's floor, and the most the missing-health term can add on top of it.
      *
-     * <p>4 against a target at full health, rising to 14 against one on the edge of death. Paced by the
-     * cooldown at roughly 2.5 damage per second on average, on top of 13.3 of melee — 15.8 total, below
-     * Thunderheart's 16.5, Leviathan's Fang's 16.25, Abyssal Cleaver's 16.1 and Bloodfire Reaver's 15.9,
-     * which is where the fifth of the seven High-tier melee weapons sits.
+     * <p>7 against a target at full health, rising to 25 against one on the edge of death, up from 4-to-14.
+     * The old range was the problem the whole weapon had: 4 damage on a 4-second cooldown is a third of one
+     * ordinary swing, so the strike was invisible in the fights that were going well and only ever noticeable
+     * in the last second of the ones that were not. An assassination weapon whose assassination step is worth
+     * less than the swing that carries it is a weapon with a stat line and a story.
      *
-     * <p>14 is also the largest instant it can add, for 21 with the swing that carries it: 10.5% of the weakest
-     * vanilla boss's 200 health. Lower than the Eclipse Blade's 12% ceiling, which is deliberate — this is the
-     * weapon that is best when the target is nearly dead, and a weapon like that should not also have the
-     * biggest number in the mod.
+     * <p>Paced by the cooldown at roughly 5.3 damage per second on average, on top of 13.3 of melee — 18.6
+     * total, level with Thunderheart and below the Eclipse Blade's 24.8.
+     *
+     * <p>25 is the largest instant it can add, for 32 with the swing that carries it, and the condition is what
+     * makes that safe: it is only paid against a target with essentially nothing left, which is a target that
+     * was about to die to anything. Against a healthy one the same strike is 7. Thunderheart's 32 arrives on a
+     * full-health boss; this one arrives on something already finished, and the two being the same number is the
+     * point rather than a collision -- it is what "hits hardest at the end of a fight" has to cost to be true.
      */
-    private static final float UMBRAL_BASE = 4f;
-    private static final float UMBRAL_MAX_BONUS = 10f;
+    private static final float UMBRAL_BASE = LegendaryRules.Umbral.BASE;
+    private static final float UMBRAL_MAX_BONUS = LegendaryRules.Umbral.MAX_BONUS;
 
-    /** Umbral Strike's cooldown, in ticks. */
-    private static final int COOLDOWN_TICKS = 80;
+    /**
+     * Umbral Strike's cooldown, in ticks.
+     *
+     * <p>Four seconds to three. The strike is the weapon, so how often it lands is most of how strong the weapon
+     * is, and a four-second gate on a blade that swings at 1.9 a second meant seven or eight ordinary hits
+     * between procs.
+     */
+    private static final int COOLDOWN_TICKS = LegendaryRules.Umbral.COOLDOWN_TICKS;
 
     /** Cooldown stamp on the wielder, and the claim stamp on whatever they hit. */
     private static final String KEY_COOLDOWN = "duality_umbral_cooldown";
@@ -62,9 +73,10 @@ public class UmbralEdgeItem extends SwordItem {
      *
      * <p>Five seconds. This is what makes the takedown an assist rather than a last-hit race: a wielder who
      * fought something and did not land the final blow still earns the concealment, and a wielder who wandered
-     * past a dying mob five seconds ago does not.
+     * past a dying mob five seconds ago does not. Unchanged by the buff -- how generous kill credit is was never
+     * the thing wrong with this weapon.
      */
-    static final int RECENT_TICKS = 100;
+    static final int RECENT_TICKS = LegendaryRules.Umbral.RECENT_TICKS;
 
     /**
      * 7.0 damage at 1.9 swings a second.
@@ -79,10 +91,14 @@ public class UmbralEdgeItem extends SwordItem {
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    /** Umbral Strike's damage against a target at the given health fraction. */
+    /**
+     * Umbral Strike's damage against a target at the given health fraction.
+     *
+     * <p>Delegated rather than recomputed, so the clamp that keeps a hand-set health of 200/100 from paying a
+     * bonus above the stated ceiling is the same clamp a test can exercise without a running game.
+     */
     public static float strikeDamage(float missingFraction) {
-        float clamped = Math.max(0f, Math.min(1f, missingFraction));
-        return UMBRAL_BASE + UMBRAL_MAX_BONUS * clamped;
+        return LegendaryRules.Umbral.strikeDamage(missingFraction);
     }
 
     @Override

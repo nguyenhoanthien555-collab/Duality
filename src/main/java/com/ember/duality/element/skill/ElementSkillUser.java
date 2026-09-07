@@ -1,8 +1,6 @@
 package com.ember.duality.element.skill;
 
 import com.ember.duality.Duality;
-import com.ember.duality.element.ElementConfig;
-import com.ember.duality.element.monster.ElementalMonsterApi;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -16,6 +14,10 @@ import javax.annotation.Nullable;
  *   <li><b>Players ONLY:</b> Only players are permitted to execute player elemental skills.</li>
  *   <li><b>Mobs / Bosses / LivingEntities:</b> STRICTLY BANNED from casting player elemental skills under all circumstances.</li>
  * </ul>
+ *
+ * <p>Both predicates below now answer that rule literally, with no exception for Elemental Monsters. The
+ * ban is enforced at these read predicates rather than at any grant site because spellcaster status is
+ * persisted in entity NBT and would otherwise survive in every existing world.
  */
 public final class ElementSkillUser {
 
@@ -33,25 +35,28 @@ public final class ElementSkillUser {
     }
 
     /**
-     * Whether a non-player entity is permitted to cast as an Elemental Monster.
+     * Whether a non-player entity is permitted to cast player-style Elemental Skills. Always false.
      *
-     * <p>A separate permission from {@link #isSkillUser}, not a relaxation of it. That method's invariant —
-     * only a Player passes — is what stops an arbitrary mob from reaching the player charm pipeline, and it
-     * is deliberately left exactly as it was. This is a second, narrower door: it opens only for an entity
-     * that carries the Elemental Monster capability with the spellcaster flag set <i>and</i> currently holds
-     * an Epic or Legendary rarity, which is the tier gate from the specification. Every other mob, boss and
-     * LivingEntity still fails both checks and remains banned.
+     * <p>This used to open for any mob carrying the Elemental Monster capability with its spellcaster flag
+     * set at Epic or Legendary rarity. Hostile mobs are no longer permitted to cast at all, so the door is
+     * closed here — at the single read predicate every cast path consults — rather than at the grant site.
      *
-     * <p>A Player never passes here. Players have their own permission, and letting one satisfy both would
-     * make it ambiguous which gate a cast came through.
+     * <p>The distinction matters because the grant is persistent. {@code ElementalMonsterCapability} writes
+     * {@code duality:monster_spellcaster} into entity NBT, so every monster in every existing world already
+     * carries the flag; a spawn-time change would only ever affect mobs spawned after the update and would
+     * leave saved worlds casting forever. Closing the read instead means a persisted flag is simply never
+     * honoured, and no migration, no NBT rewrite and no world scan is needed.
+     *
+     * <p>The method is kept rather than deleted, and kept where it was, so both consulting sites —
+     * {@link ElementSkillExecutor} and {@code ElementalMonsterSpellcaster.validate} — keep asking one
+     * authority instead of each growing its own copy of the rule. Everything upstream of it is left intact:
+     * elements, intensities, rarity tiers, distance scaling and the element/alignment matchup are unchanged,
+     * because those are what a monster <i>is</i>, not what it may cast.
+     *
+     * <p>{@link #isSkillUser} is deliberately untouched: players are unaffected by this.
      */
     public static boolean isMonsterSkillUser(@Nullable LivingEntity entity) {
-        if (entity == null || !entity.isAlive()) return false;
-        if (entity instanceof Player) return false;
-        if (ElementConfig.enableElementalMonsters != null && !ElementConfig.enableElementalMonsters.get()) {
-            return false;
-        }
-        return ElementalMonsterApi.isSpellcaster(entity);
+        return false;
     }
 
     /**

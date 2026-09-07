@@ -249,7 +249,6 @@ public final class ElementConfig {
         builder.pop();
 
         com.ember.duality.element.client.debug.ElementOverlayConfig.register(builder);
-        com.ember.duality.element.client.status.ElementStatusHudConfig.register(builder);
 
         builder.pop();
     }

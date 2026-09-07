@@ -607,20 +607,41 @@ public final class ArtifactEffectRegistry {
                 .addEquipmentEffect(applyElementOnHit(ElementIds.LIGHT, 120, 1, 30, "light", "chime"))
                 .build());
 
-        // Origin Fragment — the finisher. Turns a wounded enemy into a closed engagement instead of a
-        // fleeing one, which is a positioning decision rather than a damage number: the wearer chooses
-        // whether to chase into the threshold.
+        // Origin Fragment — the finisher, reworked from its shipped shape. What it used to carry was
+        // conditional bonus damage below 30% target health — mechanically identical to the EPIC
+        // Abyssal Crown's execute effect with a bigger number, which is exactly the "EPIC + more
+        // damage" the tier contract forbids at MYTHIC. The finisher identity is kept and made
+        // build-defining instead: a kill on a target the wearer personally brought low opens a short
+        // Judgement window in which every element they deal hits harder. Closing a fight you
+        // started — rather than a kill someone else softened, or any kill at all, which is Dragon
+        // Essence's shape — becomes the thing the rest of the build is arranged around: the wearer
+        // saves the skill cast for the moment the window opens, exactly like a rhythm weapon's
+        // armed strike. The execute bonus is gone; what replaces it is a state, and states are what
+        // the rotation plays against.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("origin_fragment")).name("Origin Fragment")
-                .rarity("MYTHIC").source("Origin").passiveEffect("+15% Universal Damage")
+                .rarity("MYTHIC").source("Origin")
+                .passiveEffect("Judgement: finishing a target you brought below 30% health opens a "
+                        + "5s window in which your element damage is amplified.")
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
                 .addEquipmentEffect(relicDamage("universal", 0.15))
-                .addEquipmentEffect(EquipmentEffect.builder(BonusDamageEffectType.ID)
-                        .trigger(EquipmentTrigger.ATTACK)
-                        .param("amount", 10.0)
-                        .param("source", "magic")
-                        .condition(ConditionSpec.of(TargetHealthCondition.ID, "fraction", 0.30))
-                        .cooldownTicks(60)
+                .addEquipmentEffect(EquipmentEffect.builder(MarkStateEffectType.ID)
+                        .trigger(EquipmentTrigger.KILL)
+                        .param("key", "origin_judgement")
+                        .param("duration", 100)
+                        .silent()
+                        .condition(new ConditionSpec(TargetHealthCondition.ID, EffectParams.builder()
+                                .put("fraction", 0.30)
+                                .build()))
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(ElementDamageEffectType.ID)
+                        .trigger(EquipmentTrigger.SKILL_DAMAGE)
+                        .param("element", "universal")
+                        .param("value", 0.15)
+                        .condition(new ConditionSpec(StateActiveCondition.ID, EffectParams.builder()
+                                .put("key", "origin_judgement")
+                                .put("label", "for 5s after a finish you started")
+                                .build()))
                         .build())
                 .build());
 
@@ -795,18 +816,31 @@ public final class ArtifactEffectRegistry {
                         .build())
                 .build());
 
-        // Relic of Void — harness the devouring gravity of the abyss. Low health tears open a void singularity dealing bonus magic damage and afflicting darkness.
+        // Relic of Void — the risk relic, reworked from its shipped shape. What it used to carry was
+        // conditional bonus damage and a Darkness proc below half health — two gated procs of kinds
+        // the EPIC tier already ships (Abyssal Crown, Warden Heart, Relic of Abyss all gate on
+        // health), which is a pile of effects rather than a build decision, and at MYTHIC the tier
+        // contract wants the one thing the rest of the build is arranged around. The identity stays
+        // — power that only exists where the wearer is in danger of losing it — and becomes a
+        // conversion instead: below half health, a share of every hit the wearer takes comes back as
+        // healing, and every blow they land drags the Darkness of the void onto the target. The
+        // wielder's decision changes: they stop retreating at the threshold and start playing on
+        // the dangerous side of it, because that is where the relic pays. Deliberately no damage
+        // bonus at all in the risk window — a conversion is worth a MYTHIC slot on its own, and
+        // adding a multiplier on top would be the overload the brief warns against.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("relic_of_void")).name("Relic of Void")
-                .rarity("MYTHIC").source("The Void").passiveEffect("+15% Universal Damage")
+                .rarity("MYTHIC").source("The Void")
+                .passiveEffect("+15% Universal Damage. Below half health the Void feeds you: part "
+                        + "of the damage you take returns as healing, and your strikes drag the "
+                        + "void's Darkness onto their target.")
                 .alignmentWeight(AlignmentWeight.dark(12))
                 .addEquipmentEffect(relicDamage("universal", 0.15))
-                .addEquipmentEffect(EquipmentEffect.builder(BonusDamageEffectType.ID)
-                        .trigger(EquipmentTrigger.ATTACK)
-                        .param("amount", 8.0)
-                        .param("source", "magic")
+                .addEquipmentEffect(EquipmentEffect.builder(HealWearerEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("amount", 3.0f)
                         .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.50))
-                        .cooldownTicks(80)
+                        .cooldownTicks(40)
                         .build())
                 .addEquipmentEffect(EquipmentEffect.builder(MobEffectApplyType.ID)
                         .trigger(EquipmentTrigger.ATTACK)

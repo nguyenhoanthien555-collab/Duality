@@ -38,7 +38,7 @@ import java.util.List;
  *   out = damage * (1.0 - f1 / 25.0)
  * </pre>
  * The armour term is <b>clamped at 20</b>, which is exactly what a full set of netherite already provides.
- * A player in end-game armour is at the cap, so +30% of it is +6 points of a value that is thrown away
+ * A player in end-game armour is at the cap, so +42% of it is +8.4 points of a value that is thrown away
  * before it is used. A Very High tier weapon whose defensive line silently stops working the moment the
  * wielder finishes their armour set would be worse than one that made no promise at all.
  *
@@ -53,43 +53,71 @@ import java.util.List;
  *       tagged {@code bypasses_armor} is precisely the set armour cannot help with. Witch potions, wither
  *       decay, sonic booms and this mod's own {@code duality:true_strike} all land there.</li>
  * </ul>
- * Any one damage instance is in one branch or the other, never both, so the two lines cannot compound into a
- * 60% reduction no matter how the damage is composed. That is the "no absurd multiplicative stacking"
+ * Any one damage instance is in one branch or the other, never both, so the two lines cannot compound into an
+ * 84% reduction no matter how the damage is composed. That is the "no absurd multiplicative stacking"
  * requirement discharged by construction rather than by a clamp bolted on afterwards.
  *
  * <p>What it does <em>not</em> do is stack with itself. One term, applied once, per damage instance, capped
  * at {@value #MAX_STACKS} stacks. Holding one in each hand is worth exactly one board.
  *
+ * <h2>What the buff moved, and what it deliberately did not</h2>
+ * Six stacks of 7% rather than five of 6%, on a window of {@value #STACK_DURATION} ticks rather than 60. A full
+ * board is 42% instead of 30%. Nothing about the shape changed: still one stamp-free counter, still one branch
+ * per hit, still cleared the moment the fight ends, still built only by blocks that actually connected.
+ *
+ * <p>The rate is where the old numbers were wrong. Every stack has to be bought by standing still with the
+ * weapon raised while something hits it, which means the board is paid for in the wielder's own offence -- six
+ * blocks is six swings not taken. 30% for that was a bad trade against simply killing the thing faster, and it
+ * was a worse trade than it looked: a hit that reaches a player in full netherite has already been through the
+ * vanilla armour curve, so 30% of it was 30% of a number that was mostly gone. Worked through: 30 raw damage
+ * against 20 armour and 12 toughness lands as 13.2, and the old board took that to 9.24 where the new one takes
+ * it to 7.66.
+ *
+ * <p>42% and not more because this is the one defensive line in the set that has no branch it does nothing
+ * against. The Everguard's board is larger against a heavy physical hit -- 55% off that same 30-damage swing --
+ * and worth exactly zero against wither decay, a sonic boom or a witch's potion, all of which bypass armour
+ * entirely. This one is worth 42% against every one of them. A uniform reduction should be the smaller number,
+ * and the two weapons stay different answers to pressure rather than two sizes of one.
+ *
  * @see VoidforgedAegisEvents for the ramp and the reduction
  */
 public class VoidforgedAegisItem extends SwordItem {
 
-    /** Void Ward stack ceiling. */
-    public static final int MAX_STACKS = 5;
-
-    /** Retained for compatibility with existing balance references; stacks are now awarded by ShieldBlockEvent. */
-    @Deprecated
-    public static final int STACK_INTERVAL = 20;
+    /**
+     * Void Ward stack ceiling.
+     *
+     * <p>Five to six. One more block of ramp, for a board worth reaching -- and the sixth block is cheap in the
+     * fight this weapon is for, because a fight in which the wielder has already blocked five times is a fight
+     * that is still hitting them.
+     */
+    public static final int MAX_STACKS = LegendaryRules.Aegis.MAX_STACKS;
 
     /**
      * Reduction per stack against damage armour applies to, as a fraction.
      *
-     * <p>0.06, so a full board is 30%. Stated separately from the magic branch even though the two numbers
+     * <p>0.07, so a full board is 42%. Stated separately from the magic branch even though the two numbers
      * are currently equal, because they are answers to different questions and a future balance pass has no
      * reason to have to move both together.
      */
-    public static final float ARMOR_PER_STACK = 0.06f;
+    public static final float ARMOR_PER_STACK = LegendaryRules.Aegis.ARMOR_PER_STACK;
 
     /** Reduction per stack against damage that bypasses armour, as a fraction. */
-    public static final float MAGIC_PER_STACK = 0.06f;
+    public static final float MAGIC_PER_STACK = LegendaryRules.Aegis.MAGIC_PER_STACK;
 
     /**
      * How long a stack survives without being refreshed, in ticks.
      *
      * <p>Long enough for a player to maintain a defensive exchange, and short enough to drain if the player
      * stops blocking before the explicit combat reset runs.
+     *
+     * <p>Three seconds to five, which is the smallest of the three changes and the one that makes the other two
+     * work. The board is assembled a block at a time and a block only happens when something swings, so a
+     * three-second window meant six blocks had to arrive inside three seconds of each other -- the larger board
+     * would have been unreachable against anything with a slower attack than a zombie. Five seconds also lines
+     * the window up with the combat window, so the explicit reset on leaving a fight is what ends the board
+     * rather than the two clocks racing.
      */
-    public static final int STACK_DURATION = 60;
+    public static final int STACK_DURATION = LegendaryRules.Aegis.STACK_DURATION;
 
     static final String KEY_WARD = "duality_void_ward";
 
@@ -98,10 +126,13 @@ public class VoidforgedAegisItem extends SwordItem {
      *
      * <p>The highest raw melee number of the eleven faction weapons -- only the Eclipse Blade's 16.2 is
      * higher -- and the only weapon above High tier with no offensive proc at all. Both halves of that are
-     * deliberate. It sits at Very High because 30% damage reduction on demand is worth a tier by itself; it
+     * deliberate. It sits at Very High because 42% damage reduction on demand is worth a tier by itself; it
      * is credited with no proc DPS because it has none; and it is given the highest raw melee of the eleven
      * so that a defensive weapon is not also a damage downgrade, which is the usual reason nobody carries
      * one.
+     *
+     * <p>The stat line did not move in the buff and was not meant to. Everything that changed is on the ward,
+     * which is the half a wielder gives up swings to build.
      *
      * <p>14.4 is still comfortably under the Aethernox Bow's pinned 20.0 and the Eclipse Blade's 24.84. The
      * two Very High weapons that out-damage it do so mostly through procs, and neither can survive what this
@@ -138,19 +169,20 @@ public class VoidforgedAegisItem extends SwordItem {
 
     /** Fraction removed from armour-visible damage at {@code stacks}, clamped to the ceiling. */
     public static float physicalReduction(int stacks) {
-        return ARMOR_PER_STACK * clamp(stacks);
+        return LegendaryRules.Aegis.physicalReduction(stacks);
     }
 
     /** Fraction removed from armour-bypassing damage at {@code stacks}, clamped to the ceiling. */
     public static float magicReduction(int stacks) {
-        return MAGIC_PER_STACK * clamp(stacks);
+        return LegendaryRules.Aegis.magicReduction(stacks);
     }
 
     /**
      * The one reduction that applies to a damage instance, chosen by branch.
      *
      * <p>A single entry point on purpose: there is no call shape in which a caller can accidentally apply
-     * both branches to the same hit, because there is no call shape that returns both.
+     * both branches to the same hit, because there is no call shape that returns both. The ternary is spelled
+     * out here rather than delegated so that the mutual exclusion is visible in the class that advertises it.
      */
     public static float reductionFor(boolean bypassesArmor, int stacks) {
         return bypassesArmor ? magicReduction(stacks) : physicalReduction(stacks);
@@ -158,14 +190,7 @@ public class VoidforgedAegisItem extends SwordItem {
 
     /** {@code amount} after the reduction owed to {@code stacks}, never below zero. */
     public static float reduce(float amount, boolean bypassesArmor, int stacks) {
-        if (amount <= 0f) {
-            return amount;
-        }
-        return Math.max(0f, amount * (1f - reductionFor(bypassesArmor, stacks)));
-    }
-
-    private static int clamp(int stacks) {
-        return Math.max(0, Math.min(MAX_STACKS, stacks));
+        return LegendaryRules.Aegis.reduce(amount, bypassesArmor, stacks);
     }
 
     @Override
@@ -182,6 +207,13 @@ public class VoidforgedAegisItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.voidforged_aegis.tooltip.ward.header",
                         MAX_STACKS, String.format("%.0f", STACK_DURATION / 20.0))
                 .withStyle(ChatFormatting.AQUA));
+        // The live count, and the reason it is worth a line of its own: every number above it is a rate, and a
+        // rate is not what a player wants to know mid-fight. The board itself lives on the server -- see
+        // LegendaryStacksClientData -- so this is the one line here that is not derivable on the client.
+        int ward = LegendaryRules.Aegis.clampStacks(com.ember.duality.client.hud.LegendaryStacksClientData.ward());
+        tooltip.add(Component.translatable("item.duality.voidforged_aegis.tooltip.ward.live",
+                        ward, MAX_STACKS, pct(physicalReduction(ward)), pct(magicReduction(ward)))
+                .withStyle(ward > 0 ? ChatFormatting.AQUA : ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.duality.voidforged_aegis.tooltip.ward.physical",
                         pct(ARMOR_PER_STACK), pct(physicalReduction(MAX_STACKS)))
                 .withStyle(ChatFormatting.BLUE));

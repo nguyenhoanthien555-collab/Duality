@@ -5,6 +5,7 @@ import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,135 +23,165 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Abyssal Cleaver -- a Darkness weapon that opens a target up and then works the opening.
+ * Abyssal Cleaver -- a Darkness weapon that opens a target up, and then everything hurts it more.
  *
- * <h2>Why Carve is two effects and not one</h2>
- * Carve was specified as pure armour reduction, and an audit of how armour actually works in 1.20.1 says that
- * alone would have shipped a mechanic that does nothing in most fights. Vanilla resolves armour through
+ * <h2>Abyssal Shred</h2>
+ * One hit opens a window on the target. For 5 seconds every blow that lands on it is worth 50% more, and the
+ * wielder cannot open another for 12. That is the entire mechanic: one stamp per target, one lockout per wielder,
+ * no counter anywhere.
+ *
+ * <h2>What this replaces, and why</h2>
+ * Carve was a five-stack armour shred plus a small flat true-damage rider, and the armour half of it was a
+ * mechanic that did nothing in most of the game. Vanilla resolves armour through
  * {@code CombatRules.getDamageAfterAbsorb}:
  * <pre>
  *   f  = 2.0 + toughness / 4.0
  *   f1 = clamp(armour - damage / f, armour * 0.2, 20.0)
  *   out = damage * (1.0 - f1 / 25.0)
  * </pre>
- * Three things fall out of that, and all three matter here:
- * <ol>
- *   <li><b>Most things have no armour to reduce.</b> Skeletons, creepers, the Ender Dragon and the Warden all
- *       have an armour value of 0; a zombie has 2. The Wither has 4. A flat 30% off zero is zero, so against
- *       most of the game a percentage armour shred is not a weak mechanic, it is an absent one.</li>
- *   <li><b>Heavy hits already pierce armour.</b> The {@code armour * 0.2} floor means the term is reduced by
- *       {@code damage / f} before it is applied, so a 9-damage swing against 20 armour is already resolving
- *       against an effective 15.5 rather than 20. A big slow weapon is the one that needs armour shred least.</li>
- *   <li><b>This mod is where the armour actually is.</b> {@code MonsterDistanceScaling} adds armour by distance,
- *       {@code EliteManager} maps {@code generic.armor} for elite profiles, and the rarity system scales
- *       defences. Against Duality's own scaled and elite mobs there is real armour to strip -- which is what
- *       makes the literal effect worth shipping at all.</li>
- * </ol>
- * So Carve does the literal thing <em>and</em> a small flat thing. The armour shred is real and lands where
- * there is armour to take; the {@value #CARVE_TRUE_PER_STACK}-per-stack true-damage component is what makes the
- * five stacks worth building against the majority of targets that have no armour at all. They are deliberately
- * not both percentages -- 30% less armour <em>and</em> 30% more damage would be the same buff counted twice.
+ * Skeletons, creepers, the Ender Dragon and the Warden all have an armour value of 0. A zombie has 2, the Wither
+ * 4. A percentage off zero is zero, so against most targets the headline effect was absent rather than weak -- and
+ * the {@code armour * 0.2} floor means a slow 9-damage swing is the hit that needs armour shred least anyway. The
+ * old class javadoc said all of this itself and shipped the mechanic regardless, with a tooltip line apologising
+ * for it. A ramp that has to be rebuilt from zero on every new target, to strip a stat most targets do not have,
+ * reads as broken however correctly it is implemented.
  *
- * <h2>A finding, not a fix</h2>
- * {@code DarknessBehavior.applyArmorShred} uses {@code MULTIPLY_BASE} on {@code Attributes.ARMOR}. Equipment
- * armour arrives as {@code ADDITION} modifiers on top of a base that is 0 for most mobs, so multiplying the
- * base yields nothing for exactly the armoured targets a shred is aimed at. This class uses
- * {@code MULTIPLY_TOTAL} for that reason. The existing behaviour is left alone: it is shipped element balance
- * and changing it is a different job than adding this weapon.
+ * <p>A window does not have that problem. It is worth the same against a skeleton and against the Warden, it
+ * needs no ramp, and it survives switching targets. It also does something the ramp never could: it amplifies
+ * <em>everything</em> that lands, so the Cleaver's job in a fight is to open the target for whatever comes next --
+ * the wielder's own procs, a second weapon, a second player -- rather than to stand still and count to five.
  *
- * @see AbyssalCleaverEvents for the shred modifier lifecycle
+ * <h2>No stacking, and no self-refresh</h2>
+ * The window is a single expiry stamp, not a count, so there is nothing for a second hit to increment: however
+ * many Cleavers open it, the target takes 50% more and no more. And the wielder's lockout is longer than the
+ * window it opens, so by the time <em>that</em> wielder can start another the last one has always closed. Both
+ * halves are structural rather than a comment: they are
+ * {@link LegendaryRules.Abyssal#SHRED_COOLDOWN} {@code >} {@link LegendaryRules.Abyssal#SHRED_DURATION}, and a
+ * test fails if that inequality is ever inverted.
+ *
+ * <p>The lockout is per wielder while the window is per target, so a second Cleaver on the same target can
+ * restamp the expiry before it lapses. The bonus is unchanged by that -- it is an overlap, not a stack -- but
+ * the window can outlast one wielder's 5 seconds in a party, which is why the tooltip says the cooldown
+ * outlasts the opening rather than that the opening cannot be renewed.
+ *
+ * @see AbyssalCleaverEvents for where the amplification is actually applied
  */
 public class AbyssalCleaverItem extends SwordItem {
 
-    /** Carve stack ceiling. */
-    public static final int MAX_STACKS = 5;
-
-    /** Armour removed per stack, as a fraction of the target current total. */
-    public static final float ARMOR_PER_STACK = 0.06f;
-
     /**
-     * True damage added per stack, per hit.
+     * How long the window stays open, in ticks.
      *
-     * <p>0.5, so a full board is 2.5 on top of a 9.0 swing. Flat rather than proportional so it cannot compound
-     * with the armour shred, and true so it is worth the same against the unarmoured targets the shred cannot
-     * help with -- which is the whole reason it exists.
+     * <p>Five seconds, which is the specified figure and also about seven swings of this weapon -- long enough
+     * that opening the window is worth interrupting nothing to do, short enough that it is a window rather than
+     * a debuff.
      */
-    public static final float CARVE_TRUE_PER_STACK = 0.5f;
-
-    /** How long a Carve stack lasts, in ticks. */
-    public static final int CARVE_DURATION = 120;
-
-    static final String KEY_CARVE = "duality_abyssal_carve";
+    public static final int SHRED_DURATION = LegendaryRules.Abyssal.SHRED_DURATION;
 
     /**
-     * 9.0 damage at 1.4 swings a second -- 12.6 melee, rising to 16.1 total on a full board.
+     * How long before the wielder can open another, in ticks.
      *
-     * <p>Slow and heavy, which is the point of a cleaver and also the honest cost of the ramp: five hits at 1.4
-     * a second is three and a half seconds before the weapon is at strength, against a 6-second window that a
-     * missed swing lets lapse. At full Carve it sits between Umbral Edge 15.8 and Leviathan Fang 16.25, and at
-     * zero stacks only Bloodfire Reaver's bare 10.5 is weaker in the tier. Astral Fang is priced the same way.
+     * <p>Twelve seconds. Longer than the window, which is what makes stacking and self-refresh impossible rather
+     * than merely discouraged, and it puts the uptime at 41.7% -- the number every balance figure below is
+     * computed against.
+     */
+    public static final int SHRED_COOLDOWN = LegendaryRules.Abyssal.SHRED_COOLDOWN;
+
+    /**
+     * How much more a shredded target takes, as a fraction.
+     *
+     * <p>+50% for 41.7% of the time is +20.8% on the wielder's own sustained output: 12.6 melee becomes 15.2.
+     * Against the old Carve's paper figure of 16.1 that is a small step down, and against what Carve was
+     * actually worth it is a large step up -- half of that 16.1 was an armour shred worth zero against most of
+     * the game, and the true-damage half only reached its full 2.5 after five uninterrupted hits on one target
+     * inside a six-second window, which meant a crowd fight spent the whole time at one or two stacks.
+     *
+     * <p>The real buff is not in that number at all. The window applies to every source that lands, so a
+     * Cleaver opening a boss for five seconds is worth 50% of whatever the wielder and everyone beside them can
+     * put into it, not 50% of one weapon. Fifty and not more because of that multiplication: the wielder-only
+     * bonus over one full cycle is 42 damage, less than the 55 Thunderheart delivers in the same twelve seconds,
+     * and that is the right place for an effect a whole party can spend.
+     */
+    public static final float SHRED_AMPLIFY = LegendaryRules.Abyssal.SHRED_AMPLIFY;
+
+    /** Game time the window on a target closes. One long, on the target -- see the class javadoc. */
+    static final String KEY_SHRED = "duality_abyssal_shred";
+
+    /** The wielder's lockout stamp. */
+    private static final String KEY_COOLDOWN = "duality_abyssal_shred_cd";
+
+    /**
+     * 9.0 damage at 1.4 swings a second -- 12.6 melee, rising to 15.2 with the window's own uptime.
+     *
+     * <p>Slow and heavy, which is the point of a cleaver. The stat line did not move: what changed is that the
+     * passive on top of it is now worth something on every target instead of on the handful with armour.
      */
     public AbyssalCleaverItem() {
         super(Tiers.NETHERITE, 4, -2.6F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    /** Armour fraction removed at {@code stacks}, clamped to the ceiling. */
-    public static float armorReduction(int stacks) {
-        return ARMOR_PER_STACK * Math.max(0, Math.min(MAX_STACKS, stacks));
+    /**
+     * Game time the window on {@code target} closes, or 0 if there has never been one.
+     *
+     * <p>Read straight off the tag rather than kept in a map: a map would lose every window on restart and would
+     * hold a strong reference to entities that have been removed, and the whole state is one long.
+     */
+    public static long shredExpiry(LivingEntity target) {
+        CompoundTag data = target.getPersistentData();
+        return data.contains(KEY_SHRED) ? data.getLong(KEY_SHRED) : 0L;
     }
 
-    /** True damage added at {@code stacks}, clamped to the ceiling. */
-    public static float carveDamage(int stacks) {
-        return CARVE_TRUE_PER_STACK * Math.max(0, Math.min(MAX_STACKS, stacks));
+    /** Whether {@code target}'s window is open at {@code now}. */
+    public static boolean isShredded(LivingEntity target, long now) {
+        return LegendaryRules.Abyssal.active(now, shredExpiry(target));
     }
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!(attacker instanceof ServerPlayer player)) return super.hurtEnemy(stack, target, attacker);
         if (player.level().isClientSide()) return super.hurtEnemy(stack, target, attacker);
+
+        // A corpse cannot be made vulnerable, and stamping one would burn the wielder's twelve seconds on
+        // nothing. hurtEnemy runs after the swing has landed, so this case is reached whenever the hit killed.
         if (!target.isAlive()) return super.hurtEnemy(stack, target, attacker);
 
         long now = player.level().getGameTime();
-
-        // The stack that this hit adds is added before its own damage is computed, so the fifth hit is the first
-        // one that pays out at five. The alternative -- read, then add -- would mean six hits to see the cap and
-        // a tooltip that lies by one.
-        int stacks = WeaponStacks.add(target, KEY_CARVE, player.getUUID(), now, MAX_STACKS, CARVE_DURATION);
-
-        // Reconciled here as well as on the tick handler so the shred is live for the very next hit rather than
-        // up to half a second later. The handler exists to take it away again, which nothing on this path can do.
-        AbyssalCleaverEvents.reconcileShred(target);
-
-        float bonus = carveDamage(stacks);
-        if (bonus > 0f) {
-            DualityDamageTypes.strike(target, player, bonus);
+        if (!WeaponStacks.ready(player, KEY_COOLDOWN, now, SHRED_COOLDOWN)) {
+            return super.hurtEnemy(stack, target, attacker);
         }
 
-        spawnCarveVfx(player.serverLevel(), target, stacks);
-        if (stacks >= MAX_STACKS) {
-            player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
-                    ModSounds.ABYSSAL_CARVE.get(), SoundSource.PLAYERS, 0.8f, 0.7f);
-        }
+        // Stamped, not incremented. There is no read-modify-write here and no counter to overflow: a second hit
+        // inside the window takes this branch only if the lockout has lapsed, and the lockout outlasts the
+        // window, so the value being overwritten is always one that has already expired.
+        WeaponStacks.stamp(player, KEY_COOLDOWN, now);
+        target.getPersistentData().putLong(KEY_SHRED, now + SHRED_DURATION);
+
+        spawnShredVfx(player.serverLevel(), target);
+        player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
+                ModSounds.ABYSSAL_CARVE.get(), SoundSource.PLAYERS, 0.8f, 0.7f);
 
         return super.hurtEnemy(stack, target, attacker);
     }
 
-    /** One gash per stack, so the board is countable on the target rather than only in the tooltip. */
-    private void spawnCarveVfx(ServerLevel level, LivingEntity target, int stacks) {
-        for (int i = 0; i < stacks; i++) {
-            double a = Math.PI * 2 * i / MAX_STACKS;
+    /**
+     * The window opening: a ring of gashes that closes into the target.
+     *
+     * <p>One burst rather than the old one-gash-per-stack, because there is no longer a number for a player to
+     * count -- the window is either open or it is not, and a cue that varied would imply a degree it does not
+     * have.
+     */
+    private void spawnShredVfx(ServerLevel level, LivingEntity target) {
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2 * i / 12.0;
             level.sendParticles(ParticleTypes.CRIMSON_SPORE,
-                    target.getX() + Math.cos(a) * 0.55,
+                    target.getX() + Math.cos(a) * 0.6,
                     target.getY() + target.getBbHeight() * 0.55,
-                    target.getZ() + Math.sin(a) * 0.55,
+                    target.getZ() + Math.sin(a) * 0.6,
                     2, 0.04, 0.04, 0.04, 0.01);
         }
-        if (stacks >= MAX_STACKS) {
-            level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,
-                    target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
-                    5, 0.25, 0.25, 0.25, 0.02);
-        }
+        level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,
+                target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                6, 0.25, 0.25, 0.25, 0.02);
     }
 
     @Override
@@ -163,24 +194,21 @@ public class AbyssalCleaverItem extends SwordItem {
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         tooltip.add(Component.empty());
 
-        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.carve.header",
-                        pct(ARMOR_PER_STACK), MAX_STACKS, pct(armorReduction(MAX_STACKS)))
+        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.shred.header",
+                        pct(SHRED_AMPLIFY))
                 .withStyle(ChatFormatting.RED));
-        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.carve.true",
-                        plain(CARVE_TRUE_PER_STACK), plain(carveDamage(MAX_STACKS)))
+        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.shred.window",
+                        String.format("%.0f", SHRED_DURATION / 20.0))
                 .withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.carve.window",
-                        String.format("%.0f", CARVE_DURATION / 20.0))
+        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.shred.cooldown",
+                        String.format("%.0f", SHRED_COOLDOWN / 20.0))
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        // Said out loud, because a player who tests armour shred on a skeleton will otherwise conclude the
-        // weapon is broken. It is not -- the skeleton has no armour, and that is a fact about Minecraft.
-        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.carve.note")
+        // Said out loud because it is the part a player would otherwise have to infer from watching numbers:
+        // the window is not the wielder's alone, and it is the reason to open it before a burst rather than
+        // during one.
+        tooltip.add(Component.translatable("item.duality.abyssal_cleaver.tooltip.shred.note")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-    }
-
-    private static String plain(float value) {
-        return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
     }
 
     private static String pct(float fraction) {

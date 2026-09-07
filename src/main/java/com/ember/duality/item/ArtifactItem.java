@@ -7,6 +7,7 @@ import com.ember.duality.equipment.EquipmentTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.SlotContext;
+import top.theillusivec4.curios.api.type.capability.ICurio.DropRule;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import javax.annotation.Nullable;
@@ -41,6 +43,26 @@ public class ArtifactItem extends Item implements ICurioItem {
             }
         }
         return true;
+    }
+
+    /**
+     * Artifacts survive death in their Curios slot: they are not dropped, and they are still equipped
+     * after respawn.
+     *
+     * <p>{@link DropRule#ALWAYS_KEEP} is the whole mechanism, and it is deliberately the only one. Curios
+     * consults this per equipped stack when the wearer dies, so it overrides the server's
+     * {@code keepCurios} setting for these items alone and leaves every other Curio, and the entire normal
+     * inventory drop, exactly as it was.
+     *
+     * <p>What is <i>not</i> overridden is {@code canUnequip}. That method answers a different question —
+     * may the player take this off, right now, by hand — and returning false from it is why
+     * {@code TheCallOfGodItem} can never be removed once worn. Retention on death must not become that:
+     * an artifact stays through death and remains freely unequippable, swappable and replaceable.
+     */
+    @Override
+    public DropRule getDropRule(SlotContext slotContext, DamageSource source, int lootingLevel,
+                                boolean recentlyHit, ItemStack stack) {
+        return DropRule.ALWAYS_KEEP;
     }
 
     /**

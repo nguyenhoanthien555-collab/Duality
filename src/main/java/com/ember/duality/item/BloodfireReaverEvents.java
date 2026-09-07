@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -34,6 +35,9 @@ import java.util.UUID;
  * then. Something has to be holding the clock, and the delivery has to happen outside the damage event that
  * scheduled it. That separation is not an implementation detail; it is the reason the recursion audit in
  * {@link BloodfireReaverItem} closes.
+ *
+ * <p>It is also where kill momentum is paid, for a third reason: a kill is something that happens to the
+ * target, and {@code hurtEnemy} is only ever told about a swing. See {@link #onDeath}.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class BloodfireReaverEvents {
@@ -57,6 +61,16 @@ public final class BloodfireReaverEvents {
      */
     private static final ResourceLocation PHANTOM_ABILITY =
             new ResourceLocation(Duality.MOD_ID, "bloodfire_phantom");
+
+    /**
+     * Per-corpse flag marking a death that has already paid this weapon's momentum.
+     *
+     * <p>On the victim rather than on the wielder, because the thing being spent is the death. A stamp on the
+     * player would rate-limit kills instead of de-duplicating one kill, and would let two wielders each bank
+     * the same corpse. Written before the grant, so a hook firing twice inside one death finds it set the
+     * second time.
+     */
+    public static final String KEY_CREDITED = "duality_bloodfire_credited";
 
     private BloodfireReaverEvents() {
     }
@@ -241,6 +255,83 @@ public final class BloodfireReaverEvents {
         level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                 target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
                 1, 0, 0, 0, 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Kill momentum
+    // ------------------------------------------------------------------
+
+    /**
+     * A kill is worth Seething, and Phantom if it leaves Seething full.
+     *
+     * <p>Driven off {@link net.minecraft.world.damagesource.DamageSource#getEntity()} -- who dealt the killing
+     * blow -- and gated on {@link #held(Player)}, the same either-hand test the ramp itself uses. Both choices
+     * are argued in {@link LegendaryRules.Bloodfire#grantsMomentum}: the short version is that an assist-based
+     * grant would turn this weapon into a battery for whatever the player was actually swinging, and the whole
+     * reason the ramp is gated on landing hits is that the speed is supposed to be spent on this blade.
+     *
+     * <p>Nothing here schedules or delivers a Phantom Hit. That is barrier five of the recursion audit in
+     * {@link BloodfireReaverItem}, and it is what makes it safe for a Phantom Hit to be able to kill: the death
+     * it causes can add a charge, but only a swing can ever spend one.
+     */
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide()) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+
+        // Either hand, and exactly once. held() searches main hand first and stops there, so a player holding a
+        // Reaver in both hands is found once and banks one kill's worth -- the retention check in onPlayerTick
+        // already treats either hand as holding the weapon, so gating the kill on the main hand alone made the
+        // two disagree: an off-hand Reaver kept its board alive but could not add to it.
+        boolean holdsReaver = !held(player).isEmpty();
+        CompoundTag data = victim.getPersistentData();
+
+        if (!LegendaryRules.Bloodfire.grantsMomentum(
+                holdsReaver, victim == player, data.getBoolean(KEY_CREDITED))) {
+            return;
+        }
+        data.putBoolean(KEY_CREDITED, true);
+
+        long now = player.level().getGameTime();
+
+        // Read first so the board is right even if the grant is ever configured to zero, then added to one
+        // stack at a time. WeaponStacks.add caps on every call, so the result is exactly
+        // LegendaryRules.Bloodfire.seethingAfterKill of what was there -- which is the form a test exercises.
+        int seething = WeaponStacks.stacks(player, BloodfireReaverItem.KEY_SEETHING, player.getUUID(), now);
+        for (int i = 0; i < BloodfireReaverItem.SEETHING_ON_KILL; i++) {
+            seething = WeaponStacks.add(player, BloodfireReaverItem.KEY_SEETHING, player.getUUID(), now,
+                    BloodfireReaverItem.SEETHING_MAX, BloodfireReaverItem.SEETHING_DURATION);
+        }
+        reconcileSpeed(player, seething);
+
+        // The same gate a swing passes through, and the only one. A kill mid-ramp is worth Seething alone.
+        if (BloodfireReaverItem.seethingFull(seething)) {
+            for (int i = 0; i < BloodfireReaverItem.PHANTOM_ON_KILL; i++) {
+                WeaponStacks.add(player, BloodfireReaverItem.KEY_PHANTOM, player.getUUID(), now,
+                        BloodfireReaverItem.PHANTOM_MAX, BloodfireReaverItem.PHANTOM_DURATION);
+            }
+        }
+
+        spawnKillVfx(player.serverLevel(), player, victim, seething);
+    }
+
+    /** The ramp catching: embers pulled off the corpse and onto the wielder. */
+    private static void spawnKillVfx(ServerLevel level, ServerPlayer player, LivingEntity victim,
+                                     int seething) {
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * 2 * i / 10.0;
+            level.sendParticles(ParticleTypes.FLAME,
+                    victim.getX() + Math.cos(a) * 0.5,
+                    victim.getY() + victim.getBbHeight() * 0.5,
+                    victim.getZ() + Math.sin(a) * 0.5,
+                    1, -Math.cos(a) * 0.08, 0.06, -Math.sin(a) * 0.08, 0.04);
+        }
+        if (BloodfireReaverItem.seethingFull(seething)) {
+            level.sendParticles(ParticleTypes.LAVA,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    2, 0.3, 0.3, 0.3, 0.0);
+        }
     }
 
     // ------------------------------------------------------------------

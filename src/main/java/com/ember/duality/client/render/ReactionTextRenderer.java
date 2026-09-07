@@ -76,6 +76,30 @@ public final class ReactionTextRenderer {
         String path = reactionId != null ? reactionId.getPath() : "unknown";
         Component text = Component.translatableWithFallback("reaction.duality." + path, path.replace('_', ' ').toUpperCase(java.util.Locale.ROOT));
 
+        spawn(entityId, pos, text, color);
+    }
+
+    /**
+     * Float an already-composed label above an entity, for callers that are not element reactions.
+     *
+     * <p>Soulreaper's "Executed" notice comes through here. It is the same billboard, the same lifetime and the
+     * same per-entity cap as a reaction label -- deliberately, because the point of routing it here rather than
+     * building a second renderer is that it should read as part of the same combat UI.
+     */
+    public static void addFloatingText(int entityId, double x, double y, double z, Component text, int color) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || text == null) return;
+
+        Entity target = mc.level.getEntity(entityId);
+        double height = target != null ? target.getBbHeight() : 1.8;
+        Vec3 pos = (target != null && target.isAlive())
+                ? target.position().add(0, target.getBbHeight() + 0.45, 0)
+                : new Vec3(x, y + height + 0.45, z);
+
+        spawn(entityId, pos, text, color);
+    }
+
+    private static void spawn(int entityId, Vec3 pos, Component text, int color) {
         // Cap to maximum 3 active labels per entity; prune oldest if exceeded
         long activeCount = ENTRIES.stream().filter(e -> e.entityId == entityId).count();
         if (activeCount >= 3) {

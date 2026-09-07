@@ -1,7 +1,10 @@
 package com.ember.duality;
 
+import com.ember.duality.alignment.Affinity;
 import com.ember.duality.alignment.AlignmentManager;
+import com.ember.duality.alignment.AlignmentStance;
 import com.ember.duality.alignment.AlignmentType;
+import com.ember.duality.alignment.EquipRejection;
 import com.ember.duality.alignment.PlayerAlignmentData;
 import com.ember.duality.artifact.ArtifactProfile;
 import com.ember.duality.equipment.EquipmentProfile;
@@ -23,7 +26,7 @@ public class AlignmentGatingAndSyncTest {
     @BeforeEach
     public void setup() {
         playerId = UUID.randomUUID();
-        AlignmentManager.setClientDominance(playerId, AlignmentManager.Dominance.BALANCED);
+        AlignmentManager.setClientStance(playerId, AlignmentStance.BALANCE);
         PlayerAlignmentData data = AlignmentManager.get(playerId);
         data.setScores(0, 0, 0, 0);
         data.setItemCounts(0, 0, 0);
@@ -82,10 +85,10 @@ public class AlignmentGatingAndSyncTest {
     }
 
     @Test
-    public void testDominanceRejection() {
+    public void testStanceRejection() {
         PlayerAlignmentData data = AlignmentManager.get(playerId);
         data.setScores(30, 0, 0, 30);
-        AlignmentManager.setClientDominance(playerId, AlignmentManager.Dominance.LIGHT);
+        AlignmentManager.setClientStance(playerId, AlignmentStance.LIGHT);
 
         EquipmentProfile darkArtifact = ArtifactProfile.builder()
                 .artifactId(new ResourceLocation("duality", "test_dark"))
@@ -95,10 +98,36 @@ public class AlignmentGatingAndSyncTest {
                 .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.dark(8))
                 .build();
 
-        // Light dominance blocks Dark items
-        String rejection = AlignmentManager.validateEquipment(playerId, darkArtifact);
+        // A Light stance refuses Dark gear, and says so as a stance refusal rather than as a shortfall:
+        // no amount of Dark score would help while the wearer stays committed to Light.
+        //
+        // Asserted on the rejection's own fields rather than on its rendered sentence. The message is now
+        // built from lang keys, and Component.translatable resolves against a language file that a plain
+        // unit test never loads — so the text is not the specification, the record is.
+        EquipRejection rejection = AlignmentManager.checkEquip(playerId, darkArtifact);
         assertNotNull(rejection);
-        assertTrue(rejection.contains("soul rejects the darkness"));
+        assertEquals(EquipRejection.Kind.STANCE, rejection.kind());
+        assertEquals(Affinity.DARK, rejection.affinity());
+        assertEquals(AlignmentStance.LIGHT, rejection.stance());
+    }
+
+    @Test
+    public void testStanceRejectionOutranksShortfall() {
+        // Both rules could fire at once: Dark gear, a Light stance, and no Dark score. The stance answer is
+        // the one a player needs, because clearing the shortfall would not let them wear it.
+        AlignmentManager.setClientStance(playerId, AlignmentStance.LIGHT);
+
+        EquipmentProfile mythicDark = ArtifactProfile.builder()
+                .artifactId(new ResourceLocation("duality", "test_mythic_dark"))
+                .displayName("Test Mythic Dark")
+                .rarity("MYTHIC")
+                .elementAffinity("darkness")
+                .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.dark(12))
+                .build();
+
+        EquipRejection rejection = AlignmentManager.checkEquip(playerId, mythicDark);
+        assertNotNull(rejection);
+        assertEquals(EquipRejection.Kind.STANCE, rejection.kind());
     }
 
     @Test
@@ -138,9 +167,14 @@ public class AlignmentGatingAndSyncTest {
                 .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.light(12))
                 .build();
 
-        // Player has 0 Light score, tries to equip rareLight (+12 Light, requires 8 Light)
-        String rejection = AlignmentManager.validateEquipment(playerId, rareLight);
+        // Player has 0 Light score, tries to equip rareLight (+12 Light, requires 8 Light). An item may not
+        // pay for its own prerequisite.
+        EquipRejection rejection = AlignmentManager.checkEquip(playerId, rareLight);
         assertNotNull(rejection, "Player with 0 baseline alignment cannot equip a RARE item without meeting the 8 score prerequisite");
-        assertTrue(rejection.contains("Requires at least 8 Light Alignment"));
+        assertEquals(EquipRejection.Kind.SHORTFALL, rejection.kind());
+        assertEquals(Affinity.LIGHT, rejection.affinity());
+        assertEquals(8, rejection.required());
+        assertEquals(0, rejection.current());
+        assertEquals(8, rejection.missing(), "the gap is what the player needs told, and it is the whole 8");
     }
 }

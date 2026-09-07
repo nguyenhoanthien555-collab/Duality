@@ -26,6 +26,18 @@ public enum MobRarity {
     private final ChatFormatting color;
     private final int colorHex;
     private final double weight;
+    /**
+     * Max-health multiplier, applied by {@code MobRarityApplier} as a MULTIPLY_BASE modifier.
+     * <p>
+     * Vanilla's {@code Attributes.MAX_HEALTH} is a ranged attribute with a ceiling of 1024, and the clamp is
+     * applied when the value is read, not when the modifier is added. So a tier only delivers its full
+     * multiplier on a mob whose base health leaves room for it: Godlike's 15x takes a zombie from 20 to 300,
+     * but a Warden's 500 asks for 7500 and gets 1024. The dungeon's final boss is on the clamped side of
+     * that line - its health is the attribute's ceiling, and its bite, speed and knockback resistance are
+     * where its tier is actually felt. Raising the ceiling is not possible from a mod without replacing the
+     * vanilla attribute, so a boss that needs to last longer needs damage reduction rather than a bigger
+     * number here.
+     */
     private final double hpMult;
     private final double dmgMult;
     private final double speedMult;

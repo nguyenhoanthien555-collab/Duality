@@ -51,7 +51,7 @@ import java.util.UUID;
 public class StormchainItem extends SwordItem {
 
     /** A full bar. Charge is stated out of this on the tooltip, so it is the scale the player sees. */
-    public static final int CHARGE_FULL = 100;
+    public static final int CHARGE_FULL = LegendaryRules.Stormchain.CHARGE_FULL;
 
     /**
      * Charge gained per landed hit, rolled inclusively between the two.
@@ -59,49 +59,66 @@ public class StormchainItem extends SwordItem {
      * <p>Four swings at best and ten at worst, averaging 5.7. That average is what the discharge is balanced
      * against, and the spread is what keeps the weapon from feeling like a metronome.
      */
-    private static final int CHARGE_PER_HIT_MIN = 10;
-    private static final int CHARGE_PER_HIT_MAX = 25;
+    private static final int CHARGE_PER_HIT_MIN = LegendaryRules.Stormchain.CHARGE_PER_HIT_MIN;
+    private static final int CHARGE_PER_HIT_MAX = LegendaryRules.Stormchain.CHARGE_PER_HIT_MAX;
 
     /**
      * Discharge cooldown in ticks, and the window in which swings bank nothing.
      *
      * <p>Charge does not accumulate while this is running. Without that the bar would refill during the
-     * cooldown and every discharge would be followed immediately by another, which turns a 5 second cooldown
-     * into a 5 second delay and makes the charge bar decorative. Five seconds of dead banking is the cost of
-     * the discharge, and it is why the average 5.7-swing fill matters: at 1.8 swings a second that is 3.2
-     * seconds of filling on top of the 5 of cooldown, so the real pace is about one discharge every 8.2
-     * seconds.
+     * cooldown and every discharge would be followed immediately by another, which turns a cooldown into a
+     * delay and makes the charge bar decorative. Dead banking is the cost of the discharge, and it is why the
+     * average 5.7-swing fill matters: at 1.8 swings a second that is 3.2 seconds of filling on top of the
+     * cooldown itself.
+     *
+     * <p>Five seconds down to four. The fill is unchanged -- how long the weapon takes to arm is its
+     * identity -- so the whole of the buff to its pace comes from the lockout, moving the real cycle from one
+     * discharge every 8.2 seconds to one every 7.2.
      */
-    private static final int COOLDOWN_TICKS = 100;
+    private static final int COOLDOWN_TICKS = LegendaryRules.Stormchain.COOLDOWN_TICKS;
 
     /**
      * How many enemies one discharge can touch, counting the one that was struck.
      *
      * <p>A limit rather than a radius sweep, because falloff without a cap is still unbounded in a mob farm.
-     * Four with the falloff below totals 20.26 damage spread across four separate entities, which at the
-     * 8.2 second real pace is about 2.5 damage per second of extra output in a crowd and 1.0 against a lone
-     * enemy.
+     *
+     * <p>Four links to six. Four at the old numbers totalled 20.3 across four separate entities -- one and a
+     * half ordinary swings, for six hits of banking and a five second lockout, which is not what a weapon that
+     * saves up is supposed to pay. Six links at the numbers below total 44.3, about 6.2 damage per second of
+     * extra output in a crowd at the 7.2 second cycle, and the cap is still what keeps that from being
+     * unbounded.
      */
-    private static final int MAX_TARGETS = 4;
+    private static final int MAX_TARGETS = LegendaryRules.Stormchain.MAX_TARGETS;
 
     /**
      * First bolt's damage and the fraction each jump keeps of the one before it.
      *
-     * <p>8.0, 5.6, 3.92, 2.744. The first bolt lands on the enemy that was actually hit — not on a
-     * neighbour — because a discharge that does nothing at all against a single target would mean the player
+     * <p>12.0, 9.6, 7.68, 6.14, 4.92, 3.93. The first bolt lands on the enemy that was actually hit — not on
+     * a neighbour — because a discharge that does nothing at all against a single target would mean the player
      * fills a bar in a boss fight and is paid nothing for it. Against a lone boss the discharge is therefore
-     * 8.0 every 8.2 seconds, which is a real but small reward, and the weapon's crowd identity is preserved
-     * by the three jumps being worth more together than the bolt that starts them.
+     * 12.0 every 7.2 seconds, which is a real but small reward, and the weapon's crowd identity is preserved
+     * by the five jumps being worth more together than the bolt that starts them.
      *
-     * <p>The largest instant Stormchain can put on one entity is 15.0 — a 7.0 swing plus the first bolt.
-     * That is well under Thunderheart's 22.0, the ceiling of the other weapon that fills a bar and spends it,
-     * which is the correct trade for the one that scales with how many enemies are present.
+     * <p>The falloff was softened from 30% a jump to 20% for the same reason the link count went up: at 30%
+     * the fourth link was 2.7 damage, less than a third of the first, so the back half of the chain was
+     * decoration. At 20% the sixth link is still 3.9, which means every link the walk manages to find is worth
+     * finding.
+     *
+     * <p>The largest instant Stormchain can put on one entity is 19.0 — a 7.0 swing plus the first bolt.
+     * That is well under Thunderheart's 32.0, the ceiling of the other weapon that fills a bar and spends it,
+     * which is the correct trade for the one that scales with how many enemies are present instead.
      */
-    private static final float CHAIN_BASE_DAMAGE = 8f;
-    private static final float CHAIN_FALLOFF = 0.7f;
+    private static final float CHAIN_BASE_DAMAGE = LegendaryRules.Stormchain.CHAIN_BASE_DAMAGE;
+    private static final float CHAIN_FALLOFF = LegendaryRules.Stormchain.CHAIN_FALLOFF;
 
-    /** How far each jump may reach for its next enemy, in blocks. */
-    private static final double CHAIN_JUMP_RANGE = 5.0;
+    /**
+     * How far each jump may reach for its next enemy, in blocks.
+     *
+     * <p>Five blocks to six and a half. The link count is worth nothing if the walk cannot find anything to
+     * spend it on, and five blocks between two mobs is closer than a crowd usually stands -- the chain was
+     * dying on its second link in exactly the fights it exists for.
+     */
+    private static final double CHAIN_JUMP_RANGE = LegendaryRules.Stormchain.CHAIN_JUMP_RANGE;
 
     /** Charge and cooldown both live on the stack, for the reason in this class's javadoc. */
     private static final String KEY_CHARGE = "duality_storm_charge";
@@ -112,8 +129,11 @@ public class StormchainItem extends SwordItem {
      *
      * <p>Diamond tier, not netherite, and that is the recipe ladder made visible on the tooltip: Stormchain
      * is one of the two Medium-cost weapons and it should read as the cheaper thing it is. 12.6 melee against
-     * Leviathan's Fang's 14.0 and the Eclipse Blade's 16.2 puts it beneath both High-tier Light weapons, where
-     * its total of 13.6 against one enemy and roughly 15.1 in a crowd belongs.
+     * Leviathan's Fang's 14.0 and the Eclipse Blade's 16.2 puts it beneath both High-tier Light weapons.
+     *
+     * <p>Its total is 14.3 against a lone enemy and about 18.8 in a crowd. The single-target figure is still
+     * the lowest of the Light weapons, which is correct -- what the buff bought is the crowd figure, and a
+     * crowd is the only place this weapon is supposed to lead.
      */
     public StormchainItem() {
         super(Tiers.DIAMOND, 3, -2.2F, new Item.Properties()
@@ -202,7 +222,6 @@ public class StormchainItem extends SwordItem {
         visited.add(struck.getUUID());
 
         LivingEntity node = struck;
-        float damage = CHAIN_BASE_DAMAGE;
 
         for (int link = 0; link < MAX_TARGETS; link++) {
             if (link > 0) {
@@ -215,9 +234,10 @@ public class StormchainItem extends SwordItem {
                 node = next;
             }
 
-            node.hurt(bolt, damage);
+            // Asked of LegendaryRules by index rather than carried in a local that multiplies down. Same
+            // arithmetic, but the number the game deals is now the number a test can read.
+            node.hurt(bolt, LegendaryRules.Stormchain.linkDamage(link));
             burst(level, node);
-            damage *= CHAIN_FALLOFF;
         }
 
         level.playSound(null, struck.getX(), struck.getY(), struck.getZ(),
@@ -322,10 +342,18 @@ public class StormchainItem extends SwordItem {
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /** A charged Stormchain glints, so a full bar is legible in the hotbar and not only on the tooltip. */
+    /**
+     * A charged Stormchain glints, so a full bar is legible in the hotbar and not only on the tooltip -- and an
+     * enchanted one glints for the ordinary reason as well.
+     *
+     * <p>The second clause is the point. Overriding {@code isFoil} without it replaces the vanilla glint instead
+     * of adding to it, so an enchanted Stormchain looked unenchanted; the overload state has its own model to
+     * announce itself with and never needed the glint to itself. This is what the three legendaries that already
+     * OR with {@code super} do, and Stormchain is now the same.
+     */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return charge(stack) >= CHARGE_FULL;
+        return charge(stack) >= CHARGE_FULL || super.isFoil(stack);
     }
 
     private static String plain(float value) {

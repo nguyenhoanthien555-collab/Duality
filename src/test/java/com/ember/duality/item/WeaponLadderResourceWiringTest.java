@@ -85,6 +85,7 @@ class WeaponLadderResourceWiringTest {
         tip("astral_fang", "lore", 0);
         tip("astral_fang", "stacks.header", 1);
         tip("astral_fang", "stacks.speed", 2);
+        tip("astral_fang", "stacks.live", 5);
         tip("astral_fang", "stacks.physical", 2);
         tip("astral_fang", "stacks.light", 2);
         tip("astral_fang", "stacks.active_only", 0);
@@ -102,7 +103,7 @@ class WeaponLadderResourceWiringTest {
         tip("leviathans_fang", "title", 0);
         tip("leviathans_fang", "lore", 0);
         tip("leviathans_fang", "count.header", 1);
-        tip("leviathans_fang", "count.true_damage", 1);
+        tip("leviathans_fang", "count.true_damage", 3);
         tip("leviathans_fang", "count.pierces", 0);
         tip("leviathans_fang", "count.window", 1);
         tip("leviathans_fang", "count.cooldown", 1);
@@ -130,17 +131,21 @@ class WeaponLadderResourceWiringTest {
         tip("soulreaper", "title", 0);
         tip("soulreaper", "lore", 0);
         tip("soulreaper", "reap.header", 1);
-        tip("soulreaper", "reap.boss", 1);
-        tip("soulreaper", "reap.cap", 1);
+        tip("soulreaper", "reap.current", 0);
+        tip("soulreaper", "souls.header", 3);
+        tip("soulreaper", "souls.source", 0);
+        tip("soulreaper", "souls.held", 2);
         tip("soulreaper", "reap.heal", 1);
-        tip("soulreaper", "reap.cooldown", 1);
+        // The boss-kill announcement, reached through a ternary the same way Godslayer's Pride reaches its own.
+        ARITY.put("item.duality.soulreaper.message.soul", 3);
+        ARITY.put("item.duality.soulreaper.message.full", 3);
 
         tip("abyssal_cleaver", "title", 0);
         tip("abyssal_cleaver", "lore", 0);
-        tip("abyssal_cleaver", "carve.header", 3);
-        tip("abyssal_cleaver", "carve.true", 2);
-        tip("abyssal_cleaver", "carve.window", 1);
-        tip("abyssal_cleaver", "carve.note", 0);
+        tip("abyssal_cleaver", "shred.header", 1);
+        tip("abyssal_cleaver", "shred.window", 1);
+        tip("abyssal_cleaver", "shred.cooldown", 1);
+        tip("abyssal_cleaver", "shred.note", 0);
 
         tip("godslayers_pride", "title", 0);
         tip("godslayers_pride", "lore", 0);
@@ -159,6 +164,7 @@ class WeaponLadderResourceWiringTest {
         tip("everguard", "title", 0);
         tip("everguard", "lore", 0);
         tip("everguard", "brace.header", 3);
+        tip("everguard", "brace.live", 3);
         tip("everguard", "brace.stats", 0);
         tip("everguard", "brace.reset", 1);
         tip("everguard", "brace.window", 1);
@@ -167,14 +173,22 @@ class WeaponLadderResourceWiringTest {
         tip("bloodfire_reaver", "title", 0);
         tip("bloodfire_reaver", "lore", 0);
         tip("bloodfire_reaver", "seething.header", 3);
+        tip("bloodfire_reaver", "seething.live", 3);
         tip("bloodfire_reaver", "seething.window", 1);
-        tip("bloodfire_reaver", "phantom.header", 2);
+        // One argument, not two. The stack lifetime moved out to phantom.window when the header stopped
+        // claiming a per-stack duration WeaponStacks does not keep -- one expiry covers the whole board.
+        tip("bloodfire_reaver", "phantom.header", 1);
+        tip("bloodfire_reaver", "phantom.live", 2);
+        tip("bloodfire_reaver", "phantom.window", 1);
+        tip("bloodfire_reaver", "phantom.armed", 0);
         tip("bloodfire_reaver", "phantom.hit", 2);
         tip("bloodfire_reaver", "phantom.note", 0);
+        tip("bloodfire_reaver", "kill", 2);
 
         tip("voidforged_aegis", "title", 0);
         tip("voidforged_aegis", "lore", 0);
         tip("voidforged_aegis", "ward.header", 2);
+        tip("voidforged_aegis", "ward.live", 4);
         tip("voidforged_aegis", "ward.physical", 2);
         tip("voidforged_aegis", "ward.magic", 2);
         tip("voidforged_aegis", "ward.reset", 1);
@@ -356,9 +370,11 @@ class WeaponLadderResourceWiringTest {
 
         // Stage 1 is the base model, so the overrides are stages 2..N. A sixth threshold added in Java with
         // no sixth model is invisible: the item just stops evolving at five and nothing says so.
-        String source = javaSource("com/ember/duality/item/GodslayersPrideItem.java");
+        // The thresholds live in GodslayerRules (the Minecraft-free home of the Pride's arithmetic);
+        // the item class aliases them, so this reads the rules file directly.
+        String source = javaSource("com/ember/duality/item/GodslayerRules.java");
         Matcher thresholds = Pattern.compile("STAGE_THRESHOLDS\\s*=\\s*\\{([^}]*)}").matcher(source);
-        assertTrue(thresholds.find(), "GodslayersPrideItem no longer declares STAGE_THRESHOLDS as a literal");
+        assertTrue(thresholds.find(), "GodslayerRules no longer declares STAGE_THRESHOLDS as a literal");
         int stages = thresholds.group(1).split(",").length;
 
         assertEquals(stages - 1, overrides.size(),

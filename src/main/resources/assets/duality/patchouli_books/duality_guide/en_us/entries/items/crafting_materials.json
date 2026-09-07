@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Light & Dark Pieces",
-      "text": "$(6)Light Piece$() and $(5)Dark Piece$() are the two halves everything else is built from. Both are $(o)Rare$(), unstackable and fireproof.$(br2)They drop from the same four chest types at the same rates, so neither half is harder to find than the other:$(br)$(li)Dungeon — $(o)12%$()$(li)End City treasure — $(o)12%$()$(li)Bastion treasure — $(o)15%$()$(li)Ancient City — $(o)15%$()$(br2)You will accumulate them in pairs whether you mean to or not. That is deliberate — the recipes below all want one of each."
+      "text": "$(6)Light Piece$() and $(5)Dark Piece$() are the two halves everything else is built from. Both are $(o)Rare$(), stack to 16, and are fireproof.$(br2)They drop from the same four chest types at the same rates, so neither half is harder to find than the other:$(br)$(li)Dungeon — $(o)12%$()$(li)End City treasure — $(o)12%$()$(li)Bastion treasure — $(o)15%$()$(li)Ancient City — $(o)15%$()$(br2)They also appear in every Warden Depths reward chest — the deeper the tier, the better the odds — so a full dungeon clear is a second road to a full set. A full clear averages about six of each.$(br2)You will accumulate them in pairs whether you mean to or not. That is deliberate — the recipes below all want one of each."
     },
     {
       "type": "patchouli:crafting",
@@ -19,7 +19,7 @@
       "type": "patchouli:crafting",
       "title": "Artifact Core",
       "recipe": "duality:artifact_core",
-      "text": "$(l)Artifact Core$() — a Greater Essence ringed by $(o)eight different flowers$(): dandelion, poppy, blue orchid, allium, azure bluet, and the red, orange and white tulips. One of each, and no substitutions.$(br2)If you would rather dig than garden, it turns up in $(o)15%$() of dungeon chests.$(br2)The core goes on to make the $(l)Eclipse Fragment$() and the $(l)Prismatic Gem$()."
+      "text": "$(l)Artifact Core$() — a Greater Essence ringed by Light and Dark: two $(6)Light Pieces$(), two $(5)Dark Pieces$(), two $(o)Sacred Alloy$() and two $(o)Radiant Crystals$().$(br2)If you would rather dig than garden, it turns up in $(o)15%$() of dungeon chests.$(br2)The core goes on to make the $(l)Eclipse Fragment$() and the $(l)Prismatic Gem$()."
     },
     {
       "type": "patchouli:crafting",

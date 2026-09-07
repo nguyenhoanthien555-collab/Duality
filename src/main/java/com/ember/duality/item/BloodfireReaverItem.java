@@ -22,8 +22,15 @@ import java.util.List;
  *
  * <p>Two ramps stacked on each other. <b>Seething Strike</b> gains a stack on every hit, to
  * {@value #SEETHING_MAX}, each worth {@value #SEETHING_PER_STACK} attack speed. Once Seething is full, hits
- * also build <b>Phantom</b>, to {@value #PHANTOM_MAX}; the next hit after that consumes both Phantom stacks and
- * a <b>Phantom Hit</b> lands on the same target {@value #PHANTOM_DELAY} ticks later.
+ * also build <b>Phantom</b>, to {@value #PHANTOM_MAX}; the next hit after that consumes the whole Phantom board
+ * and a <b>Phantom Hit</b> lands on the same target {@value #PHANTOM_DELAY} ticks later.
+ *
+ * <p>And a third way up both ramps: a kill is worth {@value #SEETHING_ON_KILL} Seething, and
+ * {@value #PHANTOM_ON_KILL} Phantom if that kill leaves Seething full. This is the buff the weapon needed
+ * most. Its identity was always "kills create momentum", and until now nothing about a kill was worth
+ * anything -- the ramp was fed only by hits landing, so the weapon's best fight was one long fight against a
+ * single durable target, which is precisely the fight it is worst at. A crowd, where it should have been at
+ * its most dangerous, was where the windows lapsed between targets and it never left the bottom of the ramp.
  *
  * <h2>The recursion audit</h2>
  * This weapon is the one place in the whole set where a proc creates something that looks like an attack, so
@@ -44,6 +51,11 @@ import java.util.List;
  *       past the first two barriers could not accumulate phantoms -- the store has no room to accumulate in.</li>
  *   <li><b>The slot is cleared before the hit is delivered, not after.</b> If delivering damage somehow
  *       re-entered the tick handler, there would be no pending phantom left for it to find.</li>
+ *   <li><b>The kill grant adds stacks and only stacks.</b> A Phantom Hit can kill, and that death is credited
+ *       to the wielder, so the kill grant is genuinely reachable from inside a Phantom Hit. It still cannot
+ *       loop: {@link BloodfireReaverEvents#onDeath} writes counters and nothing else -- it does not schedule,
+ *       does not deliver, and does not call anything that does. Consuming a Phantom board is only ever done by
+ *       {@code hurtEnemy}, so between one Phantom Hit and the next there is always a swing.</li>
  * </ol>
  *
  * <h2>What "applies on-hit effects" is scoped to, and why</h2>
@@ -57,35 +69,72 @@ import java.util.List;
  * <p>So the Phantom Hit applies a fixed, enumerated pair: {@value #PHANTOM_DAMAGE} true damage, and one Fire
  * affliction attributed to this weapon. Nothing is delegated, nothing is discovered by reflection, and the set
  * cannot grow when another weapon is added to the mod. Duplicate reaction spam is bounded by the same fact --
- * one application, from one source id, at most once per phantom, and a phantom costs six hits to reach and
- * three to repeat.
+ * one application, from one source id, at most once per phantom, and a phantom costs eight hits to reach and
+ * four to repeat.
  *
  * <h2>Why the attack-speed modifier is one modifier and not four</h2>
- * Vanilla applies each {@code MULTIPLY_TOTAL} modifier in turn, so four separate 8% modifiers compound to
- * 1.08<sup>4</sup> = +36.05%, not the +32% the tooltip promises. A single modifier reconciled to
- * {@code 0.08 x stacks} is +32% exactly. The operation must also be {@code MULTIPLY_TOTAL} rather than
+ * Vanilla applies each {@code MULTIPLY_TOTAL} modifier in turn, so five separate 10% modifiers compound to
+ * 1.10<sup>5</sup> = +61.05%, not the +50% the tooltip promises. A single modifier reconciled to
+ * {@code 0.10 x stacks} is +50% exactly. The operation must also be {@code MULTIPLY_TOTAL} rather than
  * {@code MULTIPLY_BASE}: the attack-speed attribute has a base of 4.0 and the sword subtracts
- * {@value #SWING_MODIFIER} from it as an {@code ADDITION}, so multiplying the base would take 8% of 4.0 and
- * add it to a total of 1.5 -- a 21% speed increase advertised as 8%.
+ * {@value #SWING_MODIFIER} from it as an {@code ADDITION}, so multiplying the base would take 10% of 4.0 and
+ * add it to a total of 1.5 -- a 26.7% speed increase advertised as 10%.
  *
  * @see BloodfireReaverEvents for the ramps, the schedule and the delivery
  */
 public class BloodfireReaverItem extends SwordItem {
 
-    /** Seething Strike stack ceiling. */
-    public static final int SEETHING_MAX = 4;
+    /**
+     * Seething Strike stack ceiling.
+     *
+     * <p>Four to five, alongside the per-stack rate going up: the top of the ramp is what this weapon is for,
+     * and a fifth stack is one more hit of commitment for a board that is now worth reaching.
+     */
+    public static final int SEETHING_MAX = LegendaryRules.Bloodfire.SEETHING_MAX;
 
-    /** Attack speed added per Seething stack, as a fraction of the wielder's current total. */
-    public static final float SEETHING_PER_STACK = 0.08f;
+    /**
+     * Attack speed added per Seething stack, as a fraction of the wielder's current total.
+     *
+     * <p>8% to 10%, which with the extra stack takes a full board from +32% to +50%. The old ceiling was the
+     * problem: +32% on a weapon that starts at 1.5 swings a second is 1.98, and paying five hits of ramp to
+     * reach a swing rate three of these weapons simply have as their stat line is not a payoff. +50% is 2.25,
+     * which is faster than anything else in the set and is the thing the wielder is actually buying.
+     */
+    public static final float SEETHING_PER_STACK = LegendaryRules.Bloodfire.SEETHING_PER_STACK;
 
-    /** How long a Seething stack lasts without another hit, in ticks. Three seconds. */
-    public static final int SEETHING_DURATION = 60;
+    /**
+     * How long a Seething stack lasts without another hit, in ticks. Five seconds.
+     *
+     * <p>Three seconds to five. Three was shorter than the gap between two targets in a crowd -- a wielder who
+     * killed something and turned to the next mob had already lost a stack by the time they swung, so the
+     * weapon that is supposed to accelerate through a fight decelerated through exactly the fight it wanted.
+     * Five seconds is still short enough that it cannot be carried between encounters.
+     */
+    public static final int SEETHING_DURATION = LegendaryRules.Bloodfire.SEETHING_DURATION;
 
-    /** Phantom stack ceiling. Two, and the second one is spent immediately. */
-    public static final int PHANTOM_MAX = 2;
+    /** Seething stacks a kill is worth. Two -- see the class javadoc for why kills pay at all. */
+    public static final int SEETHING_ON_KILL = LegendaryRules.Bloodfire.SEETHING_ON_KILL;
 
-    /** How long a Phantom stack lasts, in ticks. Six seconds. */
-    public static final int PHANTOM_DURATION = 120;
+    /**
+     * Phantom stack ceiling. Three, and the third is spent by the next hit.
+     *
+     * <p>Two to three, against a Phantom Hit that is more than twice as large. The cycle is deliberately
+     * slower and heavier rather than faster and flatter: at a full Seething board a phantom lands every fourth
+     * hit instead of every third, which at 2.25 swings a second is one every 1.78 seconds.
+     */
+    public static final int PHANTOM_MAX = LegendaryRules.Bloodfire.PHANTOM_MAX;
+
+    /** Phantom stacks a kill is worth, once Seething is full. */
+    public static final int PHANTOM_ON_KILL = LegendaryRules.Bloodfire.PHANTOM_ON_KILL;
+
+    /**
+     * How long a Phantom stack lasts, in ticks. Eight seconds.
+     *
+     * <p>Six to eight, for the same reason Seething's window moved and one more: a Phantom board can only be
+     * built while Seething is full, so its window has to outlast Seething's or the two can never both be up at
+     * the end of a long swing chain.
+     */
+    public static final int PHANTOM_DURATION = LegendaryRules.Bloodfire.PHANTOM_DURATION;
 
     /**
      * Delay between the consuming swing and the Phantom Hit, in ticks.
@@ -93,16 +142,23 @@ public class BloodfireReaverItem extends SwordItem {
      * <p>Three ticks -- 0.15 seconds, as specified. Short enough to read as one strike with an echo rather than
      * two separate attacks, long enough that the two damage numbers do not overlap on screen.
      */
-    public static final int PHANTOM_DELAY = 3;
+    public static final int PHANTOM_DELAY = LegendaryRules.Bloodfire.PHANTOM_DELAY;
 
-    /** True damage a Phantom Hit deals. */
-    public static final float PHANTOM_DAMAGE = 3.0f;
+    /**
+     * True damage a Phantom Hit deals.
+     *
+     * <p>3.0 to 7.0. Three was the number that made the whole mechanic pointless: eight hits of two stacked
+     * ramps, on a weapon whose ordinary swing is 7.0, bought a second hit worth less than half of one. Seven
+     * makes the phantom a real second strike -- and it is true damage, so it is worth its full seven against
+     * the armoured targets an ordinary swing is worst against.
+     */
+    public static final float PHANTOM_DAMAGE = LegendaryRules.Bloodfire.PHANTOM_DAMAGE;
 
     /** Intensity of the Fire affliction a Phantom Hit applies. */
-    public static final int PHANTOM_ELEMENT_INTENSITY = 1;
+    public static final int PHANTOM_ELEMENT_INTENSITY = LegendaryRules.Bloodfire.PHANTOM_ELEMENT_INTENSITY;
 
     /** Duration of the Fire affliction a Phantom Hit applies, in ticks. */
-    public static final int PHANTOM_ELEMENT_DURATION = 60;
+    public static final int PHANTOM_ELEMENT_DURATION = LegendaryRules.Bloodfire.PHANTOM_ELEMENT_DURATION;
 
     /**
      * The furthest a Phantom Hit may travel from the wielder to land, in blocks.
@@ -111,7 +167,7 @@ public class BloodfireReaverItem extends SwordItem {
      * target to die and -- in principle -- for that id to belong to something else. A distance check is the
      * cheap guard that keeps a phantom from ever landing on a bystander somewhere across the chunk.
      */
-    public static final double PHANTOM_RANGE = 8.0;
+    public static final double PHANTOM_RANGE = LegendaryRules.Bloodfire.PHANTOM_RANGE;
 
     /** The swing-speed modifier this weapon applies, quoted in the class javadoc. */
     static final float SWING_MODIFIER = 2.5F;
@@ -124,12 +180,15 @@ public class BloodfireReaverItem extends SwordItem {
      * 7.0 damage at 1.5 swings a second bare -- 10.5 melee, the lowest raw output of any High-tier weapon.
      *
      * <p>Priced from the top of its ramp rather than the bottom, because unlike the Cleaver's this ramp feeds
-     * itself: attack speed makes the next stack arrive sooner. At full Seething it swings at 1.98 a second for
-     * 13.86 melee, and a Phantom Hit lands roughly every third hit from then on -- {@value #PHANTOM_DAMAGE}
-     * true damage at about one every 1.5 seconds is 2.0, for 15.9 total.
+     * itself: attack speed makes the next stack arrive sooner. At full Seething it swings at 2.25 a second for
+     * 15.75 melee, and a Phantom Hit lands every fourth hit from then on -- 7.0 true damage at one every 1.78
+     * seconds is 3.9, for 19.7 total.
      *
-     * <p>That places it between Umbral Edge's 15.8 and Abyssal Cleaver's 16.1 at full ramp, and well below
-     * both while ramping. It is deliberately the slowest starter and the biggest climber in the tier.
+     * <p>That is above Thunderheart's and Umbral Edge's 18.6 and below the Aethernox Bow's 20.0, the Astral
+     * Fang's 24.1 ceiling and the Eclipse Blade's 24.8 -- and it is reached from 10.5 with no phantom at all,
+     * which is still the lowest floor in the set. The stat line did not move; what moved is that the top of the
+     * ramp is now worth the eight hits it costs, and that a fight full of kills is the fastest way up it.
+     * Deliberately the slowest starter and by a wide margin the biggest climber in the tier.
      */
     public BloodfireReaverItem() {
         super(Tiers.NETHERITE, 2, -SWING_MODIFIER, new Item.Properties()
@@ -138,17 +197,17 @@ public class BloodfireReaverItem extends SwordItem {
 
     /** Attack-speed fraction owed to {@code stacks}, clamped to the ceiling. */
     public static float attackSpeedBonus(int stacks) {
-        return SEETHING_PER_STACK * Math.max(0, Math.min(SEETHING_MAX, stacks));
+        return LegendaryRules.Bloodfire.attackSpeedBonus(stacks);
     }
 
     /** Whether {@code seething} is a full board, and so whether Phantom may build. */
     public static boolean seethingFull(int seething) {
-        return seething >= SEETHING_MAX;
+        return LegendaryRules.Bloodfire.seethingFull(seething);
     }
 
     /** Whether {@code phantom} stacks are enough for the next hit to consume them. */
     public static boolean phantomReady(int phantom) {
-        return phantom >= PHANTOM_MAX;
+        return LegendaryRules.Bloodfire.phantomReady(phantom);
     }
 
     /**
@@ -205,14 +264,36 @@ public class BloodfireReaverItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.seething.header",
                         pct(SEETHING_PER_STACK), SEETHING_MAX, pct(attackSpeedBonus(SEETHING_MAX)))
                 .withStyle(ChatFormatting.GOLD));
+        // The live count, and the reason it is worth a line of its own: every number above it is a rate, and a
+        // rate is not what a player wants to know mid-fight. The board itself lives on the server -- see
+        // LegendaryStacksClientData -- so this is the one line here that is not derivable on the client.
+        int seething = Math.max(0, Math.min(SEETHING_MAX, com.ember.duality.client.hud.LegendaryStacksClientData.seething()));
+        tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.seething.live",
+                        seething, SEETHING_MAX, pct(attackSpeedBonus(seething)))
+                .withStyle(seething > 0 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.seething.window",
                         String.format("%.0f", SEETHING_DURATION / 20.0))
                 .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.empty());
 
         tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.header",
-                        PHANTOM_MAX, String.format("%.0f", PHANTOM_DURATION / 20.0))
+                        PHANTOM_MAX)
                 .withStyle(ChatFormatting.DARK_RED));
+
+        int phantom = Math.max(0, Math.min(PHANTOM_MAX, com.ember.duality.client.hud.LegendaryStacksClientData.phantom()));
+        tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.live",
+                        phantom, PHANTOM_MAX)
+                .withStyle(phantom > 0 ? ChatFormatting.DARK_RED : ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.window",
+                        String.format("%.0f", PHANTOM_DURATION / 20.0))
+                .withStyle(ChatFormatting.DARK_GRAY));
+
+        // Both halves, because either one alone is not the condition. A full Phantom board with Seething short
+        // banks nothing and spends nothing, and that is the state a player would otherwise read as a bug.
+        if (phantomReady(phantom) && seethingFull(seething)) {
+            tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.armed")
+                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+        }
         tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.hit",
                         plain(PHANTOM_DAMAGE), String.format("%.2f", PHANTOM_DELAY / 20.0))
                 .withStyle(ChatFormatting.RED));
@@ -221,6 +302,11 @@ public class BloodfireReaverItem extends SwordItem {
         // A Phantom Hit is its own small fixed strike; it is not a second copy of everything else you carry.
         tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.phantom.note")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.empty());
+
+        tooltip.add(Component.translatable("item.duality.bloodfire_reaver.tooltip.kill",
+                        SEETHING_ON_KILL, PHANTOM_ON_KILL)
+                .withStyle(ChatFormatting.RED));
     }
 
     private static String plain(float value) {

@@ -115,6 +115,11 @@ repositories {
     maven {
         url "https://maven.theillusivec4.top/"
     }
+    // GeckoLib. Not on Maven Central; Cloudsmith is the author's published channel.
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
 }
 
 dependencies {
@@ -128,6 +133,11 @@ dependencies {
     // Curios
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1:api")
     runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1")
+
+    // GeckoLib 4.x -- keyframe animation for the Warden Dragon. Pinned exactly, not a range:
+    // the renderer reads the model and animation JSON, and a minor bump has changed the accepted
+    // geo format_version list before now.
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.8.4")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }

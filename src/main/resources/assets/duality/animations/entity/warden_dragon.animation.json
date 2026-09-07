@@ -1,0 +1,399 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "WD_ATTACK_RECOVER": {
+      "animation_length": 1.6,
+      "loop": false,
+      "timeline": {
+        "0.46667": "RECOVERY",
+        "1.6": "END"
+      }
+    },
+    "WD_BITE": {
+      "animation_length": 2.4,
+      "loop": false,
+      "timeline": {
+        "0.2": "TELEGRAPH",
+        "0.73333": "CHARGE",
+        "1.23333": "IMPACT",
+        "1.66667": "RECOVERY",
+        "2.4": "END"
+      }
+    },
+    "WD_CHARGE_IMPACT": {
+      "animation_length": 2.6,
+      "loop": false,
+      "timeline": {
+        "0.26667": "CHARGE",
+        "0.66667": "IMPACT",
+        "1": "SECONDARY_IMPACT",
+        "1.46667": "RECOVERY",
+        "2.6": "END"
+      }
+    },
+    "WD_CHARGE_START": {
+      "animation_length": 1.5,
+      "loop": false
+    },
+    "WD_CHARGE_START_COMBAT": {
+      "animation_length": 2.0,
+      "loop": false,
+      "timeline": {
+        "0.16667": "TELEGRAPH",
+        "0.76667": "CHARGE",
+        "1.2": "IMPACT",
+        "1.63333": "RECOVERY",
+        "2": "END"
+      }
+    },
+    "WD_CLAW_L": {
+      "animation_length": 2.8,
+      "loop": false,
+      "timeline": {
+        "0.2": "TELEGRAPH",
+        "0.83333": "CHARGE",
+        "1.4": "IMPACT",
+        "1.9": "RECOVERY",
+        "2.8": "END"
+      }
+    },
+    "WD_CLAW_R": {
+      "animation_length": 2.8,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "0.9": "CHARGE",
+        "1.5": "IMPACT",
+        "2": "RECOVERY",
+        "2.8": "END"
+      }
+    },
+    "WD_COMBAT_IDLE": {
+      "animation_length": 5.0,
+      "loop": true
+    },
+    "WD_COMBAT_READY": {
+      "animation_length": 1.8,
+      "loop": false,
+      "timeline": {
+        "1.1": "RECOVERY",
+        "1.8": "END"
+      }
+    },
+    "WD_CORE_VENT": {
+      "animation_length": 6.2,
+      "loop": false,
+      "timeline": {
+        "0.36667": "TELEGRAPH",
+        "1.36667": "CHARGE",
+        "2.1": "IMPACT",
+        "4.46667": "RECOVERY",
+        "6.2": "END"
+      }
+    },
+    "WD_CRYSTAL_ERUPTION": {
+      "animation_length": 3.8,
+      "loop": false,
+      "timeline": {
+        "0.33333": "TELEGRAPH",
+        "1.36667": "CHARGE",
+        "2.06667": "IMPACT",
+        "2.43333": "SECONDARY_IMPACT",
+        "2.8": "RECOVERY",
+        "3.8": "END"
+      }
+    },
+    "WD_ELEMENTAL_BREATH": {
+      "animation_length": 5.2,
+      "loop": false,
+      "timeline": {
+        "0.3": "TELEGRAPH",
+        "1.36667": "CHARGE",
+        "2.2": "IMPACT",
+        "4.06667": "RECOVERY",
+        "5.2": "END"
+      }
+    },
+    "WD_ELEMENTAL_POUND": {
+      "animation_length": 4.6,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "1.66667": "CHARGE",
+        "2.56667": "IMPACT",
+        "3.03333": "SECONDARY_IMPACT",
+        "3.5": "RECOVERY",
+        "4.6": "END"
+      }
+    },
+    "WD_ENRAGED_READY": {
+      "animation_length": 4.0,
+      "loop": true
+    },
+    "WD_GROUND_POUND": {
+      "animation_length": 4.0,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "1.36667": "CHARGE",
+        "2.2": "IMPACT",
+        "2.56667": "SECONDARY_IMPACT",
+        "2.96667": "RECOVERY",
+        "4": "END"
+      }
+    },
+    "WD_HEAVY_RECOVER": {
+      "animation_length": 2.6,
+      "loop": false,
+      "timeline": {
+        "0.9": "RECOVERY",
+        "2.6": "END"
+      }
+    },
+    "WD_HEAVY_WALK": {
+      "animation_length": 4.4,
+      "loop": true
+    },
+    "WD_HIND_CLAW_L": {
+      "animation_length": 2.2,
+      "loop": false,
+      "timeline": {
+        "0.23333": "TELEGRAPH",
+        "0.73333": "CHARGE",
+        "1.2": "IMPACT",
+        "1.53333": "RECOVERY",
+        "2.2": "END"
+      }
+    },
+    "WD_HIND_CLAW_R": {
+      "animation_length": 2.2,
+      "loop": false,
+      "timeline": {
+        "0.23333": "TELEGRAPH",
+        "0.8": "CHARGE",
+        "1.23333": "IMPACT",
+        "1.6": "RECOVERY",
+        "2.2": "END"
+      }
+    },
+    "WD_HIT_BODY": {
+      "animation_length": 1.2,
+      "loop": false,
+      "timeline": {
+        "0.16667": "IMPACT",
+        "0.56667": "RECOVERY",
+        "1.2": "END"
+      }
+    },
+    "WD_HIT_HEAD": {
+      "animation_length": 1.0,
+      "loop": false,
+      "timeline": {
+        "0.16667": "IMPACT",
+        "0.46667": "RECOVERY",
+        "1": "END"
+      }
+    },
+    "WD_HIT_HEAVY": {
+      "animation_length": 1.6,
+      "loop": false,
+      "timeline": {
+        "0.23333": "IMPACT",
+        "0.73333": "RECOVERY",
+        "1.6": "END"
+      }
+    },
+    "WD_HIT_LIGHT": {
+      "animation_length": 0.8,
+      "loop": false,
+      "timeline": {
+        "0.13333": "IMPACT",
+        "0.4": "RECOVERY",
+        "0.8": "END"
+      }
+    },
+    "WD_HIT_STAGGER": {
+      "animation_length": 2.4,
+      "loop": false,
+      "timeline": {
+        "0.3": "IMPACT",
+        "0.8": "SECONDARY_IMPACT",
+        "1.4": "RECOVERY",
+        "2.4": "END"
+      }
+    },
+    "WD_IDLE": {
+      "animation_length": 5.0,
+      "loop": true
+    },
+    "WD_KNOCKBACK_RECOVER": {
+      "animation_length": 3.2,
+      "loop": false,
+      "timeline": {
+        "0.33333": "IMPACT",
+        "0.96667": "SECONDARY_IMPACT",
+        "1.66667": "RECOVERY",
+        "3.2": "END"
+      }
+    },
+    "WD_PRIMORDIAL_CHARGE_END": {
+      "animation_length": 3.0,
+      "loop": false,
+      "timeline": {
+        "0.23333": "CHARGE",
+        "0.73333": "IMPACT",
+        "1.06667": "SECONDARY_IMPACT",
+        "1.63333": "RECOVERY",
+        "3": "END"
+      }
+    },
+    "WD_PRIMORDIAL_CHARGE_START": {
+      "animation_length": 2.2,
+      "loop": false,
+      "timeline": {
+        "0.16667": "TELEGRAPH",
+        "0.73333": "CHARGE",
+        "1.23333": "IMPACT",
+        "1.76667": "RECOVERY",
+        "2.2": "END"
+      }
+    },
+    "WD_PRIMORDIAL_ROAR": {
+      "animation_length": 5.6,
+      "loop": false,
+      "timeline": {
+        "0.33333": "TELEGRAPH",
+        "1.46667": "CHARGE",
+        "2.36667": "IMPACT",
+        "3.13333": "SECONDARY_IMPACT",
+        "4.36667": "RECOVERY",
+        "5.6": "END"
+      }
+    },
+    "WD_PUNISHMENT_SWEEP": {
+      "animation_length": 4.6,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "1.46667": "CHARGE",
+        "2.73333": "IMPACT",
+        "2.86667": "SECONDARY_IMPACT",
+        "3.4": "RECOVERY",
+        "4.6": "END"
+      }
+    },
+    "WD_RUN": {
+      "animation_length": 1.6,
+      "loop": true
+    },
+    "WD_SCULK_BURST": {
+      "animation_length": 3.4,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "1.16667": "CHARGE",
+        "1.76667": "IMPACT",
+        "2.36667": "RECOVERY",
+        "3.4": "END"
+      }
+    },
+    "WD_SCULK_TENDRIL_CAST": {
+      "animation_length": 3.2,
+      "loop": false,
+      "timeline": {
+        "0.33333": "TELEGRAPH",
+        "1.2": "CHARGE",
+        "1.8": "IMPACT",
+        "2.36667": "RECOVERY",
+        "3.2": "END"
+      }
+    },
+    "WD_SONIC_ROAR": {
+      "animation_length": 4.8,
+      "loop": false,
+      "timeline": {
+        "0.33333": "TELEGRAPH",
+        "1.33333": "CHARGE",
+        "2.1": "IMPACT",
+        "2.8": "SECONDARY_IMPACT",
+        "3.63333": "RECOVERY",
+        "4.8": "END"
+      }
+    },
+    "WD_STONE_GRAB": {
+      "animation_length": 5.0,
+      "loop": false,
+      "timeline": {
+        "0.4": "TELEGRAPH",
+        "1.5": "CHARGE",
+        "2.3": "IMPACT",
+        "3.1": "SECONDARY_IMPACT",
+        "3.9": "RECOVERY",
+        "5": "END"
+      }
+    },
+    "WD_STOP_FROM_RUN": {
+      "animation_length": 1.5,
+      "loop": false
+    },
+    "WD_TAIL_SWEEP_L": {
+      "animation_length": 3.6,
+      "loop": false,
+      "timeline": {
+        "0.2": "TELEGRAPH",
+        "1": "CHARGE",
+        "2.03333": "IMPACT",
+        "2.16667": "SECONDARY_IMPACT",
+        "2.53333": "RECOVERY",
+        "3.6": "END"
+      }
+    },
+    "WD_TAIL_SWEEP_R": {
+      "animation_length": 3.6,
+      "loop": false,
+      "timeline": {
+        "0.26667": "TELEGRAPH",
+        "1.06667": "CHARGE",
+        "2.13333": "IMPACT",
+        "2.23333": "SECONDARY_IMPACT",
+        "2.6": "RECOVERY",
+        "3.6": "END"
+      }
+    },
+    "WD_TERRITORIAL_ROAR": {
+      "animation_length": 4.4,
+      "loop": false,
+      "timeline": {
+        "0.36667": "TELEGRAPH",
+        "1.13333": "CHARGE",
+        "1.76667": "IMPACT",
+        "3.26667": "RECOVERY",
+        "4.4": "END"
+      }
+    },
+    "WD_TURN_LEFT": {
+      "animation_length": 6.4,
+      "loop": true
+    },
+    "WD_TURN_RIGHT": {
+      "animation_length": 6.4,
+      "loop": true
+    },
+    "WD_WALK": {
+      "animation_length": 3.2,
+      "loop": true
+    },
+    "WD_WORLD_BREAK": {
+      "animation_length": 7.6,
+      "loop": false,
+      "timeline": {
+        "0.53333": "TELEGRAPH",
+        "3.03333": "CHARGE",
+        "4.4": "IMPACT",
+        "5": "SECONDARY_IMPACT",
+        "5.93333": "RECOVERY",
+        "7.6": "END"
+      }
+    }
+  }
+}

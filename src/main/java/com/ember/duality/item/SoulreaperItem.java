@@ -1,16 +1,20 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
-import com.ember.duality.boss.BossAPI;
+import com.ember.duality.element.combat.CombatFeedbackManager;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -23,103 +27,156 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Soulreaper -- a Darkness weapon that finishes what a fight has already decided, and feeds on the finish.
+ * Soulreaper -- a Darkness weapon that ends a fight the moment the fight is decided, and remembers every boss
+ * it has ended.
  *
- * <p>Reap is an execute: below a health threshold the target is killed outright rather than whittled, and the
- * wielder is healed for it. That is the whole weapon, and it is deliberately the <em>second-weakest</em> total
- * output in the High tier -- see the constructor. An execute adds almost no damage that was not already going to happen;
- * what it actually buys is certainty and sustain, and pricing it as if it bought damage would have made it the
- * only High-tier weapon worth carrying.
+ * <p>Reap is a <em>true execute</em>. At or below a fraction of the target's own current health the target is
+ * killed, full stop: no bonus damage, no capped instant, no percentage of anything. Below the threshold the
+ * outcome is death; above it the swing is an ordinary swing and this class does nothing at all. There is no
+ * middle behaviour to tune, which is the point -- an execute that "deals a lot" is a damage mechanic wearing an
+ * execute's tooltip, and it reads as broken every time a target survives one.
  *
- * <p>Two independent safeguards keep it from becoming a boss-deleter, and they pull in the same direction rather
- * than cancelling out:
- * <ul>
- *   <li>The threshold is <em>lower</em> against a boss ({@value #BOSS_THRESHOLD} vs
- *       {@value #NORMAL_THRESHOLD}), so a boss enters the window later than a zombie does.</li>
- *   <li>The reap can never remove more than {@value #EXECUTE_CAP} health in one instant. Against anything whose
- *       remaining pool exceeds that, the reap lands as {@value #EXECUTE_CAP} true damage and the target
- *       <em>survives</em>. This is the safeguard that actually holds, because it is stated in absolute health
- *       rather than as a fraction and so does not scale with a modded boss pool.</li>
- * </ul>
- * A percentage-only execute is the trap here: 5% of a 2000-health modded boss is a 100-damage instant, which is
- * four times the largest number anywhere else in the mod. The absolute cap is what makes the mechanic safe
- * against pools this mod has never seen.
+ * <p>The threshold is not fixed. It opens at {@code 5%} and widens by half a percentage point for every Soul
+ * Reaped the weapon holds, to {@code 10%} at a full board of ten. Souls are the expensive part: one per
+ * <em>Legendary or Godlike boss</em> that the wielder finishes themselves. Not elites, not Epic bosses, not
+ * ordinary mobs, and not a boss somebody else landed the last hit on. Ten souls is therefore ten of the
+ * hardest kills in the mod, and what they buy is the last five percent of every health bar afterwards.
+ *
+ * <p>Everything numeric lives in {@link SoulreaperRules}, which has no Minecraft in it and can therefore be
+ * tested. What stays here is only what needs a server: reading the tag, sending the notice, killing the entity.
+ *
+ * @see SoulreaperEvents for soul acquisition
  */
 public class SoulreaperItem extends SwordItem {
 
-    /** Health fraction at or below which a normal target can be reaped. */
-    public static final float NORMAL_THRESHOLD = 0.05f;
+    /** Soul Reaped stacks the weapon can hold. */
+    public static final int MAX_SOULS = SoulreaperRules.MAX_SOULS;
 
     /**
-     * Health fraction at or below which a boss can be reaped.
+     * Health returned to the wielder on an execute.
      *
-     * <p>Stricter than the normal threshold, not looser. A boss fight is long and the last 5% of it is a real
-     * phase that the encounter design is entitled to; 3% is a finisher on a boss that is already over.
+     * <p>Two hearts. This is the sustain half of the weapon, and it is why the stat line below is not priced as
+     * if the execute were damage.
      */
-    public static final float BOSS_THRESHOLD = 0.03f;
+    public static final float SOUL_HEAL = SoulreaperRules.SOUL_HEAL;
+
+    /** Souls, held on the weapon rather than on the wielder, so the blade is what carries the history. */
+    public static final String KEY_SOULS = "duality_soulreaper_souls";
 
     /**
-     * The most health one reap may remove, in absolute points.
+     * Per-corpse flag that makes one death produce exactly one execute.
      *
-     * <p>20 is a deliberate ceiling rather than a tuning value. Against the Eclipse Blade 24 and Leviathan Fang
-     * 25 instants the reap is smaller, and unlike those it only ever lands on something already nearly dead.
-     * Anything whose remaining pool exceeds 20 takes 20 and lives, which is the honest behaviour and is what
-     * the tooltip says.
+     * <p>Written on the victim before the kill is attempted, not after. Killing an entity re-enters the mod --
+     * {@code LivingDeathEvent} has several listeners, at least one of which can put damage back out -- and a
+     * flag set afterwards would be set too late to stop a second notice from being sent for the same death.
      */
-    public static final float EXECUTE_CAP = 20f;
+    public static final String KEY_EXECUTED = "duality_soulreaper_executed";
 
-    /**
-     * Health returned to the wielder on a reap.
-     *
-     * <p>Two hearts, paced by the cooldown at roughly 0.8 health a second in a crowd and far less against a
-     * single target. This is what the weapon trades its damage for.
-     */
-    private static final float SOUL_HEAL = 4f;
-
-    /** Reap cooldown, in ticks. */
-    private static final int COOLDOWN_TICKS = 100;
-
-    private static final String KEY_COOLDOWN = "duality_soulreaper_cooldown";
+    /** The floating text an execute puts above the target. Sent from the server, never composed on a client. */
+    public static final String EXECUTED_TEXT = "Executed";
 
     /**
      * 8.0 damage at 1.7 swings a second -- 13.6 melee, and 13.6 total.
      *
-     * <p>The second-lowest total in the High tier, above only Everguard's 12.8 and below Umbral Edge 15.8,
-     * Leviathan Fang 16.25 and Thunderheart 16.5, and it is credited with no proc DPS at all. That is not an oversight. A reap only fires on a target
-     * already under 5% health, which the next ordinary swing would have killed anyway, so counting it as damage
-     * would be counting the same damage twice. The weapon is paid instead in {@value #SOUL_HEAL} health per
-     * finish and in the certainty that a runner does not escape at one heart.
+     * <p>The second-lowest total in the High tier, above only Everguard and below Umbral Edge, Leviathan Fang
+     * and Thunderheart, and credited with no proc DPS at all. That is deliberate and it is still deliberate now
+     * that the execute is unconditional below its threshold. An execute adds almost no damage that was not
+     * already going to happen -- the swing after it would have killed a target at 5% health anyway -- so
+     * counting it as damage would count the same damage twice. What the weapon is actually paid in is certainty
+     * that a runner does not escape at one heart, two hearts per finish, and a threshold that
+     * grows with the bosses it has killed.
      */
     public SoulreaperItem() {
         super(Tiers.NETHERITE, 3, -2.3F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    /** The health fraction at or below which {@code target} can be reaped. */
-    public static float thresholdFor(LivingEntity target) {
-        return BossAPI.isBoss(target) ? BOSS_THRESHOLD : NORMAL_THRESHOLD;
+    /** Soul Reaped stacks on {@code stack}, clamped on the way out so a hand-edited tag cannot exceed the cap. */
+    public static int souls(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
+            return 0;
+        }
+        return Mth.clamp(tag.getInt(KEY_SOULS), 0, MAX_SOULS);
     }
 
-    /** Whether {@code target} is inside its reap window right now. */
-    public static boolean isReapable(LivingEntity target) {
-        float max = target.getMaxHealth();
-        if (max <= 0f) return false;
-        return target.getHealth() / max <= thresholdFor(target);
+    /** Store {@code souls} on {@code stack}, clamped on the way in as well. */
+    public static void setSouls(ItemStack stack, int souls) {
+        stack.getOrCreateTag().putInt(KEY_SOULS, Mth.clamp(souls, 0, MAX_SOULS));
     }
 
     /**
-     * How much true damage a reap deals against a target sitting on {@code remaining} effective health.
+     * Add one soul to {@code stack} and answer whether that changed anything.
      *
-     * <p>{@code remaining} is health <em>plus absorption</em>, because true damage bypasses armour and
-     * resistance but not absorption hearts -- a boss phase that grants absorption would otherwise survive a
-     * guaranteed execute at full yellow, which is exactly the kind of quiet failure that makes a mechanic feel
-     * broken rather than balanced.
-     *
-     * <p>One point of overkill above the requirement, so float rounding cannot leave a target alive on a
-     * fraction of a heart. Capped unconditionally.
+     * <p>False at a full board, so a caller can tell "the eleventh kill was ignored" from "the tenth landed"
+     * without reading the tag twice.
      */
-    public static float reapDamage(float remaining) {
-        return Math.min(EXECUTE_CAP, Math.max(0f, remaining) + 1f);
+    public static boolean addSoul(ItemStack stack) {
+        int before = souls(stack);
+        int after = SoulreaperRules.gainSoul(before);
+        if (after == before) {
+            return false;
+        }
+        setSouls(stack, after);
+        return true;
+    }
+
+    /**
+     * The Soulreaper this player is holding, or {@link ItemStack#EMPTY}. Main hand wins and the search stops
+     * there.
+     *
+     * <p>Either hand, because the soul is banked into the stack this returns and the passive that earns it is
+     * not main-hand-only either. Main hand first is what keeps a player holding two Soulreapers from banking
+     * twice: the search returns one stack, so one kill fills one board. Reading only the main hand -- which is
+     * what the kill hook used to do -- meant an off-hand Soulreaper could execute but never gain a soul from
+     * the boss it killed, which is the one combination that made the weapon's own ramp unreachable.
+     */
+    public static ItemStack held(Player player) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof SoulreaperItem) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** The execute threshold {@code stack} currently carries, as a fraction of the target's maximum health. */
+    public static float threshold(ItemStack stack) {
+        return SoulreaperRules.threshold(souls(stack));
+    }
+
+    /**
+     * Whether {@code target} is inside {@code stack}'s execute window at this instant.
+     *
+     * <p>Reads {@link LivingEntity#getHealth()} live. Not a cached value, not the maximum, not anything the
+     * client was last told -- the swing that calls this has already landed, and the number that matters is what
+     * the target has left now.
+     */
+    public static boolean isExecutable(ItemStack stack, LivingEntity target) {
+        return SoulreaperRules.isExecutable(target.getHealth(), target.getMaxHealth(), souls(stack));
+    }
+
+    /**
+     * Execute {@code target} on {@code player}'s behalf if it is inside the window for {@code souls}, and answer
+     * whether this call is what killed it.
+     *
+     * <p>The one entry point. Three callers reach it -- {@link #hurtEnemy} for a main-hand swing that landed,
+     * {@code SoulreaperEvents.onAttack} before the swing resolves, and {@code SoulreaperEvents.onTick} for a
+     * decision taken mid-{@code hurt} that had to wait for a safe moment -- and every one of them wants exactly
+     * the same arithmetic, the same one-shot flag and the same ordering, so none of them owns a copy of it.
+     *
+     * <p>Health is read live rather than passed in. A caller that decided an execute a moment ago is asserting
+     * that the target <em>was</em> inside the window, not that it still is, and something between then and now
+     * may have healed it; the souls are the caller's snapshot, the health never is.
+     */
+    public static boolean tryExecute(ServerPlayer player, LivingEntity target, int souls) {
+        if (player.level().isClientSide()) {
+            return false;
+        }
+        return SoulreaperRules.tryExecute(victimState(target), target.isAlive(),
+                target.getHealth(), target.getMaxHealth(), souls,
+                new ExecuteOn(player, target));
     }
 
     @Override
@@ -127,40 +184,71 @@ public class SoulreaperItem extends SwordItem {
         if (!(attacker instanceof ServerPlayer player)) return super.hurtEnemy(stack, target, attacker);
         if (player.level().isClientSide()) return super.hurtEnemy(stack, target, attacker);
 
-        // hurtEnemy runs after the swing damage has landed, so a target the swing already killed arrives here
-        // dead. Returning early means a 5-second cooldown is never spent on a corpse, and the health fraction
-        // read below is the one the player can actually see on the health bar.
-        if (!target.isAlive()) return super.hurtEnemy(stack, target, attacker);
-
-        long now = player.level().getGameTime();
-        if (!isReapable(target)) {
-            return super.hurtEnemy(stack, target, attacker);
-        }
-        if (!WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS)) {
-            return super.hurtEnemy(stack, target, attacker);
-        }
-
-        float remaining = target.getHealth() + target.getAbsorptionAmount();
-        float damage = reapDamage(remaining);
-
-        WeaponStacks.stamp(player, KEY_COOLDOWN, now);
-        DualityDamageTypes.strike(target, player, damage);
-
-        // Healed on the reap landing, not on the target dying. Against a pool larger than the cap the reap is a
-        // capped hit that the target survives, and the wielder has still spent their cooldown on it -- paying
-        // the cost and receiving nothing would make the weapon feel broken precisely in the fights it is most
-        // wanted for.
-        player.heal(SOUL_HEAL);
-
-        spawnReapVfx(player.serverLevel(), target);
-        player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
-                ModSounds.SOULREAPER_EXECUTE.get(), SoundSource.PLAYERS, 0.9f, 0.8f);
+        // The same-tick post-hit path, and only that. hurtEnemy runs after hurt() has fully returned -- after
+        // vanilla's own totem check and its own die() -- so killing from here produces one LivingDeathEvent and
+        // cannot strand a death-protected entity. What it cannot do is cover the swings vanilla never routes
+        // through it: it is called only inside `if (flag5)` in Player.attack, and only ever with the main-hand
+        // stack. Those two gaps are SoulreaperEvents' job.
+        tryExecute(player, target, souls(stack));
 
         return super.hurtEnemy(stack, target, attacker);
     }
 
+    /** The victim's one-shot executed flag, as {@link SoulreaperRules} wants to see it. */
+    private static SoulreaperRules.VictimState victimState(LivingEntity target) {
+        return new SoulreaperRules.VictimState() {
+            @Override
+            public boolean isExecuted() {
+                return target.getPersistentData().getBoolean(KEY_EXECUTED);
+            }
+
+            @Override
+            public void markExecuted() {
+                target.getPersistentData().putBoolean(KEY_EXECUTED, true);
+            }
+        };
+    }
+
+    /** The two server-side halves of an execute: say so, then do it. Ordered by {@link SoulreaperRules}. */
+    private record ExecuteOn(ServerPlayer player, LivingEntity target) implements SoulreaperRules.ExecuteSink {
+
+        @Override
+        public void announce() {
+            announceExecution(target);
+            spawnReapVfx(player.serverLevel(), target);
+            player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    ModSounds.SOULREAPER_EXECUTE.get(), SoundSource.PLAYERS, 0.9f, 0.8f);
+        }
+
+        @Override
+        public void kill() {
+            // Not a damage event. A damage instance large enough to be certain would still be a damage
+            // instance: absorption hearts would eat it, Resistance would scale it, a totem would answer it,
+            // and an execute that any of those can survive is not an execute. The health goes to zero and the
+            // ordinary death pipeline runs from there -- LivingDeathEvent, drops, experience, advancements.
+            target.setLastHurtByMob(player);
+            target.setLastHurtByPlayer(player);
+            target.setHealth(0f);
+            target.die(player.damageSources().playerAttack(player));
+
+            player.heal(SOUL_HEAL);
+        }
+    }
+
+    /**
+     * Put "Executed" above the target, from the server.
+     *
+     * <p>Through {@link CombatFeedbackManager}, which already owns world-space combat text and already sends it
+     * to everyone tracking the entity plus the entity itself. The client end renders it on the same billboard
+     * as an element reaction label, so the notice reads as part of the combat UI rather than as a new one.
+     */
+    private static void announceExecution(LivingEntity target) {
+        CombatFeedbackManager.broadcastCombatPopup(target, EXECUTED_TEXT,
+                CombatFeedbackManager.PopupType.EXECUTE, 0);
+    }
+
     /** A rising column of soul flame -- the harvest, read upward rather than outward. */
-    private void spawnReapVfx(ServerLevel level, LivingEntity target) {
+    private static void spawnReapVfx(ServerLevel level, LivingEntity target) {
         double radius = Math.max(0.5, target.getBbWidth() * 0.8);
         double centerY = target.getY() + target.getBbHeight() * 0.55;
         for (int i = 0; i < 12; i++) {
@@ -184,6 +272,12 @@ public class SoulreaperItem extends SwordItem {
                 1, 0, 0, 0, 0);
     }
 
+    /** A full board is worth showing on the blade itself, the way Stormchain shows a full bar. */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return souls(stack) >= MAX_SOULS || super.isFoil(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         FactionWeaponTooltip.appendIdentity(tooltip, Affinity.DARK, EquipmentRarity.LEGENDARY);
@@ -195,31 +289,33 @@ public class SoulreaperItem extends SwordItem {
         tooltip.add(Component.empty());
 
         tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.header",
-                        pct(NORMAL_THRESHOLD))
+                        SoulreaperRules.thresholdPercent(0))
                 .withStyle(ChatFormatting.DARK_GREEN));
-        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.boss",
-                        pct(BOSS_THRESHOLD))
+        // Stated because it is the difference between an execute that works and one that looks broken: the
+        // fraction is of what the target has left, so a boss with a large pool enters the window at a large
+        // absolute number and still dies to it.
+        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.current")
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        // The cap is stated, and stated as the limit it is. A tooltip that promised an execute and then quietly
-        // failed to kill a high-health boss would read as a bug every single time it happened.
-        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.cap",
-                        plain(EXECUTE_CAP))
+        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.souls.header",
+                        String.format("%.1f", SoulreaperRules.PERMILLE_PER_SOUL / 10.0),
+                        String.valueOf(MAX_SOULS),
+                        SoulreaperRules.thresholdPercent(MAX_SOULS))
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.souls.source")
                 .withStyle(ChatFormatting.DARK_GRAY));
+
+        int held = souls(stack);
+        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.souls.held",
+                        String.valueOf(held), SoulreaperRules.thresholdPercent(held))
+                .withStyle(ChatFormatting.DARK_PURPLE));
+
         tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.heal",
                         plain(SOUL_HEAL / 2f))
                 .withStyle(ChatFormatting.RED));
-        tooltip.add(Component.translatable("item.duality.soulreaper.tooltip.reap.cooldown",
-                        String.format("%.1f", COOLDOWN_TICKS / 20.0))
-                .withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private static String plain(float value) {
         return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
-    }
-
-    private static String pct(float fraction) {
-        float p = fraction * 100f;
-        return p == Math.rint(p) ? String.valueOf((int) p) : String.valueOf(p);
     }
 }

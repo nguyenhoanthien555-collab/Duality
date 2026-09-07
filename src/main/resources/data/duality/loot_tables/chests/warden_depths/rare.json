@@ -34,6 +34,18 @@
           "type": "minecraft:item",
           "name": "duality:duality_fragment",
           "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_piece",
+          "weight": 6,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:dark_piece",
+          "weight": 6,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         }
       ]
     },

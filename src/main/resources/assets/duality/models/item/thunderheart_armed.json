@@ -1,10 +1,6 @@
 {
   "parent": "item/handheld",
-  "textures": { "layer0": "duality:item/thunderheart_armed" },
-  "display": {
-    "firstperson_righthand": { "rotation": [0, -90, 0], "translation": [1.0, 3.6, 1.0], "scale": [0.94, 0.94, 0.94] },
-    "firstperson_lefthand": { "rotation": [0, 90, 0], "translation": [1.0, 3.6, 1.0], "scale": [0.94, 0.94, 0.94] },
-    "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [0.0, 1.5, -2.6], "scale": [0.94, 0.94, 0.94] },
-    "thirdperson_lefthand": { "rotation": [0, -90, 0], "translation": [0.0, 1.5, -2.6], "scale": [0.94, 0.94, 0.94] }
+  "textures": {
+    "layer0": "duality:item/thunderheart_armed"
   }
 }

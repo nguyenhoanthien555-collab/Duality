@@ -21,9 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Headless balance benchmarks for the faction weapons.
  *
  * <p>These classes extend Minecraft item types, so loading them in an ordinary JVM test would require
- * Forge's bootstrapped runtime. This suite intentionally reads the production source instead. It still
- * exercises the real declarations: constructor stat lines are converted into damage and DPS, and the
- * bounded mechanics are checked from the constants and source guards that implement them.
+ * Forge's bootstrapped runtime. Stat lines are therefore read out of the production source: constructor
+ * arguments are converted into damage and DPS, and the source guards that implement a bounded mechanic are
+ * asserted to still be there.
+ *
+ * <p>The tuning itself is not read that way any more. Every Legendary passive now keeps its numbers and its
+ * rules in {@link LegendaryRules} or {@link SoulreaperRules}, which are deliberately Minecraft-free and can be
+ * called from a plain JUnit run -- so a cap is proved by driving a board past it, a window by probing its
+ * boundary tick, and a gate by exercising both sides of it. That is a stricter contract than a regex over a
+ * constant declaration, which passes just as happily when a clamp is wired to the wrong bound.
  *
  * <p>There is no Heartsteel item or balance constant in this repository, so no compatibility assertion is
  * invented for it. A future implementation can add a source-backed check here when a real contract exists.
@@ -102,9 +108,15 @@ class FactionWeaponBalanceBenchmarkTest {
                 StandardCharsets.UTF_8));
         SOURCE.put("BloodfireReaverEvents.java", Files.readString(ITEMS.resolve("BloodfireReaverEvents.java"),
                 StandardCharsets.UTF_8));
+        SOURCE.put("AbyssalCleaverEvents.java", Files.readString(ITEMS.resolve("AbyssalCleaverEvents.java"),
+                StandardCharsets.UTF_8));
         SOURCE.put("ThunderheartEvents.java", Files.readString(ITEMS.resolve("ThunderheartEvents.java"),
                 StandardCharsets.UTF_8));
         SOURCE.put("FactionWeaponTooltip.java", Files.readString(ITEMS.resolve("FactionWeaponTooltip.java"),
+                StandardCharsets.UTF_8));
+        // The Pride's arithmetic lives here since the GodslayerRules extraction, same as the eight
+        // Legendaries live in LegendaryRules.
+        SOURCE.put("GodslayerRules.java", Files.readString(ITEMS.resolve("GodslayerRules.java"),
                 StandardCharsets.UTF_8));
     }
 
@@ -185,106 +197,133 @@ class FactionWeaponBalanceBenchmarkTest {
     @Test
     @DisplayName("Proc cooldowns and charge windows remain positive and intentionally paced")
     void cooldownContractsRemainPositive() {
-        String leviathan = source("LeviathanFangItem.java");
-        String stormchain = source("StormchainItem.java");
-        String umbral = source("UmbralEdgeItem.java");
-        String soulreaper = source("SoulreaperItem.java");
         String eclipse = source("EclipseBladeItem.java");
         String bow = source("AethernoxBowItem.java");
 
-        int leviathanCooldown = intConstant(leviathan, "COOLDOWN_TICKS");
-        int stormCooldown = intConstant(stormchain, "COOLDOWN_TICKS");
-        int umbralCooldown = intConstant(umbral, "COOLDOWN_TICKS");
-        int soulreaperCooldown = intConstant(soulreaper, "COOLDOWN_TICKS");
+        int leviathanCooldown = LegendaryRules.Leviathan.COOLDOWN_TICKS;
+        int stormCooldown = LegendaryRules.Stormchain.COOLDOWN_TICKS;
+        int umbralCooldown = LegendaryRules.Umbral.COOLDOWN_TICKS;
+        int cleaverCooldown = LegendaryRules.Abyssal.SHRED_COOLDOWN;
         int eclipseCooldown = intConstant(eclipse, "COOLDOWN_TICKS");
         int eclipseAbsoluteCooldown = intConstant(eclipse, "COOLDOWN_TICKS_ABSOLUTE");
         int bowCooldown = intConstant(bow, "COOLDOWN_CHARGED");
 
         for (int cooldown : new int[]{leviathanCooldown, stormCooldown, umbralCooldown,
-                soulreaperCooldown, eclipseCooldown, eclipseAbsoluteCooldown, bowCooldown}) {
+                cleaverCooldown, eclipseCooldown, eclipseAbsoluteCooldown, bowCooldown}) {
             assertTrue(cooldown > 0, "A proc cooldown became zero or negative: " + cooldown);
         }
-        assertEquals(160, leviathanCooldown);
-        assertEquals(100, stormCooldown);
-        assertEquals(80, umbralCooldown);
-        assertEquals(100, soulreaperCooldown);
+        assertEquals(120, leviathanCooldown);
+        assertEquals(80, stormCooldown);
+        assertEquals(60, umbralCooldown);
+        assertEquals(240, cleaverCooldown);
         assertEquals(30, eclipseCooldown);
         assertEquals(20, eclipseAbsoluteCooldown);
         assertEquals(25, bowCooldown);
 
-        assertTrue(leviathanCooldown > intConstant(leviathan, "WINDOW_TICKS"),
+        assertTrue(leviathanCooldown > LegendaryRules.Leviathan.WINDOW_TICKS,
                 "Leviathan's proc cooldown must remain longer than its hit window");
+        assertTrue(cleaverCooldown > LegendaryRules.Abyssal.SHRED_DURATION,
+                "Abyssal Shred's lockout must outlast the window it opens, or the window can be refreshed");
         assertTrue(intConstant(bow, "CHARGE_TICKS") > bowCooldown,
                 "Aethernox's charged draw and recharge are consecutive contracts, not one number");
+
+        // Soulreaper used to be on a hundred-tick lockout. Its absence is the contract now, and a stricter one:
+        // the execute is gated entirely by the target's health fraction, so a cooldown would let a target below
+        // the stated threshold survive for a reason the tooltip does not mention.
+        assertFalse(source("SoulreaperItem.java").contains("COOLDOWN"),
+                "Soulreaper's execute is threshold-gated, not cooldown-gated");
     }
 
     @Test
     @DisplayName("Every stack, target, and trophy mechanic has a finite explicit cap")
     void stackCapsAreFinite() {
-        Map<String, String> caps = new LinkedHashMap<>();
-        caps.put("Astral Fang", "MAX_STACKS");
-        caps.put("Stormchain targets", "MAX_TARGETS");
-        caps.put("Abyssal Cleaver", "MAX_STACKS");
-        caps.put("Godslayer trophies", "MAX_TROPHIES");
-        caps.put("Voidforged Aegis", "MAX_STACKS");
-        caps.put("Everguard", "MAX_STACKS");
-        caps.put("Bloodfire Seething", "SEETHING_MAX");
-        caps.put("Bloodfire Phantom", "PHANTOM_MAX");
-        caps.put("Eclipse marks", "MAX_MARKS");
+        Map<String, Integer> caps = new LinkedHashMap<>();
+        caps.put("Astral Fang Light stacks", LegendaryRules.AstralFang.MAX_STACKS);
+        caps.put("Stormchain chain targets", LegendaryRules.Stormchain.MAX_TARGETS);
+        caps.put("Voidforged Aegis Void Ward", LegendaryRules.Aegis.MAX_STACKS);
+        caps.put("Everguard Brace", LegendaryRules.Everguard.MAX_STACKS);
+        caps.put("Bloodfire Seething", LegendaryRules.Bloodfire.SEETHING_MAX);
+        caps.put("Bloodfire Phantom", LegendaryRules.Bloodfire.PHANTOM_MAX);
+        caps.put("Soulreaper souls", SoulreaperRules.MAX_SOULS);
+        caps.put("Godslayer trophies", intConstant(source("GodslayerRules.java"), "MAX_TROPHIES"));
+        caps.put("Eclipse marks", intConstant(source("EclipseBladeItem.java"), "MAX_MARKS"));
 
-        for (Map.Entry<String, String> entry : caps.entrySet()) {
-            String file = switch (entry.getKey()) {
-                case "Astral Fang" -> "AstralFangItem.java";
-                case "Stormchain targets" -> "StormchainItem.java";
-                case "Abyssal Cleaver" -> "AbyssalCleaverItem.java";
-                case "Godslayer trophies" -> "GodslayersPrideItem.java";
-                case "Voidforged Aegis" -> "VoidforgedAegisItem.java";
-                case "Everguard" -> "EverguardItem.java";
-                case "Bloodfire Seething", "Bloodfire Phantom" -> "BloodfireReaverItem.java";
-                case "Eclipse marks" -> "EclipseBladeItem.java";
-                default -> throw new AssertionError(entry.getKey());
-            };
-            int cap = intConstant(source(file), entry.getValue());
+        for (Map.Entry<String, Integer> entry : caps.entrySet()) {
+            int cap = entry.getValue();
             assertTrue(cap > 0 && cap <= 15,
                     entry.getKey() + " cap is not a finite intended gameplay bound: " + cap);
         }
 
-        assertEquals(15, intConstant(source("GodslayersPrideItem.java"), "MAX_TROPHIES"),
+        assertEquals(15, intConstant(source("GodslayerRules.java"), "MAX_TROPHIES"),
                 "Godslayer's exact kill/trophy cap changed");
-        assertContains(source("AstralFangItem.java"), "Math.min(MAX_STACKS",
-                "Light equipment stacks are no longer clamped at their declared maximum");
+
+        // Each ceiling is driven past, and each floor driven under. A clamp wired to the wrong bound satisfies
+        // a string search for "Math.min(MAX_STACKS" and still lets a board grow; only a call with an over-cap
+        // argument can tell the difference.
+        assertEquals(LegendaryRules.AstralFang.MAX_STACKS, LegendaryRules.AstralFang.clampStacks(999),
+                "Astral Fang can count unlimited Light equipment");
+        assertEquals(0, LegendaryRules.AstralFang.clampStacks(-7));
+        assertEquals(LegendaryRules.Aegis.MAX_STACKS, LegendaryRules.Aegis.clampStacks(999),
+                "Void Ward can grow beyond its finite stack ceiling");
+        assertEquals(0, LegendaryRules.Aegis.clampStacks(-7));
+        assertEquals(SoulreaperRules.MAX_SOULS, SoulreaperRules.clampSouls(999),
+                "Soul Reaped can grow beyond its ten-stack ceiling");
+        assertEquals(0, SoulreaperRules.clampSouls(-7));
+        assertEquals(SoulreaperRules.MAX_SOULS, SoulreaperRules.gainSoul(SoulreaperRules.MAX_SOULS),
+                "An eleventh soul must not create an eleventh stack");
+        assertEquals(LegendaryRules.Bloodfire.SEETHING_MAX,
+                LegendaryRules.Bloodfire.seethingAfterKill(999),
+                "A kill can push Seething beyond its ceiling");
+        assertEquals(LegendaryRules.Bloodfire.PHANTOM_MAX,
+                LegendaryRules.Bloodfire.phantomAfterKill(999, LegendaryRules.Bloodfire.SEETHING_MAX),
+                "A kill can push Phantom beyond its ceiling");
+
+        assertFalse(source("AbyssalCleaverItem.java").contains("MAX_STACKS"),
+                "Abyssal Shred must stay a single bounded window, not a stack board");
     }
 
     @Test
     @DisplayName("Percentage bonuses and reductions cannot exceed their intended maxima")
     void percentageBonusesStayWithinCaps() {
-        String astral = source("AstralFangItem.java");
-        String godslayer = source("GodslayersPrideItem.java");
-        String aegis = source("VoidforgedAegisItem.java");
-        String everguard = source("EverguardItem.java");
-        String bloodfire = source("BloodfireReaverItem.java");
         String eclipseEvents = source("EclipseBladeEvents.java");
 
-        assertTrue(intConstant(astral, "MAX_STACKS") * numberConstant(astral, "SPEED_PER_STACK") <= 1.0);
-        assertTrue(intConstant(astral, "MAX_STACKS") * numberConstant(astral, "PHYSICAL_PER_STACK") <= 1.0);
-        assertTrue(intConstant(astral, "MAX_STACKS") * numberConstant(astral, "LIGHT_PER_STACK") <= 1.0);
+        double astralSpeed = LegendaryRules.AstralFang.speedBonus(LegendaryRules.AstralFang.MAX_STACKS);
+        double astralPhysical = LegendaryRules.AstralFang.physicalBonus(LegendaryRules.AstralFang.MAX_STACKS);
+        double astralLight = LegendaryRules.AstralFang.lightOnHit(LegendaryRules.AstralFang.MAX_STACKS);
+        assertEquals(0.40, astralSpeed, 1e-6);
+        assertEquals(0.25, astralPhysical, 1e-6);
+        assertEquals(3.25, astralLight, 1e-6);
+        assertTrue(astralSpeed <= 1.0 && astralPhysical <= 1.0);
 
-        double godslayerBonus = intConstant(godslayer, "MAX_TROPHIES")
-                * numberConstant(godslayer, "BONUS_PER_TROPHY");
+        double aegisArmor = LegendaryRules.Aegis.physicalReduction(LegendaryRules.Aegis.MAX_STACKS);
+        double aegisMagic = LegendaryRules.Aegis.magicReduction(LegendaryRules.Aegis.MAX_STACKS);
+        double brace = LegendaryRules.Everguard.bonusFraction(LegendaryRules.Everguard.MAX_STACKS);
+        double seething = LegendaryRules.Bloodfire.attackSpeedBonus(LegendaryRules.Bloodfire.SEETHING_MAX);
+        assertEquals(0.42, aegisArmor, 1e-6);
+        assertEquals(0.42, aegisMagic, 1e-6);
+        assertEquals(0.48, brace, 1e-6);
+        assertEquals(0.50, seething, 1e-6);
+        assertEquals(0.50, LegendaryRules.Abyssal.SHRED_AMPLIFY, 1e-6);
+        assertTrue(aegisArmor <= 1.0 && aegisMagic <= 1.0 && brace <= 1.0 && seething <= 1.0);
+
+        // Called past the ceiling, which is the specific abuse this method is named for: a bonus that keeps
+        // growing once the board is full is exactly what "cannot exceed their intended maxima" forbids, and a
+        // constant declaration cannot say either way.
+        assertEquals(aegisArmor, LegendaryRules.Aegis.physicalReduction(500), 1e-9);
+        assertEquals(aegisMagic, LegendaryRules.Aegis.magicReduction(500), 1e-9);
+        assertEquals(brace, LegendaryRules.Everguard.bonusFraction(500), 1e-9);
+        assertEquals(seething, LegendaryRules.Bloodfire.attackSpeedBonus(500), 1e-9);
+        assertEquals(astralSpeed, LegendaryRules.AstralFang.speedBonus(500), 1e-9);
+        assertEquals(astralPhysical, LegendaryRules.AstralFang.physicalBonus(500), 1e-9);
+        assertEquals(astralLight, LegendaryRules.AstralFang.lightOnHit(500), 1e-9);
+
+        // GodslayerRules, not GodslayersPrideItem: the arithmetic moved to the Minecraft-free rules
+        // class in the same extraction the eight Legendaries already had, so the numbers are read
+        // from their single home. bonusFor is driven directly below in the tier-contract suite.
+        double godslayerBonus = GodslayerRules.bonusFraction(GodslayerRules.MAX_TROPHIES);
         assertEquals(0.375, godslayerBonus, 1e-9);
         assertTrue(godslayerBonus <= 1.0);
-        assertTrue(numberConstant(godslayer, "MAX_BONUS_PER_HIT") > 0.0);
-
-        double aegisArmor = intConstant(aegis, "MAX_STACKS") * numberConstant(aegis, "ARMOR_PER_STACK");
-        double aegisMagic = intConstant(aegis, "MAX_STACKS") * numberConstant(aegis, "MAGIC_PER_STACK");
-        double brace = intConstant(everguard, "MAX_STACKS") * numberConstant(everguard, "PER_STACK");
-        double seething = intConstant(bloodfire, "SEETHING_MAX")
-                * numberConstant(bloodfire, "SEETHING_PER_STACK");
-        assertEquals(0.30, aegisArmor, 1e-9);
-        assertEquals(0.30, aegisMagic, 1e-9);
-        assertEquals(0.25, brace, 1e-9);
-        assertEquals(0.32, seething, 1e-9);
-        assertTrue(aegisArmor <= 1.0 && aegisMagic <= 1.0 && brace <= 1.0 && seething <= 1.0);
+        assertEquals(6.0, GodslayerRules.MAX_BONUS_PER_HIT, 1e-9);
 
         assertEquals(0.50, numberConstant(eclipseEvents, "UNHOLY_MAX_BONUS"), 1e-9);
         assertEquals(0.25, numberConstant(eclipseEvents, "HOLY_MAX_PENALTY"), 1e-9);
@@ -293,26 +332,51 @@ class FactionWeaponBalanceBenchmarkTest {
     }
 
     @Test
-    @DisplayName("Collector execute and Godslayer progression retain their safety limits")
+    @DisplayName("Soulreaper execute and Godslayer progression retain their safety limits")
     void executeAndGodslayerLimitsRemainIntact() {
         String soulreaper = source("SoulreaperItem.java");
-        String godslayer = source("GodslayersPrideItem.java");
 
-        double normalThreshold = numberConstant(soulreaper, "NORMAL_THRESHOLD");
-        double bossThreshold = numberConstant(soulreaper, "BOSS_THRESHOLD");
-        assertEquals(0.05, normalThreshold, 1e-9);
-        assertEquals(0.03, bossThreshold, 1e-9);
-        assertTrue(normalThreshold <= 0.05 && bossThreshold <= 0.05,
-                "Collector execute threshold became looser than its five-percent limit");
-        assertTrue(bossThreshold < normalThreshold,
-                "Boss execute must remain stricter than the ordinary-target execute");
-        assertEquals(20.0, numberConstant(soulreaper, "EXECUTE_CAP"), 1e-9);
-        assertTrue(numberConstant(soulreaper, "EXECUTE_CAP") > 0.0);
+        // The old contract was two fixed thresholds and a twenty-point damage cap. It is obsolete because the
+        // mechanic is no longer a damage event at all: the threshold scales with Soul Reaped stacks and the
+        // effect is a kill. The replacement is the whole table, both ends of it, and the absence of any damage
+        // number for a true execute to be capped by.
+        assertEquals(0.05, SoulreaperRules.threshold(0), 1e-6,
+                "The execute floor is a stated five percent of current health");
+        assertEquals(0.10, SoulreaperRules.threshold(SoulreaperRules.MAX_SOULS), 1e-6,
+                "The execute ceiling is a stated ten percent of current health");
+        assertEquals(100, SoulreaperRules.MAX_PERMILLE,
+                "The stated ceiling and the derived one must be the same number");
+        assertTrue(SoulreaperRules.threshold(SoulreaperRules.MAX_SOULS + 50)
+                        <= SoulreaperRules.threshold(SoulreaperRules.MAX_SOULS),
+                "Souls past the cap must not loosen the execute threshold");
+        for (int souls = 0; souls < SoulreaperRules.MAX_SOULS; souls++) {
+            assertTrue(SoulreaperRules.threshold(souls) < SoulreaperRules.threshold(souls + 1),
+                    "The execute threshold must rise strictly with each soul: " + souls);
+            assertTrue(SoulreaperRules.threshold(souls) <= 0.10,
+                    "No point on the table may exceed the stated ceiling: " + souls);
+        }
 
-        assertEquals(15, intConstant(godslayer, "MAX_TROPHIES"));
-        assertEquals(6.0, numberConstant(godslayer, "MAX_BONUS_PER_HIT"), 1e-9);
-        assertContains(godslayer, "Math.min(MAX_BONUS_PER_HIT",
+        assertFalse(soulreaper.contains("EXECUTE_CAP"),
+                "A true execute has no maximum damage, so it must not carry a damage cap constant");
+        assertFalse(soulreaper.contains(".hurt("),
+                "The execute must not be implemented as a damage event");
+        assertContains(soulreaper, "SoulreaperRules.tryExecute(",
+                "Soulreaper no longer routes its execute through the tested rule");
+        assertContains(soulreaper,
+                "SoulreaperRules.isExecutable(target.getHealth(), target.getMaxHealth(), souls(stack))",
+                "The execute must be evaluated against the target's current health at the moment of the check");
+
+        // The Pride's numbers live in GodslayerRules now; the cap call itself is driven as arithmetic
+        // (bonusFor(24) == 6.0) in the tier-contract suite rather than grepped as a source string.
+        String godslayerRules = source("GodslayerRules.java");
+        assertEquals(15, intConstant(godslayerRules, "MAX_TROPHIES"));
+        assertEquals(6.0, numberConstant(godslayerRules, "MAX_BONUS_PER_HIT"), 1e-9);
+        assertContains(godslayerRules, "Math.min(MAX_BONUS_PER_HIT",
                 "Godslayer's universal bonus no longer has its per-hit cap");
+        assertEquals(6.0, GodslayerRules.bonusFor(24.0f, GodslayerRules.MAX_TROPHIES), 1e-6,
+                "the cap must actually bind on a large damage instance, not merely be declared");
+        assertEquals(3.0, GodslayerRules.bonusFor(8.0f, GodslayerRules.MAX_TROPHIES), 1e-6,
+                "the weapon's own full-strength swing must pay in full under the cap");
     }
 
     @Test
@@ -321,16 +385,18 @@ class FactionWeaponBalanceBenchmarkTest {
         String item = source("BloodfireReaverItem.java");
         String events = source("BloodfireReaverEvents.java");
 
-        int seething = intConstant(item, "SEETHING_MAX");
-        int phantom = intConstant(item, "PHANTOM_MAX");
-        int delay = intConstant(item, "PHANTOM_DELAY");
-        int duration = intConstant(item, "PHANTOM_DURATION");
-        double damage = numberConstant(item, "PHANTOM_DAMAGE");
+        int seething = LegendaryRules.Bloodfire.SEETHING_MAX;
+        int phantom = LegendaryRules.Bloodfire.PHANTOM_MAX;
+        int delay = LegendaryRules.Bloodfire.PHANTOM_DELAY;
+        int duration = LegendaryRules.Bloodfire.PHANTOM_DURATION;
+        double damage = LegendaryRules.Bloodfire.PHANTOM_DAMAGE;
         assertTrue(seething > 0 && phantom > 0 && delay > 0 && duration > 0 && damage > 0.0);
-        assertTrue(seething <= 4 && phantom <= 2 && duration <= 120,
+        assertTrue(seething <= 5 && phantom <= 3 && duration <= 160,
                 "Phantom's accumulation is no longer bounded by its intended finite boards");
         assertEquals(3, delay);
-        assertEquals(3.0, damage, 1e-9);
+        assertEquals(7.0, damage, 1e-6);
+        assertTrue(duration > LegendaryRules.Bloodfire.SEETHING_DURATION,
+                "Phantom can only be built while Seething is full, so its window must outlast Seething's");
 
         assertContains(item, "WeaponStacks.clear(player, KEY_PHANTOM, player.getUUID())",
                 "Phantom stacks are not consumed before a Phantom Hit is scheduled");
@@ -344,6 +410,30 @@ class FactionWeaponBalanceBenchmarkTest {
                 "Phantom Hit no longer uses its fixed bounded damage instance");
         assertFalse(events.contains("hurtEnemy("),
                 "Phantom delivery must not call item hurtEnemy and recursively trigger melee mechanics");
+
+        // Kill momentum is the second way onto both boards, and a Phantom Hit can kill -- so the grant is
+        // genuinely reachable from inside a Phantom Hit. It still cannot loop, because it writes counters and
+        // nothing else: no schedule, no delivery, and the per-corpse flag goes in before the grant so one death
+        // pays once however many times the hook fires.
+        assertContains(events, "public static void onDeath(LivingDeathEvent event)",
+                "Kill momentum is no longer driven off the death itself");
+        assertContains(events, "data.putBoolean(KEY_CREDITED, true)",
+                "A death can be banked more than once without its per-corpse credit flag");
+        assertTrue(events.indexOf("data.putBoolean(KEY_CREDITED, true)")
+                        < events.indexOf("WeaponStacks.add(player, BloodfireReaverItem.KEY_SEETHING"),
+                "The per-corpse credit flag must be written before the grant, not after");
+        assertTrue(LegendaryRules.Bloodfire.grantsMomentum(true, false, false),
+                "A first kill with the Reaver in the main hand must pay momentum");
+        assertFalse(LegendaryRules.Bloodfire.grantsMomentum(true, false, true),
+                "An already-credited death must not pay a second time");
+        assertFalse(LegendaryRules.Bloodfire.grantsMomentum(false, false, false),
+                "A kill made without the Reaver in the main hand must not pay momentum");
+        assertFalse(LegendaryRules.Bloodfire.grantsMomentum(true, true, false),
+                "A wielder who killed themselves must not pay themselves momentum");
+        assertEquals(phantom, LegendaryRules.Bloodfire.phantomAfterKill(phantom, seething),
+                "A kill at a full Phantom board must not push it past its ceiling");
+        assertEquals(0, LegendaryRules.Bloodfire.phantomAfterKill(0, seething - 1),
+                "A kill that leaves Seething short of full must not bank a Phantom charge");
     }
 
     @Test
@@ -352,12 +442,12 @@ class FactionWeaponBalanceBenchmarkTest {
         String stormchain = source("StormchainItem.java");
         String thunderheart = source("ThunderheartItem.java");
 
-        int chargeFull = intConstant(stormchain, "CHARGE_FULL");
-        int chargeMin = intConstant(stormchain, "CHARGE_PER_HIT_MIN");
-        int chargeMax = intConstant(stormchain, "CHARGE_PER_HIT_MAX");
-        int energizeFull = intConstant(thunderheart, "ENERGIZE_FULL");
-        int energizeMin = intConstant(thunderheart, "ENERGIZE_PER_HIT_MIN");
-        int energizeMax = intConstant(thunderheart, "ENERGIZE_PER_HIT_MAX");
+        int chargeFull = LegendaryRules.Stormchain.CHARGE_FULL;
+        int chargeMin = LegendaryRules.Stormchain.CHARGE_PER_HIT_MIN;
+        int chargeMax = LegendaryRules.Stormchain.CHARGE_PER_HIT_MAX;
+        int energizeFull = LegendaryRules.Thunderheart.ENERGIZE_FULL;
+        int energizeMin = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MIN;
+        int energizeMax = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MAX;
 
         assertEquals(100, chargeFull);
         assertEquals(10, chargeMin);
@@ -367,6 +457,14 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(25, energizeMax);
         assertTrue(chargeMin > 0 && chargeMin <= chargeMax && chargeMax <= chargeFull);
         assertTrue(energizeMin > 0 && energizeMin <= energizeMax && energizeMax <= energizeFull);
+
+        // Thunderheart's charge staging is explicitly out of scope for the balance pass, so it is pinned rather
+        // than merely bounded: four hits at the top of the gain range, ten at the bottom, unchanged.
+        assertEquals(4, LegendaryRules.Thunderheart.fastestHitsToFull(),
+                "Thunderheart's fastest ramp to a full bar moved");
+        assertEquals(10, LegendaryRules.Thunderheart.slowestHitsToFull(),
+                "Thunderheart's slowest ramp to a full bar moved");
+
         assertContains(stormchain, "Mth.clamp(tag.getInt(KEY_CHARGE), 0, CHARGE_FULL)",
                 "Stormchain Charge is no longer clamped when read");
         assertContains(stormchain, "Mth.clamp(value, 0, CHARGE_FULL)",
@@ -400,25 +498,63 @@ class FactionWeaponBalanceBenchmarkTest {
     }
 
     @Test
-    @DisplayName("Abyssal Cleaver armor shred and Light equipment stacks remain bounded")
+    @DisplayName("Abyssal Shred stays one bounded window and Light equipment stacks remain capped")
     void cleaverShredAndLightStacksHaveExplicitMaximums() {
         String cleaver = source("AbyssalCleaverItem.java");
+        String cleaverEvents = source("AbyssalCleaverEvents.java");
         String astral = source("AstralFangItem.java");
 
-        int cleaverStacks = intConstant(cleaver, "MAX_STACKS");
-        double armorPerStack = numberConstant(cleaver, "ARMOR_PER_STACK");
-        double armorMaximum = cleaverStacks * armorPerStack;
-        assertEquals(5, cleaverStacks);
-        assertEquals(0.06, armorPerStack, 1e-9);
-        assertEquals(0.30, armorMaximum, 1e-9);
-        assertTrue(armorMaximum > 0.0 && armorMaximum < 1.0,
-                "Abyssal Cleaver armor shred lost its bounded maximum");
-        assertContains(cleaver, "Math.min(MAX_STACKS, stacks)",
-                "Abyssal Cleaver stack calculations are no longer capped");
-        assertContains(astral, "public static final int MAX_STACKS = 5",
+        // The old contract was five armour-shred stacks worth 6% each, and it is obsolete because the mechanic
+        // is gone: Abyssal Shred is now a single vulnerability window. The stricter replacement is that the
+        // window is finite, that its lockout outlasts it -- so it cannot be refreshed into permanence -- and
+        // that its two source gates work on both sides.
+        int duration = LegendaryRules.Abyssal.SHRED_DURATION;
+        int cooldown = LegendaryRules.Abyssal.SHRED_COOLDOWN;
+        assertEquals(100, duration, "Abyssal Shred is a five-second window");
+        assertEquals(240, cooldown, "Abyssal Shred is on a twelve-second lockout");
+        assertEquals(0.50, LegendaryRules.Abyssal.SHRED_AMPLIFY, 1e-6);
+        assertTrue(cooldown > duration,
+                "A lockout no longer than the window it opens is a permanent vulnerability");
+
+        assertTrue(LegendaryRules.Abyssal.active(0L, duration),
+                "The window must be open while it lasts");
+        assertTrue(LegendaryRules.Abyssal.active(duration - 1, duration),
+                "The window must still be open on its final tick");
+        assertFalse(LegendaryRules.Abyssal.active(duration, duration),
+                "The window must close at its expiry rather than one tick late");
+        assertFalse(LegendaryRules.Abyssal.active(duration + 1000L, duration),
+                "An expired window must stay closed");
+
+        assertTrue(LegendaryRules.Abyssal.amplifies(true, false),
+                "An ordinary hit from a living attacker inside the window must be amplified");
+        assertFalse(LegendaryRules.Abyssal.amplifies(false, false),
+                "Damage with no living attacker must not be amplified");
+        assertFalse(LegendaryRules.Abyssal.amplifies(true, true),
+                "A kill command or the void must not be amplified");
+        assertEquals(15.0, LegendaryRules.Abyssal.amplify(10f, true, true), 1e-6,
+                "A hit inside an open window must be amplified by exactly the stated fraction");
+        assertEquals(10.0, LegendaryRules.Abyssal.amplify(10f, true, false), 1e-6,
+                "A hit that fails the source gate must be left alone");
+        assertEquals(10.0, LegendaryRules.Abyssal.amplify(10f, false, true), 1e-6,
+                "A hit outside the window must be left alone");
+
+        assertFalse(cleaver.contains("MAX_STACKS"),
+                "Abyssal Shred must not reintroduce a stack board");
+        assertContains(cleaver, "target.getPersistentData().putLong(KEY_SHRED, now + SHRED_DURATION)",
+                "Abyssal Shred no longer stamps a fixed-length window on the target");
+        assertContains(cleaver, "WeaponStacks.ready(player, KEY_COOLDOWN, now, SHRED_COOLDOWN)",
+                "Abyssal Shred can be reapplied without waiting out its lockout");
+        assertContains(cleaverEvents, "LegendaryRules.Abyssal.amplify(event.getAmount(), true, applies)",
+                "Abyssal Shred no longer pays out through the tested rule");
+
+        assertEquals(5, LegendaryRules.AstralFang.MAX_STACKS,
                 "Astral Fang no longer declares the five-slot Light stack ceiling");
-        assertContains(astral, "Math.min(MAX_STACKS, Math.max(0, light))",
+        assertEquals(5, LegendaryRules.AstralFang.clampStacks(9),
                 "Astral Fang can count unlimited Light equipment");
+        assertEquals(0, LegendaryRules.AstralFang.clampStacks(-1),
+                "A negative Light count must floor at zero rather than subtract");
+        assertContains(astral, "LegendaryRules.AstralFang.clampStacks(light)",
+                "Astral Fang no longer clamps its Light count through the tested rule");
     }
 
     @Test
@@ -427,23 +563,48 @@ class FactionWeaponBalanceBenchmarkTest {
         String aegis = source("VoidforgedAegisItem.java");
         String everguard = source("EverguardItem.java");
 
-        double aegisPhysical = intConstant(aegis, "MAX_STACKS")
-                * numberConstant(aegis, "ARMOR_PER_STACK");
-        double aegisMagic = intConstant(aegis, "MAX_STACKS")
-                * numberConstant(aegis, "MAGIC_PER_STACK");
-        double everguardMaximum = intConstant(everguard, "MAX_STACKS")
-                * numberConstant(everguard, "PER_STACK");
+        int aegisCap = LegendaryRules.Aegis.MAX_STACKS;
+        double aegisPhysical = LegendaryRules.Aegis.physicalReduction(aegisCap);
+        double aegisMagic = LegendaryRules.Aegis.magicReduction(aegisCap);
+        double everguardMaximum = LegendaryRules.Everguard.bonusFraction(
+                LegendaryRules.Everguard.MAX_STACKS);
 
-        assertEquals(0.30, aegisPhysical, 1e-9);
-        assertEquals(0.30, aegisMagic, 1e-9);
-        assertEquals(0.25, everguardMaximum, 1e-9);
+        assertEquals(0.42, aegisPhysical, 1e-6);
+        assertEquals(0.42, aegisMagic, 1e-6);
+        assertEquals(0.48, everguardMaximum, 1e-6);
         assertTrue(aegisPhysical < 1.0 && aegisMagic < 1.0 && everguardMaximum < 1.0);
-        assertContains(aegis, "Math.min(MAX_STACKS, stacks)",
-                "Void Ward can grow beyond its finite stack ceiling");
-        assertContains(everguard, "Math.min(MAX_STACKS, stacks)",
-                "Everguard Brace can grow beyond its finite stack ceiling");
+
+        // Both boards driven past their ceiling and under their floor, rather than grepped for a clamp. This is
+        // the assertion that actually forbids compounding: a board that keeps counting is a board that keeps
+        // reducing.
+        assertEquals(aegisPhysical, LegendaryRules.Aegis.physicalReduction(9999), 1e-9);
+        assertEquals(aegisMagic, LegendaryRules.Aegis.magicReduction(9999), 1e-9);
+        assertEquals(everguardMaximum, LegendaryRules.Everguard.bonusFraction(9999), 1e-9);
+        assertEquals(0.0, LegendaryRules.Aegis.physicalReduction(-5), 1e-9);
+        assertEquals(0.0, LegendaryRules.Everguard.bonusFraction(-5), 1e-9);
+
+        // One branch per damage instance, exercised as behaviour. A full board is 42% off either kind of hit
+        // and never 84% off one hit, because there is no call shape that returns both terms.
+        assertEquals(aegisMagic, LegendaryRules.Aegis.reductionFor(true, aegisCap), 1e-9);
+        assertEquals(aegisPhysical, LegendaryRules.Aegis.reductionFor(false, aegisCap), 1e-9);
+        assertEquals(58.0, LegendaryRules.Aegis.reduce(100f, true, aegisCap), 1e-4);
+        assertEquals(58.0, LegendaryRules.Aegis.reduce(100f, false, aegisCap), 1e-4);
+        assertEquals(100.0, LegendaryRules.Aegis.reduce(100f, true, 0), 1e-6,
+                "An empty board must not reduce anything");
+        assertEquals(-3.0, LegendaryRules.Aegis.reduce(-3f, true, aegisCap), 1e-6,
+                "Healing and zero-damage instances must pass through untouched");
+
+        // The shipped code and the tested code have to be the same code, so the delegation is pinned too.
         assertContains(aegis, "bypassesArmor ? magicReduction(stacks) : physicalReduction(stacks)",
                 "Void Ward no longer selects exactly one defensive branch per hit");
+        assertContains(aegis, "LegendaryRules.Aegis.physicalReduction(stacks)",
+                "Void Ward's physical branch no longer reads the tested rule");
+        assertContains(aegis, "LegendaryRules.Aegis.magicReduction(stacks)",
+                "Void Ward's magic branch no longer reads the tested rule");
+        assertContains(aegis, "LegendaryRules.Aegis.reduce(amount, bypassesArmor, stacks)",
+                "Void Ward's payout no longer reads the tested rule");
+        assertContains(everguard, "LegendaryRules.Everguard.bonusFraction(stacks)",
+                "Everguard Brace no longer reads the tested rule");
     }
 
     @Test

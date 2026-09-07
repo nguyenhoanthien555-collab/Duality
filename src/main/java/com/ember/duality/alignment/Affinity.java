@@ -59,29 +59,89 @@ public enum Affinity {
         return NEUTRAL;
     }
 
-    /** Whether this affinity is blocked for a player under the given dominance. */
-    public boolean isBlockedBy(@Nonnull AlignmentManager.Dominance dominance) {
-        return (this == DARK && dominance == AlignmentManager.Dominance.LIGHT)
-                || (this == LIGHT && dominance == AlignmentManager.Dominance.DARK);
+    /**
+     * Whether an item of this affinity has its effects apply under the given stance.
+     *
+     * <p>The one activity rule in the system, and the only place it is written:
+     * <pre>
+     *   LIGHT     active under LIGHT and BALANCE
+     *   DARK      active under DARK  and BALANCE
+     *   BALANCED  always active
+     *   NEUTRAL   always active
+     * </pre>
+     *
+     * <p>Two things follow from it, and both are the point. A pole is inert under CONTESTED — commit to
+     * both sides and neither backs you — which is what makes LIGHT+DARK a losing loadout without any rule
+     * refusing the equip. And BALANCED is active under every stance, which is what makes BALANCE+LIGHT and
+     * BALANCE+DARK legal hybrid builds.
+     *
+     * <p>That second clause is a behaviour change. The old rule suppressed a Balance item under anything but
+     * BALANCED, so a Balance relic went inert the instant its wearer picked up a Light artifact — which made
+     * the two hybrid builds impossible to play and left eleven Balance relics useful only in a loadout
+     * containing nothing else.
+     */
+    public boolean isActiveUnder(@Nonnull AlignmentStance stance) {
+        return switch (this) {
+            case LIGHT -> stance == AlignmentStance.LIGHT || stance == AlignmentStance.BALANCE;
+            case DARK -> stance == AlignmentStance.DARK || stance == AlignmentStance.BALANCE;
+            case BALANCED, NEUTRAL -> true;
+        };
     }
 
     /**
      * Whether an item of this affinity, while still worn, has its effects suppressed under the given
-     * dominance.
+     * stance. The complement of {@link #isActiveUnder}.
      *
-     * <p>Deliberately a wider rule than {@link #isBlockedBy}, and deliberately separate from it.
-     * {@code isBlockedBy} answers "may this be equipped", is consulted once at equip time, and leaves
-     * {@link #BALANCED} permitted under every dominance. This answers "does what is worn currently do
-     * anything", is re-evaluated on every Curios poll, and does suppress {@code BALANCED} off Balance:
-     * a Balance relic equipped while balanced goes inert the moment the wearer commits to Light or to
-     * Dark, and comes back when they return. Equipping rules are unchanged by this method.
+     * <p>Kept as the negation rather than as its own switch so the two can never disagree: an item is
+     * suppressed exactly when it is not active, by construction rather than by two tables that happen to
+     * line up.
      */
+    public boolean isSuppressedBy(@Nonnull AlignmentStance stance) {
+        return !isActiveUnder(stance);
+    }
+
+    /**
+     * Whether equipping is forbidden under the given stance.
+     *
+     * <p>Now the same question as activity, deliberately. There used to be two rules — a narrow equip gate
+     * that let a Balance item on under any dominance, and a wider suppression rule that then switched it
+     * off — which meant the game permitted a loadout it would not honour. One rule means the answer a
+     * player gets at the point of equipping is the answer they keep.
+     */
+    public boolean isBlockedBy(@Nonnull AlignmentStance stance) {
+        return !isActiveUnder(stance);
+    }
+
+    /**
+     * Whether equipping is forbidden under the given three-valued dominance.
+     *
+     * <p>Retained for the callers that hold a {@code Dominance} rather than a stance — the client, which
+     * receives one over the wire. {@code Dominance.BALANCED} covers both BALANCE and CONTESTED, and this
+     * reads it as BALANCE: the permissive reading, so the client never draws a restriction the server would
+     * not enforce.
+     */
+    public boolean isBlockedBy(@Nonnull AlignmentManager.Dominance dominance) {
+        return isBlockedBy(fromDominance(dominance));
+    }
+
+    /** Whether effects are suppressed under the given three-valued dominance. See {@link #isBlockedBy}. */
     public boolean isSuppressedBy(@Nonnull AlignmentManager.Dominance dominance) {
-        return switch (this) {
-            case LIGHT -> dominance == AlignmentManager.Dominance.DARK;
-            case DARK -> dominance == AlignmentManager.Dominance.LIGHT;
-            case BALANCED -> dominance != AlignmentManager.Dominance.BALANCED;
-            case NEUTRAL -> false;
+        return isSuppressedBy(fromDominance(dominance));
+    }
+
+    /**
+     * The stance a three-valued dominance stands for, reading BALANCED as {@link AlignmentStance#BALANCE}.
+     *
+     * <p>Lossy in one direction only, and knowingly: CONTESTED and BALANCE both travel as
+     * {@code Dominance.BALANCED}, so a caller holding only a dominance cannot tell them apart. Server-side
+     * gameplay never needs to — it reads the stance directly.
+     */
+    @Nonnull
+    private static AlignmentStance fromDominance(@Nonnull AlignmentManager.Dominance dominance) {
+        return switch (dominance) {
+            case LIGHT -> AlignmentStance.LIGHT;
+            case DARK -> AlignmentStance.DARK;
+            case BALANCED -> AlignmentStance.BALANCE;
         };
     }
 }

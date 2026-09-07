@@ -44,9 +44,7 @@ public final class WeaponStacks {
      * <p>Reading prunes, so a caller that only ever reads still keeps the store bounded.
      */
     public static int stacks(LivingEntity target, String key, UUID owner, long now) {
-        CompoundTag all = prune(target, key, now);
-        String id = owner.toString();
-        return all.contains(id) ? all.getCompound(id).getInt(COUNT) : 0;
+        return stacksIn(target.getPersistentData(), key, owner, now);
     }
 
     /**
@@ -57,19 +55,7 @@ public final class WeaponStacks {
      * expiry stamp, quietly lapsing a full board mid-fight while the wielder was actively holding it.
      */
     public static int add(LivingEntity target, String key, UUID owner, long now, int max, int durationTicks) {
-        CompoundTag all = prune(target, key, now);
-        String id = owner.toString();
-
-        int count = all.contains(id) ? all.getCompound(id).getInt(COUNT) : 0;
-        count = Math.min(max, count + 1);
-
-        CompoundTag entry = new CompoundTag();
-        entry.putInt(COUNT, count);
-        entry.putLong(EXPIRE, now + durationTicks);
-        all.put(id, entry);
-
-        target.getPersistentData().put(key, all);
-        return count;
+        return addIn(target.getPersistentData(), key, owner, now, max, durationTicks);
     }
 
     /**
@@ -80,7 +66,79 @@ public final class WeaponStacks {
      * and the mob is the only thing that knows.
      */
     public static List<UUID> owners(LivingEntity target, String key, long now) {
-        CompoundTag all = prune(target, key, now);
+        return ownersIn(target.getPersistentData(), key, now);
+    }
+
+    /** Drop {@code owner}'s stacks on {@code target}, as a proc consuming them does. */
+    public static void clear(LivingEntity target, String key, UUID owner) {
+        clearIn(target.getPersistentData(), key, owner);
+    }
+
+    /**
+     * Whether {@code player}'s {@code key} proc is off cooldown.
+     *
+     * <p>An unstamped player is ready, so a weapon works the first time it is swung rather than owing the
+     * wielder one cooldown for having just picked it up.
+     */
+    public static boolean ready(Player player, String key, long now, int cooldownTicks) {
+        return readyIn(player.getPersistentData(), key, now, cooldownTicks);
+    }
+
+    /**
+     * Ticks until {@code key} is ready, clamped at zero.
+     *
+     * <p>Clamped low as well as high: a world whose time ran backwards — a rollback, or a stack carried to
+     * a level with a lower game time — would otherwise read as a cooldown lasting until the clock caught
+     * up, which for a restored backup is effectively forever.
+     */
+    public static int remaining(Player player, String key, long now, int cooldownTicks) {
+        return remainingIn(player.getPersistentData(), key, now, cooldownTicks);
+    }
+
+    /** Record that {@code key} just fired for {@code player}. */
+    public static void stamp(Player player, String key, long now) {
+        stampIn(player.getPersistentData(), key, now);
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // The same seven operations against a bare compound.
+    //
+    // Every entity-facing method above is now a one-line delegation to one of these, because
+    // getPersistentData() hands back the live tag rather than a copy, so a mutation here is the same
+    // mutation there. Splitting them out costs nothing at runtime and buys the one thing the entity
+    // signatures cannot give: a test. LivingEntity cannot be constructed in a headless JUnit run --
+    // touching a registry throws "Not bootstrapped" -- while CompoundTag is plain NBT and constructs
+    // fine. So the expiry, cap and rollback-clamp arithmetic that six weapons depend on is now
+    // checkable against the code that actually runs in game rather than a restatement of it in a test.
+    // ------------------------------------------------------------------------------------------------
+
+    /** {@link #stacks} against a persistent-data compound. */
+    public static int stacksIn(CompoundTag data, String key, UUID owner, long now) {
+        CompoundTag all = prune(data, key, now);
+        String id = owner.toString();
+        return all.contains(id) ? all.getCompound(id).getInt(COUNT) : 0;
+    }
+
+    /** {@link #add} against a persistent-data compound. */
+    public static int addIn(CompoundTag data, String key, UUID owner, long now, int max, int durationTicks) {
+        CompoundTag all = prune(data, key, now);
+        String id = owner.toString();
+
+        int count = all.contains(id) ? all.getCompound(id).getInt(COUNT) : 0;
+        count = Math.min(max, count + 1);
+
+        CompoundTag entry = new CompoundTag();
+        entry.putInt(COUNT, count);
+        entry.putLong(EXPIRE, now + durationTicks);
+        all.put(id, entry);
+
+        data.put(key, all);
+        return count;
+    }
+
+    /** {@link #owners} against a persistent-data compound. */
+    public static List<UUID> ownersIn(CompoundTag data, String key, long now) {
+        CompoundTag all = prune(data, key, now);
         List<UUID> found = new ArrayList<>();
         for (String id : all.getAllKeys()) {
             try {
@@ -94,9 +152,8 @@ public final class WeaponStacks {
         return found;
     }
 
-    /** Drop {@code owner}'s stacks on {@code target}, as a proc consuming them does. */
-    public static void clear(LivingEntity target, String key, UUID owner) {
-        CompoundTag data = target.getPersistentData();
+    /** {@link #clear} against a persistent-data compound. */
+    public static void clearIn(CompoundTag data, String key, UUID owner) {
         if (!data.contains(key)) {
             return;
         }
@@ -109,25 +166,13 @@ public final class WeaponStacks {
         }
     }
 
-    /**
-     * Whether {@code player}'s {@code key} proc is off cooldown.
-     *
-     * <p>An unstamped player is ready, so a weapon works the first time it is swung rather than owing the
-     * wielder one cooldown for having just picked it up.
-     */
-    public static boolean ready(Player player, String key, long now, int cooldownTicks) {
-        return remaining(player, key, now, cooldownTicks) <= 0;
+    /** {@link #ready} against a persistent-data compound. */
+    public static boolean readyIn(CompoundTag data, String key, long now, int cooldownTicks) {
+        return remainingIn(data, key, now, cooldownTicks) <= 0;
     }
 
-    /**
-     * Ticks until {@code key} is ready, clamped at zero.
-     *
-     * <p>Clamped low as well as high: a world whose time ran backwards — a rollback, or a stack carried to
-     * a level with a lower game time — would otherwise read as a cooldown lasting until the clock caught
-     * up, which for a restored backup is effectively forever.
-     */
-    public static int remaining(Player player, String key, long now, int cooldownTicks) {
-        CompoundTag data = player.getPersistentData();
+    /** {@link #remaining} against a persistent-data compound. */
+    public static int remainingIn(CompoundTag data, String key, long now, int cooldownTicks) {
         if (!data.contains(key)) {
             return 0;
         }
@@ -138,9 +183,9 @@ public final class WeaponStacks {
         return since >= cooldownTicks ? 0 : (int) (cooldownTicks - since);
     }
 
-    /** Record that {@code key} just fired for {@code player}. */
-    public static void stamp(Player player, String key, long now) {
-        player.getPersistentData().putLong(key, now);
+    /** {@link #stamp} against a persistent-data compound. */
+    public static void stampIn(CompoundTag data, String key, long now) {
+        data.putLong(key, now);
     }
 
     /**
@@ -149,8 +194,7 @@ public final class WeaponStacks {
      * <p>Not written back on a no-op read, because {@code getPersistentData} is saved with the entity and
      * a read that dirties it would mean every glance at a counter costs a write.
      */
-    private static CompoundTag prune(LivingEntity target, String key, long now) {
-        CompoundTag data = target.getPersistentData();
+    private static CompoundTag prune(CompoundTag data, String key, long now) {
         if (!data.contains(key)) {
             return new CompoundTag();
         }

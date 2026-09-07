@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Where It Is",
-      "text": "The $(l)Warden Depths$() is this mod's own structure, and it generates in $(o)every overworld biome$() — no rare biome to hunt down.$(br2)Placement is a random spread on an $(o)18 chunk$() grid with an $(o)8 chunk$() separation, so there is roughly one per 18-by-18 chunk cell and never two adjacent. Expect a few hundred blocks between neighbours.$(br2)It breaks the surface, so you find it by walking, not by digging."
+      "text": "The $(l)Warden Depths$() is this mod's own structure, and it generates in $(o)every overworld biome$() — no rare biome to hunt down.$(br2)It is rare: roughly one per 128-by-128 chunk cell, so plan on a few thousand blocks between neighbours. Expect to pass several while exploring, and to remember where each one is.$(br2)It breaks the surface, so you find it by walking, not by digging."
     },
     {
       "type": "patchouli:text",
@@ -22,17 +22,17 @@
     {
       "type": "patchouli:text",
       "title": "Entrance & Early Floors",
-      "text": "Three draws from a mostly vanilla pool — bones, rotten flesh, string, iron, amethyst — with an $(l)Artifact Core$() at about one weight in seven.$(br2)Then a second pool that $(o)always$() yields exactly one of:$(br2)$(li)$(o)Relic Fragment$() — 3 in 7$(li)$(o)Corrupted Essence$() — 2 in 7$(li)$(o)Blessed Essence$() — 2 in 7$(br2)So even the shallowest chest here is worth opening: one Duality material is guaranteed."
+      "text": "Three draws from a mostly vanilla pool — bones, rotten flesh, string, iron, amethyst — with an $(l)Artifact Core$() at about one weight in seven and a $(6)Light Piece$() or $(5)Dark Piece$() each at about one weight in eight.$(br2)Then a second pool that $(o)always$() yields exactly one of:$(br2)$(li)$(o)Relic Fragment$() — 3 in 7$(li)$(o)Corrupted Essence$() — 2 in 7$(li)$(o)Blessed Essence$() — 2 in 7$(br2)So even the shallowest chest here is worth opening: one Duality material is guaranteed."
     },
     {
       "type": "patchouli:text",
       "title": "The Mid Floor",
-      "text": "Three draws from gold, lapis, echo shards, Artifact Cores and Relic Fragments — then $(o)two$() guaranteed pools.$(br2)One of: $(o)Radiant Crystal$(), $(o)Sacred Alloy$(), $(o)Ancient Mechanism$() or $(o)Celestial String$().$(br2)And one of: $(o)Ancient Memory$(), $(o)Elemental Core$() or $(o)Vial of Twilight$().$(br2)That second pool is why this floor matters — all three are artifacts, and the Vial is a Stage 3 Eclipse Blade ingredient."
+      "text": "Three draws from gold, lapis, echo shards, Artifact Cores and Relic Fragments, with a $(6)Light Piece$() or $(5)Dark Piece$() each at about one weight in nine — then $(o)two$() guaranteed pools.$(br2)One of: $(o)Radiant Crystal$(), $(o)Sacred Alloy$(), $(o)Ancient Mechanism$() or $(o)Celestial String$().$(br2)And one of: $(o)Ancient Memory$(), $(o)Elemental Core$() or $(o)Vial of Twilight$().$(br2)That second pool is why this floor matters — all three are artifacts, and the Vial is a Stage 3 Eclipse Blade ingredient."
     },
     {
       "type": "patchouli:text",
       "title": "The Deep Floor",
-      "text": "Two draws from Relic Fragments, $(o)Ancient Mechanism$(), $(o)Celestial String$(), $(o)Divine Core$(), $(o)Corrupted Core$() and $(o)Duality Fragment$().$(br2)Then one guaranteed artifact from: $(5)Shadow Fragment$(), $(5)Abyssal Memory$(), $(d)Eclipse Fragment$() or $(6)Holy Emblem$().$(br2)Then one guaranteed core from: $(o)Darkness Core$(), $(o)Void Crystal$() or $(o)Nether Soul$().$(br2)The Divine and Corrupted Cores are the Stage 2 forge ingredients, and this is the shallowest place they appear."
+      "text": "Two draws from Relic Fragments, $(o)Ancient Mechanism$(), $(o)Celestial String$(), $(o)Divine Core$(), $(o)Corrupted Core$(), $(o)Duality Fragment$() and one-or-two $(6)Light Pieces$() or $(5)Dark Pieces$() at about one weight in nine each.$(br2)Then one guaranteed artifact from: $(5)Shadow Fragment$(), $(5)Abyssal Memory$(), $(d)Eclipse Fragment$() or $(6)Holy Emblem$().$(br2)Then one guaranteed core from: $(o)Darkness Core$(), $(o)Void Crystal$() or $(o)Nether Soul$().$(br2)The Divine and Corrupted Cores are the Stage 2 forge ingredients, and this is the shallowest place they appear."
     },
     {
       "type": "patchouli:text",

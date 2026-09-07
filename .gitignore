@@ -23,3 +23,7 @@ run
 
 # Files from Forge MDK
 forge*changelog.txt
+.armor_work/
+.devflow/
+.duality/
+.tmpaudit/

@@ -275,20 +275,114 @@ class VoidforgedAegisBlockingPresentationTest {
             assertTrue(raisedT[0] < idleT[0],
                     hand + " does not draw the Aegis in toward the centre of the view when blocking, so it "
                             + "guards the edge of the screen rather than the player");
-            assertEquals(idleT[2], raisedT[2], 1.0e-6f,
-                    hand + " changes the Aegis's depth while blocking; holding it at the idle distance is "
-                            + "what keeps a raised plate out of the camera");
+            // Depth changes, and it has to change in one direction only. item/shield carries at a depth of
+            // -10 and guards at -11: a raised plate covers more of the view, and the sixteenth of a block it
+            // gives up is what keeps the extra size in front of the camera rather than through it.
+            //
+            // This line used to demand the two depths be equal, on the stated grounds that holding the idle
+            // distance is what keeps a raised plate out of the camera. The instinct was right and the rule was
+            // wrong by exactly the sixteenth vanilla uses; what actually kept the plate out of the camera was
+            // never this assertion, it was the depth being strongly negative in the first place. It was not.
+            // Both slots read +1.5 -- inherited from item/generated, where a sprite sits just in front of the
+            // fist edge-on -- and that number survived here precisely because equality was all that was
+            // checked. Held the same in both, and both wrong, it passed.
+            assertTrue(raisedT[2] < idleT[2] && idleT[2] - raisedT[2] <= 2f,
+                    hand + " steps the Aegis from depth " + idleT[2] + " to " + raisedT[2] + " while blocking. "
+                            + "item/shield steps one sixteenth away from the eye; toward it is a plate closing "
+                            + "on the lens, and much further is the plate leaving the arm");
+            // The hazard this guards is a depth at or near zero. The half turn that fronts the plate at the
+            // camera also negates the Z of the centering shift the renderer applies after the display
+            // transform, so a positive value here does not hold the plate out in front of the player, it
+            // presses it against the eye.
+            //
+            // The floor used to be -8, chosen to sit within a sixteenth or two of item/shield's -10. That was
+            // the wrong bound and in-game observation is what settled it: at vanilla's depth the Aegis reads as
+            // further away than a shield does, because depth is only half of apparent size and the plates are
+            // not the same shape. item/shield's is 0.75 by 1.375 blocks; ours is 0.8125 by 0.9375, square where
+            // vanilla is tall. Matched depth for matched width therefore leaves ours covering barely half the
+            // vertical arc vanilla's does, and the eye reads the short one as the distant one. It has to sit
+            // closer to read as equally near, which is a thing no amount of agreement with vanilla's numbers
+            // would have revealed.
+            assertTrue(idleT[2] <= -3f,
+                    hand + " carries the Aegis at a depth of " + idleT[2] + ", which is close enough to zero to "
+                            + "put the plate through the camera rather than in front of it -- the centering "
+                            + "shift alone is worth half the scale in +Z here");
 
             assertTriple(floats(idle, hand, "scale"), floats(raised, hand, "scale"),
                     hand + " resizes the Aegis mid-block. Vanilla's shield and shield_blocking share one scale "
                             + "for the same reason: a plate that grows as it rises reads as a zoom, and an "
                             + "unchanged scale makes the raise a pure, predictable screen-space move");
-            assertTriple(floats(idle, hand, "rotation"), floats(raised, hand, "rotation"),
-                    hand + " reorients the plate in first person, where it is already face-on to the camera; "
-                            + "only its position should change");
+            // What must not change is the facing; the roll must. Vanilla moves from item/shield's [0, 180, 5]
+            // to item/shield_blocking's [0, 180, -5], and those ten degrees are the only part of the pose that
+            // turns when a guard goes up in the person where the arm is off screen.
+            //
+            // This assertion used to demand that the whole rotation stay put, on the stated grounds that the
+            // plate was "already face-on to the camera". It was not. The idle rotation was [0, -90, 0] --
+            // vanilla's generic flat-item yaw, which leaves the face normal on -X, ninety degrees off the
+            // camera and showing the sprite's own edge across the view. So the assertion held the guard still
+            // against a premise that was false, and what was left of raising a shield was a translation of an
+            // edge-on plate. The premise is now asserted rather than assumed, one line down.
+            float[] idleR = floats(idle, hand, "rotation");
+            float[] raisedR = floats(raised, hand, "rotation");
+
+            assertEquals(180f, Math.abs(idleR[1]), 1.0e-6f,
+                    hand + " carries the plate at a yaw of " + idleR[1] + ". Only the half turn fronts it at "
+                            + "the camera -- it is what puts the face normal on -Z, and it is what item/shield "
+                            + "declares. A quarter turn presents the plate to someone standing in front of the "
+                            + "player, which in first person is nobody");
+            assertEquals(idleR[0], raisedR[0], 1.0e-6f,
+                    hand + " tilts the plate out of the camera's plane while blocking (" + idleR[0] + " -> "
+                            + raisedR[0] + "). In third person that tilt is the whole tell; here it only "
+                            + "shortens the plate the player is hiding behind");
+            assertEquals(idleR[1], raisedR[1], 1.0e-6f,
+                    hand + " turns the plate away from the camera while blocking (" + idleR[1] + " -> "
+                            + raisedR[1] + "). Whatever else a raise does, it cannot give up fronting the view");
+            assertEquals(-idleR[2], raisedR[2], 1.0e-6f,
+                    hand + " rolls the carried plate " + idleR[2] + " and the raised one " + raisedR[2]
+                            + ", where vanilla flips the sign: item/shield leans one way, "
+                            + "item/shield_blocking the other. Equal rolls mean the plate never turns, and a "
+                            + "plate that never turns is a plate sliding across the screen");
         }
 
         assertMirrored(raised, "firstperson");
+
+        // First person is the one perspective where both hands look out along the same axis, so whatever else
+        // their translations do, the depth has to come out the same: the camera is in one place, and a plate
+        // that is further away in the off hand is a plate that reads as smaller there. item/shield holds this
+        // exactly -- -10 in both hands carried, -11 in both hands raised -- and it is the only component of a
+        // shield translation that transfers between hands untouched, because Z is neither negated by apply nor
+        // measured in an arm-local frame the way third person's is.
+        for (JsonObject pose : List.of(idle, raised)) {
+            float[] right = floats(pose, "firstperson_righthand", "translation");
+            float[] left = floats(pose, "firstperson_lefthand", "translation");
+            assertEquals(right[2], left[2], 0.5f,
+                    "The Aegis sits at depth " + right[2] + " in the right hand and " + left[2] + " in the "
+                            + "left. Both hands face the same camera, so a difference here is the plate "
+                            + "rendering at two different sizes depending on which fist holds it");
+            // What decides which side of the view the plate lands on is not the sign of this number on its
+            // own. ItemInHandRenderer.applyItemArmTransform has already translated the hand by i * 0.56F
+            // blocks -- 8.96 sixteenths, positive for the right hand and negative for the left -- and the
+            // display translation is a correction on top of that. apply negates it for the left hand, so the
+            // plate centre lands at ARM_OFFSET + x in the right hand and at -(ARM_OFFSET + x) in the left.
+            // Both hands therefore reduce to one condition on one authored number, and the mirror is
+            // automatic rather than something to assert.
+            //
+            // This line used to require opposite signs, reasoning that opposite signs are what send the plate
+            // to its own side in both hands. They are not; they are what the old numbers happened to have.
+            // The right hand carried -9.27, which cancels the arm's +8.96 to within a third of a sixteenth
+            // and parked a plate 18 sixteenths wide directly over the crosshair -- passing this assertion the
+            // whole time, because -9.27 is negative.
+            for (boolean leftHand : new boolean[] {false, true}) {
+                float authored = leftHand ? left[0] : right[0];
+                float armSide = leftHand ? -ARM_OFFSET : ARM_OFFSET;
+                float centre = armSide + (leftHand ? -authored : authored);
+                assertTrue(Math.signum(centre) == Math.signum(armSide),
+                        (leftHand ? "left" : "right") + " hand authors X as " + authored + ", which against "
+                                + "the arm's own " + armSide + " puts the plate centre at " + centre
+                                + " -- past the middle of the view and onto the other arm's side. A held "
+                                + "shield sits on the side of the hand holding it");
+            }
+        }
     }
 
     @Test
@@ -303,11 +397,27 @@ class VoidforgedAegisBlockingPresentationTest {
                             + "so if the plate is not also turned the pose reads as a raised sword and an "
                             + "onlooker cannot tell a guarding player from a swinging one");
 
-            // Position and size stay put on purpose. The arm pose supplies the raise in third person; a second
-            // translation on top of it is how a shield ends up inside its owner's chest.
-            assertTriple(floats(idle, hand, "translation"), floats(raised, hand, "translation"),
-                    hand + " moves the Aegis as well as turning it, on top of the arm pose that already "
-                            + "raised it");
+            // Position moves, size does not.
+            //
+            // The rule here used to be that position stays put too, reasoning that ArmPose.BLOCK supplies the
+            // raise in third person and that a second translation on top of it is how a shield ends up inside
+            // its owner's chest. item/shield does not agree: it carries at [10, 6, -4] and guards at
+            // [3.51, 11, -2]. That is most of a block inward, a third of a block up and an eighth forward, and
+            // it is not fighting the arm pose, it is completing it -- the plate has to come off the outside of
+            // the forearm and across the body to sit between its owner and whatever is swinging at them. The
+            // tilt asserted above turns the plate; this is what puts it in the way.
+            //
+            // What still has to hold is that the move stays on the arm. Vanilla's own travel is the bound.
+            float[] idleT = floats(idle, hand, "translation");
+            float[] raisedT = floats(raised, hand, "translation");
+            assertTrue(distance(idleT, raisedT) > 0f,
+                    hand + " turns the Aegis without moving it. In third person the tilt alone leaves the plate "
+                            + "edge-on to the attacker at the side of the forearm, which is where it was "
+                            + "carried, not where it guards");
+            assertTrue(distance(idleT, raisedT) <= VANILLA_SHIELD_GUARD_TRAVEL + 2f,
+                    hand + " moves the Aegis " + distance(idleT, raisedT) / 16f + " blocks into guard against "
+                            + "the shield's " + VANILLA_SHIELD_GUARD_TRAVEL / 16f + ". Past the reference is a "
+                            + "plate leaving the arm rather than repositioning on it");
             assertTriple(floats(idle, hand, "scale"), floats(raised, hand, "scale"),
                     hand + " resizes the Aegis mid-block");
         }
@@ -344,6 +454,33 @@ class VoidforgedAegisBlockingPresentationTest {
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
+
+    /**
+     * How far {@code item/shield} moves its plate from carry to guard in third person, in sixteenths.
+     *
+     * <p>From {@code [10, 6, -4]} to {@code [3.51, 11, -2]}, which is about half a block. It is the yardstick
+     * for the Aegis doing the same thing, because the arm bone the plate hangs off is in the same place for
+     * both items even though the plates themselves are shaped nothing alike.
+     */
+    private static final float VANILLA_SHIELD_GUARD_TRAVEL = 8.44f;
+
+    /**
+     * The sideways shift {@code ItemInHandRenderer.applyItemArmTransform} applies before the display
+     * transform is even consulted, in sixteenths of a block.
+     *
+     * <p>It translates by {@code i * 0.56F} blocks, {@code i} being {@code +1} for the right hand and
+     * {@code -1} for the left. Nothing in a model file can be read as a screen position without it: a display
+     * translation is a correction to where the arm already put the item, not an absolute placement.
+     */
+    private static final float ARM_OFFSET = 0.56f * 16f;
+
+    /** Distance between two display translations, in the sixteenths they are written in. */
+    private static float distance(float[] from, float[] to) {
+        float dx = to[0] - from[0];
+        float dy = to[1] - from[1];
+        float dz = to[2] - from[2];
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
 
     /** The {@code return} value of the Aegis's own {@code getUseDuration}, read out of its source. */
     private static int declaredUseDuration() throws IOException {
@@ -385,29 +522,64 @@ class VoidforgedAegisBlockingPresentationTest {
     }
 
     /**
-     * The left hand's transform must be the right hand's with Y negated, and nothing else.
+     * The two hands must be authored identically, so that the renderer's own negation mirrors them.
      *
-     * <p>{@code ItemTransform.apply} mirrors a left-hand transform by negating {@code translation.x} and both
-     * {@code rotation.y} and {@code rotation.z}, so authoring the left hand as the Y-negated twin is what
-     * makes both hands end up in the same orientation on screen. That is the convention the idle model
-     * already uses; a blocking model that broke it would raise correctly in one hand and wrongly in the other.
+     * <p>{@code ItemTransform.apply} negates {@code translation.x}, {@code rotation.y} and {@code rotation.z}
+     * for the left hand. There are therefore two ways to author a two-handed item, and which one is right
+     * depends on the item.
+     *
+     * <p>A sword points the same way in either fist, so its two hands must agree in absolute terms, and the way
+     * to get that is to pre-negate the left-hand block and cancel {@code apply}'s negation out -- which is
+     * exactly what vanilla's {@code item/handheld} ships, {@code [0, 90, -25]} against {@code [0, -90, 25]}.
+     * A shield is the opposite case. It has to face away from whichever arm carries it, so its two hands must
+     * <em>not</em> agree: they have to be mirror images. The way to get that is to author both slots the same
+     * and let {@code apply}'s negation be the mirror, which is what vanilla's {@code item/shield} ships --
+     * {@code [0, 90, 0]} in both third-person slots, rendering as {@code +X} in the right hand and {@code -X}
+     * in the left.
+     *
+     * <p>This helper used to assert the sword rule, reasoning from {@code item/handheld} because that is the
+     * vanilla model a Duality weapon normally inherits. The Aegis is not a sword in presentation, whatever it
+     * extends in Java, and under the sword rule the hand-written {@code [0, -90, 0]} in
+     * {@code thirdperson_lefthand} was negated straight back to {@code [0, 90, 0]}: both hands presented the
+     * same absolute face, so in the off hand -- the hand a shield is actually carried in -- the plate faced
+     * across its owner's chest instead of outward. The roll check is the same story one axis over. It read
+     * {@code -right[2]} to keep the two hands leaning the same absolute way; a shield's two hands lean opposite
+     * ways, because that is what a mirror does, and vanilla's own {@code firstperson} pair proves it.
      */
     private static void assertMirrored(JsonObject display, String perspective) {
         float[] right = floats(display, perspective + "_righthand", "rotation");
         float[] left = floats(display, perspective + "_lefthand", "rotation");
         assertEquals(right[0], left[0], 1.0e-6f,
-                perspective + " tilts the two hands differently while blocking");
-        assertEquals(-right[1], left[1], 1.0e-6f,
-                perspective + " left hand is not the Y-mirrored twin of the right, so the two hands do not "
-                        + "block the same way once ItemTransform mirrors it");
+                perspective + " tilts the two hands differently while blocking. X is the one rotation apply "
+                        + "does not negate, so the two slots must simply agree on it");
+        assertEquals(right[1], left[1], 1.0e-6f,
+                perspective + " authors rotation.y as " + right[1] + " for the right hand and " + left[1]
+                        + " for the left. item/shield authors one value for both and lets apply's negation be "
+                        + "the mirror; pre-negating here cancels the mirror and points the plate the same "
+                        + "absolute way in both hands, which for the off hand is across the wielder's chest");
         assertEquals(right[2], left[2], 1.0e-6f,
-                perspective + " rolls the two hands differently while blocking");
-        assertTriple(floats(display, perspective + "_righthand", "translation"),
-                floats(display, perspective + "_lefthand", "translation"),
-                perspective + " positions the two hands differently while blocking");
+                perspective + " authors a roll of " + right[2] + " for the right hand and " + left[2]
+                        + " for the left. A shield's two hands lean away from the body, so on screen they lean "
+                        + "opposite ways -- which is what one authored value plus apply's negation produces");
+        // Scale is shared and translation is not, and both halves of that come straight off item/shield.
+        //
+        // Rotation and scale are the parts of a two-handed pose that can be written once. Translation cannot,
+        // because apply negates only its X: Y and Z pass through untouched, so a value that puts the plate in
+        // the right place off the right arm puts it in the wrong place off the left. Vanilla answers per hand
+        // and the numbers are not subtle about it -- item/shield carries at [10, 6, -4] in the right hand and
+        // [10, 6, 12] in the left, sixteen sixteenths apart in Z, because third-person translation is measured
+        // in the arm bone's own frame and the two arms point opposite ways. In first person it authors
+        // [-10, 2, -10] against [10, 0, -10], where even the heights differ, because the roll leans the other
+        // way in the left hand and drags the centering shift with it.
+        //
+        // So an assertion that the two translations are equal is an assertion that one of the hands is wrong.
+        // It used to be here, and it passed for as long as both slots carried the same inherited placeholder.
+        // What pins each hand instead is LegendaryWeaponModelTest (15), which measures each one against the
+        // vanilla shield slot it answers.
         assertTriple(floats(display, perspective + "_righthand", "scale"),
                 floats(display, perspective + "_lefthand", "scale"),
-                perspective + " sizes the two hands differently while blocking");
+                perspective + " sizes the two hands differently while blocking. A shield that is bigger in one "
+                        + "fist than the other is the one part of this that no frame of reference excuses");
     }
 
     private static void assertTriple(float[] expected, float[] actual, String message) {

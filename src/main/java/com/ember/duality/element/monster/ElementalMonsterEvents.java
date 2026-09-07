@@ -158,12 +158,17 @@ public final class ElementalMonsterEvents {
     // ===== TICK =====
 
     /**
-     * Advances the capability's timers and drives cast attempts.
+     * Advances the capability's timers.
      *
      * <p>Server-side only, and gated on the mob actually being elemental so a world full of ordinary mobs
-     * costs one capability lookup per tick and nothing else. Cast attempts are throttled by their own
-     * configured interval on top of the spell's cooldown, which is what stops a monster from re-testing all
-     * nine validations every single tick.
+     * costs one capability lookup per tick and nothing else.
+     *
+     * <p>This used to drive a cast attempt every {@link #castIntervalTicks()} ticks. Hostile mobs are no
+     * longer permitted to cast player Elemental Skills, so {@code ElementalMonsterSpellcaster.tryCast} can
+     * only ever return {@code NO_SPELLCASTING_PERMISSION} now and the call has been removed rather than left
+     * to run nine validations per interval per monster and throw the answer away. The permission itself is
+     * refused at {@code ElementSkillUser.isMonsterSkillUser}, which is the authority; removing this call is
+     * a performance and clarity change, not the enforcement.
      */
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
@@ -177,11 +182,6 @@ public final class ElementalMonsterEvents {
 
         if (cap.tick()) {
             ElementSyncManager.markMonsterDirty(mob);
-        }
-
-        int interval = castIntervalTicks();
-        if (interval > 0 && mob.tickCount % interval == 0 && ElementalMonsterApi.isSpellcaster(mob)) {
-            ElementalMonsterSpellcaster.tryCast(mob);
         }
     }
 

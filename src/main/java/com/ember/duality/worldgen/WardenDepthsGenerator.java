@@ -3,6 +3,7 @@ package com.ember.duality.worldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 
@@ -10,198 +11,193 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
-/**
- * High-level Warden Depths layout planner v2.
- * <p>
- * Constructs a coherent surface medieval castle compound with an interior hidden descent
- * that leads into a multi-room branching underground dungeon network ending at the Abyssal Arena.
- */
 public final class WardenDepthsGenerator {
 
-    private WardenDepthsGenerator() {
-    }
+    /** Straight corridor segments the underground spine is built from. */
+    public static final int CORRIDOR_SEGMENTS = 10;
 
-    /** Rolls a structured dungeon layout anchored at {@code anchor}. Deterministic for a given random source. */
-    public static WardenDepthsLayout plan(RandomSource random, BlockPos anchor) {
-        Planner planner = new Planner(random, anchor);
+    private WardenDepthsGenerator() {}
 
-        // =========================================================
-        // PHASE 1: SURFACE MEDIEVAL FORTRESS COMPOUND (Tier: ENTRANCE, Y = anchor.Y)
-        // =========================================================
-        // R0: Central Keep (Anchored at center)
-        // R1: Courtyard - South of Keep
-        int courtyardIdx = planner.attachTo(0, Direction.SOUTH, WardenRoomType.SURFACE_COURTYARD, WardenDepthTier.ENTRANCE);
+    /**
+     * Plans a dungeon around {@code anchor}.
+     * <p>
+     * Seeded rather than handed a {@link RandomSource} because the seed is part of the result: every shard
+     * of the dungeon has to plan the same layout, and every piece records the seed so the layout can be
+     * reproduced at runtime. Taking the seed here keeps the one that was rolled from and the one that gets
+     * saved from ever being two different things.
+     */
+    public static WardenDepthsLayout plan(long layoutSeed, BlockPos anchor) {
+        RandomSource random = RandomSource.create(layoutSeed);
+        Planner planner = new Planner(random, layoutSeed, anchor);
 
-        if (courtyardIdx != -1) {
-            // R2: Main Entrance Gatehouse - South of Courtyard
-            planner.attachTo(courtyardIdx, Direction.SOUTH, WardenRoomType.SURFACE_GATEHOUSE, WardenDepthTier.ENTRANCE);
-
-            // R3: West Military Wing - West of Courtyard
-            int westWingIdx = planner.attachTo(courtyardIdx, Direction.WEST, WardenRoomType.SURFACE_WEST_WING, WardenDepthTier.ENTRANCE);
-            if (westWingIdx != -1) {
-                // R4: SW Corner Tower
-                planner.attachTo(westWingIdx, Direction.SOUTH, WardenRoomType.SURFACE_TOWER, WardenDepthTier.ENTRANCE);
-                // R5: NW Corner Tower
-                planner.attachTo(westWingIdx, Direction.NORTH, WardenRoomType.SURFACE_TOWER, WardenDepthTier.ENTRANCE);
-            }
-
-            // R6: East Academic/Religious Wing - East of Courtyard
-            int eastWingIdx = planner.attachTo(courtyardIdx, Direction.EAST, WardenRoomType.SURFACE_EAST_WING, WardenDepthTier.ENTRANCE);
-            if (eastWingIdx != -1) {
-                // R7: SE Corner Tower
-                planner.attachTo(eastWingIdx, Direction.SOUTH, WardenRoomType.SURFACE_TOWER, WardenDepthTier.ENTRANCE);
-                // R8: NE Corner Tower
-                planner.attachTo(eastWingIdx, Direction.NORTH, WardenRoomType.SURFACE_TOWER, WardenDepthTier.ENTRANCE);
-            }
-        }
-
-        // =========================================================
-        // PHASE 2: SECRET INTERIOR DESCENT & MULTI-ROOM BRANCHING DUNGEON
-        // =========================================================
-        // The descent to the underground originates INSIDE the Central Keep (South interior wall of Room 0),
-        // descending SOUTH underneath the Courtyard inside the castle perimeter.
-
-        // Tier 1: Basement & Cellars (Y = floorY - 18)
-        int descent1 = planner.attachDescent(0, Direction.SOUTH, WardenDepthTier.EARLY);
-        int basementIdx = planner.attachTo(descent1, Direction.SOUTH, WardenRoomType.BASEMENT_HALL, WardenDepthTier.EARLY);
+        // PHASE 1: Surface CATHEDRAL (Massive gothic castle)
+        int cathedralIdx = planner.addRoom(WardenRoomType.CATHEDRAL, WardenDepthTier.ENTRANCE);
         
-        if (basementIdx != -1) {
-            // Multi-Room Branch 1: Basement Armory & Storage Vault Network (3 rooms)
-            int b1a = planner.attachTo(basementIdx, Direction.WEST, WardenRoomType.COMBAT, WardenDepthTier.EARLY);
-            if (b1a != -1) {
-                int b1b = planner.attachTo(b1a, Direction.WEST, WardenRoomType.CORRIDOR, WardenDepthTier.EARLY);
-                if (b1b != -1) {
-                    planner.attachTo(b1b, Direction.NORTH, WardenRoomType.TREASURE, WardenDepthTier.EARLY);
-                }
-            }
+        // Wings & Towers
+        int westWing = planner.attachTo(cathedralIdx, Direction.WEST, WardenRoomType.WEST_WING, WardenDepthTier.ENTRANCE);
+        if (westWing != -1) planner.attachTo(westWing, Direction.NORTH, WardenRoomType.TOWER, WardenDepthTier.ENTRANCE);
+        
+        int eastWing = planner.attachTo(cathedralIdx, Direction.EAST, WardenRoomType.EAST_WING, WardenDepthTier.ENTRANCE);
+        if (eastWing != -1) planner.attachTo(eastWing, Direction.NORTH, WardenRoomType.TOWER, WardenDepthTier.ENTRANCE);
+        
+        int courtyardIdx = planner.attachTo(cathedralIdx, Direction.NORTH, WardenRoomType.COURTYARD, WardenDepthTier.ENTRANCE);
+        if (courtyardIdx != -1) planner.attachTo(courtyardIdx, Direction.NORTH, WardenRoomType.GATEHOUSE, WardenDepthTier.ENTRANCE);
+        
+        // Descent to underground from cathedral
+        int descentIdx = planner.attachTo(cathedralIdx, Direction.SOUTH, WardenRoomType.DESCENT, WardenDepthTier.ENTRANCE);
+        if (descentIdx == -1) return planner.build();
+        
+        // Advance floor Y down
+        planner.descendFloor();
+
+        // PHASE 2: Underground Straight Main Corridor (up to 20 rooms left/right)
+        //
+        // The critical path - corridor, gate, boss chamber - is laid out before any side room, because a
+        // side room that collides can simply be skipped whereas a missing gate costs the whole end of the
+        // dungeon. Side rooms are centred on their corridor segment and the wider ones overhang its south
+        // end, so a CAVERN on the last segment used to sit exactly where the Final Gate attaches: the gate
+        // lost the collision check, and with it the boss chamber, on roughly one seed in fourteen.
+        int currentSpine = descentIdx;
+
+        int[] segments = new int[CORRIDOR_SEGMENTS];
+        WardenDepthTier[] segmentTiers = new WardenDepthTier[CORRIDOR_SEGMENTS];
+        int segmentCount = 0;
+
+        for (int i = 0; i < CORRIDOR_SEGMENTS; i++) {
+            WardenDepthTier tier = WardenDepthTier.CONTENT_TIERS[Math.min(i / 3, WardenDepthTier.CONTENT_TIERS.length - 1)];
+            int segmentIdx = planner.attachTo(currentSpine, Direction.SOUTH, WardenRoomType.CORRIDOR_SEGMENT, tier);
+            if (segmentIdx == -1) break;
+
+            segments[segmentCount] = segmentIdx;
+            segmentTiers[segmentCount] = tier;
+            segmentCount++;
+            currentSpine = segmentIdx;
         }
 
-        int currentParent = (basementIdx != -1) ? basementIdx : descent1;
+        // PHASE 3: Final Gate
+        int gateIdx = planner.attachTo(currentSpine, Direction.SOUTH, WardenRoomType.FINAL_GATE, WardenDepthTier.BOSS);
 
-        // Tier 2: Ancient Crypt (Y = floorY - 36)
-        int descent2 = planner.attachDescent(currentParent, Direction.EAST, WardenDepthTier.EARLY);
-        int cryptIdx = planner.attachTo(descent2, Direction.EAST, WardenRoomType.CRYPT_HALL, WardenDepthTier.EARLY);
-
-        if (cryptIdx != -1) {
-            // Multi-Room Branch 2: Ancient Tomb Vault Network (3 rooms)
-            int b2a = planner.attachTo(cryptIdx, Direction.NORTH, WardenRoomType.CORRIDOR, WardenDepthTier.EARLY);
-            if (b2a != -1) {
-                int b2b = planner.attachTo(b2a, Direction.NORTH, WardenRoomType.COMBAT, WardenDepthTier.EARLY);
-                if (b2b != -1) {
-                    planner.attachTo(b2b, Direction.EAST, WardenRoomType.TREASURE, WardenDepthTier.EARLY);
-                }
-            }
+        if (gateIdx != -1) {
+            // PHASE 4: Huge Final Boss Chamber (Godlike boss)
+            planner.attachTo(gateIdx, Direction.SOUTH, WardenRoomType.FINAL_BOSS_CHAMBER, WardenDepthTier.BOSS);
         }
 
-        currentParent = (cryptIdx != -1) ? cryptIdx : descent2;
+        // PHASE 5: Side rooms off the corridor, up to two per segment
+        int totalRooms = 0;
+        int safeRoomTarget = random.nextIntBetweenInclusive(4, 18); // Assign safe room randomly to one of the valid slots
 
-        // Tier 3: Underground Ancient Fortress (Y = floorY - 54)
-        int descent3 = planner.attachDescent(currentParent, Direction.SOUTH, WardenDepthTier.MID);
-        int fortressIdx = planner.attachTo(descent3, Direction.SOUTH, WardenRoomType.FORTRESS_HALL, WardenDepthTier.MID);
+        WardenRoomType[] variations = {
+            WardenRoomType.COMBAT_ROOM, WardenRoomType.CRYPT,
+            WardenRoomType.FORGE, WardenRoomType.CAVERN,
+            WardenRoomType.FORTRESS_HALL, WardenRoomType.WARDEN_COMPLEX
+        };
 
-        if (fortressIdx != -1) {
-            // Multi-Room Branch 3: Fortress Garrison & Treasury Network (3 rooms)
-            int b3a = planner.attachTo(fortressIdx, Direction.WEST, WardenRoomType.COMBAT, WardenDepthTier.MID);
-            if (b3a != -1) {
-                int b3b = planner.attachTo(b3a, Direction.NORTH, WardenRoomType.CORRIDOR, WardenDepthTier.MID);
-                if (b3b != -1) {
-                    planner.attachTo(b3b, Direction.WEST, WardenRoomType.TREASURE, WardenDepthTier.MID);
-                }
-            }
+        for (int i = 0; i < segmentCount; i++) {
+            int segmentIdx = segments[i];
+            WardenDepthTier tier = segmentTiers[i];
+
+            // Try attach Left (EAST)
+            WardenRoomType typeLeft = (totalRooms == safeRoomTarget) ? WardenRoomType.SAFE_ROOM : variations[random.nextInt(variations.length)];
+            int leftIdx = planner.attachTo(segmentIdx, Direction.EAST, typeLeft, tier);
+            if (leftIdx != -1) totalRooms++;
+
+            // Try attach Right (WEST)
+            WardenRoomType typeRight = (totalRooms == safeRoomTarget) ? WardenRoomType.SAFE_ROOM : variations[random.nextInt(variations.length)];
+            int rightIdx = planner.attachTo(segmentIdx, Direction.WEST, typeRight, tier);
+            if (rightIdx != -1) totalRooms++;
         }
 
-        currentParent = (fortressIdx != -1) ? fortressIdx : descent3;
-
-        // Tier 4: Deep Caverns Bridge & Chasm (Y = floorY - 72)
-        int descent4 = planner.attachDescent(currentParent, Direction.WEST, WardenDepthTier.MID);
-        int cavernIdx = planner.attachTo(descent4, Direction.WEST, WardenRoomType.CAVERN_CHASM, WardenDepthTier.MID);
-
-        if (cavernIdx != -1) {
-            // Multi-Room Branch 4: Cavern Overlook Network (2 rooms)
-            int b4a = planner.attachTo(cavernIdx, Direction.NORTH, WardenRoomType.CORRIDOR, WardenDepthTier.MID);
-            if (b4a != -1) {
-                planner.attachTo(b4a, Direction.NORTH, WardenRoomType.COMBAT, WardenDepthTier.MID);
-            }
+        // Ensure at least 1 safe room if we somehow missed the target. Only a side room is ever converted:
+        // the critical path is planned by this point, and turning the boss chamber into a safe room would
+        // end the dungeon in a 15-block cell.
+        if (!planner.types.contains(WardenRoomType.SAFE_ROOM)) {
+             for (int i = planner.types.size() - 1; i >= 0; i--) {
+                 if (planner.types.get(i).isCombatRoom()) {
+                     planner.types.set(i, WardenRoomType.SAFE_ROOM);
+                     break;
+                 }
+             }
         }
 
-        currentParent = (cavernIdx != -1) ? cavernIdx : descent4;
-
-        // Tier 5: Warden Containment Complex (Y = floorY - 90)
-        int descent5 = planner.attachDescent(currentParent, Direction.SOUTH, WardenDepthTier.DEEP);
-        int complexIdx = planner.attachTo(descent5, Direction.SOUTH, WardenRoomType.WARDEN_COMPLEX, WardenDepthTier.DEEP);
-
-        if (complexIdx != -1) {
-            // Multi-Room Branch 5: Containment Laboratory Network (2 rooms)
-            int b5a = planner.attachTo(complexIdx, Direction.EAST, WardenRoomType.COMBAT, WardenDepthTier.DEEP);
-            if (b5a != -1) {
-                planner.attachTo(b5a, Direction.NORTH, WardenRoomType.TREASURE, WardenDepthTier.DEEP);
-            }
-        }
-
-        currentParent = (complexIdx != -1) ? complexIdx : descent5;
-
-        // Tier 6: Abyssal Boss Arena (Y = floorY - 108)
-        int descent6 = planner.attachDescent(currentParent, Direction.SOUTH, WardenDepthTier.BOSS);
-        planner.attachTo(descent6, Direction.SOUTH, WardenRoomType.ABYSSAL_ARENA, WardenDepthTier.BOSS);
-
-        WardenDepthsLayout layout = planner.build();
-        requireBossTerminus(layout);
-        return layout;
-    }
-
-    private static void requireBossTerminus(WardenDepthsLayout layout) {
-        WardenDepthsLayout.Room arena = layout.bossRoom();
-
-        if (arena.type() != WardenRoomType.BOSS && arena.type() != WardenRoomType.ABYSSAL_ARENA) {
-            throw new IllegalStateException("Warden Depths must end at the boss arena, ended at " + arena.type());
-        }
-        if (arena.exit() != null) {
-            throw new IllegalStateException("Warden Depths boss arena must be terminal, has exit " + arena.exit());
-        }
-        if (arena.doorways().isEmpty()) {
-            throw new IllegalStateException("Warden Depths boss arena must be connected to the path");
-        }
-    }
-
-    /** Turns a plan into structure pieces. Makes no random calls. */
-    public static void assemble(StructurePiecesBuilder builder, WardenDepthsLayout layout) {
-        List<WardenDepthsLayout.Room> rooms = layout.rooms();
-        for (int i = 0; i < rooms.size(); i++) {
-            builder.addPiece(new WardenDepthsPiece(i, rooms.get(i)));
-        }
+        return planner.build();
     }
 
     /**
-     * Anchor-based layout planner that structures rooms around explicit topological connections,
-     * maintaining 100% door alignment and 3D collision safety.
+     * Whether {@code shard} is responsible for any of the dungeon's rooms.
+     * <p>
+     * Lets a candidate chunk find out whether it is one of the dungeon's shards without needing the world,
+     * which is what keeps the sampling in {@code WardenDepthsStructure} off the heightmap for the
+     * overwhelming majority of chunks that turn out to own nothing.
      */
-    private static final class Planner {
+    public static boolean hasRoomsFor(WardenDepthsLayout layout, ChunkPos shard) {
+        for (WardenDepthsLayout.Room room : layout.rooms()) {
+            if (WardenDepthsSiting.shardFor(room.bounds()).equals(shard)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
+    /**
+     * Adds the rooms {@code shard} is responsible for, and only those.
+     * <p>
+     * Each room goes to exactly one shard — {@link WardenDepthsSiting#shardFor} is a pure function of the
+     * room's own bounds, so every shard reaches the same verdict about every room without coordinating.
+     * That is what makes the rooms of a dungeon add up to the whole dungeon, each built once.
+     * <p>
+     * {@code genDepth} stays the room's index in the full layout rather than its index within the shard, so
+     * a piece keeps the same identity regardless of how the dungeon was divided.
+     */
+    public static void assemble(StructurePiecesBuilder builder, WardenDepthsLayout layout, ChunkPos shard) {
+        List<WardenDepthsLayout.Room> rooms = layout.rooms();
+        for (int i = 0; i < rooms.size(); i++) {
+            WardenDepthsLayout.Room room = rooms.get(i);
+            if (WardenDepthsSiting.shardFor(room.bounds()).equals(shard)) {
+                builder.addPiece(new WardenDepthsPiece(i, room, layout.anchor(), layout.seed()));
+            }
+        }
+    }
+
+    private static final class Planner {
         private final RandomSource random;
-        private final List<WardenRoomType> types = new ArrayList<>();
-        private final List<WardenDepthTier> tiers = new ArrayList<>();
-        private final List<BoundingBox> boxes = new ArrayList<>();
-        private final List<EnumSet<Direction>> roomDoorways = new ArrayList<>();
-        private final List<Direction> roomExits = new ArrayList<>();
+        private final long layoutSeed;
+        private final int anchorX;
         private final int anchorY;
+        private final int anchorZ;
         private int currentFloorY;
 
-        Planner(RandomSource random, BlockPos anchor) {
+        final List<WardenRoomType> types = new ArrayList<>();
+        final List<WardenDepthTier> tiers = new ArrayList<>();
+        final List<BoundingBox> boxes = new ArrayList<>();
+        final List<EnumSet<Direction>> roomDoorways = new ArrayList<>();
+        final List<Direction> roomExits = new ArrayList<>();
+
+        Planner(RandomSource random, long layoutSeed, BlockPos anchor) {
             this.random = random;
+            this.layoutSeed = layoutSeed;
+            this.anchorX = anchor.getX();
             this.anchorY = anchor.getY();
+            this.anchorZ = anchor.getZ();
             this.currentFloorY = anchor.getY();
+        }
 
-            // Central Keep (Room Index 0)
-            WardenRoomType keep = WardenRoomType.SURFACE_KEEP;
-            int width = keep.rollCross(random);
-            int depth = keep.rollLength(random);
-
-            this.types.add(keep);
-            this.tiers.add(WardenDepthTier.ENTRANCE);
-            this.boxes.add(new BoundingBox(anchor.getX(), this.anchorY, anchor.getZ(),
-                    anchor.getX() + width - 1, this.anchorY + keep.height() - 1, anchor.getZ() + depth - 1));
+        int addRoom(WardenRoomType type, WardenDepthTier tier) {
+            int width = type.rollCross(random);
+            int depth = type.rollLength(random);
+            int idx = this.boxes.size();
+            this.types.add(type);
+            this.tiers.add(tier);
+            this.boxes.add(new BoundingBox(
+                anchorX, currentFloorY, anchorZ, 
+                anchorX + width - 1, currentFloorY + type.height() - 1, anchorZ + depth - 1
+            ));
             this.roomDoorways.add(EnumSet.noneOf(Direction.class));
             this.roomExits.add(null);
+            return idx;
+        }
+        
+        void descendFloor() {
+            this.currentFloorY -= WardenDepthTier.SURFACE_DROP;
         }
 
         int attachTo(int parentIdx, Direction dir, WardenRoomType type, WardenDepthTier tier) {
@@ -211,14 +207,26 @@ public final class WardenDepthsGenerator {
 
             int cross = type.rollCross(this.random);
             int length = type.rollLength(this.random);
-            int y0 = (tier == WardenDepthTier.ENTRANCE) ? this.anchorY : this.currentFloorY;
+
+            // Almost every room stands on the floor the planner has reached. The two that bridge a vertical
+            // step do not: each hangs below it by the drop it walks, and is tall enough to reach back up to
+            // the floor it was entered from. The stairwell is entered through the cathedral's south wall
+            // SURFACE_DROP above its own floor; the final chamber is entered from the Final Gate's balcony
+            // ARENA_DROP above its own floor. WardenDepthsPiece.doorwayBase puts those two doorways at the
+            // matching height, and nothing else in the dungeon changes level.
+            int drop = switch (type) {
+                case DESCENT -> WardenDepthTier.SURFACE_DROP;
+                case FINAL_BOSS_CHAMBER -> WardenDepthTier.ARENA_DROP;
+                default -> 0;
+            };
+            int y0 = this.currentFloorY - drop;
             int y1 = y0 + type.height() - 1;
 
             BoundingBox parentBox = this.boxes.get(parentIdx);
             BoundingBox candidate = attach(parentBox, dir, cross, length, y0, y1);
 
             if (collides(this.boxes, candidate)) {
-                return -1; // Omit conflicting optional rooms
+                return -1;
             }
 
             int newIdx = this.boxes.size();
@@ -228,47 +236,22 @@ public final class WardenDepthsGenerator {
             this.roomDoorways.add(EnumSet.noneOf(Direction.class));
             this.roomExits.add(null);
 
-            // Register reciprocal doorway connection
             this.roomDoorways.get(parentIdx).add(dir);
             this.roomDoorways.get(newIdx).add(dir.getOpposite());
-            this.roomExits.set(parentIdx, dir);
 
-            return newIdx;
-        }
-
-        int attachDescent(int parentIdx, Direction dir, WardenDepthTier targetTier) {
-            WardenRoomType type = WardenRoomType.DESCENT;
-            int cross = type.rollCross(this.random);
-            int length = type.rollLength(this.random);
-
-            // DESCENT piece spans from upper floor level down to target floor level (FLOOR_DROP = 18)
-            int y0 = this.currentFloorY - WardenDepthTier.FLOOR_DROP;
-            int y1 = this.currentFloorY + type.height() - 1;
-
-            BoundingBox parentBox = this.boxes.get(parentIdx);
-            BoundingBox candidate = attach(parentBox, dir, cross, length, y0, y1);
-
-            int newIdx = this.boxes.size();
-            this.types.add(type);
-            this.tiers.add(targetTier);
-            this.boxes.add(candidate);
-            this.roomDoorways.add(EnumSet.noneOf(Direction.class));
-            this.roomExits.add(dir); // DESCENT exit direction
-
-            // Register reciprocal doorways
-            this.roomDoorways.get(parentIdx).add(dir);
-            this.roomDoorways.get(newIdx).add(dir.getOpposite());
-            this.roomExits.set(parentIdx, dir);
-
-            // Advance working floor cursor down by FLOOR_DROP
-            this.currentFloorY -= WardenDepthTier.FLOOR_DROP;
+            // The exit is the way onward along the critical path, not simply the last room attached. Recording
+            // every attachment left the cathedral's exit pointing at whichever of its four neighbours the
+            // planner happened to reach last, and every corridor segment's exit pointing sideways at a side
+            // room rather than south at the next segment.
+            if (type.isSpine()) {
+                this.roomExits.set(parentIdx, dir);
+            }
 
             return newIdx;
         }
 
         WardenDepthsLayout build() {
             List<WardenDepthsLayout.Room> rooms = new ArrayList<>(this.boxes.size());
-
             for (int i = 0; i < this.boxes.size(); i++) {
                 rooms.add(new WardenDepthsLayout.Room(
                         this.types.get(i),
@@ -278,8 +261,8 @@ public final class WardenDepthsGenerator {
                         this.roomExits.get(i)
                 ));
             }
-
-            return new WardenDepthsLayout(List.copyOf(rooms));
+            return new WardenDepthsLayout(new BlockPos(this.anchorX, this.anchorY, this.anchorZ),
+                    this.layoutSeed, List.copyOf(rooms));
         }
     }
 
@@ -323,7 +306,6 @@ public final class WardenDepthsGenerator {
                 return true;
             }
         }
-
         return false;
     }
 

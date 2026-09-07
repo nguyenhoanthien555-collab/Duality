@@ -38,6 +38,16 @@
           "type": "minecraft:item",
           "name": "duality:artifact_core",
           "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_piece",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:dark_piece",
+          "weight": 8
         }
       ]
     },

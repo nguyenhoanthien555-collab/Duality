@@ -80,10 +80,16 @@ public class AddItemModifier extends LootModifier {
                     if (savedData.isGenerated()) {
                         return generatedLoot;
                     }
+                    // Marked before the item is added, in the same branch. An instance that is created
+                    // and granted without being marked would pay the relic on every qualifying chest
+                    // until the next save — the one-per-world rule must hold within the session too,
+                    // not only across restarts.
                     savedData.markGenerated();
+                    generatedLoot.add(new ItemStack(item));
                 }
+            } else {
+                generatedLoot.add(new ItemStack(item));
             }
-            generatedLoot.add(new ItemStack(item));
         }
         return generatedLoot;
     }
@@ -95,7 +101,11 @@ public class AddItemModifier extends LootModifier {
         public void markGenerated() { this.generated = true; setDirty(); }
         @Override
         public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
-            tag.putBoolean("generated", true);
+            // The field, not a literal true. Writing true unconditionally meant the saved state could
+            // claim a generation that never happened: the data is created lazily (only on a successful
+            // roll), but any save of a not-yet-marked instance would have locked the relic out of the
+            // world forever on disk while the in-memory flag still said otherwise.
+            tag.putBoolean("generated", this.generated);
             return tag;
         }
     }

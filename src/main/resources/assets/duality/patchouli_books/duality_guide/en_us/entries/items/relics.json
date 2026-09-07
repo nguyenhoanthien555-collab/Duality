@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "The Seven, Continued",
-      "text": "$(li)$(l)Void Crystal$() — $(o)Epic$(), +10% Universal. $(o)5%$() of dungeon chests. Balance-leaning.$(li)$(l)Duality Fragment$() — $(o)Legendary$(), +12% Universal. $(o)3%$() of End City treasure.$(li)$(6)Celestial Core$() — $(o)Legendary$(), +15% Light (spells). $(o)5%$() of Ancient City chests.$(li)$(l)Origin Fragment$() — $(o)Mythic$(), +15% Universal. $(o)3%$() of Ancient City chests, and the heart of the Relic of Harmony.$(br2)Four of these — Darkness Core, Nether Soul, Void Crystal and Duality Fragment — also sit in the $(l)Warden Depths$() rare chest."
+      "text": "$(li)$(l)Void Crystal$() — $(o)Epic$(), +10% Universal. $(o)5%$() of dungeon chests. Balance-leaning.$(li)$(l)Duality Fragment$() — $(o)Legendary$(), +12% Universal. $(o)3%$() of End City treasure.$(li)$(6)Celestial Core$() — $(o)Legendary$(), +15% Light (spells). $(o)5%$() of Ancient City chests.$(li)$(l)Origin Fragment$() — $(o)Mythic$(), +15% Universal. $(o)3%$() of Ancient City chests, and the heart of the Relic of Harmony.$(br2)$(l)Origin Fragment$() rewards finishing what you started: a kill on a target you personally brought under $(o)30%$() health opens a $(l)Judgement$() window — $(o)5 seconds$() in which your element damage hits $(o)15%$() harder. A kill someone else softened pays nothing.$(br2)Four of these — Darkness Core, Nether Soul, Void Crystal and Duality Fragment — also sit in the $(l)Warden Depths$() rare chest."
     },
     {
       "type": "patchouli:text",
@@ -47,13 +47,13 @@
     {
       "type": "patchouli:text",
       "title": "The Three You Must Craft",
-      "text": "No mob drops these. There is exactly one way to each.$(br2)$(li)$(6)Relic of Peace$() — $(o)Epic$(), +12% Light (spells). Two golden apples, a Holy Crest, a Prismatic Gem.$(li)$(l)Relic of Harmony$() — $(o)Mythic$(), +15% Universal. Two diamond blocks and two Origin Fragments, so it costs two Ancient City finds.$(li)$(5)Relic of Void$() — $(o)Mythic$(), +15% Universal. Two Void Crystals and two Echo Cores.$(br2)Note the Void: it is Dark-aligned for your path, yet its damage is Universal."
+      "text": "No mob drops these. There is exactly one way to each.$(br2)$(li)$(6)Relic of Peace$() — $(o)Epic$(), +12% Light (spells). Two golden apples, a Holy Crest, a Prismatic Gem.$(li)$(l)Relic of Harmony$() — $(o)Mythic$(), +15% Universal, and for $(o)3s after every cast$() you take $(o)15%$() less damage. Two diamond blocks and two Origin Fragments, so it costs two Ancient City finds.$(li)$(5)Relic of Void$() — $(o)Mythic$(), +15% Universal. Below $(o)half health$() the Void feeds you: part of the damage you take comes back as healing, and your strikes afflict their target with Darkness. Two Void Crystals and two Echo Cores.$(br2)Note the Void: it is Dark-aligned for your path, yet its damage is Universal. It is the one relic that pays you for $(o)not retreating$()."
     },
     {
       "type": "patchouli:crafting",
       "title": "Relic of Void",
       "recipe": "duality:relic_of_void",
-      "text": "Two $(l)Void Crystals$() on the arms, two $(l)Echo Cores$() above and below, a $(l)Relic Fragment$() at the centre.$(br2)Every crystal is a separate 5% dungeon chest — or four Echo Cores of its own — so the Void asks for Wardens whichever way you come at it."
+      "text": "Two $(l)Void Crystals$() on the arms, two $(l)Echo Cores$() above and below, a $(l)Relic Fragment$() at the centre.$(br2)Every crystal is a separate 5% dungeon chest — or four Echo Cores of its own — so the Void asks for Wardens whichever way you come at it.$(br2)Below half health it converts danger into sustain — 3 half-hearts back on every hit absorbed, and Darkness riding every swing. The risk window is where it lives."
     },
     {
       "type": "patchouli:crafting",

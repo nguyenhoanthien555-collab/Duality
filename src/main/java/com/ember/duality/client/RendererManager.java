@@ -72,6 +72,10 @@ public final class RendererManager {
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         Duality.LOGGER.debug("RendererManager: client logging out");
         if (event.getPlayer() != null) BalanceClientData.clear(event.getPlayer().getUUID());
+        // Not keyed by player, so it cannot be cleared per player -- and it has to be cleared, because the
+        // server only sends these counters when they change. A board left standing at the moment of
+        // disconnect would otherwise still be in the next world's tooltips.
+        com.ember.duality.client.hud.LegendaryStacksClientData.reset();
         shutdownRenderers();
     }
 

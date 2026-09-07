@@ -21,10 +21,14 @@ import net.minecraftforge.fml.common.Mod;
  * Void Ward: building the board through successful blocks while the fight lasts, and spending it when
  * something lands.
  *
- * <p>The ramp is on a tick handler rather than on {@code hurtEnemy} because the specification asks for a
- * stack per second <em>in combat</em>, not a stack per hit. Those are genuinely different mechanics: a stack
- * per hit would reward the wielder for attacking, and this is a defensive weapon whose whole point is that it
- * also works for a player who spent the fight running away.
+ * <p>The ramp is on {@link ShieldBlockEvent} rather than on {@code hurtEnemy}, which is the whole reason this
+ * is a Shielding item and not a weapon with a defensive rider. A stack per hit dealt would reward the wielder
+ * for attacking; a stack per second in combat would reward them for being present. A stack per block rewards
+ * the one thing the item is for, and it is self-limiting in a way neither of the others is: a block costs the
+ * wielder the swing they did not take, so the board is bought with offence rather than granted by the clock.
+ *
+ * <p>The tick handler that remains does one job -- dropping the board when the fight ends or the weapon is put
+ * away. See {@link #onPlayerTick}.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class VoidforgedAegisEvents {
@@ -54,28 +58,28 @@ public final class VoidforgedAegisEvents {
     // Building
     // ------------------------------------------------------------------
 
+    /**
+     * Reset on combat end, and on putting the weapon away.
+     *
+     * <p>Both are the same instruction from the player's point of view -- the board belongs to a fight being
+     * fought with this weapon -- and clearing on either means a player cannot bank a full board, swap to a bow
+     * and keep it.
+     *
+     * <p>The stack window would lapse on its own shortly after this too. That redundancy is on purpose: this is
+     * the mechanism, the window is the backstop, and a tick handler that stops running for any reason should not
+     * be able to leave a permanent 42% damage reduction behind.
+     */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
 
-        boolean holding = !held(player).isEmpty();
-        boolean fighting = holding && CombatState.inCombat(player);
+        boolean fighting = !held(player).isEmpty() && CombatState.inCombat(player);
+        if (fighting) return;
 
-        if (!fighting) {
-            // Reset on combat end, and on putting the weapon away. Both are the same instruction from the
-            // player's point of view -- the board belongs to a fight being fought with this weapon -- and
-            // clearing on either means a player cannot bank five stacks, swap to a bow and keep them.
-            //
-            // The stack window would lapse on its own shortly after this too. That redundancy is on purpose:
-            // this is the mechanism, the window is the backstop, and a tick handler that stops running for
-            // any reason should not be able to leave a permanent 30% damage reduction behind.
-            if (stacks(player) > 0) {
-                WeaponStacks.clear(player, VoidforgedAegisItem.KEY_WARD, player.getUUID());
-            }
-            return;
+        if (stacks(player) > 0) {
+            WeaponStacks.clear(player, VoidforgedAegisItem.KEY_WARD, player.getUUID());
         }
-
     }
 
     /** A successful defensive interaction is the passive's stack trigger. */
@@ -116,13 +120,13 @@ public final class VoidforgedAegisEvents {
      *
      * <p>{@code LivingDamageEvent}, not {@code LivingHurtEvent}, and the reason is that this one is a promise
      * about a percentage. Forge fires {@code LivingDamageEvent} after armour and resistance have already been
-     * taken off and before absorption hearts are consumed, so a 30% cut here is 30% of the damage that was
+     * taken off and before absorption hearts are consumed, so a 42% cut here is 42% of the damage that was
      * genuinely about to reach the wielder -- exactly what the tooltip says.
      *
      * <p>Applying it on {@code LivingHurtEvent} instead would have been quietly <em>stronger</em> than
      * advertised. The vanilla armour term is {@code clamp(armour - damage / f, ...)}, so it depends on the
      * size of the hit: shrinking the damage first makes armour pierce less and reduce more, and the two
-     * effects would compound into more than 30% without either line saying so. This is also the event
+     * effects would compound into more than 42% without either line saying so. This is also the event
      * {@code DualityArmorEvents} already uses for the same job, so the mod has one answer rather than two.
      *
      * <p>Priority is left at default. The Aegis reads the amount it is handed and multiplies it once, so it

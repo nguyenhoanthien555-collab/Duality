@@ -18,9 +18,11 @@ public class PlayerAlignmentData {
     private int darkItems;
     private int balanceItems;
     private AlignmentType currentPath;
+    private AlignmentStance stance;
 
     public PlayerAlignmentData() {
         this.currentPath = AlignmentType.BALANCED;
+        this.stance = AlignmentStance.BALANCE;
     }
 
     public int getLightScore() { return lightScore; }
@@ -32,14 +34,36 @@ public class PlayerAlignmentData {
     public int getBalanceItems() { return balanceItems; }
     public AlignmentType getCurrentPath() { return currentPath; }
 
-    public void setScores(int light, int dark, int balance, int effDiff) {
+    /** The four-valued stance this data was computed under. Never null. */
+    public AlignmentStance getStance() { return stance; }
+
+    /**
+     * Records one poll's result.
+     *
+     * <p>The path is derived from the stance rather than re-derived from the scores. Those two used to be
+     * separate calculations over the same numbers: {@code AlignmentType.fromScores} called a loadout
+     * BALANCED whenever {@code |light - dark| <= 15}, so a player wearing 12 Light and nothing else had a
+     * LIGHT stance and a BALANCED path at the same time — and the combat announcement fired off the path
+     * while every gameplay rule read the stance. One source now.
+     */
+    public void setScores(int light, int dark, int balance, int effDiff, AlignmentStance stance) {
         this.lightScore = light;
         this.darkScore = dark;
         this.balanceScore = balance;
         this.effectiveDiff = effDiff;
-        // effDiff is clamped to max(0, |light-dark| - balance), so it can never exceed |light-dark|.
-        // The correction term this line used to subtract was therefore always zero.
-        this.currentPath = AlignmentType.fromScores(light, dark);
+        this.stance = stance != null ? stance : AlignmentStance.BALANCE;
+        this.currentPath = this.stance.toPath();
+    }
+
+    /**
+     * Records one poll's result, deriving the stance from the scores.
+     *
+     * <p>For the client, which receives ledger totals over the wire and can recompute the stance from them
+     * exactly — {@link AlignmentStance#of} reads nothing but those two numbers, so no extra field has to be
+     * sent and the client cannot hold a stance that disagrees with the scores beside it.
+     */
+    public void setScores(int light, int dark, int balance, int effDiff) {
+        setScores(light, dark, balance, effDiff, AlignmentStance.of(light, dark));
     }
 
     /** The number of equipped items leaning each way, as counted by the alignment poll. */

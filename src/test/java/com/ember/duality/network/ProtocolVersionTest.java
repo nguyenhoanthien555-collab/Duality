@@ -24,8 +24,8 @@ class ProtocolVersionTest {
     private static final Path MOD_NETWORK =
             Path.of("src", "main", "java", "com", "ember", "duality", "network", "ModNetwork.java");
 
-    /** Registrations at the time the SyncAlignment packet was appended. */
-    private static final int EXPECTED_PACKET_COUNT = 25;
+    /** Registrations at the time the legendary-stacks packet was appended. */
+    private static final int EXPECTED_PACKET_COUNT = 26;
 
     private static String source() {
         assertTrue(Files.isRegularFile(MOD_NETWORK),
@@ -46,13 +46,13 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The protocol version is 5")
-    void protocolVersionIsFive() {
-        // Bumped from 4 because a packet was added to the channel. A client on 4 and a server on 5 must be
+    @DisplayName("The protocol version is 6")
+    void protocolVersionIsSix() {
+        // Bumped from 5 because a packet was added to the channel. A client on 5 and a server on 6 must be
         // refused at handshake rather than desynchronise on an unknown ID.
-        assertTrue(source().contains("PROTOCOL_VERSION = \"5\""),
-                "ModNetwork must declare protocol version 5");
-        assertFalse(source().contains("PROTOCOL_VERSION = \"4\""));
+        assertTrue(source().contains("PROTOCOL_VERSION = \"6\""),
+                "ModNetwork must declare protocol version 6");
+        assertFalse(source().contains("PROTOCOL_VERSION = \"5\""));
     }
 
     @Test
@@ -84,12 +84,12 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The Sync Alignment packet is registered last, so no existing ID shifted")
+    @DisplayName("The legendary-stacks packet is registered last, so no existing ID shifted")
     void newPacketIsAppendedLast() {
         String source = source();
         int lastRegistration = source.lastIndexOf("registerMessage(packetId++");
         assertTrue(lastRegistration > 0, "No registrations found");
-        assertTrue(source.substring(lastRegistration).contains("SyncAlignmentPacket"),
+        assertTrue(source.substring(lastRegistration).contains("S2CLegendaryStacksPacket"),
                 "The added packet must be the last registration, or every packet after it changes ID");
     }
 }

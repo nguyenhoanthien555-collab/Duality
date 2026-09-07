@@ -23,8 +23,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Leviathan's Fang — a Light weapon that counts its own hits on a target and spends the eighth on damage
- * armour cannot stop.
+ * Leviathan's Fang — a Light weapon that counts its own hits on a target and spends the sixth on damage
+ * armour cannot stop, sized to what the target is.
  *
  * <p>The counter is per target <em>and</em> per wielder, held by {@link WeaponStacks}, and it lapses if the
  * player stops hitting. That combination is the whole mechanic: the payoff is not a cooldown that ticks
@@ -34,42 +34,68 @@ import java.util.List;
  *
  * <p>The reward is {@link DualityDamageTypes#TRUE_STRIKE}, which is why the type had to exist at all. A
  * flat bonus that armour reduced would have been worth least against exactly the enemies worth spending
- * eight hits on, and the weapon would have read as a worse sword with extra steps. Ignoring armour instead
- * inverts the curve: against an unarmoured mob the eighth hit is worth exactly the 18 points a flat bonus
- * would have been, and against a heavily armoured one it is worth more than the seven that set it up.
+ * six hits on, and the weapon would have read as a worse sword with extra steps.
+ *
+ * <p>Ignoring armour was not enough on its own, and that is what this rework fixes. Almost nothing in this
+ * game wears armour — a skeleton, a creeper, the Ender Dragon and the Warden all have zero — so "armour
+ * cannot stop it" was a promise the game had no way to keep, and against the durable targets the count exists
+ * to reward, a flat 18 was 9% of the smallest vanilla boss and under 2% of the largest. The payoff now scales
+ * with what the target is: {@link LegendaryRules.Leviathan#deepWound} adds a share of the target's maximum
+ * health on top of the flat floor, to a hard ceiling. Against an ordinary mob that is the 18 it always was;
+ * against something with a health bar worth six committed hits it is the weapon's identity finally paying out.
  */
 public class LeviathanFangItem extends SwordItem {
 
-    /** Hits on one target before the Fang spends them. */
-    private static final int HITS_TO_PROC = 8;
+    /**
+     * Hits on one target before the Fang spends them.
+     *
+     * <p>Six rather than eight. Eight is 4.0 seconds of uninterrupted commitment to a single enemy at this
+     * weapon's swing rate, longer than most fights in the mod last against one target; six is 3.0, and that is
+     * the difference between a mechanic that fires in a real fight and one a player only reads about on the
+     * tooltip. Held in {@link LegendaryRules.Leviathan} with the rest of the tuning, where a test can reach it.
+     */
+    private static final int HITS_TO_PROC = LegendaryRules.Leviathan.HITS_TO_PROC;
 
     /**
-     * True damage the eighth hit adds.
+     * The flat floor of Deep Wound, before the target's own size is added.
      *
-     * <p>Paced by the cooldown rather than by the count: eight hits take 4.0 seconds at this weapon's swing
-     * rate, which is half the 8 second cooldown, so the cooldown is the real limit and 18 damage every 8
-     * seconds is 2.25 damage per second on top of 14.0 of melee. That puts the Fang at 16.25 against the
-     * Aethernox Bow's 20.0 and the Eclipse Blade's 24.84, which is where a High-tier recipe belongs
-     * underneath two Very High ones.
-     *
-     * <p>The largest instant it can produce is 25.0 — one 7.0 swing plus this — against the weakest vanilla
-     * boss's 200 health, so 12.5%, in line with the blade's 12% detonation ceiling. Nothing multiplies it:
-     * the strike is a separate damage instance with {@code scaling: never}, so difficulty does not touch it
-     * and no on-hit handler in the mod reads a true-strike source as a melee swing.
+     * <p>Unchanged at 18, deliberately. An ordinary mob is meant to see exactly the strike it always saw; the
+     * buff is meant to arrive where the old number was worthless, not everywhere at once.
      */
-    private static final float TRUE_DAMAGE = 18f;
+    private static final float TRUE_DAMAGE_BASE = LegendaryRules.Leviathan.TRUE_DAMAGE_BASE;
 
-    /** Cooldown on the proc, in ticks, per wielder rather than per target. */
-    private static final int COOLDOWN_TICKS = 160;
+    /** Share of the target's maximum health Deep Wound adds on top of the floor. */
+    private static final float MAX_HEALTH_FRACTION = LegendaryRules.Leviathan.MAX_HEALTH_FRACTION;
+
+    /**
+     * Ceiling on one Deep Wound.
+     *
+     * <p>The cap is what makes a percentage of maximum health safe here. Without it the strike would grow
+     * without bound against any modded entity with a large pool, and a true-damage instance that scales forever
+     * is a weapon that trivialises exactly the fights it was priced against. The ceiling is reached at 700
+     * maximum health, above every vanilla boss, so the curve is live across the range the mod actually contains
+     * and flat beyond it.
+     */
+    private static final float TRUE_DAMAGE_CAP = LegendaryRules.Leviathan.TRUE_DAMAGE_CAP;
+
+    /**
+     * Cooldown on the proc, in ticks, per wielder rather than per target.
+     *
+     * <p>Eight seconds down to six. The cooldown was always the real pace limiter rather than the count — six
+     * hits take 3.0 seconds and the lockout took eight — so shortening the count alone would have bought
+     * almost nothing. Together they move Deep Wound from once every 8 seconds to once every 6.
+     */
+    private static final int COOLDOWN_TICKS = LegendaryRules.Leviathan.COOLDOWN_TICKS;
 
     /**
      * How long the count survives without a follow-up hit, in ticks.
      *
-     * <p>Six seconds against a four second fill. Tight enough that the count is a record of a fight in
-     * progress rather than a balance a player can leave lying on a mob and come back to, and loose enough
-     * that one missed swing or one dodge does not throw the whole thing away.
+     * <p>Five seconds against a three second fill — more slack relative to the work than the old six against
+     * four, and still shorter than the cooldown. That inequality is load-bearing: a window that outlasted the
+     * lockout would let hits bank straight through it, and Deep Wound would land on the first swing after every
+     * cooldown with no commitment asked for at all.
      */
-    private static final int WINDOW_TICKS = 120;
+    private static final int WINDOW_TICKS = LegendaryRules.Leviathan.WINDOW_TICKS;
 
     /** Counter store on the target, and the cooldown stamp on the wielder. */
     private static final String KEY_HITS = "duality_leviathan_hits";
@@ -79,7 +105,7 @@ public class LeviathanFangItem extends SwordItem {
      * 7.0 damage at 2.0 swings a second.
      *
      * <p>Deliberately the fastest bare swing of the new melee weapons at 2.0 a second, on a 7.0 per hit that
-     * only Astral Fang's 6.0 undercuts. The Fang needs eight hits to do the thing it exists for, so a slow
+     * only Astral Fang's 6.0 undercuts. The Fang needs six hits to do the thing it exists for, so a slow
      * heavy line would have made its own mechanic unreachable in a fight shorter than the window; and it
      * needs to be visibly worse than the Eclipse Blade on the tooltip, because it is a cheaper recipe and its
      * advantage is conditional rather than flat. 14.0 melee against the blade's 16.2 is that difference
@@ -97,27 +123,31 @@ public class LeviathanFangItem extends SwordItem {
 
         // hurtEnemy runs after the swing's own damage has landed, so the target may already be dead. Both
         // halves of the mechanic are pointless on a corpse, and the cooldown half is worse than pointless:
-        // spending eight seconds of proc on something that is already falling over is the kind of loss a
+        // spending six seconds of proc on something that is already falling over is the kind of loss a
         // player cannot see the cause of.
         if (!target.isAlive()) return super.hurtEnemy(stack, target, attacker);
 
         long now = player.level().getGameTime();
         int hits = WeaponStacks.add(target, KEY_HITS, player.getUUID(), now, HITS_TO_PROC, WINDOW_TICKS);
 
-        if (hits >= HITS_TO_PROC && WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS)) {
-            DualityDamageTypes.strike(target, player, TRUE_DAMAGE);
+        if (LegendaryRules.Leviathan.procs(hits, WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS))) {
+            // Read at the moment of the strike, off the target being struck. A value cached when the count
+            // started would be wrong for anything whose maximum health changes mid-fight, which the Boss
+            // Framework's phase transitions do.
+            DualityDamageTypes.strike(target, player,
+                    LegendaryRules.Leviathan.deepWound(target.getMaxHealth()));
 
             // Cleared rather than decremented, and only on a proc that actually fired. A hit that finishes
             // the count while the cooldown is still running leaves the count standing at the cap, so the
             // wielder keeps the progress they earned and spends it the moment the proc returns -- but the
-            // cap means they cannot bank a second one by holding the eighth hit.
+            // cap means they cannot bank a second one by holding the sixth hit.
             WeaponStacks.clear(target, KEY_HITS, player.getUUID());
             WeaponStacks.stamp(player, KEY_COOLDOWN, now);
             spawnProcVfx(player.serverLevel(), target);
 
             player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
                     ModSounds.LEVIATHAN_PIERCE.get(), SoundSource.PLAYERS, 0.9f, 1.0f);
-        } else if (hits == HITS_TO_PROC - 1) {
+        } else if (LegendaryRules.Leviathan.readyTell(hits)) {
             spawnReadyTell(player.serverLevel(), target);
         } else {
             spawnChargeTell(player.serverLevel(), target, hits);
@@ -165,17 +195,17 @@ public class LeviathanFangItem extends SwordItem {
     }
 
     /**
-     * The seventh hit's tell: one more and the next swing spends the count.
+     * The fifth hit's tell: one more and the next swing spends the count.
      *
      * <p>State-driven rather than ambient. The Fang's mechanic is invisible without it — a player has no way
-     * to count to eight in a fight — and a tell that fired every hit would be noise rather than information.
+     * to count to six in a fight — and a tell that fired every hit would be noise rather than information.
      */
     private void spawnReadyTell(ServerLevel level, LivingEntity target) {
         Vec3 at = target.position().add(0, target.getBbHeight() * 0.6, 0);
         level.sendParticles(ParticleTypes.GLOW, at.x, at.y, at.z, 4, 0.25, 0.25, 0.25, 0.0);
     }
 
-    /** A quiet target lock while the eight-hit counter is being built. */
+    /** A quiet target lock while the six-hit counter is being built. */
     private void spawnChargeTell(ServerLevel level, LivingEntity target, int hits) {
         Vec3 at = target.position().add(0, target.getBbHeight() * 0.55, 0);
         level.sendParticles(ParticleTypes.GLOW, at.x, at.y, at.z,
@@ -201,7 +231,7 @@ public class LeviathanFangItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.leviathans_fang.tooltip.count.header", HITS_TO_PROC)
                 .withStyle(ChatFormatting.WHITE));
         tooltip.add(Component.translatable("item.duality.leviathans_fang.tooltip.count.true_damage",
-                        plain(TRUE_DAMAGE))
+                        plain(TRUE_DAMAGE_BASE), pct(MAX_HEALTH_FRACTION), plain(TRUE_DAMAGE_CAP))
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("item.duality.leviathans_fang.tooltip.count.pierces")
                 .withStyle(ChatFormatting.DARK_AQUA));
@@ -218,5 +248,10 @@ public class LeviathanFangItem extends SwordItem {
     /** {@code 18f} as "18", so a whole number does not reach the tooltip with a decimal point on it. */
     private static String plain(float value) {
         return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
+    }
+
+    /** {@code 0.06f} as "6", for the share-of-health line. */
+    private static int pct(float fraction) {
+        return Math.round(fraction * 100f);
     }
 }

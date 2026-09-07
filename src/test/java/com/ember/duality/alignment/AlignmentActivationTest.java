@@ -19,13 +19,20 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Equipped is not the same as active.
  *
- * <p>An artifact whose alignment opposes the current dominance of its wearer keeps its slot and loses
- * its effects. These tests pin both halves of that: that the item goes inert, and that nothing ever
- * takes it away from the player in order to achieve it.
+ * <p>An artifact whose alignment is inert under its wearer's stance keeps its slot and loses its effects.
+ * These tests pin both halves of that: that the item goes inert, and that nothing ever takes it away from
+ * the player in order to achieve it.
  *
  * <p>The activation rule is exercised through {@link AlignmentManager#resolveActive} rather than
  * through the poll, because the poll needs a live {@code ServerPlayer}. It is the same code path —
  * the poll calls it — and it is where the interesting property lives.
+ *
+ * <p>The expectations below are written from the activation table in {@link Affinity#isActiveUnder}, not
+ * from what the code was observed to return. Two of them changed deliberately and a test that reads the
+ * implementation back to itself would have ratified the old behaviour instead of catching it: a Balance
+ * item is now active under every stance (which is what makes BALANCE+LIGHT and BALANCE+DARK playable), and
+ * the stance itself is read from the Light and Dark ledger totals rather than by counting items and
+ * subtracting the Balance count from the leader.
  */
 public class AlignmentActivationTest {
 
@@ -79,18 +86,17 @@ public class AlignmentActivationTest {
     }
 
     /**
-     * A loadout that produces Light dominance while a Balance artifact is worn.
+     * The BALANCE+LIGHT hybrid: a Balance artifact worn alongside a committed Light loadout.
      *
-     * <p>Two Light artifacts, not one. Dominance is decided by counting items, and a Balance item
-     * cancels a Light one: {@code lightItems - balanceItems} must exceed zero, so one Light against
-     * one Balance reads as BALANCED rather than as Light. Suppression is only interesting once the
-     * wearer has actually committed, which takes the second Light artifact.
+     * <p>Light 16, Dark 0, Balance 8 — a LIGHT stance, because the stance is read from the two pole
+     * ledgers and a Balance item pays into neither. It cannot drag a committed wearer back to balanced,
+     * which is what it used to do when dominance counted items and subtracted the Balance count.
      */
     private static Set<ResourceLocation> lightWearingBalance() {
         return worn(LIGHT, LIGHT_TWO, BALANCE);
     }
 
-    /** The Dark mirror of {@link #lightWearingBalance()}. */
+    /** The BALANCE+DARK mirror of {@link #lightWearingBalance()}. */
     private static Set<ResourceLocation> darkWearingBalance() {
         return worn(DARK, DARK_TWO, BALANCE);
     }
@@ -99,46 +105,98 @@ public class AlignmentActivationTest {
 
     @Test
     public void compatibleItemIsActive() {
-        // Two Light artifacts and nothing opposing them: dominance is Light and both keep working.
+        // Two Light artifacts and nothing opposing them: the stance is LIGHT and both keep working.
         Set<ResourceLocation> equipped = worn(LIGHT, LIGHT_TWO);
 
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(equipped));
         assertEquals(AlignmentManager.Dominance.LIGHT, AlignmentManager.dominanceFrom(equipped));
         assertEquals(equipped, AlignmentManager.resolveActive(equipped));
     }
 
     @Test
+    public void oneItemIsEnoughToCommit() {
+        // A single Light artifact is a Light stance. The old item-counting rule needed two, because a
+        // Balance item could cancel one — which is no longer how the stance is read.
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(worn(LIGHT)));
+        assertEquals(AlignmentStance.DARK, AlignmentManager.stanceFrom(worn(DARK)));
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(worn(LIGHT, BALANCE)));
+        assertEquals(AlignmentStance.DARK, AlignmentManager.stanceFrom(worn(DARK, BALANCE)));
+    }
+
+    @Test
+    public void anEmptyLoadoutIsBalancedNotContested() {
+        // Zero against zero is the one tie that is not a contest: nothing is worn, so nothing is opposed.
+        assertEquals(AlignmentStance.BALANCE, AlignmentManager.stanceFrom(worn()));
+        assertEquals(AlignmentStance.BALANCE, AlignmentManager.stanceFrom(worn(NEUTRAL, UNMANAGED)));
+        assertEquals(AlignmentStance.BALANCE, AlignmentManager.stanceFrom(worn(BALANCE)));
+    }
+
+    @Test
     public void incompatibleItemHasZeroGameplayEffect() {
-        // The reported case: a Balance artifact worn by someone who has committed to Light. It is
-        // absent from the active set, and the active set is what the effect engine and the resonance
-        // manager are handed — so it carries no attributes, no triggers and no bonuses.
-        Set<ResourceLocation> equipped = lightWearingBalance();
-        assertEquals(AlignmentManager.Dominance.LIGHT, AlignmentManager.dominanceFrom(equipped));
+        // The opposing-pole case: a Dark artifact worn by someone who has committed to Light. It is absent
+        // from the active set, and the active set is what the effect engine and the resonance manager are
+        // handed — so it carries no attributes, no triggers and no bonuses.
+        Set<ResourceLocation> equipped = worn(LIGHT, LIGHT_TWO, DARK);
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(equipped));
 
         Set<ResourceLocation> active = AlignmentManager.resolveActive(equipped);
-        assertFalse(active.contains(BALANCE), "a Balance artifact must go inert under Light dominance");
+        assertFalse(active.contains(DARK), "a Dark artifact must go inert under a Light stance");
         assertTrue(active.contains(LIGHT));
         assertTrue(active.contains(LIGHT_TWO));
     }
 
     @Test
-    public void balancedItemIsSuppressedOffBalanceInBothDirections() {
-        assertFalse(AlignmentManager.resolveActive(lightWearingBalance()).contains(BALANCE));
-        assertFalse(AlignmentManager.resolveActive(darkWearingBalance()).contains(BALANCE));
+    public void balancedItemStaysActiveAlongsideEitherPole() {
+        // The behaviour change. A Balance artifact used to switch off the instant its wearer picked up
+        // anything Light or Dark, which left the two hybrid builds unplayable and eleven Balance relics
+        // useful only in a loadout containing nothing else. Balance is now active under every stance.
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(lightWearingBalance()));
+        assertTrue(AlignmentManager.resolveActive(lightWearingBalance()).contains(BALANCE),
+                "BALANCE+LIGHT must be a playable hybrid");
 
-        // ...and works when the wearer really is balanced.
-        assertEquals(AlignmentManager.Dominance.BALANCED, AlignmentManager.dominanceFrom(worn(BALANCE)));
+        assertEquals(AlignmentStance.DARK, AlignmentManager.stanceFrom(darkWearingBalance()));
+        assertTrue(AlignmentManager.resolveActive(darkWearingBalance()).contains(BALANCE),
+                "BALANCE+DARK must be a playable hybrid");
+
+        // ...and on its own, where the stance is BALANCE.
+        assertEquals(AlignmentStance.BALANCE, AlignmentManager.stanceFrom(worn(BALANCE)));
         assertTrue(AlignmentManager.resolveActive(worn(BALANCE)).contains(BALANCE));
     }
 
     @Test
+    public void bothPolesGoInertWhenContested() {
+        // What replaces the old "Balance is suppressed off balance" rule as the thing that makes an illegal
+        // build lose. One Light against one Dark is CONTESTED, under which neither pole is active — so the
+        // loadout is legal to wear and worth nothing, with no rule anywhere enumerating "Light plus Dark is
+        // forbidden".
+        Set<ResourceLocation> contested = worn(LIGHT, DARK);
+        assertEquals(AlignmentStance.CONTESTED, AlignmentManager.stanceFrom(contested));
+
+        Set<ResourceLocation> active = AlignmentManager.resolveActive(contested);
+        assertFalse(active.contains(LIGHT));
+        assertFalse(active.contains(DARK));
+        assertTrue(active.isEmpty());
+    }
+
+    @Test
+    public void theThreeWayBuildLosesBothPolesAndKeepsBalance() {
+        // LIGHT+BALANCE+DARK, the other invalid build. Equal poles with Balance worn is still CONTESTED —
+        // Balance is not a contender for the stance — so both poles go inert and only the Balance item pays.
+        Set<ResourceLocation> threeWay = worn(LIGHT, DARK, BALANCE);
+        assertEquals(AlignmentStance.CONTESTED, AlignmentManager.stanceFrom(threeWay));
+
+        assertEquals(worn(BALANCE), AlignmentManager.resolveActive(threeWay));
+    }
+
+    @Test
     public void opposingSidesAreSuppressed() {
-        // Two Light against one Dark: Light dominates, so the Dark artifact goes inert.
+        // Two Light against one Dark: Light leads, so the Dark artifact goes inert.
         Set<ResourceLocation> lightHeavy = worn(LIGHT, LIGHT_TWO, DARK);
-        assertEquals(AlignmentManager.Dominance.LIGHT, AlignmentManager.dominanceFrom(lightHeavy));
+        assertEquals(AlignmentStance.LIGHT, AlignmentManager.stanceFrom(lightHeavy));
         assertFalse(AlignmentManager.resolveActive(lightHeavy).contains(DARK));
 
         Set<ResourceLocation> darkHeavy = worn(DARK, DARK_TWO, LIGHT);
-        assertEquals(AlignmentManager.Dominance.DARK, AlignmentManager.dominanceFrom(darkHeavy));
+        assertEquals(AlignmentStance.DARK, AlignmentManager.stanceFrom(darkHeavy));
         assertFalse(AlignmentManager.resolveActive(darkHeavy).contains(LIGHT));
     }
 
@@ -157,53 +215,72 @@ public class AlignmentActivationTest {
 
     @Test
     public void switchingBackRestoresTheEffect() {
-        // Wearing the Light artifact suppresses the Balance one; taking the Light artifact off brings
-        // it back, with no re-equip and no state left over to reset.
-        assertFalse(AlignmentManager.resolveActive(lightWearingBalance()).contains(BALANCE));
-        assertTrue(AlignmentManager.resolveActive(worn(BALANCE)).contains(BALANCE));
+        // Suppression carries no state, so it undoes itself. Wearing a Light artifact alongside a Dark one
+        // contests the stance and kills both; taking the Light one off brings the Dark one back, with no
+        // re-equip and nothing to reset.
+        assertFalse(AlignmentManager.resolveActive(worn(LIGHT, DARK)).contains(DARK));
+        assertTrue(AlignmentManager.resolveActive(worn(DARK)).contains(DARK));
 
-        // Dropping to one Light artifact is enough on its own: the wearer is no longer committed, so
-        // the Balance artifact is live again without being touched.
-        assertTrue(AlignmentManager.resolveActive(worn(LIGHT, BALANCE)).contains(BALANCE));
+        // And in the other direction: adding a second Dark artifact commits the wearer to Dark, which
+        // revives the Dark items and inerts the Light one instead.
+        Set<ResourceLocation> darkLeaning = AlignmentManager.resolveActive(worn(LIGHT, DARK, DARK_TWO));
+        assertTrue(darkLeaning.contains(DARK));
+        assertTrue(darkLeaning.contains(DARK_TWO));
+        assertFalse(darkLeaning.contains(LIGHT));
     }
 
     @Test
     public void suppressedItemsContributeNothingToTheScores() {
-        // An inactive item stops counting entirely, so the dominance and the HUD figures are computed
-        // from the active set. A Balance artifact worn under Light must not soften the Light score the
-        // way it would if it were still counted.
-        assertEquals(AlignmentManager.Dominance.LIGHT,
-                AlignmentManager.dominanceFrom(AlignmentManager.resolveActive(lightWearingBalance())));
-        assertEquals(worn(LIGHT, LIGHT_TWO), AlignmentManager.resolveActive(lightWearingBalance()));
+        // An inactive item stops counting entirely, so the stance and the HUD figures are computed from the
+        // active set. A Dark artifact worn under Light must not soften the Light lead the way it would if it
+        // were still totalled.
+        Set<ResourceLocation> equipped = worn(LIGHT, LIGHT_TWO, DARK);
+        assertEquals(worn(LIGHT, LIGHT_TWO), AlignmentManager.resolveActive(equipped));
+        assertEquals(AlignmentStance.LIGHT,
+                AlignmentManager.stanceFrom(AlignmentManager.resolveActive(equipped)));
     }
 
     // ===== CONVERGENCE =====
 
     @Test
-    public void activationReachesAFixedPointInOnePass() {
-        // The claim that makes a single filtering pass correct: filtering never changes the dominance
-        // it was filtered under, so a second filter is a no-op. Checked over every loadout of three
-        // items drawn from the six kinds that behave differently. Both Light artifacts are in the
-        // pool so that loadouts which genuinely commit to a side are covered, not only ones that
-        // cancel out.
+    public void filteringNeverChangesTheStanceItFilteredUnder_exceptWhenContested() {
+        // What makes one filtering pass correct, stated precisely rather than as blanket idempotence.
+        //
+        // For a committed or balanced loadout, filtering cannot move the stance: under LIGHT the Dark items
+        // leave, which lowers the Dark total and leaves Light alone, so light > dark still holds; DARK
+        // mirrors it; BALANCE suppresses nothing. A second pass is therefore a no-op.
+        //
+        // CONTESTED is the documented exception and the reason the poll caches the stance from the worn set.
+        // Removing both poles drives both ledgers to zero, and zero-versus-zero reads as BALANCE — so a
+        // second pass would revive the very items the first pass killed. Asserting plain idempotence here
+        // would have demanded the wrong behaviour.
         ResourceLocation[] kinds = {LIGHT, LIGHT_TWO, DARK, BALANCE, NEUTRAL, UNMANAGED};
         int checked = 0;
+        int contested = 0;
         for (ResourceLocation a : kinds) {
             for (ResourceLocation b : kinds) {
                 for (ResourceLocation c : kinds) {
                     Set<ResourceLocation> equipped = worn(a, b, c);
+                    AlignmentStance stance = AlignmentManager.stanceFrom(equipped);
                     Set<ResourceLocation> once = AlignmentManager.resolveActive(equipped);
-                    Set<ResourceLocation> twice = AlignmentManager.resolveActive(once);
 
-                    assertEquals(once, twice, "second pass changed the active set for " + equipped);
-                    assertEquals(AlignmentManager.dominanceFrom(equipped),
-                            AlignmentManager.dominanceFrom(once),
-                            "filtering changed the dominance it filtered under, for " + equipped);
+                    if (stance == AlignmentStance.CONTESTED) {
+                        // Both poles are gone, so what is left cannot be contested any more.
+                        assertNotEquals(AlignmentStance.CONTESTED, AlignmentManager.stanceFrom(once),
+                                "a contested loadout must not stay contested after filtering: " + equipped);
+                        contested++;
+                    } else {
+                        assertEquals(once, AlignmentManager.resolveActive(once),
+                                "second pass changed the active set for " + equipped);
+                        assertEquals(stance, AlignmentManager.stanceFrom(once),
+                                "filtering changed the stance it filtered under, for " + equipped);
+                    }
                     checked++;
                 }
             }
         }
         assertEquals(216, checked);
+        assertTrue(contested > 0, "the exhaustive sweep must actually reach the contested case");
     }
 
     @Test
@@ -221,9 +298,51 @@ public class AlignmentActivationTest {
     // ===== THE TOOLTIP CONDITION =====
 
     @Test
+    public void theActivityTableInFull() {
+        // The whole rule, all sixteen cells, stated rather than derived. This is the specification the rest
+        // of the alignment system rests on, so it is written out longhand: a reader should be able to check
+        // it against the table in Affinity.isActiveUnder without running anything.
+        AlignmentStance light = AlignmentStance.LIGHT;
+        AlignmentStance dark = AlignmentStance.DARK;
+        AlignmentStance balance = AlignmentStance.BALANCE;
+        AlignmentStance contested = AlignmentStance.CONTESTED;
+
+        assertTrue(Affinity.LIGHT.isActiveUnder(light));
+        assertFalse(Affinity.LIGHT.isActiveUnder(dark));
+        assertTrue(Affinity.LIGHT.isActiveUnder(balance));
+        assertFalse(Affinity.LIGHT.isActiveUnder(contested));
+
+        assertFalse(Affinity.DARK.isActiveUnder(light));
+        assertTrue(Affinity.DARK.isActiveUnder(dark));
+        assertTrue(Affinity.DARK.isActiveUnder(balance));
+        assertFalse(Affinity.DARK.isActiveUnder(contested));
+
+        assertTrue(Affinity.BALANCED.isActiveUnder(light));
+        assertTrue(Affinity.BALANCED.isActiveUnder(dark));
+        assertTrue(Affinity.BALANCED.isActiveUnder(balance));
+        assertTrue(Affinity.BALANCED.isActiveUnder(contested));
+
+        assertTrue(Affinity.NEUTRAL.isActiveUnder(light));
+        assertTrue(Affinity.NEUTRAL.isActiveUnder(dark));
+        assertTrue(Affinity.NEUTRAL.isActiveUnder(balance));
+        assertTrue(Affinity.NEUTRAL.isActiveUnder(contested));
+
+        // Suppression is the negation, by construction rather than by a second table.
+        for (AlignmentStance stance : AlignmentStance.values()) {
+            for (Affinity affinity : Affinity.values()) {
+                assertNotEquals(affinity.isActiveUnder(stance), affinity.isSuppressedBy(stance));
+            }
+        }
+    }
+
+    @Test
     public void tooltipWarnsExactlyWhenSuppressed() {
         // The tooltip renders its warning on this predicate and nothing else, so the truth table is
         // the specification for that line. Twelve cases, stated rather than derived.
+        //
+        // Read through Dominance, which is what the tooltip holds on the client. CONTESTED is absent from
+        // that enum, so a contested wearer sees the BALANCED column — deliberately the permissive reading,
+        // so the client never draws a restriction the server would not enforce.
         AlignmentManager.Dominance light = AlignmentManager.Dominance.LIGHT;
         AlignmentManager.Dominance dark = AlignmentManager.Dominance.DARK;
         AlignmentManager.Dominance balanced = AlignmentManager.Dominance.BALANCED;
@@ -236,8 +355,9 @@ public class AlignmentActivationTest {
         assertFalse(Affinity.DARK.isSuppressedBy(dark));
         assertFalse(Affinity.DARK.isSuppressedBy(balanced));
 
-        assertTrue(Affinity.BALANCED.isSuppressedBy(light));
-        assertTrue(Affinity.BALANCED.isSuppressedBy(dark));
+        // Balance is never suppressed, under any stance. These three used to be true, true, false.
+        assertFalse(Affinity.BALANCED.isSuppressedBy(light));
+        assertFalse(Affinity.BALANCED.isSuppressedBy(dark));
         assertFalse(Affinity.BALANCED.isSuppressedBy(balanced));
 
         assertFalse(Affinity.NEUTRAL.isSuppressedBy(light));
@@ -246,10 +366,23 @@ public class AlignmentActivationTest {
     }
 
     @Test
-    public void suppressionDoesNotChangeWhatCanBeEquipped() {
-        // Suppression is a separate and wider rule. The equip gate keeps its own answer, and Balance
-        // in particular stays equippable under every dominance — this fix must not quietly become a
-        // second way to reject an item.
+    public void theEquipGateAndTheActivityRuleAgree() {
+        // These used to be two rules over the same question, and they disagreed: the equip gate let a
+        // Balance item on under any dominance while the wider suppression rule then switched it off, so the
+        // game permitted a loadout it would not honour. One rule now, so the answer a player gets at the
+        // point of equipping is the answer they keep.
+        for (AlignmentStance stance : AlignmentStance.values()) {
+            for (Affinity affinity : Affinity.values()) {
+                assertEquals(affinity.isSuppressedBy(stance), affinity.isBlockedBy(stance),
+                        affinity + " under " + stance + ": equipping and activity must give one answer");
+            }
+        }
+
+        // Balance in particular stays equippable under every stance.
+        for (AlignmentStance stance : AlignmentStance.values()) {
+            assertFalse(Affinity.BALANCED.isBlockedBy(stance),
+                    "Balance must remain equippable under " + stance);
+        }
         for (AlignmentManager.Dominance dominance : AlignmentManager.Dominance.values()) {
             assertFalse(Affinity.BALANCED.isBlockedBy(dominance),
                     "Balance must remain equippable under " + dominance);
@@ -315,7 +448,7 @@ public class AlignmentActivationTest {
         String tooltips = read("src/main/java/com/ember/duality/client/tooltip/ModTooltips.java");
         assertTrue(tooltips.contains("tooltip.duality.alignment.incompatible"),
                 "the tooltip must emit the translation key");
-        assertTrue(tooltips.contains("isSuppressedBy(dom)"),
+        assertTrue(tooltips.contains("isSuppressedBy(stance)"),
                 "the warning must be conditional on suppression, not shown unconditionally");
 
         String lang = read("src/main/resources/assets/duality/lang/en_us.json");

@@ -17,6 +17,8 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,10 +39,17 @@ public final class UmbralEdgeEvents {
     /**
      * How long concealment lasts, in ticks.
      *
-     * <p>1.5 seconds — long enough to break line of sight or reposition, short enough that it is an escape from
-     * the moment after a kill rather than a stealth mode. Read by the weapon's tooltip so the two cannot drift.
+     * <p>1.5 seconds to 2.5. Long enough to break line of sight or reposition, short enough that it is an escape
+     * from the moment after a kill rather than a stealth mode. Read by the weapon's tooltip so the two cannot
+     * drift.
+     *
+     * <p>Thirty ticks was under two seconds, and the first thing it had to survive was the wielder's own swing
+     * animation finishing and the next mob's targeting tick coming round; players reported vanishing and being
+     * re-acquired before they had moved. Fifty is still short enough that it cannot be used to disengage from a
+     * boss and heal, because {@link #onAttack} ends it the instant the wielder swings again -- the duration is
+     * a window to leave through, not a resource to fight inside.
      */
-    public static final int CONCEAL_TICKS = 30;
+    public static final int CONCEAL_TICKS = LegendaryRules.Umbral.CONCEAL_TICKS;
 
     /** How far the takedown reaches for eligible wielders, in blocks. */
     private static final double ASSIST_RANGE = 24.0;
@@ -65,12 +74,19 @@ public final class UmbralEdgeEvents {
     // ------------------------------------------------------------------
 
     /**
-     * A takedown on something the wielder had a claim on.
+     * A takedown on something the wielder had a claim on, or killed outright.
      *
-     * <p>Driven off the claims the weapon stamped rather than off the killing blow, so an assist counts. The
-     * claim list is read from the victim because the victim is the only thing that knows who was hitting it —
-     * scanning for nearby Umbral Edge holders instead would reward a player who happened to be standing close
-     * and never swung.
+     * <p>Two paths, because {@code SwordItem.hurtEnemy} runs after the swing's own damage has resolved. The
+     * claim path is the assist case: the claim list is read from the victim because the victim is the only
+     * thing that knows who was hitting it, and scanning for nearby Umbral Edge holders instead would reward a
+     * player who happened to be standing close and never swung. The killing-blow path exists because a wielder
+     * who one-shot a fresh target never got to stamp a claim — {@link LivingDeathEvent} fires inside
+     * {@code hurt}, before the {@code hurtEnemy} that would have written the mark — and a takedown that
+     * finishes the target in one blow is the most literal reading of "takedown" there is.
+     *
+     * <p>The {@code rewarded} set is what keeps the two from paying twice. A wielder who marked the target and
+     * then killed it appears on both paths, which is the ordinary case rather than the corner one, and
+     * concealing them twice would restamp the window and double the duration.
      */
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
@@ -79,17 +95,41 @@ public final class UmbralEdgeEvents {
         if (!(victim.level() instanceof ServerLevel level)) return;
 
         long now = level.getGameTime();
+        Set<UUID> rewarded = new HashSet<>();
+
         for (UUID id : WeaponStacks.owners(victim, UmbralEdgeItem.KEY_MARK, now)) {
             Player claimant = level.getPlayerByUUID(id);
             if (!(claimant instanceof ServerPlayer player)) continue;
-
-            // Still holding the weapon that earned the claim. A player who stamped a claim and then swapped to
-            // something else has stopped being an Umbral Edge wielder, and the reward belongs to the weapon.
-            if (!(player.getMainHandItem().getItem() instanceof UmbralEdgeItem)) continue;
-            if (player.distanceToSqr(victim) > ASSIST_RANGE * ASSIST_RANGE) continue;
-
+            if (!LegendaryRules.Umbral.grantsConceal(holdsEdge(player), inRange(player, victim),
+                    true, false, rewarded.contains(id))) {
+                continue;
+            }
+            rewarded.add(id);
             conceal(player, level, now);
         }
+
+        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)) return;
+        if (!LegendaryRules.Umbral.grantsConceal(holdsEdge(killer), inRange(killer, victim),
+                false, true, rewarded.contains(killer.getUUID()))) {
+            return;
+        }
+        conceal(killer, level, now);
+    }
+
+    /**
+     * Still holding the weapon that earned the claim.
+     *
+     * <p>A player who stamped a claim and then swapped to something else has stopped being an Umbral Edge
+     * wielder, and the reward belongs to the weapon. Main hand only, matching what the passive that writes the
+     * mark requires: {@code hurtEnemy} is only called for the stack that swung.
+     */
+    private static boolean holdsEdge(ServerPlayer player) {
+        return player.getMainHandItem().getItem() instanceof UmbralEdgeItem;
+    }
+
+    /** Close enough to the corpse for the takedown to have been theirs. */
+    private static boolean inRange(ServerPlayer player, LivingEntity victim) {
+        return player.distanceToSqr(victim) <= ASSIST_RANGE * ASSIST_RANGE;
     }
 
     private static void conceal(ServerPlayer player, ServerLevel level, long now) {

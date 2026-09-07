@@ -40,7 +40,7 @@ import java.util.List;
 public class ThunderheartItem extends SwordItem {
 
     /** A full heart. Stated out of this on the tooltip, so it is the scale the player reads. */
-    public static final int ENERGIZE_FULL = 100;
+    public static final int ENERGIZE_FULL = LegendaryRules.Thunderheart.ENERGIZE_FULL;
 
     /**
      * Energize gained per landed hit, rolled inclusively between the two.
@@ -50,35 +50,50 @@ public class ThunderheartItem extends SwordItem {
      * differs is the swing rate spending it — this weapon is slower, so the same 5.7 average hits take 4.07
      * seconds here against Stormchain's 3.2.
      */
-    private static final int ENERGIZE_PER_HIT_MIN = 10;
-    private static final int ENERGIZE_PER_HIT_MAX = 25;
+    private static final int ENERGIZE_PER_HIT_MIN = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MIN;
+    private static final int ENERGIZE_PER_HIT_MAX = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MAX;
 
     /**
      * Bonus damage the Energized strike adds, as magic rather than physical.
      *
      * <p>Paced by the fill plus the one armed swing: 5.7 hits to fill at 1.4 swings a second is 4.07 seconds,
-     * and the armed swing makes it roughly 4.8. Twelve damage on that cycle is 2.5 damage per second on top
-     * of 14.0 of melee, for 16.5 total — above Leviathan's Fang's 16.25 and below the Aethernox Bow's 20.0,
-     * which is where a second High-tier recipe belongs.
+     * and the armed swing makes it roughly 4.8.
      *
-     * <p>Twelve and not fourteen because of the instant, not the average. This weapon already has the largest
-     * per-hit figure of the new melee line at 10.0, so an Energized strike is 22.0 in one moment — 11% of the
-     * weakest vanilla boss's 200 health, just under the Eclipse Blade detonation's 12% ceiling. At fourteen it
-     * would have been 24.0 and tied the Very High tier's biggest number, which is not a thing a High recipe
-     * should be able to do.
+     * <p>Twelve to twenty-two, and the reason is that twelve was less than one swing of this same weapon.
+     * Thunderheart hits for 10.0 and the strike is a bonus on top, so the old payoff for filling a whole heart
+     * over roughly six hits was worth about the same as landing one extra ordinary hit — which means the correct
+     * play was to ignore the mechanic entirely and simply keep swinging. A resource a player is better off not
+     * watching is not a mechanic, and no amount of presentation fixes that.
+     *
+     * <p>Twenty-two on the 4.8 second cycle is 4.6 damage per second on top of 14.0 of melee, for 18.6 total:
+     * below the Eclipse Blade's 24.8 and the Aethernox Bow's 20.0, above Leviathan's Fang. The instant it
+     * produces is 32.0 — one 10.0 swing plus the strike — which is the largest single-entity moment any of these
+     * weapons can put on a healthy target, and is meant to be. This is the burst weapon of the set: it is on one
+     * target, it costs a full bar, the armed state is visible on the item before it lands, and it can happen once
+     * every 4.8 seconds. Every other weapon here trades that ceiling for something Thunderheart does not get --
+     * Stormchain for a crowd, Leviathan for damage armour cannot stop, Soulreaper for certainty, Umbral Edge for
+     * a 32.0 of its own that is only ever paid against something already at the edge of death.
+     *
+     * <p>Nothing else about the cycle moved. The fill range, the 100-point bar, the arm-then-spend rule, the
+     * reset on release, the range and the swing timing are all exactly as they were.
      */
-    private static final float ENERGIZED_DAMAGE = 12f;
+    private static final float ENERGIZED_DAMAGE = LegendaryRules.Thunderheart.ENERGIZED_DAMAGE;
 
     /**
      * The Light affliction the strike leaves, in ticks and intensity.
      *
      * <p>This is the one place the weapon's "light damage" is more than a colour: it feeds the existing
      * element system rather than a stat invented for it. One application per cycle on one target is also why
-     * it is safe to do here and not on Stormchain's chain — four afflictions every discharge across four
+     * it is safe to do here and not on Stormchain's chain — six afflictions every discharge across six
      * entities is how a reaction system gets spammed, and one every 4.8 seconds is not.
+     *
+     * <p>Three seconds to five. The affliction used to expire before the next cycle could arm, so it never
+     * overlapped with anything the player did next; five seconds means an Energized strike leaves a window a
+     * second weapon or a second player can actually react into. Intensity is untouched at 1 -- that number
+     * belongs to the element reaction system and is not this item's to move.
      */
-    private static final int LIGHT_DURATION = 60;
-    private static final int LIGHT_INTENSITY = 1;
+    private static final int LIGHT_DURATION = LegendaryRules.Thunderheart.LIGHT_DURATION;
+    private static final int LIGHT_INTENSITY = LegendaryRules.Thunderheart.LIGHT_INTENSITY;
 
     /** Energize lives on the stack, so it is the weapon that is charged rather than its owner. */
     private static final String KEY_ENERGIZE = "duality_thunderheart_energize";
@@ -108,7 +123,7 @@ public class ThunderheartItem extends SwordItem {
 
     /** Whether the next swing is the amplified one. Derived, never stored — see the class javadoc. */
     public static boolean isEnergized(ItemStack stack) {
-        return energize(stack) >= ENERGIZE_FULL;
+        return LegendaryRules.Thunderheart.armed(energize(stack));
     }
 
     @Override
@@ -120,7 +135,7 @@ public class ThunderheartItem extends SwordItem {
         // let one swing both fill the heart and spend it, collapsing the armed state to nothing and making
         // the tooltip's Energized line a thing no player could ever be looking at.
         if (isEnergized(stack)) {
-            setEnergize(stack, 0);
+            setEnergize(stack, LegendaryRules.Thunderheart.energizeAfterSpend());
 
             // The swing that got here has already set the target's invulnerability window, so this instance
             // has to be pushed through it or it is discarded for being no bigger than the hit that caused it.
@@ -129,7 +144,7 @@ public class ThunderheartItem extends SwordItem {
 
             // Dead targets are not afflicted. The strike above can be the killing blow, and applying a Light
             // affliction to a corpse would leave the element system holding state for an entity on its way out.
-            if (target.isAlive()) {
+            if (LegendaryRules.Thunderheart.appliesLight(target.isAlive())) {
                 ElementAPI.addElement(target, ElementIds.LIGHT, LIGHT_DURATION, LIGHT_INTENSITY);
             }
 
@@ -143,11 +158,12 @@ public class ThunderheartItem extends SwordItem {
         int gained = ENERGIZE_PER_HIT_MIN
                 + player.getRandom().nextInt(ENERGIZE_PER_HIT_MAX - ENERGIZE_PER_HIT_MIN + 1);
         int before = energize(stack);
-        setEnergize(stack, before + gained);
+        int after = LegendaryRules.Thunderheart.energizeAfterHit(before, gained);
+        setEnergize(stack, after);
 
         // The tell fires on the transition into armed, not on every swing while armed, because the state only
         // changes once and a cue repeated every hit is noise rather than information.
-        if (!isEnergized(stack) || before >= ENERGIZE_FULL) {
+        if (!LegendaryRules.Thunderheart.armedTell(before, after)) {
             return super.hurtEnemy(stack, target, attacker);
         }
         spawnArmedTell(player.serverLevel(), player);
@@ -197,10 +213,17 @@ public class ThunderheartItem extends SwordItem {
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /** An armed heart glints, so the state is legible in the hotbar and not only on the tooltip. */
+    /**
+     * An armed heart glints, so the state is legible in the hotbar and not only on the tooltip -- and an enchanted
+     * one glints for the ordinary reason as well.
+     *
+     * <p>Without the second clause the override replaced the vanilla glint rather than adding to it, so an
+     * enchanted Thunderheart looked unenchanted while it was spent. The armed state is also carried by the
+     * {@code thunderheart_armed} model, so it loses nothing by sharing the glint.
+     */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return isEnergized(stack);
+        return isEnergized(stack) || super.isFoil(stack);
     }
 
     private static String plain(float value) {
