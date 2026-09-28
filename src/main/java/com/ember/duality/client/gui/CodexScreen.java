@@ -162,16 +162,27 @@ public class CodexScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
+    /**
+     * One entry id, as a human name.
+     *
+     * <p>Membership is checked with {@code containsKey} before every {@code getValue}, because the
+     * entity-type registry is a {@code DefaultedRegistry} whose default is {@code minecraft:pig}:
+     * {@code ENTITY_TYPES.getValue} never returns null, and answers Pig for every unknown id —
+     * including every {@code duality:} item id. An entity-first lookup that trusted a null check
+     * therefore rendered "Pig" for all of them, which is exactly the bug this replaced. Real entity
+     * ids (the bestiary and boss tabs) are still resolved through the registry so their names stay
+     * vanilla-localized.
+     */
     private String formatDisplayName(String rawId) {
         ResourceLocation loc = ResourceLocation.tryParse(rawId);
         if (loc != null) {
-            var entityType = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(loc);
-            if (entityType != null) {
-                return entityType.getDescription().getString();
+            if (net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(loc)) {
+                return net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValue(loc)
+                        .getDescription().getString();
             }
-            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(loc);
-            if (item != null && item != net.minecraft.world.item.Items.AIR) {
-                return item.getDescription().getString();
+            if (net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(loc)) {
+                return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(loc)
+                        .getDescription().getString();
             }
             String path = loc.getPath().replace('_', ' ');
             StringBuilder sb = new StringBuilder();

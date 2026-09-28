@@ -195,10 +195,6 @@ public final class ElementManager {
         }
     }
 
-    public static void registerCapability() {
-        // Capability is registered in ElementalMonsterCapability
-    }
-
     public static boolean removeElement(LivingEntity entity, ResourceLocation elementId, ElementEvents.RemovalReason reason) {
         if (entity == null || entity.level().isClientSide() || elementId == null) return false;
         UUID uuid = entity.getUUID();

@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  *
  * <h2>On the defence totals</h2>
  * Vanilla's {@code CombatRules.getDamageAfterAbsorb} clamps the armour term at 20 points, so the totals
- * above roughly 20 do <em>not</em> keep scaling linearly — Heavy's 32 and Eclipse's 64 are past the
+ * above roughly 20 do <em>not</em> keep scaling linearly — Heavy's 42 and Eclipse's 84 are past the
  * clamp. That is deliberate and is why toughness climbs so much faster than defence up the ladder:
  * toughness is uncapped and is what actually separates the top tiers, exactly as vanilla already relies
  * on it to separate netherite from diamond. Do not "fix" the high defence values by lowering them to fit
@@ -51,33 +51,33 @@ public enum DualityArmorTier implements ArmorMaterial {
     // and the most expensive tier the smallest — which is backwards.
     //
     //   tier                   armour        toughness     chest durability    enchantability
-    //   gilded                 18 (gold 11)  1.0 (0.0)      320 (gold 112)     22 (gold 25)
-    //   reinforced_iron        20 (iron 15)  2.0 (0.0)      528 (iron 240)     12 (iron 9)
-    //   reinforced_diamond     25 (dia 20)   3.5 (2.0)      832 (dia 528)      14 (dia 10)
-    //   reinforced_netherite   27 (neth 20)  5.0 (3.0)     1024 (neth 592)     17 (neth 15)
+    //   gilded                 18 (gold 11)  1.5 (0.0)     29120 (gold 112)    22 (gold 25)
+    //   reinforced_iron        24 (iron 15)  2.5 (0.0)     32800 (iron 240)    12 (iron 9)
+    //   reinforced_diamond     29 (dia 20)   4.0 (2.0)     36480 (dia 528)     14 (dia 10)
+    //   reinforced_netherite   33 (neth 20)  5.5 (3.0)     40000 (neth 592)    17 (neth 15)
     //
-    // Durability gained over the vanilla counterpart rises in absolute terms along the ladder — +208,
-    // +288, +304, +432 — so the later and more expensive forge is also the bigger jump. Gilded is the
+    // Durability gained over the vanilla counterpart rises in absolute terms along the ladder — +29008,
+    // +32560, +35952, +39408 — so the later and more expensive forge is also the bigger jump. Gilded is the
     // one deliberate trade downwards: it keeps most of gold's enchantability but not all of it,
     // because gold's 25 is the highest in the game and gilded is a starter rung, not a specialist.
     //
-    // Ceiling: reinforced_netherite stops below every Layer 2 set on all three axes — 27 against 29
-    // armour, 5.0 against 6.0 toughness, 64 against 78 durability. Forging the best conventional
+    // Ceiling: reinforced_netherite stops below every Layer 2 set on all three axes — 33 against 37
+    // armour, 5.5 against 6.5 toughness, 2500 against 2700 durability. Forging the best conventional
     // plate must not be a substitute for committing to a Duality state.
 
     /** Upgraded vanilla gold: gold's enchantability without gold's paper durability. */
     GILDED("gilded", ArmorAlignment.NONE, Rarity.COMMON, false, false,
-            3, 7, 5, 3, 1.0f, 0.0f, 20, 22,
+            3, 7, 5, 3, 1.5f, 0.0f, 1820, 22,
             SoundEvents.ARMOR_EQUIP_GOLD, () -> Ingredient.of(Items.GOLD_INGOT),
             DualityArmorPassives.NONE),
 
     REINFORCED_IRON("reinforced_iron", ArmorAlignment.NONE, Rarity.COMMON, false, false,
-            3, 8, 6, 3, 2.0f, 0.0f, 33, 12,
+            4, 9, 7, 4, 2.5f, 0.0f, 2050, 12,
             SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(Items.IRON_INGOT),
             DualityArmorPassives.NONE),
 
     REINFORCED_DIAMOND("reinforced_diamond", ArmorAlignment.NONE, Rarity.UNCOMMON, false, false,
-            4, 10, 7, 4, 3.5f, 0.0f, 52, 14,
+            5, 11, 8, 5, 4.0f, 0.0f, 2280, 14,
             SoundEvents.ARMOR_EQUIP_DIAMOND, () -> Ingredient.of(Items.DIAMOND),
             DualityArmorPassives.NONE),
 
@@ -86,7 +86,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      * one every other mod and every player already understands.
      */
     REINFORCED_NETHERITE("reinforced_netherite", ArmorAlignment.NONE, Rarity.RARE, true, false,
-            5, 10, 7, 5, 5.0f, 0.1f, 64, 17,
+            6, 12, 9, 6, 5.5f, 0.1f, 2500, 17,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(Items.NETHERITE_INGOT),
             DualityArmorPassives.NONE),
 
@@ -94,7 +94,7 @@ public enum DualityArmorTier implements ArmorMaterial {
 
     /** Holy defence, protection, sustain. Modest sustain by design — a trickle, not a fountain. */
     CELESTIAL("celestial", ArmorAlignment.LIGHT, Rarity.RARE, true, true,
-            5, 11, 8, 5, 6.5f, 0.15f, 78, 18,
+            7, 13, 10, 7, 7.0f, 0.15f, 2700, 18,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.BLESSED_ESSENCE.get()),
             new DualityArmorPassives(
                     0.15, 0.00,   // Light damage / Dark damage
@@ -112,7 +112,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      * not make it the strongest armour in the game.
      */
     EQUILIBRIUM("equilibrium", ArmorAlignment.NEUTRAL, Rarity.RARE, true, true,
-            5, 11, 8, 5, 6.0f, 0.10f, 78, 18,
+            7, 13, 10, 7, 6.5f, 0.10f, 2700, 18,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.PRISMATIC_GEM.get()),
             new DualityArmorPassives(
                     0.06, 0.06,   // both, and each below Celestial's 0.15 / Unholy's 0.15
@@ -126,7 +126,7 @@ public enum DualityArmorTier implements ArmorMaterial {
 
     /** Dark offence and sustain. Lifesteal is capped per strike so it cannot outrun incoming damage. */
     UNHOLY("unholy", ArmorAlignment.DARK, Rarity.RARE, true, true,
-            5, 11, 8, 5, 6.5f, 0.15f, 78, 18,
+            7, 13, 10, 7, 7.0f, 0.15f, 2700, 18,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.CORRUPTED_ESSENCE.get()),
             new DualityArmorPassives(
                     0.00, 0.15,
@@ -147,7 +147,7 @@ public enum DualityArmorTier implements ArmorMaterial {
     // ladder it belongs to.
 
     HEAVY_CELESTIAL("heavy_celestial", ArmorAlignment.LIGHT, Rarity.EPIC, true, true,
-            6, 12, 8, 6, 10.0f, 0.30f, 96, 15,
+            8, 15, 11, 8, 11.0f, 0.30f, 2900, 15,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
             new DualityArmorPassives(
                     0.22, 0.00,
@@ -160,7 +160,7 @@ public enum DualityArmorTier implements ArmorMaterial {
                     false, false)),
 
     HEAVY_EQUILIBRIUM("heavy_equilibrium", ArmorAlignment.NEUTRAL, Rarity.EPIC, true, true,
-            6, 12, 8, 6, 9.0f, 0.25f, 96, 15,
+            8, 15, 11, 8, 10.0f, 0.25f, 2900, 15,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
             new DualityArmorPassives(
                     0.10, 0.10,
@@ -173,7 +173,7 @@ public enum DualityArmorTier implements ArmorMaterial {
                     false, false)),
 
     HEAVY_UNHOLY("heavy_unholy", ArmorAlignment.DARK, Rarity.EPIC, true, true,
-            6, 12, 8, 6, 10.0f, 0.30f, 96, 15,
+            8, 15, 11, 8, 11.0f, 0.30f, 2900, 15,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
             new DualityArmorPassives(
                     0.00, 0.22,
@@ -195,7 +195,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      * <p>Carries no movement penalty. Eclipse is not a Heavy tier and does not inherit its cost.
      */
     ECLIPSE("eclipse", ArmorAlignment.RESONANT, Rarity.EPIC, true, true,
-            12, 24, 16, 12, 16.0f, 0.40f, 128, 20,
+            16, 30, 22, 16, 18.0f, 0.40f, 3125, 20,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.ECLIPSE_FRAGMENT.get()),
             // Placeholder for the enum field; the live answer comes from passives(ResonantState).
             DualityArmorPassives.NONE);

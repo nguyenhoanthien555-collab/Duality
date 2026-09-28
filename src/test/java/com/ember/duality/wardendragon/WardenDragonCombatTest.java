@@ -27,11 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * three clips that carry no {@code IMPACT}, restarts a stagger on every tick of a fire tick, or applies
  * one attack's cooldown to another. Those are this suite's business.
  *
- * <p>WHY IT MATTERS MORE THAN USUAL HERE. There is no {@code warden_dragon.geo.json} yet (blocker B1), so
- * a spawned Warden Dragon cannot be rendered and no part of this can be checked by playing the game. The
- * machine was written without Minecraft in it precisely so that this suite could stand in for the runtime
- * check that is not available: every clip is driven tick by tick, and the tick numbers it is checked
- * against are the generated ones, not numbers restated here.
+ * <p>WHY IT MATTERS MORE THAN USUAL HERE. This suite was written while blocker B1 stood - no
+ * {@code warden_dragon.geo.json}, nothing to render, no runtime check possible - and the machine was
+ * built without Minecraft in it precisely so that this suite could stand in for the runtime. B1 has
+ * since closed and the boss has been played live, but the relationship holds: the live pass checks
+ * behaviour, while every clip is still driven tick by tick here, against the generated tick numbers
+ * rather than numbers restated in this file.
  *
  * <p>The one number this file does choose is a cooldown length, because cooldown length is the one thing
  * {@link WardenDragonCombat} takes from its caller rather than from the asset.

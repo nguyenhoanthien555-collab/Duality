@@ -24,15 +24,11 @@ public final class ChainReactionRegistry {
         }
         Objects.requireNonNull(rule, "ChainReactionRule cannot be null");
         if (BY_ID.containsKey(rule.getId())) {
-            throw CaucasianOrDuplicateException("Duplicate ChainReactionRule ID registered: " + rule.getId());
+            throw new IllegalArgumentException("Duplicate ChainReactionRule ID registered: " + rule.getId());
         }
 
         BY_ID.put(rule.getId(), rule);
         BY_PARENT.computeIfAbsent(rule.getParentReactionId(), k -> new ArrayList<>()).add(rule);
-    }
-
-    private static RuntimeException CaucasianOrDuplicateException(String msg) {
-        return new IllegalArgumentException(msg);
     }
 
     public static synchronized void freeze() {

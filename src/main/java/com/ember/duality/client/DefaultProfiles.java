@@ -1,13 +1,19 @@
 package com.ember.duality.client;
 
 import com.ember.duality.Duality;
+import com.ember.duality.codex.CodexCategory;
+import com.ember.duality.codex.CodexRegistry;
 import com.ember.duality.combatfeel.*;
+import com.ember.duality.elite.EliteProfile;
+import com.ember.duality.elite.EliteRegistry;
+import com.ember.duality.encounter.HiddenHunterRules;
 import com.ember.duality.item.AethernoxBowItem;
 import com.ember.duality.item.GodslayersPrideItem;
 import com.ember.duality.item.StormchainItem;
 import com.ember.duality.item.ThunderheartItem;
 import com.ember.duality.registry.ModItems;
 import com.ember.duality.sound.*;
+import com.ember.duality.threat.ThreatTier;
 import com.ember.duality.ui.*;
 import com.ember.duality.vfx.*;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -121,9 +127,137 @@ public final class DefaultProfiles {
         registerVFXProfiles();
         registerCombatFeelProfiles();
         registerUIProfiles();
+        registerHiddenHunterLore();
         Duality.LOGGER.info("DefaultProfiles: S={} V={} CF={} UI={} total",
                 SoundRegistry.size(), VFXRegistry.size(),
                 CombatFeelRegistry.size(), UIRegistry.size());
+    }
+
+    // ===== HIDDEN HUNTERS (C1) =====
+
+    /**
+     * The two named duelists who ambush the progressed player (tasks/plan.md C1). Everything about
+     * their arithmetic lives in {@link HiddenHunterRules}; everything about their identity lives
+     * here, in the same registration lane as every other built-in profile — split across two
+     * methods along the one line that matters for the JVM: {@link #registerHiddenHunterLore()}
+     * (Codex entries — plain data, part of {@link #registerAll()}) and
+     * {@link #registerHiddenHunterElites()} (the EliteRegistry profiles — the only lane that needs
+     * live Forge registries, registered by the content reload listener beside {@code registerAll()}).
+     */
+
+    /**
+     * The hunters' Codex entries — the plain-data half, registered with everything else in
+     * {@link #registerAll()}.
+     *
+     * <p><strong>Codex entries</strong> — BESTIARY, the same plain-title convention every other
+     * entry in that category uses. The descriptions are the player-facing half of the "teachable
+     * combat read" the card asks each registration to document: first sight unlocks the entry at
+     * the manifest, and the description says what the duel is about before the first exchange.
+     *
+     * <p>The hunters' material drops themselves are appended by HiddenHunterTracker's
+     * LivingDropsEvent handler (the MobRarityLoot add-drop idiom) against
+     * {@link HiddenHunterRules#LOOT_TAG} — the ItemStacks are the record, with no separate ledger.
+     */
+    private static void registerHiddenHunterLore() {
+        CodexRegistry.register(CodexRegistry.Definition.builder()
+                .entryId(HiddenHunterRules.LUCEN_ID)
+                .category(CodexCategory.BESTIARY)
+                .titleKey("Lucen the Dawnblade")
+                .descriptionKey("A duel. Her guard rises like your own, and her blades reach any range — "
+                        + "fleeing and turtling both lose. Stand, parry, and never fight her in Overload.")
+                .build());
+        CodexRegistry.register(CodexRegistry.Definition.builder()
+                .entryId(HiddenHunterRules.VESPER_ID)
+                .category(CodexCategory.BESTIARY)
+                .titleKey("Vesper the Duskbow")
+                .descriptionKey("A skirmish that punishes stillness. Her bolts find you far, the rot "
+                        + "finds you close — there is no safe distance, only a walking rhythm.")
+                .build());
+    }
+
+    /**
+     * The hunters' EliteRegistry profiles — the runtime-only half, and the reason the hunters
+     * register through a separate entry point from {@link #registerAll()}: {@code EliteRegistry}'s
+     * class initializer binds vanilla entity types (live registries), while {@code registerAll()}
+     * doubles as the headless tests' fixture entry and must stay constructible in a plain JVM.
+     * {@code ContentReloadListener} calls this beside {@code registerAll()} so both halves come
+     * back on {@code /reload} — the reason neither half lives in {@code EliteRegistry}'s own
+     * static block, which a clear-and-reload cycle would not re-run.
+     *
+     * <p><strong>By ID only, on purpose.</strong> These are the only {@code EliteRegistry.register(profile)}
+     * calls in the codebase that deliberately skip the entity-type overload: the two-argument
+     * overload is what makes {@code MobRarityEvents.rollElite} able to roll an elite naturally, so
+     * binding Lucen to {@code EntityType.VINDICATOR} would make ordinary night vindicators
+     * sometimes spawn as her. The hunters are gated ambushes, never spawn-table residents — the
+     * manifest driver ({@code HiddenHunterTracker}) is the only thing that attaches these profiles.
+     *
+     * <p><strong>The combat reads, documented here because the registration is the design record.</strong>
+     * Both hunters wear a vanilla body with rarity and elite multipliers stacked
+     * ({@code MobRarityApplier} then {@code EliteManager.attach}), so their numbers sit inside the
+     * band natural rolls already produce — the authored part is which knobs are turned, not how
+     * far.
+     * <ul>
+     *   <li><strong>Lucen the Dawnblade</strong> — Light, LEGENDARY vindicator. The duel: no
+     *       attack-damage modifier at all (the LEGENDARY rarity multiplier is already her burst;
+     *       adding more would one-shot mid-game armor), a little health and a little speed so the
+     *       duel has length and she cannot be simply outrun. Her two abilities are the lesson:
+     *       {@code arrow_volley} means fleeing is not safe — her light reaches any range — and
+     *       {@code bone_shield} means she guards the way the player can: her Resistance windows
+     *       are the parry rhythm mirrored back. The intended read: stand and duel, parry her
+     *       strikes, and never fight her in Overload — the gauge's own −25% damage and −15% speed
+     *       penalties are exactly what a duelist of her speed punishes. Mirror of the Arbiter's
+     *       §7 pressure.</li>
+     *   <li><strong>Vesper the Duskbow</strong> — Dark, EPIC pillager. The skirmish that
+     *       punishes stillness: {@code arrow_volley} on a shorter cooldown finds a stationary
+     *       target at range, and {@code plague_aura} poisons anything that camps her melee range.
+     *       There is no safe distance — only motion. Mirror of Sacred Ground's opposite.</li>
+     * </ul>
+     */
+    public static void registerHiddenHunterElites() {
+        // Lucen the Dawnblade — Light half of the pair, LEGENDARY band, the duel.
+        EliteRegistry.register(EliteProfile.builder()
+                .eliteId(new ResourceLocation(HiddenHunterRules.LUCEN_ID))
+                .displayName("Lucen the Dawnblade")
+                .title("The Duel of Dawn")
+                .rarity("legendary")
+                .threatTier(ThreatTier.LEGENDARY)
+                .targetMobType(HiddenHunterRules.LUCEN_TYPE)
+                .addTag("hidden_hunter").addTag("light")
+                // No attack-damage modifier on purpose — see the method-level combat-read note.
+                .addStatModifier("generic.max_health", "multiply", 1.5)
+                .addStatModifier("generic.movement_speed", "multiply", 1.10)
+                .aiModifiers(new EliteProfile.AiModifiers("high", "duelist", "melee", "relentless"))
+                .addAbility("arrow_volley", 160, 1.0)
+                .addAbility("bone_shield", 600, 1.0)
+                .addLootTag(HiddenHunterRules.LOOT_TAG)
+                .codexEntryId(HiddenHunterRules.LUCEN_ID)
+                .uiHints(new EliteProfile.UiHints("#FFD700", true))
+                .putConfig("combatRead", "Duel her: parry, manage the gauge, never fight in Overload. "
+                        + "Fleeing eats her arrows; turtling waits out her guard either way.")
+                .build());
+
+        // Vesper the Duskbow — Dark half of the pair, EPIC band, the skirmish.
+        EliteRegistry.register(EliteProfile.builder()
+                .eliteId(new ResourceLocation(HiddenHunterRules.VESPER_ID))
+                .displayName("Vesper the Duskbow")
+                .title("The Longest Hour")
+                .rarity("epic")
+                .threatTier(ThreatTier.EPIC)
+                .targetMobType(HiddenHunterRules.VESPER_TYPE)
+                .addTag("hidden_hunter").addTag("dark")
+                // No attack-damage modifier here either: the EPIC multiplier plus her crossbow is
+                // the pressure; the lesson is movement, not burst.
+                .addStatModifier("generic.max_health", "multiply", 2.0)
+                .addStatModifier("generic.movement_speed", "multiply", 1.15)
+                .aiModifiers(new EliteProfile.AiModifiers("high", "skirmisher", "ranged", "kiting"))
+                .addAbility("arrow_volley", 100, 1.1)
+                .addAbility("plague_aura", 160, 1.0)
+                .addLootTag(HiddenHunterRules.LOOT_TAG)
+                .codexEntryId(HiddenHunterRules.VESPER_ID)
+                .uiHints(new EliteProfile.UiHints("#7A5FB5", true))
+                .putConfig("combatRead", "Keep moving: her bolts find you far, the rot finds you close. "
+                        + "There is no safe distance, only a walking rhythm.")
+                .build());
     }
 
     // ===== SOUND =====

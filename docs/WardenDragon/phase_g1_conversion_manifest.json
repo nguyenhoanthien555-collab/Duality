@@ -1,0 +1,77 @@
+{
+  "schema": "duality.warden_dragon.phase_g1_conversion_manifest",
+  "version": 1,
+  "hash_algorithm": "SHA-256",
+  "branch": "checkpoint/elemental-monster-phase",
+  "source_provenance": [
+    {
+      "role": "G0 UV-prepared Blender source",
+      "path": "C:/Users/Hoan Thien/WardenDragon/warden_dragon_phaseG0_uvprep.blend",
+      "bytes": 42206019,
+      "sha256": "857a05a083bbde03f4bae749ec401608cc4af5b30016707a353e0219c20f5c8a"
+    },
+    {
+      "role": "E4 animation-polish Blender source",
+      "path": "C:/Users/Hoan Thien/WardenDragon/warden_dragon_phaseE4_animation_polish.blend",
+      "bytes": 40192979,
+      "sha256": "41c4a596a46835f03a2698036e434846cdce3a16cdb201e0b814c1abfd2ec497"
+    }
+  ],
+  "contracts": {
+    "stage": "full",
+    "production_activated": true,
+    "source_objects": 76,
+    "included_objects": 53,
+    "export_object_records": 80,
+    "excluded_helpers": 23,
+    "materials": 9,
+    "bones": 111,
+    "animations": 43,
+    "vertices": 259086,
+    "unique_vertices": 172019,
+    "triangles": 125436,
+    "submitted_vertices": 376308,
+    "batches": 8,
+    "max_triangles_per_batch": 16383,
+    "packed_payload_bytes": 12118654,
+    "packed_payload_scope": "primitive array contents plus two bytes per bone-name character; excludes JVM object, array, String, map, cache, and GPU overhead; vertices and payload are the runtime exact-deduplicated form (raw packed vertices 259086, of which 87067 within-object duplicates collapse at parse)"
+  },
+  "repository_files": [
+    {
+      "path": "src/main/resources/assets/duality/animations/entity/warden_dragon.animation.json",
+      "role": "shared 43-clip animation",
+      "bytes": 31266761,
+      "sha256": "8c655301fad161dd2dc6d71f10e853d625fc0b694779fdc5965d299f420b5c2c"
+    },
+    {
+      "path": "src/main/resources/assets/duality/geo/entity/warden_dragon.geo.json",
+      "role": "rollback 4,998-cube geometry",
+      "bytes": 1182745,
+      "sha256": "eacec311944800ff8ccb5422e2b0df99bbf20f763e87b5d0cbdeff2281aa571a"
+    },
+    {
+      "path": "src/main/resources/assets/duality/textures/entity/warden_dragon.png",
+      "role": "rollback texture",
+      "bytes": 340949,
+      "sha256": "835ad84941b8754269a630ba9904b62b052e1e0f221e6d31d3557b3c9f709cd2"
+    },
+    {
+      "path": "src/main/resources/assets/duality_warden_dragon/geo/entity/warden_dragon.geo.json",
+      "role": "active cube-free 111-bone geometry",
+      "bytes": 10045,
+      "sha256": "844165b5e409b0d4fc8abd809fc3ce2cfc87bb96897f3a4b86e9c41058e0acae"
+    },
+    {
+      "path": "src/main/resources/assets/duality_warden_dragon/textures/entity/warden_dragon.png",
+      "role": "active nine-material atlas",
+      "bytes": 138788,
+      "sha256": "2e0bc668a92c87d40b5a880276f9122b1af5eb4b1f40f44bccbb02cfe821370b"
+    },
+    {
+      "path": "src/main/resources/assets/duality_warden_dragon/weighted_mesh/entity/warden_dragon.weighted_mesh.json",
+      "role": "activated full weighted-mesh companion",
+      "bytes": 47052529,
+      "sha256": "b6d897e51f55e8f54599f1a646f0bc97d56b1c7a94861667fa6c07ac0c795d65"
+    }
+  ]
+}

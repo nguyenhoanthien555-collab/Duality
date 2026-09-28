@@ -1,6 +1,7 @@
 package com.ember.duality.client;
 
 import com.ember.duality.Duality;
+import com.ember.duality.wardendragon.client.mesh.WardenDragonPerformanceRecorder;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -64,6 +65,7 @@ public final class ClientBootstrap {
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
+        WardenDragonPerformanceRecorder.INSTANCE.recordFrameStart();
         lastContext = ClientRenderContext.capture();
     }
 

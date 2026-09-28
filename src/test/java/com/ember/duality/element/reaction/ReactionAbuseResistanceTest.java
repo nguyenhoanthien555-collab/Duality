@@ -479,10 +479,10 @@ class ReactionAbuseResistanceTest {
     @Test
     @DisplayName("The suite is reading the whole shipped table, not a subset")
     void theWholeTableIsUnderTest() {
-        assertEquals(21, SHIPPED.size(),
-                "The reaction table is 21 entries. If a reaction is added, it must be covered by "
+        assertEquals(36, SHIPPED.size(),
+                "The reaction table is 36 entries. If a reaction is added, it must be covered by "
                         + "every rate assertion in this file, so the count is pinned deliberately.");
-        assertEquals(21, SHIPPED.stream().map(Shipped::id).distinct().count());
+        assertEquals(36, SHIPPED.stream().map(Shipped::id).distinct().count());
     }
 
     @Test
@@ -703,7 +703,7 @@ class ReactionAbuseResistanceTest {
     @DisplayName("Running the whole table at once is a support layer, not a kill engine")
     void thewholeTableStackedIsStillSupport() {
         double total = SHIPPED.stream().mapToDouble(ReactionAbuseResistanceTest::sustainedDps).sum();
-        // Physically unreachable: it needs all 21 pairs live on one target simultaneously, each
+        // Physically unreachable: it needs all 36 pairs live on one target simultaneously, each
         // re-armed the instant its cooldown expires. It is the absolute worst case, and even that
         // has to stay inside sane territory.
         assertTrue(total < 40.0,

@@ -76,6 +76,19 @@ public final class RendererManager {
         // server only sends these counters when they change. A board left standing at the moment of
         // disconnect would otherwise still be in the next world's tooltips.
         com.ember.duality.client.hud.LegendaryStacksClientData.reset();
+        // Same reasoning, keyed by entity id: the server only syncs marks when they change, so a
+        // mark left standing at disconnect would survive into the next world, where a recycled
+        // entity id could read as marked. (A dimension change is NOT cleared — entity ids stay
+        // session-unique, and the marks are still true of entities left behind in the old dim.)
+        com.ember.duality.client.hud.BladeMarksClientData.clear();
+        // The saber trail holds live slashes keyed by wielder UUID and aged by game time. Both
+        // reset in a new world (fresh UUIDs, game time back to 0), so a slash carried across the
+        // disconnect would render from a nonsense age on wielders who do not exist. It is not
+        // keyed by player, so it clears here, like the legendary stacks.
+        com.ember.duality.saber.client.SaberTrailRenderer.clear();
+        // The plunge rings are aged by game time too, and equally not keyed by player — a ring left
+        // standing at disconnect would render from a nonsense age in the next world. Clears with the trail.
+        com.ember.duality.saber.client.SaberPlungeRingRenderer.clear();
         shutdownRenderers();
     }
 

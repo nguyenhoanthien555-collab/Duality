@@ -119,6 +119,14 @@ public class VoidforgedAegisItem extends SwordItem {
      */
     public static final int STACK_DURATION = LegendaryRules.Aegis.STACK_DURATION;
 
+    /**
+     * Extra Void Ward stacks a perfect parry banks on top of the one every block earns.
+     *
+     * <p>The doubling: block +1, parry +2 total. Stated as the extra so the block grant remains the single
+     * definition of a normal block's rate -- see {@link VoidforgedAegisEvents#onPerfectParry}.
+     */
+    public static final int PARRY_BONUS_STACKS = LegendaryRules.Aegis.PARRY_BONUS_STACKS;
+
     static final String KEY_WARD = "duality_void_ward";
 
     /**
@@ -220,6 +228,11 @@ public class VoidforgedAegisItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.voidforged_aegis.tooltip.ward.magic",
                         pct(MAGIC_PER_STACK), pct(magicReduction(MAX_STACKS)))
                 .withStyle(ChatFormatting.BLUE));
+        // The parry rate, stated against the block rate it doubles: a player who reads the window deserves to
+        // know the read is worth twice a raise-and-hold.
+        tooltip.add(Component.translatable("item.duality.voidforged_aegis.tooltip.ward.parry",
+                        1 + PARRY_BONUS_STACKS)
+                .withStyle(ChatFormatting.AQUA));
 
         // Both of the next two lines exist because a player will otherwise reach the wrong conclusion. The
         // first: the board vanishing on its own looks like a bug unless the reset is stated. The second: the

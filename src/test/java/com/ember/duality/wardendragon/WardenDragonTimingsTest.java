@@ -173,8 +173,8 @@ class WardenDragonTimingsTest {
         for (WardenDragonTimings.Clip c : WardenDragonTimings.all()) {
             JsonObject a = anims.getAsJsonObject(c.name());
             assertTrue(a.has("animation_length"),
-                    c.name() + " omits animation_length, and GeckoLib would then infer it from bone channels this "
-                            + "file deliberately does not carry - the clip would run for Double.MAX_VALUE ticks");
+                    c.name() + " omits animation_length, and GeckoLib would then infer it from the bone "
+                            + "channels, running the clip past the tick the state machine releases it on");
             double seconds = a.get("animation_length").getAsDouble();
 
             // Rounded, then bounded: the rounding tolerates the JSON's 5-decimal seconds, and the bound catches a
@@ -349,20 +349,25 @@ class WardenDragonTimingsTest {
     }
 
     /**
-     * The animation file carries no {@code bones} block on purpose: mapping Blender bone-local rotation into Bedrock
-     * model axes needs each bone's rest orientation, and the resulting basis permutation cannot be validated until a
-     * renderable {@code .geo.json} exists. Emitting unvalidated rotation curves would be inventing data. GeckoLib
-     * treats {@code bones} as optional, so these clips load cleanly, fire every event on the authored tick, and
-     * simply do not move - which is exactly the harness the timing layer needs before the model exists.
+     * The animation file now carries bone channels. The original contract ran the other way - no bones
+     * until a renderable {@code .geo.json} existed to validate them against - because emitting
+     * unvalidated rotation curves would have been inventing data. The geo exists (generated from the
+     * same locked {@code .blend}, same rig census), so the channels are published and this suite's half
+     * of the claim is that every clip carries them. The deep half - every animated bone exists in the
+     * geo, every keyframe lies inside its clip - is {@link WardenDragonGeoModelTest}'s business, because
+     * it needs both files open at once.
      */
     @Test
-    @DisplayName("the animation file claims no bone channels it has not validated")
-    void noBoneChannelsAreClaimed() throws IOException {
+    @DisplayName("every clip carries bone channels")
+    void boneChannelsArePublished() throws IOException {
         JsonObject anims = animations();
         for (String name : anims.keySet()) {
-            assertFalse(anims.getAsJsonObject(name).has("bones"), name + " carries a `bones` block. Bone channels "
-                    + "cannot be validated until warden_dragon.geo.json exists (blocker B1); regenerate with "
-                    + "wd_mc_export.py rather than hand-authoring rotation curves.");
+            JsonObject clip = anims.getAsJsonObject(name);
+            assertTrue(clip.has("bones"), name + " carries no `bones` block. The clip would load and "
+                    + "fire every event on its authored tick but never move; regenerate with "
+                    + "wd_mc_bones.py + wd_mc_assemble.py rather than hand-authoring rotation curves.");
+            assertFalse(clip.getAsJsonObject("bones").entrySet().isEmpty(),
+                    name + " publishes an empty `bones` block");
         }
         assertTrue(WardenDragonTimings.ABSENT < 0,
                 "ABSENT must never be a legal tick, and tick 0 is legal, so it has to be negative");

@@ -222,6 +222,14 @@ public final class BossManager {
                     entity.spawnAtLocation(com.ember.duality.registry.ModItems.DRAGON_SOUL.get());
                 } else if (entity instanceof net.minecraft.world.entity.monster.warden.Warden) {
                     entity.spawnAtLocation(com.ember.duality.registry.ModItems.ECHO_CORE.get());
+                } else if (entity instanceof ArbiterProxyEntity) {
+                    // Doc 09 §13.1: the TRANSCENDENT trio, every one of them, every time — the
+                    // gate makes "every time" exactly once per world, so there is no repeat-kill
+                    // branch to write and no currency to mint. One Fragment, one Memory, one
+                    // Essence: single existence (§13.1) is the drop rule itself.
+                    entity.spawnAtLocation(com.ember.duality.registry.ModItems.ARBITERS_FRAGMENT.get());
+                    entity.spawnAtLocation(com.ember.duality.registry.ModItems.MEMORY_OF_THE_FIRST.get());
+                    entity.spawnAtLocation(com.ember.duality.registry.ModItems.TRANSCENDENT_ESSENCE.get());
                 }
             }
         }

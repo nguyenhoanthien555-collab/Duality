@@ -5,8 +5,6 @@ import com.ember.duality.boss.BossEvents;
 import com.ember.duality.codex.CodexEvents;
 import com.ember.duality.combat.CombatEvents;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootEvents;
-import com.ember.duality.presence.PresenceEvents;
 import com.ember.duality.sound.SoundEvents;
 import com.ember.duality.worldevent.WorldEventEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -191,88 +189,23 @@ public final class UIManager {
         hideCategory(UICategory.BOSS, "boss_defeated");
     }
 
-    /** Combat decision chosen → decision overlay. */
+    /** Boss despawned → hide boss UI too. Found live 2026-09-14: when the wielder falls and
+     *  the Arbiter despawns, the bar survived — BossManager fires BossDespawned, not
+     *  BossDefeated, and nothing hid the BOSS category, so "The Arbiter" sat on screen
+     *  through the respawn, the relog, and the next session. */
     @SubscribeEvent
-    public static void onDecisionChosen(CombatEvents.DecisionChosen event) {
-        UIProfile overlay = UIRegistry.findByCategoryAndTag(UICategory.COMBAT, "decision");
-        if (overlay != null) {
-            UIContext ctx = UIContext.builder()
-                    .combatProfile(event.getProfile())
-                    .putMetadata("decision_type", event.getDecision().getDecisionType().toString())
-                    .build();
-            show(overlay, ctx);
-        }
+    public static void onBossDespawned(BossEvents.BossDespawned event) {
+        hideCategory(UICategory.BOSS, "boss_despawned:" + event.getReason());
     }
 
-    /** Encounter started → encounter frame. */
-    @SubscribeEvent
-    public static void onEncounterStarted(EncounterEvents.Started event) {
-        UIProfile frame = UIRegistry.findByCategoryAndTag(UICategory.HUD, "encounter");
-        if (frame != null) {
-            UIContext ctx = UIContext.builder().encounter(event.getContext()).build();
-            show(frame, ctx);
-        }
-    }
-
-    /** Encounter ended → hide encounter UI. */
-    @SubscribeEvent
-    public static void onEncounterEnded(EncounterEvents.Ended event) {
-        UIProfile frame = UIRegistry.findByCategoryAndTag(UICategory.HUD, "encounter");
-        if (frame != null) hide(frame.getId(), "encounter_ended");
-    }
-
-    /** Presence created → threat meter. */
-    @SubscribeEvent
-    public static void onPresenceCreated(PresenceEvents.Created event) {
-        if (event.getContext().getLevel().ordinal() < 2) return;
-        UIProfile meter = UIRegistry.findByCategoryAndTag(UICategory.HUD, "presence");
-        if (meter != null) {
-            UIContext ctx = UIContext.builder()
-                    .presence(new ResourceLocation("duality",
-                            event.getContext().getLevel().name().toLowerCase()))
-                    .position(event.getContext().getOrigin())
-                    .build();
-            show(meter, ctx);
-        }
-    }
-
-    /** Loot generated → loot feed toast. */
-    @SubscribeEvent
-    public static void onLootGenerated(LootEvents.LootGenerated event) {
-        UIProfile toast = UIRegistry.findByCategoryAndTag(UICategory.TOAST, "loot");
-        if (toast != null) {
-            UIContext ctx = UIContext.builder()
-                    .loot(event.getLootResult().getDefinition().getLootId())
-                    .build();
-            String msg = event.getLootResult().getQuantity() + "x "
-                    + event.getLootResult().getDefinition().getDisplayName();
-            showToast(toast, ctx, msg);
-        }
-    }
-
-    /** Codex unlocked → discovery toast. */
-    @SubscribeEvent
-    public static void onDiscoveryUnlocked(CodexEvents.DiscoveryUnlocked event) {
-        UIProfile toast = UIRegistry.findByCategoryAndTag(UICategory.TOAST, "codex_discovery");
-        if (toast != null) {
-            UIContext ctx = UIContext.builder()
-                    .codex(new ResourceLocation("duality", event.getEntry().getEntryId()))
-                    .build();
-            showToast(toast, ctx, event.getEntry().getEntryId() + " unlocked");
-        }
-    }
-
-    /** World event started → world banner. */
-    @SubscribeEvent
-    public static void onWorldEventStarted(WorldEventEvents.Started event) {
-        UIProfile banner = UIRegistry.findByCategoryAndTag(UICategory.TOAST, "world_event");
-        if (banner != null) {
-            UIContext ctx = UIContext.builder()
-                    .worldEvent(event.getContext().getEventType())
-                    .build();
-            showToast(banner, ctx, event.getContext().getEventType().toString());
-        }
-    }
+    // ===== AUTO-POPUPS REMOVED 2026-09-14, AT THE OWNER'S REQUEST =====
+    //
+    // The owner wants a clean screen: nothing may pop up during ordinary play. Removed here —
+    // the combat-decision overlay ("AOE ATTACK" text on every brain decision), the encounter
+    // frame, the loot feed toast, the codex discovery toast (nine of them fired at login) and
+    // the world-event toast. The underlying systems are untouched — bosses still show their
+    // HP bar/phase banner/enrage overlay inside a fight, and the Relic still speaks through
+    // the voice subtitle below; those are content moments, not popups.
 
     /** Sound voice requested → subtitle display. */
     @SubscribeEvent

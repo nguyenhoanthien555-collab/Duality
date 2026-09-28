@@ -4,6 +4,10 @@ import com.ember.duality.Duality;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -64,6 +68,49 @@ public final class ResonanceManager {
 
     public static boolean hasUnlocked(UUID pid, ResourceLocation resonanceId) {
         return getUnlocked(pid).contains(resonanceId);
+    }
+
+    // ===== LIFECYCLE =====
+
+    /**
+     * Drops a logging-out player's live active set so a rejoin re-fires activation from a clean slate.
+     *
+     * <p>Only {@code activeResonances} is cleared, not {@code unlockedResonances}: the active set is the
+     * per-poll {@code previous} used to diff activate/deactivate (line 29), and if it survived a logout the
+     * first poll after rejoin would see {@code previous.contains(id)} already true and never re-post
+     * {@link ResonanceEvents.ResonanceActivated} — so {@link ResonanceBonuses} would never re-apply the set's
+     * attribute modifiers. The modifiers themselves are permanent (persisted in the player's NBT) and are
+     * re-applied idempotently by the re-fire (removeModifier-then-add), so no double-stack results.
+     */
+    public static void clearPlayer(UUID pid) {
+        activeResonances.remove(pid);
+    }
+
+    /**
+     * Clears all resonance state on server stop — the static-map lifecycle contract these maps were missing.
+     *
+     * <p>Both maps are {@code static}, so without this they outlive the integrated server: single-player
+     * quit-to-title then loading a <em>different</em> world would carry a stale {@code activeResonances} entry
+     * into the new world, and the first poll there would suppress the activation of a set the player is
+     * genuinely wearing. Mirrors {@code CombatManager.onServerStop}.
+     */
+    public static void clearAll() {
+        activeResonances.clear();
+        unlockedResonances.clear();
+    }
+
+    /** The static-state lifecycle hooks: logout prunes the leaving player, server stop wipes both maps. */
+    @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
+    public static final class Lifecycle {
+        @SubscribeEvent
+        public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+            clearPlayer(event.getEntity().getUUID());
+        }
+
+        @SubscribeEvent
+        public static void onServerStop(ServerStoppedEvent event) {
+            clearAll();
+        }
     }
 
     // ===== DEFAULT PROFILES =====

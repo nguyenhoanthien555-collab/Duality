@@ -16,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
@@ -48,6 +50,16 @@ public final class PlayerSkillController {
         return PLAYER_STATES.computeIfAbsent(player.getUUID(), k -> new PlayerSkillState());
     }
 
+    /** Drops one player's skill state. Called on logout; see {@link #onLogout}. */
+    public static void clearPlayer(@Nonnull UUID pid) {
+        PLAYER_STATES.remove(pid);
+    }
+
+    /** Drops every player's skill state. Called on server stop; see {@link #onServerStop}. */
+    public static void clearAll() {
+        PLAYER_STATES.clear();
+    }
+
     public static void handleCastInput(@Nonnull ServerPlayer player, int slotIndex, boolean isRelease, int chargeTicks) {
         try (var scope = ElementProfiler.profile(ElementProfiler.Operation.PLAYER_CONTROLLER)) {
             PlayerSkillState state = getState(player);
@@ -69,13 +81,13 @@ public final class PlayerSkillController {
             // Refusing the attempt here, before a single point of mana moves, is what makes the cast
             // transactional: an in-flight channel's record cannot be touched by a cast that never starts.
             if (ElementSkillCastManager.isChannelActive(player)) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=ALREADY_CHANNELING reason=A channel is already in progress", player.getUUID(), slotIndex);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=ALREADY_CHANNELING reason=A channel is already in progress", player.getUUID(), slotIndex);
                 player.displayClientMessage(Component.translatable("message.duality.cast.already_channeling"), true);
                 return;
             }
 
             if (com.ember.duality.element.reaction.ReactionStateManager.isFrozen(player)) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=FROZEN reason=Player is currently frozen", player.getUUID(), slotIndex);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=FROZEN reason=Player is currently frozen", player.getUUID(), slotIndex);
                 player.displayClientMessage(Component.literal("Cannot cast skills while Frozen!"), true);
                 return;
             }
@@ -84,30 +96,30 @@ public final class PlayerSkillController {
             // rejected here rather than at the keybind alone, so that no remaining entry point --
             // a stale client sending the old packet, or the debug cast command -- can reach a
             // Vision skill and spend resources.
-            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PLAYER_INPUT player={} slot={}", player.getUUID(), slotIndex);
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PLAYER_INPUT player={} slot={}", player.getUUID(), slotIndex);
 
             if (!isCharmSlot(slotIndex)) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=INVALID_SLOT reason=Slot is not a charm slot", player.getUUID(), slotIndex);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=INVALID_SLOT reason=Slot is not a charm slot", player.getUUID(), slotIndex);
                 return;
             }
 
             ElementCharmItem charm = resolveCharm(player, slotIndex - CHARM_SLOT_BASE);
             if (charm == null) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=NO_CHARM_EQUIPPED reason=No element charm equipped in slot", player.getUUID(), slotIndex);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} slot={} result=FAIL failureCode=NO_CHARM_EQUIPPED reason=No element charm equipped in slot", player.getUUID(), slotIndex);
                 return; // Empty Charm slot; feedback already sent
             }
             ResourceLocation skillId = charm.getSkillId();
 
             ElementSkill skill = ElementSkillRegistry.lookup(skillId);
             if (skill == null) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=UNREGISTERED_SKILL reason=Skill not registered", player.getUUID(), skillId);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=UNREGISTERED_SKILL reason=Skill not registered", player.getUUID(), skillId);
                 player.displayClientMessage(Component.literal("Skill not registered: " + skillId), true);
                 return;
             }
 
             // Cooldown check
             if (ElementSkillCooldownManager.isOnCooldown(player, skillId)) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=ON_COOLDOWN reason=Skill is currently on cooldown", player.getUUID(), skillId);
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=ON_COOLDOWN reason=Skill is currently on cooldown", player.getUUID(), skillId);
                 player.displayClientMessage(Component.literal("Skill on cooldown!"), true);
                 return;
             }
@@ -127,7 +139,7 @@ public final class PlayerSkillController {
             // bookkeeping.
             double manaCost = ElementSkillContext.scaleManaCost(skill.getManaCost(), charm.getManaCostMultiplier());
             if (state.getCurrentMana() < manaCost) {
-                com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=INSUFFICIENT_MANA reason=Not enough mana (current={} required={})",
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=INSUFFICIENT_MANA reason=Not enough mana (current={} required={})",
                         player.getUUID(), skillId, state.getCurrentMana(), manaCost);
                 player.displayClientMessage(Component.literal("Insufficient Mana! (" + (int) state.getCurrentMana() + "/" + (int) Math.ceil(manaCost) + ")"), true);
                 return;
@@ -137,12 +149,13 @@ public final class PlayerSkillController {
             state.setCurrentMana(state.getCurrentMana() - manaCost);
             state.recordManaCharge(skillId, manaCost);
 
-            // Apply Combo Bonus if executed within 40 ticks (2.0s)
-            double comboBonus = 1.0;
-            if (state.getLastCastSkillId() != null && player.level().getGameTime() - state.getLastCastTick() <= 40) {
-                comboBonus = 1.5; // 50% Combo Damage Boost!
-                CombatFeedbackManager.broadcastCombatPopup(player, "COMBO!", CombatFeedbackManager.PopupType.REACTION, 1.5);
-            }
+            // No combo bonus. A "COMBO!" popup here once claimed a "50% Combo Damage Boost" for a second
+            // cast within 40 ticks, but the 1.5x it computed was never threaded into ElementSkillContext —
+            // the only damage channel a Charm cast has is withCharmPower — so the multiplier was dead and
+            // the popup advertised a buff the player never received. Retracting the claim rather than wiring
+            // it: a live 1.5x would stack on the MASTERWORK power multiplier (1.75x) to 2.625x on the
+            // trivially-maintained case of casting every two seconds, an uncapped mod-wide DPS inflation that
+            // needs a balance pass and a cap decided deliberately, not switched on in passing.
 
             // Execute Skill via Runtime Executor
             ElementSkillContext context = ElementSkillContext.of(player, null)
@@ -170,11 +183,10 @@ public final class PlayerSkillController {
                     .withCharmCastTime(charm.getTier().getCastTimeBonusTicks());
             ElementSkillResult result = ElementSkillExecutor.executeSkill(skillId, context);
 
-            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=SKILL_EXECUTION player={} slot={} skill={} success={}",
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_EXECUTION player={} slot={} skill={} success={}",
                     player.getUUID(), slotIndex, skillId, result.success());
 
             if (result.success()) {
-                state.recordCast(skillId, player.level().getGameTime());
                 // Cooldown is deliberately NOT set here. A channeled skill returns success the moment
                 // its channel starts, so setting it here charged a full cooldown for a cast that had
                 // not happened yet and could still be interrupted. ElementSkillExecutor sets the
@@ -332,13 +344,13 @@ public final class PlayerSkillController {
         PlayerSkillState state = getState(player);
         double recorded = state.consumeManaCharge(skill.getId());
         if (recorded <= 0.0) {
-            Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana=0.0 reason={} note=NO_CHARGE_RECORDED",
+            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana=0.0 reason={} note=NO_CHARGE_RECORDED",
                     player.getUUID(), skill.getId(), reason);
             return;
         }
         // setCurrentMana clamps to the pool, so a refund arriving after regen cannot overfill it.
         state.setCurrentMana(state.getCurrentMana() + recorded);
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana={} reason={}",
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana={} reason={}",
                 player.getUUID(), skill.getId(), recorded, reason);
         syncToClient(player);
     }
@@ -389,6 +401,24 @@ public final class PlayerSkillController {
             // Add Ultimate Energy on dealing damage
             getState(attacker).addUltimateEnergy(event.getAmount() * 0.8);
         }
+    }
+
+    /**
+     * Drop a player's skill state when they log out. Without this, {@link #PLAYER_STATES} — a static map
+     * that outlives any single world in the shared integrated-server JVM — carried the player's
+     * {@code ultimateEnergy} into the next world loaded after a quit-to-title, handing them a free charged
+     * ultimate on entry. Same fix pattern as {@code ResonanceManager.Lifecycle} and
+     * {@code ElementSkillCooldownManager.Lifecycle}.
+     */
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        clearPlayer(event.getEntity().getUUID());
+    }
+
+    /** Full wipe on server stop, so single-player world switches start clean. */
+    @SubscribeEvent
+    public static void onServerStop(ServerStoppedEvent event) {
+        clearAll();
     }
 
     public static void syncToClient(@Nonnull ServerPlayer player) {

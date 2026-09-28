@@ -7,6 +7,7 @@ import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.ElementStorage;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.executor.AbyssalDecayReaction;
+import com.ember.duality.element.reaction.executor.AshenBlightReaction;
 import com.ember.duality.element.reaction.executor.AuroraReaction;
 import com.ember.duality.element.reaction.executor.BlightReaction;
 import com.ember.duality.element.reaction.executor.BloomReaction;
@@ -17,14 +18,28 @@ import com.ember.duality.element.reaction.executor.EclipseReaction;
 import com.ember.duality.element.reaction.executor.ElectroChargedReaction;
 import com.ember.duality.element.reaction.executor.FirestormReaction;
 import com.ember.duality.element.reaction.executor.FrozenReaction;
+import com.ember.duality.element.reaction.executor.FrostSporeReaction;
+import com.ember.duality.element.reaction.executor.GalvanicGrowthReaction;
+import com.ember.duality.element.reaction.executor.HoarfrostCurseReaction;
 import com.ember.duality.element.reaction.executor.MagmaReaction;
 import com.ember.duality.element.reaction.executor.MagnetizeReaction;
 import com.ember.duality.element.reaction.executor.MeltReaction;
+import com.ember.duality.element.reaction.executor.MudslideReaction;
 import com.ember.duality.element.reaction.executor.OverchargeReaction;
+import com.ember.duality.element.reaction.executor.OvergrowthReaction;
+import com.ember.duality.element.reaction.executor.PollenBurstReaction;
+import com.ember.duality.element.reaction.executor.PrismReaction;
 import com.ember.duality.element.reaction.executor.PurifyReaction;
+import com.ember.duality.element.reaction.executor.RadiantGaleReaction;
+import com.ember.duality.element.reaction.executor.RimeGaleReaction;
 import com.ember.duality.element.reaction.executor.SanctumReaction;
+import com.ember.duality.element.reaction.executor.SandstormReaction;
 import com.ember.duality.element.reaction.executor.ShatterReaction;
+import com.ember.duality.element.reaction.executor.SquallReaction;
 import com.ember.duality.element.reaction.executor.SteamReaction;
+import com.ember.duality.element.reaction.executor.StormCellReaction;
+import com.ember.duality.element.reaction.executor.SuperconductorReaction;
+import com.ember.duality.element.reaction.executor.UmbralMawReaction;
 import com.ember.duality.element.reaction.executor.VerdanceReaction;
 import com.ember.duality.element.reaction.executor.VoidCurrentReaction;
 import net.minecraft.nbt.CompoundTag;
@@ -87,11 +102,43 @@ class ReactionDamageBalanceTest {
     record Row(String id, ResourceLocation primary, ResourceLocation secondary,
                ReactionExecutor executor, float before, float after) {}
 
-    /** All 21 reactions, ordered by their pre-pass damage so the ranking reads off the page. */
+    /** All 36 reactions, ordered by their pre-pass damage so the ranking reads off the page. */
     private static final List<Row> TABLE = List.of(
             // --- No direct damage before or after -------------------------------
             new Row("frozen", ElementIds.WATER, ElementIds.ICE, FrozenReaction.INSTANCE, 0.0f, 0.0f),
             new Row("bloom", ElementIds.WATER, ElementIds.NATURE, BloomReaction.INSTANCE, 0.0f, 0.0f),
+
+            // --- Wind-row gales: control-shaped, shipped after the pass ---------
+            // before == after == 0.0 because they never had a pre-pass figure; they
+            // joined the table already shaped as control rather than burst.
+            new Row("squall", ElementIds.WATER, ElementIds.WIND, SquallReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("rime_gale", ElementIds.ICE, ElementIds.WIND, RimeGaleReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("radiant_gale", ElementIds.LIGHT, ElementIds.WIND, RadiantGaleReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("umbral_maw", ElementIds.DARKNESS, ElementIds.WIND, UmbralMawReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("pollen_burst", ElementIds.NATURE, ElementIds.WIND, PollenBurstReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("storm_cell", ElementIds.LIGHTNING, ElementIds.WIND, StormCellReaction.INSTANCE, 0.0f, 0.0f),
+
+            // --- Control quartet: state-shaped, shipped after the pass ----------
+            // Same reasoning as the gales: no pre-pass figure, no direct figure. Their
+            // payoffs are wither drips, a root, a curse and a mud-slow, pinned by
+            // controlQuartetDripsStaySmall below rather than by this table's float column.
+            new Row("ashen_blight", ElementIds.DARKNESS, ElementIds.FIRE, AshenBlightReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("hoarfrost_curse", ElementIds.DARKNESS, ElementIds.ICE, HoarfrostCurseReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("overgrowth", ElementIds.EARTH, ElementIds.NATURE, OvergrowthReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("mudslide", ElementIds.EARTH, ElementIds.WATER, MudslideReaction.INSTANCE, 0.0f, 0.0f),
+
+            // --- Matrix-closing quartet: shipped after the pass -----------------
+            // Prism and Frost Spore are pure setup/spread (0.0). Superconductor and Galvanic
+            // Growth sit at the chip floor - their conditional payoffs (the frozen double, the
+            // chain zap) are pinned from source by superconductorDoublesAgainstTheFrozenState
+            // below and by MatrixClosingQuartetTest.
+            new Row("prism", ElementIds.ICE, ElementIds.LIGHT, PrismReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("frost_spore", ElementIds.ICE, ElementIds.NATURE, FrostSporeReaction.INSTANCE, 0.0f, 0.0f),
+            new Row("superconductor", ElementIds.ICE, ElementIds.LIGHTNING, SuperconductorReaction.INSTANCE, 2.0f, 2.0f),
+            new Row("galvanic_growth", ElementIds.LIGHTNING, ElementIds.NATURE, GalvanicGrowthReaction.INSTANCE, 2.0f, 2.0f),
+
+            // --- Sandstorm: the wind row's one chip, at the floor of the band ---
+            new Row("sandstorm", ElementIds.EARTH, ElementIds.WIND, SandstormReaction.INSTANCE, 2.0f, 2.0f),
 
             // --- Support / sustain tier: 3.0 -> 2.0 -----------------------------
             new Row("sanctum", ElementIds.LIGHT, ElementIds.EARTH, SanctumReaction.INSTANCE, 3.0f, 2.0f),
@@ -154,11 +201,11 @@ class ReactionDamageBalanceTest {
     }
 
     @Test
-    @DisplayName("The table covers all 21 reactions, once each")
+    @DisplayName("The table covers all 36 reactions, once each")
     void theTableIsComplete() {
-        // 21 is the shipped reaction count, also pinned against the JSON directory by
+        // 36 is the shipped reaction count, also pinned against the JSON directory by
         // ReactionAlignmentTaxonomyTest, whose own copy of the number is private to it.
-        assertEquals(21, TABLE.size(),
+        assertEquals(36, TABLE.size(),
                 "the balance table has drifted from the shipped reaction count, so some reaction's "
                         + "damage is unowned by any assertion");
         assertEquals(TABLE.size(), TABLE.stream().map(Row::id).distinct().count(),
@@ -357,6 +404,34 @@ class ReactionDamageBalanceTest {
     }
 
     @Test
+    @DisplayName("Hazard entities pay out slower than the hit that spawned them")
+    void hazardTotalsStayBounded() throws IOException {
+        // The magma and steam hazards are additive: their reactions keep the direct figures this
+        // table already pins, and the entity adds a pulse cadence on top. The bound is on the
+        // whole hazard, not the single pulse - a body that stands in a puddle for its entire life
+        // takes the total, and the total must stay near the burst that spawned it, because the
+        // counterplay (walk out) has to be worth more than the hazard has to pay.
+        float magmaTotal = entityFloat("MagmaPuddle", "TICK_DAMAGE")
+                * (entityInt("MagmaPuddle", "LIFETIME_TICKS") / entityInt("MagmaPuddle", "TICK_INTERVAL_TICKS"));
+        assertEquals(5.0f, magmaTotal, 0.001f,
+                "magma's hazard is five per-second scalds; if this moved, the balance note in doc 17 "
+                        + "moved with it");
+        assertTrue(magmaTotal <= 1.5f * row("magma").after(),
+                "a magma puddle's full-life total (" + magmaTotal + ") may not exceed 1.5x magma's "
+                        + "direct hit (" + row("magma").after() + ") - the hazard supplements the burst, "
+                        + "it does not replace the rotation");
+
+        float steamTotal = entityFloat("VaporCloud", "TICK_DAMAGE")
+                * (entityInt("VaporCloud", "LIFETIME_TICKS") / entityInt("VaporCloud", "TICK_INTERVAL_TICKS"));
+        assertEquals(2.0f, steamTotal, 0.001f,
+                "steam's hazard is four per-second chips; if this moved, the balance note in doc 17 "
+                        + "moved with it");
+        assertTrue(steamTotal <= row("steam").after(),
+                "a vapor cloud's full-life total (" + steamTotal + ") may not exceed steam's direct "
+                        + "hit (" + row("steam").after() + ") - the cloud obscures first and chips second");
+    }
+
+    @Test
     @DisplayName("Damage-over-time drips came down with the bursts")
     void dotDripsCameDown() throws IOException {
         assertEquals(1.5f, startArgument("BurningReaction", "startBurning"), 0.001f,
@@ -372,6 +447,50 @@ class ReactionDamageBalanceTest {
     }
 
     @Test
+    @DisplayName("The control quartet's drips and windows stay in Blight's weight class")
+    void controlQuartetDripsStaySmall() throws IOException {
+        // Ashen Blight's payoff is vanilla's Wither at amplifier 1: one armor-ignoring damage a
+        // second for four seconds - four total, in Blight's per-second weight class (1.5) and
+        // below every burst in the table. The MobEffect owns the cadence, so there is no custom
+        // drip loop to pin - only the two figures that decide it.
+        assertEquals(1, intConstant("AshenBlightReaction", "WITHER_AMPLIFIER"));
+        assertEquals(80, intConstant("AshenBlightReaction", "WITHER_TICKS"));
+        // Hoarfrost Curse carries the same wither at amplifier 0: one damage every two seconds,
+        // a tease alongside the freeze-lite slow rather than a second Blight.
+        assertEquals(0, intConstant("HoarfrostCurseReaction", "WITHER_AMPLIFIER"));
+        assertEquals(80, intConstant("HoarfrostCurseReaction", "CURSE_TICKS"));
+        // Overgrowth's root is a 1.5 second window: long enough to land an Earth cast into, short
+        // enough to be a setup rather than a stun. The 1.25x Earth amp it opens is pinned by
+        // ControlQuartetTest against the state manager, not here, because it multiplies skill
+        // damage rather than dealing any of its own.
+        assertEquals(30, intConstant("OvergrowthReaction", "ROOT_TICKS"));
+        // Mudslide steals the jump for three seconds: a slow a player can still fight in.
+        assertEquals(60, intConstant("MudslideReaction", "MUD_TICKS"));
+    }
+
+    @Test
+    @DisplayName("Superconductor's frozen double is decided in the pinned effect, not added on top")
+    void superconductorDoublesAgainstTheFrozenState() throws IOException {
+        // The combo: freeze with Water + Ice, then superconduct for double. The multiplier must
+        // scale the same DIRECT_DAMAGE figure the table pins, so the base and the doubled figure
+        // can never drift apart - an extra hurt() on top is how a reaction quietly outgrows the
+        // ceiling without any assertion noticing.
+        assertEquals(2.0f, constant("SuperconductorReaction", "FROZEN_MULTIPLIER"), 0.001f,
+                "the frozen double is a doubling");
+        assertEquals(2.0f, row("superconductor").after(), 0.001f,
+                "the base figure and the doubled figure must stay in the 2.0 / 4.0 relationship");
+
+        String src = Files.readString(executorSrc("SuperconductorReaction"), StandardCharsets.UTF_8);
+        assertTrue(src.contains("ReactionStateManager.isFrozen(target)"),
+                "the double must read the Frozen state, not the Ice aura - the aura is being "
+                        + "consumed by this very reaction, so only the state remembers the freeze");
+        assertTrue(src.contains("damage *= FROZEN_MULTIPLIER"),
+                "the double must scale the same damage figure the effects list carries");
+        assertFalse(src.contains(".hurt("),
+                "Superconductor must not add a second, unpinned hurt on top of the doubled effect");
+    }
+
+    @Test
     @DisplayName("The frozen shatter trigger deals the same damage as the Shatter reaction")
     void theShatterTriggerAgreesWithTheShatterReaction() throws IOException {
         // ReactionStateManager hurts a frozen target directly when a player strikes it, bypassing
@@ -380,13 +499,22 @@ class ReactionDamageBalanceTest {
                 "ReactionStateManager.java");
         String body = Files.readString(src, StandardCharsets.UTF_8);
 
-        Matcher m = Pattern.compile("playerAttack\\(player\\),\\s*([0-9.]+)f\\)").matcher(body);
-        assertTrue(m.find(), "the shatter trigger no longer hurts the target with playerAttack");
-        assertEquals(row("shatter").after(), Float.parseFloat(m.group(1)), 0.001f,
-                "the frozen shatter trigger and ShatterReaction deal different amounts, so the same "
-                        + "payoff costs a different number of health depending on how it was reached");
-        assertFalse(m.find(), "a second playerAttack damage figure appeared; this assertion now reads "
-                + "an ambiguous one");
+        // The two payoffs are now a single source of truth: both the effect-list Shatter and the
+        // direct frozen-strike hurt use ShatterReaction.SHATTER_DAMAGE, so they cannot drift. The
+        // trigger must reference that constant (not a re-introduced literal), and the constant must
+        // equal the balance table's shatter payoff.
+        Matcher constantUse = Pattern.compile("playerAttack\\(player\\),\\s*[\\w.]*ShatterReaction\\.SHATTER_DAMAGE\\)")
+                .matcher(body);
+        assertTrue(constantUse.find(), "the frozen shatter trigger must hurt the target with "
+                + "ShatterReaction.SHATTER_DAMAGE, the single source of truth for the payoff");
+
+        Matcher literal = Pattern.compile("playerAttack\\(player\\),\\s*([0-9.]+)f\\)").matcher(body);
+        assertFalse(literal.find(), "a numeric shatter-damage literal reappeared in the frozen trigger; "
+                + "it must reference ShatterReaction.SHATTER_DAMAGE so the payoff stays one number");
+
+        assertEquals(row("shatter").after(), ShatterReaction.SHATTER_DAMAGE, 0.001f,
+                "ShatterReaction.SHATTER_DAMAGE and the balance table's shatter payoff disagree, so the "
+                        + "same named payoff costs a different amount depending on how it was reached");
     }
 
     // ------------------------------------------------------------------
@@ -435,12 +563,41 @@ class ReactionDamageBalanceTest {
                 "executor", simpleName + ".java");
     }
 
+    /** Reads a {@code public static final float NAME = N.Nf;} constant out of a hazard entity. */
+    private static float entityFloat(String entity, String name) throws IOException {
+        String body = Files.readString(entitySrc(entity), StandardCharsets.UTF_8);
+        Matcher m = Pattern.compile("float\\s+" + Pattern.quote(name) + "\\s*=\\s*([0-9.]+)f").matcher(body);
+        assertTrue(m.find(), entity + " no longer declares " + name);
+        return Float.parseFloat(m.group(1));
+    }
+
+    /** Reads a {@code public static final int NAME = N;} constant out of a hazard entity. */
+    private static int entityInt(String entity, String name) throws IOException {
+        String body = Files.readString(entitySrc(entity), StandardCharsets.UTF_8);
+        Matcher m = Pattern.compile("int\\s+" + Pattern.quote(name) + "\\s*=\\s*(-?\\d+)").matcher(body);
+        assertTrue(m.find(), entity + " no longer declares " + name);
+        return Integer.parseInt(m.group(1));
+    }
+
+    private static Path entitySrc(String simpleName) {
+        return Path.of("src", "main", "java", "com", "ember", "duality", "element", "reaction",
+                "entity", simpleName + ".java");
+    }
+
     /** Reads a {@code private static final float NAME = N.Nf;} constant out of an executor. */
     private static float constant(String executor, String name) throws IOException {
         String body = Files.readString(executorSrc(executor), StandardCharsets.UTF_8);
         Matcher m = Pattern.compile("float\\s+" + Pattern.quote(name) + "\\s*=\\s*([0-9.]+)f").matcher(body);
         assertTrue(m.find(), executor + " no longer declares " + name);
         return Float.parseFloat(m.group(1));
+    }
+
+    /** Reads a {@code private static final int NAME = N;} constant out of an executor. */
+    private static int intConstant(String executor, String name) throws IOException {
+        String body = Files.readString(executorSrc(executor), StandardCharsets.UTF_8);
+        Matcher m = Pattern.compile("int\\s+" + Pattern.quote(name) + "\\s*=\\s*(-?\\d+)").matcher(body);
+        assertTrue(m.find(), executor + " no longer declares " + name);
+        return Integer.parseInt(m.group(1));
     }
 
     /** Reads the {@code : N.Nf;} arm of an executor's {@code ElementConfig} null-guard. */

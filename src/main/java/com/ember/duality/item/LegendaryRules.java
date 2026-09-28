@@ -570,6 +570,18 @@ public final class LegendaryRules {
         /** Ticks a brace board survives without being added to. */
         public static final int STACK_DURATION = 240;
 
+        /**
+         * Brace stacks a perfect parry grants while the weapon is held, in either hand.
+         *
+         * <p>Two, and both through the same {@code WeaponStacks.add} the ramp uses, so the cap and the
+         * window refresh apply to a parry exactly as they do to a hit eaten. Two rather than one
+         * because a parry is a hit the wielder <em>read</em>, which is worth more than a hit they
+         * merely survived -- and a fully negated hit never reaches the damage event Brace normally
+         * feeds on, so without this grant a parry would be worth less to this weapon than standing
+         * still and taking the swing. The one inversion a defensive Balance weapon cannot carry.
+         */
+        public static final int PARRY_STACKS = 2;
+
         private Everguard() {
         }
 
@@ -604,6 +616,17 @@ public final class LegendaryRules {
 
         /** Ticks a ward board survives without another block. */
         public static final int STACK_DURATION = 100;
+
+        /**
+         * Extra ward stacks a perfect parry banks on top of the one every block earns.
+         *
+         * <p>One, which is the doubling: the parry rides the block it already is, so block +1 and
+         * parry +2 total. Stated as the <em>extra</em> rather than the total so that the block grant
+         * in {@code VoidforgedAegisEvents.onShieldBlock} stays the single definition of a normal
+         * block's rate -- retune it and the parry rate follows at twice whatever it became, which is
+         * the whole promise the tooltip makes.
+         */
+        public static final int PARRY_BONUS_STACKS = 1;
 
         private Aegis() {
         }

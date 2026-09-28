@@ -18,10 +18,12 @@ import java.util.Map;
  * applies no damage, spawns no particles and picks no attacks, because those are the caller's business
  * and mixing them in would drag a {@code Level} into a class that is worth being able to unit-test.
  *
- * <p>NO MINECRAFT, ON PURPOSE. There is no geometry file for this creature yet (blocker B1), so a
- * spawned Warden Dragon cannot be rendered and no in-game check of its timing is possible. Keeping the
- * machine to plain integers means {@code WardenDragonCombatTest} can drive all 43 clips tick by tick in
- * the ordinary JUnit suite, which is the only honest verification available while B1 stands.
+ * <p>NO MINECRAFT, ON PURPOSE. This machine was written while blocker B1 still stood - no geometry file,
+ * nothing to render - so it was built without a {@code Level} anywhere near it. B1 closed with the G1
+ * render pass and the boss has since been played live, but the shape stays: keeping the machine to plain
+ * integers means {@code WardenDragonCombatTest} still drives all 43 clips tick by tick in the ordinary
+ * JUnit suite, which remains the per-tick authority - the live pass checks behaviour, not every marker
+ * of every clip.
  *
  * <p>THE TIMING IS NOT INVENTED HERE. Every tick this class compares against comes from
  * {@link WardenDragonTimings}, generated from the locked E4 {@code .blend}. This class contributes the
@@ -131,8 +133,9 @@ public final class WardenDragonCombat {
     /**
      * Starts a phase transition, or returns false and changes nothing. Unlike the other two entry points
      * this ignores commitment and cuts an attack short, because a phase change is a server decision and a
-     * player must not be able to deny it by keeping the dragon busy. Nothing calls this yet; the phase
-     * system that owns it is Phase 7.
+     * player must not be able to deny it by keeping the dragon busy. Called by the entity's phase ladder
+     * on every threshold crossing; the disarm that accompanies it - clearing the armed follow-up and the
+     * captured anchor - lives in the entity, which owns both.
      */
     public boolean beginPhaseTransition(String clipName) {
         Clip next = playableClip(clipName);

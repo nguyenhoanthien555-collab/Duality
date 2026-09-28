@@ -105,9 +105,9 @@ A creature with 1,000 HP is not automatically Godlike. A creature whose mere pre
 
 ## 3. Threat Hierarchy
 
-### 3.1 The Six Tiers
+### 3.1 The Seven Tiers
 
-Duality recognizes exactly six Threat Tiers. Every entity in the game — from the weakest creature to the most powerful boss — belongs to exactly one of them.
+Duality recognizes exactly seven Threat Tiers. Every entity in the game — from the weakest creature to the most powerful boss — belongs to exactly one of them.
 
 | Tier | Designation | Spawn Weight | Role |
 |---|---|---|---|
@@ -117,6 +117,9 @@ Duality recognizes exactly six Threat Tiers. Every entity in the game — from t
 | **T4** | Epic | 5% | A clear challenge. The world testing your readiness. |
 | **T5** | Legendary | 2.5% | A memorable encounter. The world presenting a milestone. |
 | **T6** | Godlike | 0.5% | A defining moment. The world revealing something ancient and terrible. |
+| **T7** | Transcendent | — (never spawned) | The destination. The world's answer to the question the player has been asking since the beginning. Reserved for exactly one entity. |
+
+The first six tiers are the *spawn* hierarchy — they describe what the world may put in the player's path. Transcendent is outside that hierarchy: it is never rolled, never assigned at spawn, and never drops naturally. It exists for exactly one summoned entity — The Arbiter (see [09_THE_ARBITER.md](09_THE_ARBITER.md)) — and its full identity is defined in Section 4.7.
 
 ### 3.2 Tier Identity Beyond Numbers
 
@@ -253,6 +256,30 @@ The player should not feel cheated when they lose. They should feel that they we
 
 ---
 
+### 4.7 T7 — Transcendent
+
+**The destination. The world's answer to the question the player has been asking since the beginning.**
+
+*(Added by the 2026-09-12 revision of this document, per the extension contract in Section 10.2. Reserved for exactly one entity: The Arbiter. Full encounter design lives in [09_THE_ARBITER.md](09_THE_ARBITER.md); this section defines the tier's identity, not the boss's moveset.)*
+
+A Transcendent entity is not something the world contains. It is something the world *summons* — and only once, and only because the player asked for it. There is no spawn weight, no rarity roll, no chance encounter: manifestation is a deliberate act at a deliberate place, and the absence of accident is the point. Godlike is the worst thing that can happen to you. Transcendent is the thing you walk toward on purpose.
+
+The tier cannot be reached by scaling anything. No stat multiplier, however large, makes an entity Transcendent — per Section 3.2, identity is the definition and numbers are implementation. What makes an entity Transcendent is that all six identity requirements below are true of it *at once*, and that it is the only entity of which they are true.
+
+**Visual:** The entity reads as *both* — Light and Darkness present at once, in equilibrium, without blending into gray. White name tag, always visible. Where a Godlike entity distorts reality, a Transcendent entity *balances* it: the arena's visual extremes (light-level shifts, fog, tinting) appear as deliberate, symmetrical pairs rather than one direction of corruption. The Anchor — the fight's fixed point — is visible from anywhere in the arena.
+
+**Audio:** Not louder than Godlike — *clearer*. The soundscape resolves into two distinct voices (a light timbre and a dark one) that answer each other. The ambient bed drops away rather than thickening: near-silence, punctuated by the entity's actions, is the Transcendent sound. The final phase is where the loudest audio lives, not the first.
+
+**Combat:** A final examination, not a stat check. Every attack is telegraphed and counterable by a verb the player already owns — movement, parry, state-switching — and every death must read as the player's mistake, never the game's (Rule #4, Rule #8). The fight has three phases that escalate in *pattern complexity*, not in raw numbers; health is a phase budget, not a damage sponge. The player who has mastered every system the mod teaches — Balance, states, active defense — will find each phase answerable. The player who has not will be shown, precisely, which mastery is missing.
+
+**Environment:** The manifestation is a world event: every player in the world is told what is about to happen, wherever they stand. Inside the arena the environment does not merely darken (Godlike's register) — it *evolves* with the fight, phase by phase, ending near-destroyed with only the Anchor's ground surviving. After victory the site persists as a remembrance place rather than resetting; the world keeps the scar.
+
+**Narrative:** The one documented exception to Relic-as-sole-narrator: the entity itself speaks, once, at the end. Until then the Relic speaks with a voice the player has never heard from it — grief, or awe, or both. The encounter is not an obstacle in a story; it is the story's terminus, and the aftermath is written into the world's memory permanently.
+
+**Player Expectation:** The player chose this. Manifestation requires their deliberate act, and the price of that deliberateness is that no Transcendent death is ever random. The correct emotional register is not fear (Godlike's register) but *readiness* — the tension of an examination the player has spent the whole game preparing for. Afterward, the world is permanently different: one-of-a-kind remains, a remembrance site, and the knowledge that there is nothing higher to walk toward.
+
+---
+
 ## 5. Boss Classification
 
 ### 5.1 Bosses Are Entities, Not a Separate Category
@@ -335,6 +362,7 @@ The most powerful Threat is the Threat that is felt before the entity is seen. P
 | **Epic** | Passive mobs flee. Ambient sounds become subtly quieter — birds stop singing, wind softens. The player has a moment of *"something is different."* |
 | **Legendary** | A notification sounds. The Relic speaks. Passive mobs flee and cower. Wind dies. Ambient music fades or transitions. Fog thickens slightly. The player's footsteps may sound louder in the relative silence. The world is *holding its breath.* |
 | **Godlike** | All Legendary effects, amplified. Lighting dims significantly — shadows deepen, torchlight feels inadequate. Fog becomes dense. Vegetation near the entity may temporarily darken or wither (cosmetic only). The Relic's own particles intensify. Other hostile mobs — even Legendary ones — maintain distance. The ambient soundscape is dominated by a low, almost subsonic rumble. The air feels physically heavier. The player may experience a subtle screen-edge vignette. The world is not holding its breath — the world is *screaming silently.* |
+| **Transcendent** | All Godlike effects, but the register changes from dread to gravity. The manifestation announces to every player in the world, wherever they stand. Inside the arena, environmental extremes appear as symmetrical Light/Dark pairs rather than one direction of decay, and the arena itself evolves with the fight's phases. The ambient bed thins toward near-silence rather than thickening. The world is not screaming — the world is *quiet, and listening.* |
 
 ### 7.3 Presence is Spatial
 
@@ -402,7 +430,7 @@ The Threat Framework is designed to accommodate all future entities without modi
 
 To add a new entity to Duality, a designer need only:
 
-1. **Assign a Threat Tier.** Choose from the six existing tiers based on the entity's intended identity (Section 4).
+1. **Assign a Threat Tier.** Choose from the seven existing tiers based on the entity's intended identity (Section 4). Transcendent is not a choice here — it is reserved for The Arbiter and cannot be assigned to a new entity without a further formal revision of this document.
 2. **Define its Threat Identity.** Describe how the entity manifests the visual, audio, environmental, and narrative qualities of its assigned tier.
 3. **Integrate with the Presence Framework.** Specify what environmental effects the entity projects at what ranges.
 
@@ -411,6 +439,8 @@ Everything else — balance scaling, dialogue triggers, voice events, loot table
 ### 10.2 Extending the Hierarchy
 
 If a future expansion requires a new Threat Tier (e.g., "Transcendent" above Godlike), the hierarchy must be formally extended in a revision to this document. The new tier must satisfy all the identity requirements defined in Section 4 — visual, audio, combat, environmental, narrative, and player expectation. A new tier cannot be added simply by defining new stat multipliers.
+
+**This extension has occurred.** The 2026-09-12 revision added the seventh tier, **Transcendent** (Section 4.7), satisfying this contract: all six identity requirements are defined there, and the tier is bound by its own rule — reserved for exactly one summoned entity (The Arbiter, [09_THE_ARBITER.md](09_THE_ARBITER.md)), never spawned, never rolled. The extension was executed in code the same day: `ThreatTier.TRANSCENDENT` was appended above GODLIKE with no backing `MobRarity`, with the six spawn tiers' names, order and rarity mappings pinned by test. Any *further* tier above Transcendent requires a new revision of this document and should be assumed to be a design error.
 
 ### 10.3 The Anti-Exception Rule
 
@@ -472,7 +502,7 @@ These rules may never be violated by any future design, implementation, or syste
 
 The Threat Framework is successful when:
 
-- [ ] A designer can classify any future entity by selecting one of six Threat Tiers and describing how it manifests that tier's identity.
+- [ ] A designer can classify any future entity by selecting one of seven Threat Tiers and describing how it manifests that tier's identity.
 - [ ] Adaptive Boss AI reads an entity's Threat Tier and automatically scales its behavior complexity, phase transitions, and response to the player's Balance state.
 - [ ] World Events react to the presence of high-Threat entities automatically — fog thickens, music shifts, passive mobs flee — without per-entity scripting.
 - [ ] Dialogue scales with Threat. The Relic is silent for Common, observant for Epic, warning for Legendary, and awed for Godlike.

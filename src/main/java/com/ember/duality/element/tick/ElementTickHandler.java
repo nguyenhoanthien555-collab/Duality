@@ -32,8 +32,10 @@ public final class ElementTickHandler {
         // During behavior.onTick() or Forge event posting (pre/post tick), damage callbacks,
         // or elemental reaction triggers, elements may be applied to or removed from storage.
         // Iterating over a snapshot prevents ConcurrentModificationException while maintaining
-        // deterministic tick ordering.
-        List<ElementAffliction> afflictionsSnapshot = new ArrayList<>(storage.getAllAfflictions());
+        // deterministic tick ordering. getAllAfflictions() returns a fresh ArrayList snapshot,
+        // so it IS the snapshot - wrapping it again would just allocate a second copy of the
+        // list per afflicted entity per tick.
+        List<ElementAffliction> afflictionsSnapshot = storage.getAllAfflictions();
 
         for (ElementAffliction affliction : afflictionsSnapshot) {
             // Check if this affliction was removed from storage during a prior element's tick in this cycle

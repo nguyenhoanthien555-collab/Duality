@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:lightning",
+  "secondaryElement": "duality:wind",
+  "priority": 145,
+  "cooldownTicks": 40,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "storm_cell"
+}

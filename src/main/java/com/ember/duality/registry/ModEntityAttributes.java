@@ -2,6 +2,9 @@ package com.ember.duality.registry;
 
 import com.ember.duality.Duality;
 import com.ember.duality.wardendragon.WardenDragonEntity;
+import com.ember.duality.wardendragon.g1.WardenDragonG1PreviewEntity;
+import com.ember.duality.wardendragon.poc.RealMeshPocEntity;
+import com.ember.duality.wardendragon.poc2.RealMeshMultiPocEntity;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -28,5 +31,10 @@ public final class ModEntityAttributes {
     @SubscribeEvent
     public static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ModEntities.WARDEN_DRAGON.get(), WardenDragonEntity.createAttributes().build());
+        event.put(ModEntities.REAL_MESH_POC.get(), RealMeshPocEntity.createAttributes().build());
+        event.put(ModEntities.REAL_MESH_MULTI_POC.get(), RealMeshMultiPocEntity.createAttributes().build());
+        event.put(ModEntities.WARDEN_DRAGON_G1_PREVIEW.get(),
+                WardenDragonG1PreviewEntity.createAttributes().build());
+        event.put(ModEntities.ARBITER.get(), com.ember.duality.boss.ArbiterProxyEntity.createAttributes().build());
     }
 }

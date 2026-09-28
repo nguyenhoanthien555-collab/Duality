@@ -258,6 +258,15 @@ class ItemTextureIntegrityTest {
             if (name.startsWith("aethernox_bow_pulling_")) {
                 continue;
             }
+            // The nine Primordial Trident icons are generated artifacts of the Phase 3 exporter
+            // (pt_export_geckolib.py writes one 16x16 pixel-art icon per Aspect), not hand-drawn
+            // inventory sprites. They are single-frame by design: this item family's motion lives in
+            // the entity's GeckoLib animation set, and the icon's job is only to say which of the nine
+            // Aspects a stack is. The identity-of-siblings rule above still applies to them in full —
+            // two Aspects rendering the same icon is exactly the bug that test exists for.
+            if (name.endsWith("_trident")) {
+                continue;
+            }
             int frames = image.getHeight() / Math.max(1, image.getWidth());
             Path meta = entry.getValue().resolveSibling(name + ".png.mcmeta");
             boolean hasMeta = Files.isRegularFile(meta);

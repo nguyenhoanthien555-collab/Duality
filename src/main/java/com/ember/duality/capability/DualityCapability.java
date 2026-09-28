@@ -501,6 +501,16 @@ public final class DualityCapability {
                     newData.setEquinoxCooldownEnd(oldData.getEquinoxCooldownEnd());
                     if (oldData.hasReceivedEquipMessage()) newData.markEquipMessageReceived();
                     if (oldData.hasReceivedGuideBook()) newData.markGuideBookReceived();
+                    // Relic lifetime counters feed RelicWhisper affinity/dialogue. Forge does not carry
+                    // capabilities through a death-respawn on its own, so they must be copied here or they
+                    // reset to zero every death. Copy verbatim -- the death itself is already counted by
+                    // RelicWhisper.onPlayerDeath on the original entity before this clone runs, and this
+                    // handler also fires on dimension travel (no death), so adding to rDeath here would be wrong.
+                    newData.setRelicDeathCount(oldData.getRelicDeathCount());
+                    newData.setRelicBossKills(oldData.getRelicBossKills());
+                    newData.setRelicTotalKills(oldData.getRelicTotalKills());
+                    newData.setRelicPerfectCount(oldData.getRelicPerfectCount());
+                    newData.setRelicBreakCount(oldData.getRelicBreakCount());
                 })
         );
         event.getOriginal().invalidateCaps();
@@ -605,14 +615,34 @@ public final class DualityCapability {
         return true;
     }
 
+    /**
+     * Applies (or removes) one of the duality state's transient attribute modifiers.
+     *
+     * <p>STEADY STATE MUST BE FREE. This runs every tick per player from up to three call sites, and the
+     * old body removed and re-added the modifier unconditionally: two attribute dirties per modifier per
+     * tick, each dirty a client sync packet and a value recompute, for a value that only changes when
+     * corruption or equipment does. The guard matches the idiom {@code DualityArmorEvents.applyAttribute}
+     * and {@code BalanceManager} already use — the third modifier-writer site joining the other two. A
+     * modifier that vanished (death resets, relog) is absent, not equal, so the add branch still fires.
+     */
     private static void applyModifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,
                                       UUID id, String name, double value, AttributeModifier.Operation op) {
         var instance = player.getAttribute(attr);
         if (instance == null) return;
-        instance.removeModifier(id);
-        if (Math.abs(value) > 0.001) {
-            instance.addTransientModifier(new AttributeModifier(id, name, value, op));
+        AttributeModifier existing = instance.getModifier(id);
+        if (Math.abs(value) < 1.0e-9) {
+            if (existing != null) {
+                instance.removeModifier(id);
+            }
+            return;
         }
+        if (existing != null) {
+            if (existing.getOperation() == op && Math.abs(existing.getAmount() - value) < 1.0e-9) {
+                return;
+            }
+            instance.removeModifier(id);
+        }
+        instance.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
     private static void removeModifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr, UUID id) {

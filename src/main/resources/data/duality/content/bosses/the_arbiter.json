@@ -1,0 +1,52 @@
+{
+  "displayName": "The Arbiter",
+  "title": "The First Wielder",
+  "threatTier": "TRANSCENDENT",
+  "defaultPresence": "OVERWHELMING",
+  "maxPhaseCount": 3,
+  "dialogueSet": "arbiter",
+  "musicId": "duality:music.boss.arbiter",
+  "arenaType": "duality:threshold",
+  "lootTableId": "duality:loot.the_arbiter",
+  "tags": ["transcendent", "summoned", "threshold", "arbiter"],
+  "capabilities": [
+    "sweeping_beam",
+    "ground_slam",
+    "slow_projectile",
+    "light_dark_beam",
+    "teleport_strike",
+    "corruption_pulse",
+    "equinox_annihilation",
+    "balance_inversion",
+    "adaptive_response"
+  ],
+  "phases": {
+    "awakening": {
+      "triggerHp": 1.0,
+      "dialogue": "arbiter_phase1",
+      "music": "duality:music.boss.arbiter_phase1",
+      "aura": "duality:vfx.aura.arbiter_awakening",
+      "combatFeel": "feel.impact.default",
+      "screenEffect": "vfx.screen.godlike",
+      "attackModifier": 1.0
+    },
+    "reckoning": {
+      "triggerHp": 0.6,
+      "dialogue": "arbiter_phase2",
+      "music": "duality:music.boss.arbiter_phase2",
+      "aura": "duality:vfx.aura.arbiter_reckoning",
+      "combatFeel": "feel.impact.enraged",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.3
+    },
+    "shattering": {
+      "triggerHp": 0.25,
+      "dialogue": "arbiter_final",
+      "music": "duality:music.boss.arbiter_phase3",
+      "aura": "duality:vfx.aura.arbiter_shattering",
+      "combatFeel": "feel.kill.default",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.6
+    }
+  }
+}

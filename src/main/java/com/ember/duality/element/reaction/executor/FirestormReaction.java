@@ -62,8 +62,10 @@ public final class FirestormReaction implements ReactionExecutor {
             // full direct damage, unresisted and uncounted, so a firestorm's real output was however many
             // bodies happened to be standing there; ReactionSplash bounds it to SPREAD_TARGETS nearest
             // and runs each hit through the victim's own resistance profile at SPREAD_DAMAGE.
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.FIRE, SPREAD_RADIUS, SPREAD_TARGETS, SPREAD_DAMAGE,
-                    spreadTarget -> ElementManager.applyElement(spreadTarget, ElementIds.FIRE, 100, 1, context.source()));
+                    spreadTarget -> ElementManager.applyElement(spreadTarget, ElementIds.FIRE, 100, 1, context.source()),
+                    author);
         }
 
         List<ReactionEffect> effects = List.of(

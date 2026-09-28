@@ -10,8 +10,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>WHY IT IS ITS OWN CLASS. The entity query that gathers candidates needs a {@code Level} and so cannot
  * be tested in this source set. The predicate that decides whether a gathered candidate is really inside
  * the attack can be, and it is the half that gets combat wrong. Splitting them means the shape of every
- * attack is settled by {@code WardenDragonHitVolumeTest} rather than by playing a game that cannot yet
- * render this creature (blocker B1).
+ * attack is settled by {@code WardenDragonHitVolumeTest} rather than by playing a game - which could not
+ * render this creature when the class was cut (blocker B1, since closed by the G1 pass), and whose live
+ * pass checks behaviour rather than re-measuring every shape.
  *
  * <p>THE BUG THIS CLASS IS SHAPED AROUND. Candidates come from an inflated {@code AABB}, and a cube's
  * corner reaches {@code sqrt(2)} of the radius horizontally. {@code SkillTargetSelector} documents having
@@ -75,9 +76,29 @@ public final class WardenDragonHitVolume {
      */
     public static boolean covers(WardenDragonAttack attack, Vec3 origin, Vec3 axis,
                                  double bbWidth, AABB candidate) {
-        double reach = attack.horizontalReach(bbWidth);
+        return covers(attack, origin, axis, bbWidth, candidate, 1.0, 0.0);
+    }
+
+    /**
+     * The scaled form of {@link #covers}, for the second marker of an expanding-ring attack.
+     *
+     * <p>{@code reachScale} grows the volume's reach; {@code innerReach} is the hole in the middle,
+     * which is the first impact's own radius. The hole is what makes an expanding ring a
+     * <em>ring</em> and not a bigger circle: whatever survived the first marker by being inside it is
+     * not re-hit by the second for having stood still, and whatever the ring is meant to catch is
+     * what moved into it.
+     *
+     * @param reachScale multiplier on the attack's resolved reach; 1 for the first marker
+     * @param innerReach exclusive inner radius of the volume, or 0 for a full disc
+     */
+    public static boolean covers(WardenDragonAttack attack, Vec3 origin, Vec3 axis,
+                                 double bbWidth, AABB candidate, double reachScale, double innerReach) {
+        double reach = attack.horizontalReach(bbWidth) * reachScale;
         double distanceSqr = SkillTargetSelector.horizontalDistanceSqr(candidate, origin);
         if (distanceSqr > reach * reach) {
+            return false;
+        }
+        if (innerReach > 0.0 && distanceSqr < innerReach * innerReach) {
             return false;
         }
 
@@ -111,7 +132,13 @@ public final class WardenDragonHitVolume {
      * box that is too large only costs the filter a few more candidates.
      */
     public static AABB gatheringBox(WardenDragonAttack attack, Vec3 origin, double bbWidth) {
-        double reach = attack.horizontalReach(bbWidth);
+        return gatheringBox(attack, origin, bbWidth, 1.0);
+    }
+
+    /** The scaled form of {@link #gatheringBox}, matching the scaled form of {@link #covers}. */
+    public static AABB gatheringBox(WardenDragonAttack attack, Vec3 origin, double bbWidth,
+                                    double reachScale) {
+        double reach = attack.horizontalReach(bbWidth) * reachScale;
         double vertical = attack.verticalReach();
         return new AABB(origin.x - reach, origin.y - vertical, origin.z - reach,
                 origin.x + reach, origin.y + vertical, origin.z + reach);

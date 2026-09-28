@@ -5,6 +5,8 @@ import com.ember.duality.boss.BossAPI;
 import com.ember.duality.mob.rarity.MobRarity;
 import com.ember.duality.mob.rarity.MobRarityApplier;
 import com.ember.duality.mob.rarity.MobRarityManager;
+import com.ember.duality.registry.ModEntities;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -12,7 +14,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -29,7 +33,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.UUID;
 
 /**
- * Raises and retires the Warden Depths boss encounter.
+ * Raises and retires the Warden Depths boss encounters.
  * <p>
  * The arena is built by {@link WardenDepthsPiece} at generation, but its boss is not: a Warden left
  * standing in an ungenerated-into dungeon digs itself away a minute after the chunk starts ticking.
@@ -37,11 +41,19 @@ import java.util.UUID;
  * ties it to that arena rather than to the world at large.
  * <p>
  * Where the arena is comes from worldgen itself — the level's structure manager is asked which Warden
- * Depths piece a player is in, so nothing here keeps a second copy of the dungeon's geometry. The boss
- * that gets placed is the vanilla Warden, which {@code WardenBossHandler} already bridges into the Boss
- * Framework; no boss entity, profile, or AI is defined or altered here.
- * <p>
- * The boss is raised at most once per arena visit and never again once beaten:
+ * Depths piece a player is in, so nothing here keeps a second copy of the dungeon's geometry. There
+ * are two bosses and each arena owns one:
+ * <ul>
+ *   <li>the cathedral's master is the vanilla Warden, which {@code WardenBossHandler} already bridges
+ *       into the Boss Framework, raised at Legendary through the rarity system every other Duality mob
+ *       uses;</li>
+ *   <li>the chamber at the bottom of the dungeon — the room the whole corridor exists to reach — is
+ *       the {@link WardenDragonEntity} Warden Dragon. It is a bespoke encounter, not a rarity-tiered
+ *       mob: its ten-thousand-health, four-phase fight is tuned in its own attributes, so it stands
+ *       outside the rarity ladder exactly as the Arbiter does, and the same {@code TAG_ARENA} stamp
+ *       that ties a Warden to its arena ties the dragon to the final chamber.</li>
+ * </ul>
+ * Each boss is raised at most once per arena visit and never again once beaten:
  * <ul>
  *   <li>a beaten arena is recorded in {@link WardenDepthsData} and skipped forever after;</li>
  *   <li>an arena whose boss is already alive is skipped, so ticks and reloads cannot stack bosses;</li>
@@ -115,13 +127,14 @@ public final class WardenDepthsBossController {
     /**
      * Places the arena's boss, unless the arena is already beaten, already occupied, or still garrisoned.
      * <p>
-     * The occupancy test looks for a Warden stamped with this arena, which is what makes arming idempotent
+     * The occupancy test looks for a boss stamped with this arena, which is what makes arming idempotent
      * across repeat ticks and across a reload — the boss is a persistent entity saved with its chunk, so a
      * returning player finds the one that is already there.
      * <p>
-     * The tier a boss is raised at is decided here and applied here: Legendary for the cathedral's master,
-     * Godlike for what waits at the bottom of the dungeon. Both go through the same rarity system every other
-     * Duality mob uses, so the numbers behind them are the ladder's numbers and not a second set.
+     * Which boss an arena raises is decided here and applied here: the cathedral's master is a Legendary
+     * Warden through the same rarity system every other Duality mob uses, so the numbers behind it are the
+     * ladder's numbers and not a second set. The final chamber raises the Warden Dragon, whose encounter
+     * is its own attributes rather than a rarity tier - see {@link #armFinalChamberDragon}.
      */
     private static void arm(ServerLevel level, WardenDepthsPiece piece) {
         BoundingBox arena = piece.getBoundingBox();
@@ -145,7 +158,6 @@ public final class WardenDepthsBossController {
         }
 
         boolean surface = piece.roomType() == WardenRoomType.CATHEDRAL;
-        MobRarity rarity = surface ? MobRarity.LEGENDARY : MobRarity.GODLIKE;
 
         // The cathedral's boss rises in the nave, on the floor its garrison stood on. The final chamber has a
         // spawn of its own, at the centre of the fighting ring the room was shaped around.
@@ -155,14 +167,32 @@ public final class WardenDepthsBossController {
                 : WardenDepthsPiece.finalBossSpawn(arena);
 
         BlockPos spot = WardenDepthsPlacement.openSpot(level, arena, intended,
-                WardenDepthsPlacement.SEARCH_RADIUS, WardenDepthsPlacement.BOSS_CLEARANCE);
+                WardenDepthsPlacement.SEARCH_RADIUS,
+                surface ? WardenDepthsPlacement.BOSS_CLEARANCE
+                        : WardenDepthsPlacement.DRAGON_CLEARANCE);
         if (spot == null) {
-            // Nowhere within reach of the intended spot has a Warden's three blocks of headroom. Raising it
-            // anyway is the lesser failure: an arena that never produces its boss cannot be finished at all.
+            // Nowhere within reach of the intended spot has the boss's headroom. Raising it anyway is
+            // the lesser failure: an arena that never produces its boss cannot be finished at all.
             Duality.LOGGER.warn("Warden Depths arena {} has no clear boss spawn; using {}", key, intended);
             spot = intended;
         }
 
+        if (surface) {
+            armCathedralWarden(level, key, spot);
+        } else {
+            armFinalChamberDragon(level, key, spot);
+        }
+    }
+
+    /**
+     * Raises the cathedral's master: a Legendary vanilla Warden, bridged into the Boss Framework by
+     * {@code WardenBossHandler} and tiered through the rarity system like every other Duality mob.
+     * <p>
+     * The tier is applied, not merely recorded. setRarity writes it — which also stops MobRarityEvents
+     * rerolling a Warden down to Epic — and apply is what actually moves its health, damage and speed.
+     * Both before the boss enters the level, so its announcement and its stats describe the same entity.
+     */
+    private static void armCathedralWarden(ServerLevel level, long key, BlockPos spot) {
         Warden boss = EntityType.WARDEN.create(level);
         if (boss == null) {
             return;
@@ -173,18 +203,56 @@ public final class WardenDepthsBossController {
         boss.setPersistenceRequired();
         boss.getPersistentData().putLong(TAG_ARENA, key);
 
-        // The tier is applied, not merely recorded. setRarity writes it — which also stops MobRarityEvents
-        // rerolling a Warden down to Epic — and apply is what actually moves its health, damage and speed.
-        // Both before the boss enters the level, so its announcement and its stats describe the same entity.
-        MobRarityManager.setRarity(boss, rarity);
-        MobRarityApplier.apply(boss, rarity);
+        MobRarityManager.setRarity(boss, MobRarity.LEGENDARY);
+        MobRarityApplier.apply(boss, MobRarity.LEGENDARY);
 
         level.addFreshEntity(boss);
-        Duality.LOGGER.debug("Warden Depths {} boss raised in arena {} at {}", rarity.getDisplayName(), key, spot);
+        Duality.LOGGER.debug("Warden Depths Legendary boss raised in arena {} at {}", key, spot);
+    }
+
+    /**
+     * Raises the chamber at the bottom of the dungeon: the Warden Dragon, once for the life of the
+     * dungeon, as the depths' Godlike boss.
+     * <p>
+     * The tier is <em>recorded</em> here, not <em>applied</em>. {@code MobRarityManager.setRarity}
+     * writes the Godlike rank so everything downstream — the boss announcement, soul credit, threat
+     * gating and progression — treats the dragon as the Godlike encounter it is, and (as on the
+     * cathedral Warden) stops MobRarityEvents rerolling it down. What is deliberately <em>not</em>
+     * called is {@code MobRarityApplier.apply}: that overwrites health, damage and speed with a tier
+     * template, and the dragon's fight is authored in its own attributes — ten thousand health at the
+     * attribute level (vanilla's read clamp delivers its 1024 ceiling), four phases with their own
+     * thresholds, a marker-driven kit. Applying the ladder's stats would tune a bespoke encounter by
+     * deleting it, so the dragon keeps its authored numbers and only wears the rank.
+     * <p>
+     * It carries the arena stamp like the Warden does, which is the whole of what the once-per-dungeon
+     * rule needs: the stamp is what {@link #bossAlive} finds and what {@link #onBossDeath} resolves the
+     * arena from.
+     */
+    private static void armFinalChamberDragon(ServerLevel level, long key, BlockPos spot) {
+        WardenDragonEntity dragon = ModEntities.WARDEN_DRAGON.get().create(level);
+        if (dragon == null) {
+            return;
+        }
+
+        dragon.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
+        dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.TRIGGERED, null, null);
+        dragon.setPersistenceRequired();
+        dragon.getPersistentData().putLong(TAG_ARENA, key);
+
+        // Wear the Godlike rank, but keep the authored fight: setRarity only, never MobRarityApplier.apply
+        // (which would overwrite the dragon's bespoke health/damage/speed with the tier template).
+        MobRarityManager.setRarity(dragon, MobRarity.GODLIKE);
+
+        level.addFreshEntity(dragon);
+        Duality.LOGGER.debug("Warden Dragon raised as the Godlike boss in the final chamber of dungeon arena {} at {}", key, spot);
     }
 
     /**
      * Whether this arena's boss is already standing somewhere in the world.
+     * <p>
+     * Both boss types are looked for everywhere the stamp could be: a dungeon saved under the old
+     * build still owes its final chamber to a Warden, and a current one owes it to the dragon, and
+     * an arena cannot say in advance which of the two its stamp belongs to.
      * <p>
      * The arena itself is searched first, which is where a boss that has not been fought yet is and is the
      * whole cost in the ordinary case. Only when the arena holds none of its own is the rest of the dungeon
@@ -198,7 +266,7 @@ public final class WardenDepthsBossController {
      * {@link #openDescentGate} gives a piece that predates recorded anchors.
      */
     private static boolean bossAlive(ServerLevel level, WardenDepthsPiece piece, BoundingBox arena, long key) {
-        if (!level.getEntities(EntityType.WARDEN, AABB.of(arena), boss -> belongsTo(boss, key)).isEmpty()) {
+        if (bossOfArenaStanding(level, AABB.of(arena), key)) {
             return true;
         }
 
@@ -207,7 +275,15 @@ public final class WardenDepthsBossController {
             return false;
         }
 
-        return !level.getEntities(EntityType.WARDEN, AABB.of(layout.bounds()), boss -> belongsTo(boss, key))
+        return bossOfArenaStanding(level, AABB.of(layout.bounds()), key);
+    }
+
+    /** Whether a Warden or a Warden Dragon stamped with {@code arena} stands inside {@code area}. */
+    private static boolean bossOfArenaStanding(ServerLevel level, AABB area, long arena) {
+        if (!level.getEntities(EntityType.WARDEN, area, boss -> belongsTo(boss, arena)).isEmpty()) {
+            return true;
+        }
+        return !level.getEntities(ModEntities.WARDEN_DRAGON.get(), area, boss -> belongsTo(boss, arena))
                 .isEmpty();
     }
 
@@ -257,6 +333,11 @@ public final class WardenDepthsBossController {
     /**
      * Records the arena as beaten and pays out what beating it earns.
      * <p>
+     * The guard is the arena stamp, not a boss type: cathedrals owe their deaths to the Warden,
+     * final chambers to the Warden Dragon, and a dungeon saved under the old build to whichever of
+     * the two its stamp was written for. Any mob carrying the stamp is one of this controller's own
+     * bosses — nothing else writes it.
+     * <p>
      * This is the dungeon's completion mark: the arena never raises a boss again, and
      * {@link WardenDepthsData} carries the result alongside the cleared combat rooms. What follows depends on
      * which arena fell — the cathedral's master opens the way down, and the one at the bottom leaves the
@@ -286,7 +367,7 @@ public final class WardenDepthsBossController {
      */
     @SubscribeEvent
     public static void onBossDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Warden boss)) {
+        if (!(event.getEntity() instanceof Mob boss)) {
             return;
         }
         if (!(boss.level() instanceof ServerLevel level)) {
@@ -409,7 +490,8 @@ public final class WardenDepthsBossController {
         return new BlockPos(arena.minX(), arena.minY(), arena.minZ()).asLong();
     }
 
-    private static boolean belongsTo(Warden boss, long arena) {
+    /** The arena stamp is written only by this controller's two arming paths, on its own bosses. */
+    private static boolean belongsTo(Entity boss, long arena) {
         CompoundTag data = boss.getPersistentData();
         return data.contains(TAG_ARENA) && data.getLong(TAG_ARENA) == arena;
     }

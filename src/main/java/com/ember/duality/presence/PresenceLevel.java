@@ -50,7 +50,7 @@ public enum PresenceLevel {
             case COMMON, UNCOMMON -> CALM;
             case RARE -> UNEASY;
             case EPIC -> DANGER;
-            case LEGENDARY, GODLIKE -> OVERWHELMING;
+            case LEGENDARY, GODLIKE, TRANSCENDENT -> OVERWHELMING;
         };
     }
 }

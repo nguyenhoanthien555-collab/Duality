@@ -59,7 +59,7 @@ public final class SpawnProjectileEffect implements SkillEffect {
 
         context.level().addFreshEntity(projectile);
 
-        com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PROJECTILE_SPAWNED entityId={} projectileDef={} skill={} caster={}",
+        com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PROJECTILE_SPAWNED entityId={} projectileDef={} skill={} caster={}",
                 projectile.getId(), projectileId, skill.getId(), caster.getUUID());
 
         emitLaunchPuff(context, def, caster);

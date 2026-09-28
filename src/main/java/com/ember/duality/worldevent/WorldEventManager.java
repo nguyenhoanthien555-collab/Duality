@@ -4,9 +4,6 @@ import com.ember.duality.Duality;
 import com.ember.duality.codex.CodexAPI;
 import com.ember.duality.codex.CodexDiscoveryState;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootManager;
-import com.ember.duality.loot.LootResult;
-import com.ember.duality.presence.PresenceEvents;
 import com.ember.duality.threat.ThreatEvents;
 import com.ember.duality.threat.ThreatTier;
 import net.minecraft.resources.ResourceLocation;
@@ -33,10 +30,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * - Firing WorldEventEvents on every state transition
  *
  * Auto-wired to:
- * - PresenceEvents.Created → trigger world events for overwhelming presence
  * - EncounterEvents.Started → trigger world events for encounters
  * - EncounterEvents.Ended → finish encounter-driven world events
  * - ThreatEvents.Assigned → trigger world events for Godlike entities
+ * (The PresenceEvents.Created bridge was removed 2026-09-14 at the owner's request —
+ * see the AUTO-CREATION FROM PRESENCE EVENTS note below.)
  *
  * Does NOT handle: weather, particles, music, fog, dialogue, rewards,
  * loot, boss mechanics, shaders, screen shake, or any visual output.
@@ -186,15 +184,6 @@ public final class WorldEventManager {
             if (profileIdStr != null) {
                 WorldEventProfile profile = WorldEventRegistry.get(new ResourceLocation(profileIdStr));
                 if (profile != null) {
-                    // Loot
-                    if (!profile.getLootTags().isEmpty()) {
-                        List<LootResult> results = LootManager.generateFromTags(
-                                profile.getLootTags(), profile.getThreatTier());
-                        for (LootResult result : results) {
-                            MinecraftForge.EVENT_BUS.post(
-                                    new com.ember.duality.loot.LootEvents.LootGenerated(result, null));
-                        }
-                    }
                     // Codex — unlock for all players within the event radius
                     if (profile.getCodexEntryId() != null && !profile.getCodexEntryId().isEmpty()) {
                         net.minecraft.server.MinecraftServer server =
@@ -327,15 +316,6 @@ public final class WorldEventManager {
             return;
         }
 
-        // Boss-type guard — loudly reject, don't silently spawn
-        for (Class<?> excluded : WAVE_EXCLUDED_TYPES) {
-            if (excluded.isAssignableFrom(type.getBaseClass()) || excluded == type.getBaseClass()) {
-                Duality.LOGGER.error("WorldEvent wave REJECTED: mob type {} is excluded (boss). "
-                        + "Profile '{}' waveMobType config.", mobType, awe.context.getEventType());
-                return;
-            }
-        }
-
         net.minecraft.server.level.ServerLevel level = null;
         net.minecraft.server.MinecraftServer server =
                 net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
@@ -350,10 +330,31 @@ public final class WorldEventManager {
 
         if (level == null) return;
 
+        // Forge's getBaseClass() is a stub - it returns Entity.class, the erased generic bound,
+        // for every entity type, so class checks against it see nothing (this seam rejected
+        // every wave mob in the game, blood moon zombies included). Probe a real instance
+        // instead: its runtime class is what the guards below actually want.
+        net.minecraft.world.entity.Entity probe = type.create(level);
+        Class<?> actualClass = probe != null ? probe.getClass() : null;
+
+        // Boss-type guard — loudly reject, don't silently spawn
+        if (actualClass != null) {
+            for (Class<?> excluded : WAVE_EXCLUDED_TYPES) {
+                if (excluded.isAssignableFrom(actualClass) || excluded == actualClass) {
+                    if (probe != null) probe.discard();
+                    Duality.LOGGER.error("WorldEvent wave REJECTED: mob type {} is excluded (boss). "
+                            + "Profile '{}' waveMobType config.", mobType, awe.context.getEventType());
+                    return;
+                }
+            }
+        }
+
         // waveMobType is arbitrary JSON. A non-Mob entity type (an arrow, an item, a boat) resolves
         // fine above and would throw ClassCastException out of the server tick on every tick, since
         // wavesSpawned is only incremented after a successful return. Reject it like the boss guard.
-        if (!net.minecraft.world.entity.Mob.class.isAssignableFrom(type.getBaseClass())) {
+        if (actualClass == null
+                || !net.minecraft.world.entity.Mob.class.isAssignableFrom(actualClass)) {
+            if (probe != null) probe.discard();
             Duality.LOGGER.error("WorldEvent wave REJECTED: mob type {} is not a Mob. "
                     + "Profile '{}' waveMobType config.", mobType, awe.context.getEventType());
             return;
@@ -443,32 +444,12 @@ public final class WorldEventManager {
     }
 
     // ===== AUTO-CREATION FROM PRESENCE EVENTS =====
-
-    /** Overwhelming presence triggers a world event. */
-    @SubscribeEvent
-    public static void onPresenceCreated(PresenceEvents.Created event) {
-        if (event.getContext().getLevel().ordinal() < 2) return; // DANGER or higher only
-
-        WorldEventProfile profile = WorldEventRegistry.getByEventType("presence_surge");
-        if (profile == null) return; // Content not loaded — skip gracefully
-
-        WorldEventContext ctx = WorldEventContext.builder()
-                .eventType(profile.getEventId())
-                .presenceId(event.getContext().getPresenceId())
-                .threatTier(event.getContext().getThreatTier())
-                .dimension(event.getContext().getDimension())
-                .center(event.getContext().getOrigin())
-                .radius(event.getContext().getRadius())
-                .startTime(System.currentTimeMillis())
-                .putMetadata("profile_id", profile.getEventId().toString())
-                .putMetadata("presence_level", event.getContext().getLevel().name())
-                .build();
-        // Start as well as create — the encounter and threat handlers below both do, and an event
-        // left in PREPARING never ticks, never terminates and is never swept, so it leaks for the
-        // lifetime of the server while its Started event never reaches VFX/sound/UI.
-        UUID eventId = create(ctx);
-        start(eventId);
-    }
+    //
+    // Removed 2026-09-14 at the owner's request: this bridge turned every DANGER+ Presence
+    // (which every EPIC/LEGENDARY natural spawn creates) into a full presence_surge world
+    // event — toast, storm sound and blood-moon VFX, three of them in the owner's first 73
+    // seconds of play. The Presence system itself stays (internal threat sensing and the
+    // codex bookkeeping read it); it just no longer surfaces as world events.
 
     // ===== AUTO-CREATION FROM ENCOUNTER EVENTS =====
 

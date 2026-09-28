@@ -52,8 +52,9 @@ public final class OverchargeReaction implements ReactionExecutor {
         float damage = DAMAGE;
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.LIGHTNING, DISCHARGE_RADIUS, DISCHARGE_TARGETS,
-                    DISCHARGE_DAMAGE, victim -> victim.knockback(DISCHARGE_KNOCKBACK, 0.5, 0.5));
+                    DISCHARGE_DAMAGE, victim -> victim.knockback(DISCHARGE_KNOCKBACK, 0.5, 0.5), author);
         }
 
         List<ReactionEffect> effects = List.of(

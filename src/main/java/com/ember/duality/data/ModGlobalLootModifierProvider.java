@@ -248,6 +248,16 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
                     0.002F,
                     sigils()));
         }
+
+        // ===== The Secret Saber =====
+        // One in a hundred ancient-city chests, and that is the entire acquisition surface: no recipe
+        // reveals it, no advancement announces it, and the creative tab hides it behind a config flag.
+        // The black variant is a deliberate act on top of a found green one (SaberUpgradeRecipe),
+        // never a second roll.
+        add("secret_saber_ancient_city", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
+                ModItems.SECRET_SABER.get(),
+                0.01F));
     }
 
     /** The nine Sigils, in the order {@code ModItems} registers them. */

@@ -14,6 +14,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -170,6 +171,22 @@ public class ModItems {
     public static final RegistryObject<Item> ECHO_CORE =
             ITEMS.register("echo_core", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 
+    // The Arbiter's remains (doc 09 §13.1) — TRANSCENDENT, one per world, never currency.
+    public static final RegistryObject<Item> ARBITERS_FRAGMENT =
+            ITEMS.register("arbiters_fragment", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> MEMORY_OF_THE_FIRST =
+            ITEMS.register("memory_of_the_first", MemoryOfTheFirstItem::new);
+    public static final RegistryObject<Item> TRANSCENDENT_ESSENCE =
+            ITEMS.register("transcendent_essence", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
+    // The hidden hunters' signature materials (C1) — repeatable mid-game drops from the two named
+    // duelists, unlike the one-per-world Arbiter trio above. Stackable, band-mirrored rarities:
+    // the LEGENDARY hunter's sigil is EPIC, the EPIC hunter's fletching is RARE.
+    public static final RegistryObject<Item> DAWNBLADE_SIGIL =
+            ITEMS.register("dawnblade_sigil", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> DUSK_FLETCHING =
+            ITEMS.register("dusk_fletching", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
     // Content Sprint: 15 New Artifacts
     public static final RegistryObject<Item> SUNFIRE_EMBLEM = ITEMS.register("sunfire_emblem", ArtifactItem::new);
     public static final RegistryObject<Item> VOID_HEART = ITEMS.register("void_heart", ArtifactItem::new);
@@ -289,6 +306,53 @@ public class ModItems {
         return ITEMS.register(name,
                 () -> new ElementSigilItem(elementId, skillId, Rarity.EPIC, "item.duality." + name));
     }
+
+    // The Primordial Trident: nine Aspects, ONE item class. The item id is the Aspect identity
+    // (duality:water_trident ... duality:wind_trident), and the registration order is the Aspect
+    // registry's order, so Water — the reference implementation — leads. Phase 3 implements only
+    // Water's behaviour; the other eight are architecture-ready registrations whose items exist so
+    // that ids, lang keys, textures and creative-tab slots are already correct the day they arrive.
+    private static final Map<com.ember.duality.trident.TridentAspect, RegistryObject<Item>> TRIDENTS = new LinkedHashMap<>();
+
+    private static RegistryObject<Item> registerTrident(com.ember.duality.trident.TridentAspect aspect) {
+        RegistryObject<Item> registered = ITEMS.register(aspect.itemId().getPath(),
+                () -> new com.ember.duality.trident.PrimordialTridentItem(aspect, new Item.Properties()
+                        .stacksTo(1).durability(512).rarity(Rarity.EPIC).fireResistant()));
+        TRIDENTS.put(aspect, registered);
+        return registered;
+    }
+
+    public static final RegistryObject<Item> WATER_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.WATER);
+    public static final RegistryObject<Item> FIRE_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.FIRE);
+    public static final RegistryObject<Item> EARTH_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.EARTH);
+    public static final RegistryObject<Item> LIGHTNING_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.LIGHTNING);
+    public static final RegistryObject<Item> ICE_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.ICE);
+    public static final RegistryObject<Item> NATURE_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.NATURE);
+    public static final RegistryObject<Item> LIGHT_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.LIGHT);
+    public static final RegistryObject<Item> DARKNESS_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.DARKNESS);
+    public static final RegistryObject<Item> WIND_TRIDENT =
+            registerTrident(com.ember.duality.trident.TridentAspectRegistry.WIND);
+
+    /** The nine trident items, Aspect-registry order. */
+    public static Collection<RegistryObject<Item>> tridents() {
+        return java.util.Collections.unmodifiableCollection(TRIDENTS.values());
+    }
+
+    // The Secret Saber — the independent secret weapon (see the com.ember.duality.saber package).
+    // One item id, two tiers on stack NBT (GREEN as found, BLACK after the hidden upgrade): the
+    // variants share rig, clips, hilt and moveset by design, so they share one registration. Not
+    // part of the trident map, not part of any Charm ladder — it is deliberately outside every
+    // family. Rarity is stack-derived (see SecretSaberItem#getRarity), so nothing is set here.
+    public static final RegistryObject<Item> SECRET_SABER =
+            ITEMS.register("secret_saber", () -> new com.ember.duality.saber.SecretSaberItem(new Item.Properties()));
 
     private static EnumMap<ElementCharmTier, RegistryObject<Item>> registerCharmVariants(
             String baseName, ResourceLocation elementId, ResourceLocation skillId, Rarity baseRarity) {

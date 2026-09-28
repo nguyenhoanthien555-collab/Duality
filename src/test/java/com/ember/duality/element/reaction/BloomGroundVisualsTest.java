@@ -23,11 +23,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * core to the surface below it - so a bloom read as a small cloud hovering in the air, and the burst
  * arrived with no telegraph of where it would land.
  *
- * <p><b>What it is now.</b> Four layers: the unchanged breathing core, seeds released with a real
- * downward velocity, a stem marking the path they fall along, and a ring drawn flat on the surface
- * that widens as the charge advances. The burst then opens on that same surface. The surface is
- * found by one downward {@code ClipContext.Block.COLLIDER} clip, which is the idiom
- * {@code SpellCircleAnchor} already uses for the same question.
+ * <p><b>What it is now.</b> Four layers: the breathing seed, seeds released with a real downward
+ * velocity, a stem marking the path they fall along, and a tight root flare drawn flat on the
+ * surface that widens slightly with the charge. The burst then opens on that same surface. The
+ * 2026-09-14 seed redesign made the effect deliberately small; the 2026-09-15 owner order went
+ * further ("cho bloom nhỏ lại hơn nữa, nhỏ gấp nhiều lần, nó chỉ nên là dạng hạt nhỏ thôi"):
+ * the renderer's wire ring at the burst radius is deleted and the coded pip shrank to a quarter
+ * - a bloom is nothing but small particles around a swelling seed. The surface is found by one
+ * downward {@code ClipContext.Block.COLLIDER} clip, which is the idiom {@code SpellCircleAnchor}
+ * already uses for the same question.
  *
  * <p><b>Why this suite is structural.</b> {@code BloomCore} cannot be class-loaded headlessly - its
  * static initialiser runs {@code SynchedEntityData.defineId} - so its private draw helpers cannot be
@@ -214,17 +218,32 @@ class BloomGroundVisualsTest {
     }
 
     @Test
-    @DisplayName("(4) The ring at full charge telegraphs the burst it precedes")
-    void theRingTelegraphsTheBurst() {
+    @DisplayName("(4) The root flare stays tight; the renderer draws no ring and no pool at all")
+    void theRootFlareStaysTightAndTheRendererDrawsNoRings() throws IOException {
+        // 2026-09-15 owner order ("xóa cái vòng bên ngoài của phản ứng bloom, cho bloom nhỏ lại
+        // hơn nữa... nó chỉ nên là dạng hạt nhỏ thôi"): the wire ring at the burst radius is
+        // deleted and the coded pip shrank to a quarter - a bloom is small particles around a
+        // swelling seed, and nothing else may draw on the world.
         double max = constDouble("RING_RADIUS_MAX");
         double burst = constDouble("BURST_RADIUS");
+        assertTrue(max <= burst * 0.3,
+                "the particle flare reaches " + max + " of the burst's " + burst + " - it is a "
+                        + "root, not a telegraph; a wider flare is the old screen-covering bloom "
+                        + "back again");
 
-        assertTrue(max <= burst,
-                "the ring promises a reach of " + max + " but the burst only covers " + burst
-                        + ", so the telegraph would over-promise");
-        assertTrue(max >= burst * 0.4,
-                "the ring covers only " + max + " of the burst's " + burst
-                        + ", which is too small to read as a warning of where the burst lands");
+        Path rendererSrc = Path.of("src", "main", "java", "com", "ember", "duality",
+                "element", "reaction", "entity", "client", "BloomCoreRenderer.java");
+        assertTrue(Files.exists(rendererSrc), "Missing renderer source: " + rendererSrc);
+        String renderer = Files.readString(rendererSrc, StandardCharsets.UTF_8);
+        assertFalse(renderer.contains("ReactionShapes.ring("),
+                "the bloom's outer ring is deleted by the owner's order - the seed and its "
+                        + "particles are the whole bloom, and no ring may grow back");
+        assertFalse(renderer.contains("disc("),
+                "no ground pool - the seed and its particles are the whole bloom; a pool is what "
+                        + "made a field of charging cores into a wall of green");
+        assertTrue(renderer.contains("BloomCore.LIFETIME_TICKS"),
+                "the pip's swell must still read the entity's own charge clock - the growth is "
+                        + "the countdown, and it must not drift from the burst");
     }
 
     // ------------------------------------------------------------------
@@ -246,8 +265,11 @@ class BloomGroundVisualsTest {
         assertFalse(body.contains("getY() + 0.2, getZ()") || body.contains("getY() + 0.1, getZ()"),
                 "a burst particle layer is still emitted at the old body-height offsets");
 
-        assertTrue(body.contains("serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), surfaceY, getZ()"),
-                "the main shell must open on the surface");
+        assertTrue(body.contains("serverLevel.sendParticles(witness, ParticleTypes.HAPPY_VILLAGER, true, getX(), surfaceY, getZ()"),
+                "the main shell must open on the surface, force-spawned per witnessing player so "
+                        + "the Minimal particle setting cannot eat it (and the null target these "
+                        + "calls used to pass crashed the server on every burst - the per-player "
+                        + "overload dereferences its target unconditionally)");
 
         double flatness = constDouble("BURST_FLATNESS");
         double burst = constDouble("BURST_RADIUS");

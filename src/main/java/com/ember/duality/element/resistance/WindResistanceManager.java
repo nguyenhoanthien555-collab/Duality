@@ -56,7 +56,7 @@ public final class WindResistanceManager {
         MODIFIERS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>())
                 .put(elementId, new ActiveResReduction(finalReduction, expireTime));
 
-        com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=WIND_RES_DOWN target={} element={} reduction={} duration={}",
+        com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=WIND_RES_DOWN target={} element={} reduction={} duration={}",
                 uuid, elementId, finalReduction, durationTicks);
     }
 

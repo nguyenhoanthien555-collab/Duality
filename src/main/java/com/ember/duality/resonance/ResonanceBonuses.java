@@ -1,7 +1,6 @@
 package com.ember.duality.resonance;
 
 import com.ember.duality.Duality;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -17,8 +16,6 @@ import java.util.*;
 
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class ResonanceBonuses {
-
-    private static final Map<UUID, Set<ResourceLocation>> activeBonuses = new HashMap<>();
 
     // One seed per attribute, not one modifier per attribute. The seeds below are combined with the
     // resonance's own id in modifierId(), so two sets that raise the same attribute hold two separate
@@ -63,7 +60,6 @@ public final class ResonanceBonuses {
         UUID pid = event.getPlayerId();
         ServerPlayer player = findPlayer(pid);
         if (player == null) return;
-        activeBonuses.computeIfAbsent(pid, k -> new HashSet<>()).add(event.getProfile().getResonanceId());
 
         switch (event.getProfile().getResonanceId().getPath()) {
             case "divine_covenant" -> {
@@ -97,8 +93,6 @@ public final class ResonanceBonuses {
         UUID pid = event.getPlayerId();
         ServerPlayer player = findPlayer(pid);
         if (player == null) return;
-        Set<ResourceLocation> set = activeBonuses.get(pid);
-        if (set != null) set.remove(event.getProfile().getResonanceId());
 
         switch (event.getProfile().getResonanceId().getPath()) {
             case "divine_covenant" -> {

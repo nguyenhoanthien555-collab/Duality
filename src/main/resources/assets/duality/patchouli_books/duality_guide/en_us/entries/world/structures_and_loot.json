@@ -2,7 +2,7 @@
   "name": "The Warden Depths",
   "icon": "minecraft:sculk",
   "category": "duality:world",
-  "sortnum": 1,
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",

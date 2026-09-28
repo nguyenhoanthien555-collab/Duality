@@ -43,6 +43,8 @@ public final class BloomReaction implements ReactionExecutor {
             // re-entrancy, so a single spawn here is structurally guaranteed.
             BloomCore core = new BloomCore(target.level());
             core.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
+            // The author of the triggering element never gets hit by their own bloom.
+            core.setAuthorId(context.source() == null ? null : context.source().entityId());
             target.level().addFreshEntity(core);
 
             Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BLOOM_CORE_SPAWN target={} pos={},{},{} lifetime={}",

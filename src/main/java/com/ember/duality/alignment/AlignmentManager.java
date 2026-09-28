@@ -372,6 +372,21 @@ public final class AlignmentManager {
     @javax.annotation.Nullable
     public static EquipRejection checkEquip(UUID pid, @javax.annotation.Nullable EquipmentProfile profile) {
         if (profile == null) return null;
+        // A player the engine holds no state for cannot be gated — and trying anyway evicted gear on relog.
+        //
+        // Curios validates every saved stack while the player's NBT is still loading: readTag runs during
+        // PlayerList#load, before PlayerLoggedInEvent fires and before the first poll can rebuild this
+        // class's caches (which the previous logout wiped, and which a server restart never filled). For
+        // such a player the stance reads BALANCE — which suppresses nothing, so that half of the gate
+        // already fails open — but the ledgers read as all-zero, so every gated RARE-or-better item
+        // answered "shortfall" and Curios moved it into the inventory: relics and artifacts flew out of
+        // their slots on every relog. The ledgers are derived from the very worn set being validated, so
+        // they cannot be known yet either; permit here, and the login refresh enforces both rules with
+        // identical numbers a moment later. The caches are the poll's footprint — on the server, the poll
+        // is their only writer (the setClient* mirrors are client-side) — so their joint absence means no
+        // poll has run. Fail-open on the same condition as activeEquipment and isActive, which unknown
+        // players already read as fully active.
+        if (!stanceCache.containsKey(pid) && !dominanceCache.containsKey(pid)) return null;
         Affinity affinity = profile.affinity();
         if (affinity == Affinity.NEUTRAL) return null;
 

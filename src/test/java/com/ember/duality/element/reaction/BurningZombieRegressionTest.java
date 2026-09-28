@@ -347,14 +347,17 @@ class BurningZombieRegressionTest {
         // Immune to both polarities, so every Light or Darkness reaction is off the table, plus the two it
         // names outright. Firestorm is in this list via blockedReactions, not via an element.
         expected.put("ender_dragon", new TreeSet<>(List.of(
-                "abyssal_decay", "aurora", "blight", "cleanse", "collapse", "eclipse", "firestorm",
-                "purify", "sanctum", "verdance", "void_current")));
-        // Water immunity. Six reactions, none of them Water-flavoured by name — which is the point.
+                "abyssal_decay", "ashen_blight", "aurora", "blight", "cleanse", "collapse", "eclipse",
+                "firestorm", "hoarfrost_curse", "prism", "purify", "radiant_gale", "sanctum",
+                "umbral_maw", "verdance", "void_current")));
+        // Water immunity. Eight reactions, none of them Water-flavoured by name — which is the point.
         expected.put("skeleton", new TreeSet<>(List.of(
-                "abyssal_decay", "bloom", "cleanse", "electro_charged", "frozen", "steam")));
+                "abyssal_decay", "bloom", "cleanse", "electro_charged", "frozen", "mudslide", "squall",
+                "steam")));
         // Darkness immunity, and a Light vulnerability that says it is meant to be fought with Light.
         expected.put("wither", new TreeSet<>(List.of(
-                "abyssal_decay", "blight", "collapse", "eclipse", "void_current")));
+                "abyssal_decay", "ashen_blight", "blight", "collapse", "eclipse", "hoarfrost_curse",
+                "umbral_maw", "void_current")));
         // Warden blocks exactly one reaction and says so in blockedReactions — the narrow tool. Its
         // Darkness weakness is an elementMultipliers entry, so it still reacts to Darkness normally.
         expected.put("warden", new TreeSet<>(List.of("collapse")));

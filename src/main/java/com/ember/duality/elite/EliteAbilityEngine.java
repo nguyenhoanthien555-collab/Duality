@@ -188,7 +188,7 @@ public final class EliteAbilityEngine {
                     1, 0, 0.05, 0, 0);
         }
         level.playSound(null, elite.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.0f, 0.4f);
-        level.playSound(null, elite.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 1.5f, 0.2f);
+        level.playSound(null, elite.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 0.9f, 0.2f);
     }
 
     // ═══════════════════════════════════════════

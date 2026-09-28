@@ -329,10 +329,20 @@ public final class RelicWhisper {
     // ===== INTERNAL =====
     private static void req(ServerPlayer player, DialogueDB.Trigger t) { VoiceManager.request(player, t); }
 
-    private static boolean isBoss(LivingEntity e) { return e instanceof EnderDragon || e instanceof WitherBoss || e instanceof Warden; }
+    /**
+     * The boss definition the voice lane speaks of — shared with the memory layer (C2,
+     * {@code RelicMemoryWhisper}) so the revelations land on exactly the kills the victory
+     * commentary already names. One authority, no drift.
+     */
+    public static boolean isBoss(LivingEntity e) { return e instanceof EnderDragon || e instanceof WitherBoss || e instanceof Warden; }
     private static boolean isDangerousBoss(LivingEntity e) { return e instanceof EnderDragon || e instanceof Warden; }
 
-    private static int calcAffinity(com.ember.duality.capability.PlayerDualityData data) {
+    /**
+     * The bond formula — shared with the memory layer (C2, {@code RelicMemoryWhisper}): the
+     * memory thresholds 40/60/80 must read the same bond the 25/50/75/100 milestones do. One
+     * authority, no drift.
+     */
+    public static int calcAffinity(com.ember.duality.capability.PlayerDualityData data) {
         int s = 0;
         s += Math.min(data.getRelicTotalKills() * 2, 30);
         s += Math.min(data.getRelicBossKills() * 15, 30);

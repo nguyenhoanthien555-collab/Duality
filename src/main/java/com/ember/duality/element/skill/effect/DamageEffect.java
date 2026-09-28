@@ -32,21 +32,21 @@ public final class DamageEffect implements SkillEffect {
     @Override
     public boolean execute(@Nonnull ElementSkillContext context, @Nonnull ElementSkill skill, @Nonnull LivingEntity target) {
         if (target == null) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} result=FAIL failureCode=NULL_TARGET reason=Target entity is null", skill.getId());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} result=FAIL failureCode=NULL_TARGET reason=Target entity is null", skill.getId());
             return false;
         }
         if (!target.isAlive()) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=TARGET_DEAD reason=Target entity is dead", skill.getId(), target.getUUID());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=TARGET_DEAD reason=Target entity is dead", skill.getId(), target.getUUID());
             return false;
         }
         if (target.level().isClientSide()) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=CLIENT_SIDE_EXECUTION reason=Damage must execute on server", skill.getId(), target.getUUID());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=CLIENT_SIDE_EXECUTION reason=Damage must execute on server", skill.getId(), target.getUUID());
             return false;
         }
 
         double dmg = baseDamage > 0.0 ? baseDamage : skill.getBaseDamage();
         if (dmg <= 0.0) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=ZERO_DAMAGE reason=Base damage is zero", skill.getId(), target.getUUID());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=ZERO_DAMAGE reason=Base damage is zero", skill.getId(), target.getUUID());
             return true;
         }
 
@@ -84,11 +84,24 @@ public final class DamageEffect implements SkillEffect {
         // release changes. See RadialFalloff.
         double falloffMult = RadialFalloff.forTarget(context, target);
 
-        float finalDamage = (float) (boosted * resMult * matchupMult * vulnerabilityMult * falloffMult);
+        // The amp window: while Overgrowth's roots (or a refraction, later) hold the target, the named
+        // element lands harder. One window per target, owned by ReactionStateManager, and 1.0 for every
+        // cast against a target without a matching open window — so this composes onto the stack above
+        // rather than replacing any of it, and an immune target stays immune (resMult already zeroed it).
+        float ampMult = com.ember.duality.element.reaction.ReactionStateManager.elementAmpMultiplier(target, skill.getElementId());
+
+        float finalDamage = (float) (boosted * resMult * matchupMult * vulnerabilityMult * falloffMult * ampMult);
 
         if (finalDamage <= 0.0f) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=IMMUNE reason=Target is immune to element (resMult={})", skill.getId(), target.getUUID(), resMult);
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} result=FAIL failureCode=IMMUNE reason=Target is immune to element (resMult={})", skill.getId(), target.getUUID(), resMult);
             return false;
+        }
+
+        // A one-shot window (Prism's refraction) is spent by the hit it amped; a fixed window
+        // (Overgrowth's root) survives until its own expiry - consumeElementAmp tells them apart,
+        // so this call is inert for every window but Prism's.
+        if (ampMult != 1.0f) {
+            com.ember.duality.element.reaction.ReactionStateManager.consumeElementAmp(target, skill.getElementId());
         }
 
         target.invulnerableTime = 0;
@@ -120,10 +133,10 @@ public final class DamageEffect implements SkillEffect {
         float healthDelta = hpBefore - hpAfter;
 
         if (hurtResult) {
-            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} damage={} hurtResult=true hpBefore={} hpAfter={} healthDelta={} damageSource={}",
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} damage={} hurtResult=true hpBefore={} hpAfter={} healthDelta={} damageSource={}",
                     skill.getId(), target.getUUID(), finalDamage, hpBefore, hpAfter, healthDelta, source.getMsgId());
         } else {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} damage={} result=FAIL failureCode=HURT_REJECTED reason=LivingEntity.hurt returned false (hpBefore={} hpAfter={} invuln={})",
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=DIRECT_DAMAGE_RESULT skill={} target={} damage={} result=FAIL failureCode=HURT_REJECTED reason=LivingEntity.hurt returned false (hpBefore={} hpAfter={} invuln={})",
                     skill.getId(), target.getUUID(), finalDamage, hpBefore, hpAfter, invulnBefore);
         }
 

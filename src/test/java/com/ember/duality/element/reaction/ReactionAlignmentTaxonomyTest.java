@@ -7,13 +7,24 @@ import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.ElementStorage;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.executor.AbyssalDecayReaction;
+import com.ember.duality.element.reaction.executor.AshenBlightReaction;
 import com.ember.duality.element.reaction.executor.AuroraReaction;
 import com.ember.duality.element.reaction.executor.BlightReaction;
 import com.ember.duality.element.reaction.executor.CleanseReaction;
 import com.ember.duality.element.reaction.executor.CollapseReaction;
 import com.ember.duality.element.reaction.executor.EclipseReaction;
+import com.ember.duality.element.reaction.executor.HoarfrostCurseReaction;
+import com.ember.duality.element.reaction.executor.MudslideReaction;
+import com.ember.duality.element.reaction.executor.OvergrowthReaction;
+import com.ember.duality.element.reaction.executor.PollenBurstReaction;
 import com.ember.duality.element.reaction.executor.PurifyReaction;
+import com.ember.duality.element.reaction.executor.RadiantGaleReaction;
+import com.ember.duality.element.reaction.executor.RimeGaleReaction;
 import com.ember.duality.element.reaction.executor.SanctumReaction;
+import com.ember.duality.element.reaction.executor.SandstormReaction;
+import com.ember.duality.element.reaction.executor.SquallReaction;
+import com.ember.duality.element.reaction.executor.StormCellReaction;
+import com.ember.duality.element.reaction.executor.UmbralMawReaction;
 import com.ember.duality.element.reaction.executor.VerdanceReaction;
 import com.ember.duality.element.reaction.executor.VoidCurrentReaction;
 import com.ember.duality.element.reaction.loader.ReactionExecutorFactory;
@@ -54,7 +65,7 @@ class ReactionAlignmentTaxonomyTest {
     private static final Path REACTIONS =
             Path.of("src", "main", "resources", "data", "duality", "duality", "reactions");
 
-    private static final int EXPECTED_REACTION_COUNT = 21;
+    private static final int EXPECTED_REACTION_COUNT = 36;
 
     /** Light-row resonance: Light is the declared primary and always survives. */
     record Resonance(String id, ResourceLocation partner, ReactionExecutor executor) {}
@@ -76,6 +87,33 @@ class ReactionAlignmentTaxonomyTest {
             new Conflict("blight", ElementIds.DARKNESS, ElementIds.NATURE, BlightReaction.INSTANCE),
             new Conflict("eclipse", ElementIds.LIGHT, ElementIds.DARKNESS, EclipseReaction.INSTANCE),
             new Conflict("purify", ElementIds.LIGHT, ElementIds.FIRE, PurifyReaction.INSTANCE)
+    );
+
+    /** Wind-catalyst gale: the element is the declared primary, Wind arrives as the catalyst, both are consumed. */
+    record Gale(String id, ResourceLocation primary, ReactionExecutor executor) {}
+
+    private static final List<Gale> GALES = List.of(
+            new Gale("squall", ElementIds.WATER, SquallReaction.INSTANCE),
+            new Gale("rime_gale", ElementIds.ICE, RimeGaleReaction.INSTANCE),
+            new Gale("sandstorm", ElementIds.EARTH, SandstormReaction.INSTANCE),
+            new Gale("radiant_gale", ElementIds.LIGHT, RadiantGaleReaction.INSTANCE),
+            new Gale("umbral_maw", ElementIds.DARKNESS, UmbralMawReaction.INSTANCE),
+            new Gale("pollen_burst", ElementIds.NATURE, PollenBurstReaction.INSTANCE),
+            new Gale("storm_cell", ElementIds.LIGHTNING, StormCellReaction.INSTANCE)
+    );
+
+    /**
+     * Control quartet: non-Wind pairs whose payoff is a state (wither, curse, root, mud), not a
+     * hit. Both auras are consumed, like a conflict - but these never join the CONFLICTS list,
+     * because that list's damage band (3.5-4.0) is what keeps the conflict row honest.
+     */
+    record Curse(String id, ResourceLocation primary, ResourceLocation secondary, ReactionExecutor executor) {}
+
+    private static final List<Curse> CURSES = List.of(
+            new Curse("ashen_blight", ElementIds.DARKNESS, ElementIds.FIRE, AshenBlightReaction.INSTANCE),
+            new Curse("hoarfrost_curse", ElementIds.DARKNESS, ElementIds.ICE, HoarfrostCurseReaction.INSTANCE),
+            new Curse("overgrowth", ElementIds.EARTH, ElementIds.NATURE, OvergrowthReaction.INSTANCE),
+            new Curse("mudslide", ElementIds.EARTH, ElementIds.WATER, MudslideReaction.INSTANCE)
     );
 
     // ------------------------------------------------------------------
@@ -195,6 +233,96 @@ class ReactionAlignmentTaxonomyTest {
     }
 
     // ------------------------------------------------------------------
+    // Gale rule
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Gale: Wind arrives as the catalyst and both auras are consumed - in BOTH places")
+    void galeReactionsConsumeBothAurasInJsonAndExecutor() throws IOException {
+        for (Gale gale : GALES) {
+            ReactionResult result = gale.executor().execute(context(gale.primary(), ElementIds.WIND));
+            assertTrue(result.triggered(), gale.id() + " must trigger");
+            assertTrue(result.consumePrimary(), gale.id() + ": the primary aura must be consumed");
+            assertTrue(result.consumeSecondary(), gale.id() + ": the Wind catalyst must be consumed");
+            assertFalse(result.cancelIncoming(), gale.id() + " must not cancel the incoming application");
+
+            String body = json(gale.id());
+            assertTrue(flag(body, "removePrimary"), gale.id() + ".json must declare \"removePrimary\": true");
+            assertTrue(flag(body, "removeSecondary"), gale.id() + ".json must declare \"removeSecondary\": true");
+        }
+    }
+
+    @Test
+    @DisplayName("Gale: the element is the declared primary, so Wind is never the surviving aura")
+    void galeReactionsDeclareTheElementAsPrimary() throws IOException {
+        for (Gale gale : GALES) {
+            String body = json(gale.id());
+            assertEquals(gale.primary().toString(), element(body, "primaryElement"),
+                    gale.id() + " must declare the non-Wind element as primary");
+            assertEquals(ElementIds.WIND.toString(), element(body, "secondaryElement"),
+                    gale.id() + " is paired with the wrong partner element");
+            assertTrue(flag(body, "allowReverseOrder"), gale.id() + " must be reachable in reverse order");
+        }
+    }
+
+    @Test
+    @DisplayName("Gale damage band: Sandstorm chips 2.0, every other gale deals none")
+    void galeDamageStaysInBand() {
+        for (Gale gale : GALES) {
+            float dmg = damageOf(gale.executor().execute(context(gale.primary(), ElementIds.WIND)));
+            if (gale.id().equals("sandstorm")) {
+                assertEquals(2.0f, dmg, 0.01f, "sandstorm must deal its 2.0 chip");
+            } else {
+                assertEquals(0.0f, dmg, 0.001f,
+                        gale.id() + " is control-shaped and must deal no reaction damage");
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Curse rule
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Curse: both auras are consumed and the payoff is a state, not a hit - in BOTH places")
+    void curseReactionsConsumeBothAurasInJsonAndExecutor() throws IOException {
+        for (Curse curse : CURSES) {
+            ReactionResult result = curse.executor().execute(context(curse.primary(), curse.secondary()));
+            assertTrue(result.triggered(), curse.id() + " must trigger");
+            assertTrue(result.consumePrimary(), curse.id() + ": the primary aura must be consumed");
+            assertTrue(result.consumeSecondary(), curse.id() + ": the secondary aura must be consumed");
+            assertFalse(result.cancelIncoming(), curse.id() + " must not cancel the incoming application");
+
+            String body = json(curse.id());
+            assertTrue(flag(body, "removePrimary"), curse.id() + ".json must declare \"removePrimary\": true");
+            assertTrue(flag(body, "removeSecondary"), curse.id() + ".json must declare \"removeSecondary\": true");
+        }
+    }
+
+    @Test
+    @DisplayName("Curse: the JSON pair matches the shipped pair")
+    void curseReactionsDeclareTheirPairs() throws IOException {
+        for (Curse curse : CURSES) {
+            String body = json(curse.id());
+            assertEquals(curse.primary().toString(), element(body, "primaryElement"),
+                    curse.id() + " must declare " + curse.primary() + " as primary");
+            assertEquals(curse.secondary().toString(), element(body, "secondaryElement"),
+                    curse.id() + " is paired with the wrong partner element");
+            assertTrue(flag(body, "allowReverseOrder"), curse.id() + " must be reachable in reverse order");
+        }
+    }
+
+    @Test
+    @DisplayName("Curse damage band: every control reaction deals none")
+    void curseDamageStaysInBand() {
+        for (Curse curse : CURSES) {
+            float dmg = damageOf(curse.executor().execute(context(curse.primary(), curse.secondary())));
+            assertEquals(0.0f, dmg, 0.001f,
+                    curse.id() + " is control-shaped and must deal no reaction damage");
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Shipped content that must not drift
     // ------------------------------------------------------------------
 
@@ -224,7 +352,7 @@ class ReactionAlignmentTaxonomyTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("All 21 pairs are unique in both directions, which keeps priority inert")
+    @DisplayName("All 36 pairs are unique in both directions, which keeps priority inert")
     void allPairsAreUniqueInBothDirections() throws IOException {
         List<String[]> pairs = allPairs();
         assertEquals(EXPECTED_REACTION_COUNT, pairs.size(),
@@ -287,6 +415,7 @@ class ReactionAlignmentTaxonomyTest {
         List<ResourceLocation[]> setups = new ArrayList<>();
         for (Resonance res : RESONANCES) setups.add(new ResourceLocation[]{ElementIds.LIGHT, res.partner()});
         for (Conflict con : CONFLICTS) setups.add(new ResourceLocation[]{con.primary(), con.secondary()});
+        for (Curse curse : CURSES) setups.add(new ResourceLocation[]{curse.primary(), curse.secondary()});
 
         for (ResourceLocation[] setup : setups) {
             ReactionContext ctx = context(setup[0], setup[1]);

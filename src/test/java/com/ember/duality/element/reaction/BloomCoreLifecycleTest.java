@@ -299,10 +299,11 @@ class BloomCoreLifecycleTest {
                     "BloomReaction must not reference " + forbidden);
         }
 
-        // The burst sound is vanilla's short whoosh, not a detonation.
-        assertTrue(core.contains("SoundEvents.FIRECHARGE_USE"), "The burst uses a short air-pop");
+        // The burst sound is the mod's layered bloom-core event - vanilla's whoosh and bone-meal
+        // cues stacked in sounds.json, no new .ogg - while the prime tell stays a raw vanilla cue.
+        assertTrue(core.contains("ModSounds.HAZARD_BLOOM_CORE.get()"),
+                "The burst is the layered bloom-core event, so the pop is the core's own voice");
         assertTrue(core.contains("SoundEvents.BONE_MEAL_USE"), "The prime tell uses a soft organic cue");
-        assertEquals(0, count(core, Pattern.quote("ModSounds")), "No new sound assets may be introduced");
     }
 
     // ------------------------------------------------------------------

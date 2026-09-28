@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * Built-in executor for Purify reaction (Light + Fire).
- * Deals 6.0 holy burn reaction damage and cleanses negative Duality states.
- * Both Light and Fire are consumed.
+ * Emits 3.5 base direct reaction damage, applied as resistance-scaled magic damage.
+ * Both Light and Fire are consumed; the executor does not cleanse status effects.
  */
 public final class PurifyReaction implements ReactionExecutor {
 

@@ -5,7 +5,6 @@ import com.ember.duality.boss.BossRegistry;
 import com.ember.duality.combatfeel.CombatFeelRegistry;
 import com.ember.duality.content.ContentManager;
 import com.ember.duality.content.ContentRegistry;
-import com.ember.duality.loot.LootRegistry;
 import com.ember.duality.sound.SoundRegistry;
 import com.ember.duality.ui.UIRegistry;
 import com.ember.duality.vfx.VFXRegistry;
@@ -37,15 +36,14 @@ public final class SystemDiagnostics {
 
     private static void registryStatus() {
         int boss = BossRegistry.size();
-        int loot = LootRegistry.size();
         int sound = SoundRegistry.size();
         int vfx = VFXRegistry.size();
         int feel = CombatFeelRegistry.size();
         int ui = UIRegistry.size();
-        int total = boss + loot + sound + vfx + feel + ui;
+        int total = boss + sound + vfx + feel + ui;
 
-        Duality.LOGGER.info("  [Registry] Boss={} Loot={} Sound={} VFX={} Feel={} UI={} Total={}",
-                boss, loot, sound, vfx, feel, ui, total);
+        Duality.LOGGER.info("  [Registry] Boss={} Sound={} VFX={} Feel={} UI={} Total={}",
+                boss, sound, vfx, feel, ui, total);
     }
 
     private static void contentStatus() {

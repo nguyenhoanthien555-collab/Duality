@@ -100,6 +100,15 @@ public class EverguardItem extends SwordItem {
      */
     public static final int STACK_DURATION = LegendaryRules.Everguard.STACK_DURATION;
 
+    /**
+     * Brace stacks a perfect parry banks while this weapon is held, in either hand.
+     *
+     * <p>A parry is worth more than a hit merely survived, and without this grant it would be worth less to this
+     * weapon than one: a fully negated hit never reaches the damage event Brace feeds on. See
+     * {@link EverguardEvents#onPerfectParry} for the grant and the reasoning.
+     */
+    public static final int PARRY_STACKS = LegendaryRules.Everguard.PARRY_STACKS;
+
     static final String KEY_BRACE = "duality_everguard_brace";
 
     /**
@@ -158,6 +167,10 @@ public class EverguardItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.everguard.tooltip.brace.window",
                         String.format("%.0f", STACK_DURATION / 20.0))
                 .withStyle(ChatFormatting.DARK_GRAY));
+        // The parry line, because it is the one way to bank Brace that is not "be hit" -- and the only one a
+        // player has to practice to use. Stated up front in the weapon's own colour rather than as a footnote.
+        tooltip.add(Component.translatable("item.duality.everguard.tooltip.brace.parry", PARRY_STACKS)
+                .withStyle(ChatFormatting.YELLOW));
 
         // Stated because it is the one thing about this weapon a player can measure and get wrong. Somebody in
         // full netherite who watches their armour bar not move will conclude the weapon is broken; it is not,

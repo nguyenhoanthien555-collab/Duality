@@ -1,7 +1,9 @@
 package com.ember.duality.balance;
 
 import com.ember.duality.Duality;
+import com.ember.duality.boss.ArbiterAttackEngine;
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.combatfeel.ParryRules;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.network.BalanceBreakEffectPacket;
 import com.ember.duality.registry.DualityConfig;
@@ -57,14 +59,25 @@ public final class BalanceManager {
             long lastDamage = data.getLastDamageTime();
             boolean inCombat = (now - lastCombat) < 100 || (now - lastDamage) < 100;
 
-            // State-dependent drift: ONLY during combat, pulled toward player's state
+            // State-dependent drift: ONLY during combat, pulled toward player's state.
+            // Inside the Threshold the Arbiter's presence destabilizes the Relic (doc 09 §7.1):
+            // drift runs 1.5× normal. Under Balance Inversion the pull direction reverses —
+            // Holy drifts toward Dark and Unholy toward Light — until the inversion ends. Both
+            // are per-tick queries against the live fight, so leaving the arena or ending the
+            // encounter restores honest drift with nothing to clean up. The multiplier rides
+            // perSecond rather than the step, so the interval quantization is the drift loop's
+            // own pre-existing behavior (3.0/s config realizes 20/7 ticks; 1.5× realizes 20/4).
             BalanceZone zone = data.getBalanceZone();
             if (inCombat && zone != BalanceZone.PERFECT_BALANCE && data.getActiveState() != null) {
-                double perSecond = DualityConfig.balanceDecayPerSecond.get();
+                double perSecond = DualityConfig.balanceDecayPerSecond.get()
+                        * ArbiterAttackEngine.arenaDriftMultiplierFor(player);
                 int interval = Math.max(1, (int) Math.round(20.0 / perSecond));
                 if (player.tickCount % interval == 0) {
                     var st = data.getActiveState();
                     int targetDir = (st == DualityState.HOLY) ? 1 : -1;
+                    if (ArbiterAttackEngine.isInversionActive(player)) {
+                        targetDir = -targetDir;
+                    }
                     int curDir = Integer.compare(data.getBalance(), 0);
                     if (curDir != targetDir) {
                         data.addBalance(curDir * -1);
@@ -186,6 +199,11 @@ public final class BalanceManager {
     @SubscribeEvent
     public static void onPlayerHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // A fully negated hit — a perfect parry, a complete shield block — still fires this
+        // event with amount 0 on its way out of the hurt pipeline. Nothing landed, so the
+        // gauge must not move: the parry's own steadying pull is the reward, and a blocked
+        // hit pushing toward center on top of it pays twice for one block.
+        if (event.getAmount() <= 0) return;
 
         player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
             if (!data.hasRelicEquipped()) return;
@@ -207,6 +225,10 @@ public final class BalanceManager {
 
     // ---- Called from StateSwitchPacket ----
     public static void onStateSwitch(ServerPlayer player) {
+        // Posted for every switch, before the gauge moves: the Arbiter fight treats a switch as
+        // both a defensive verb (§7.2 state matching) and an inversion-breaker (D7), and those
+        // systems listen rather than poll.
+        MinecraftForge.EVENT_BUS.post(new BalanceStateEvents.StateSwitched(player));
         player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
             if (!data.hasRelicEquipped()) return;
             int delta = DualityConfig.balanceSwitchDelta.get();
@@ -214,6 +236,33 @@ public final class BalanceManager {
             else data.addBalance(-delta);
             long now = player.level().getGameTime();
             ModNetwork.syncBalance(player, data, (now - data.getLastCombatTime()) < 100);
+        });
+    }
+
+    // ---- Called from PerfectParryHandler ----
+
+    /**
+     * A perfect parry steadies the wielder (A2): the gauge is pulled toward center by the
+     * configured amount, stopping at center and never overshooting it.
+     *
+     * <p>The parry also refreshes the combat clock itself. A fully negated hit never reaches the
+     * hurt pipeline, so the damage hook that normally stamps {@code lastCombatTime} never fires for
+     * one — without this, parrying well would read as <em>leaving</em> combat, and the state drift
+     * and Perfect Balance timer would stall out mid-fight. The pull is the reward; the clock is
+     * what keeps the fight a fight.
+     */
+    public static void onPerfectParry(ServerPlayer player) {
+        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
+            if (!data.hasRelicEquipped()) return;
+
+            data.setLastCombatTime(player.level().getGameTime());
+
+            int newBalance = ParryRules.pullTowardCenter(
+                    data.getBalance(), DualityConfig.parryBalancePull.get());
+            if (newBalance == data.getBalance()) return;   // already centered (or pull disabled)
+            data.setBalance(newBalance);
+
+            ModNetwork.syncBalance(player, data, true);
         });
     }
 

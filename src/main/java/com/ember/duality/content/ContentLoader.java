@@ -14,7 +14,6 @@ import com.ember.duality.worldevent.WorldEventRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
-import com.ember.duality.loot.*;
 import com.ember.duality.sound.*;
 import com.ember.duality.threat.ThreatTier;
 import com.ember.duality.ui.*;
@@ -60,7 +59,7 @@ public final class ContentLoader {
     public static int load(String sourceId, ContentSource.ContentType type,
                            Map<String, JsonObject> entries) {
         int loaded = 0;
-        for (Map.Entry<String, JsonObject> e : entries.entrySet()) {
+        for (Map.Entry<String, JsonObject> e : expandNestedEntries(entries).entrySet()) {
             String entryId = e.getKey();
             JsonObject json = e.getValue();
 
@@ -73,7 +72,6 @@ public final class ContentLoader {
             try {
                 switch (type) {
                     case BOSS -> loadBoss(sourceId, entryId, json);
-                    case LOOT -> loadLoot(sourceId, entryId, json);
                     case SOUND -> loadSound(sourceId, entryId, json);
                     case VFX -> loadVFX(sourceId, entryId, json);
                     case COMBAT_FEEL -> loadCombatFeel(sourceId, entryId, json);
@@ -91,6 +89,47 @@ public final class ContentLoader {
         return loaded;
     }
 
+    /**
+     * Expand any file that wraps a top-level {@code "entries":[...]} array into one logical entry
+     * per element, keyed by that element's own {@code "id"}.
+     *
+     * <p>The boss codex files ship this shape so a single file can own several codex records (a
+     * bestiary page plus a first-kill chronicle). The flat one-def-per-file path never matched them,
+     * so they were rejected at validation (missing the top-level {@code titleKey} the flat schema
+     * requires) and registered nothing. Files without an {@code entries} array pass through
+     * untouched, so every existing flat content file is unaffected.
+     *
+     * <p>The child key is each element's own {@code id}, verbatim — for codex that is exactly the
+     * entry id {@code VanillaIntegration} points bosses at ({@code "warden_bestiary"}), and
+     * namespacing it would break that match, since {@code loadCodex} uses the key as the registry
+     * string directly. Children that declare no {@code id} fall back to a parent-derived key so a
+     * malformed entry can still be diagnosed rather than silently dropped.
+     */
+    private static Map<String, JsonObject> expandNestedEntries(Map<String, JsonObject> entries) {
+        boolean anyNested = entries.values().stream()
+                .anyMatch(j -> j.has("entries") && j.get("entries").isJsonArray());
+        if (!anyNested) return entries; // Fast path: nothing to expand.
+
+        Map<String, JsonObject> out = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonObject> e : entries.entrySet()) {
+            String parentId = e.getKey();
+            JsonObject json = e.getValue();
+            if (!json.has("entries") || !json.get("entries").isJsonArray()) {
+                out.put(parentId, json); // Flat file — keep as-is.
+                continue;
+            }
+            int anon = 0;
+            for (JsonElement child : json.getAsJsonArray("entries")) {
+                if (!child.isJsonObject()) continue;
+                JsonObject childObj = child.getAsJsonObject();
+                String rawId = getStr(childObj, "id", "");
+                String childId = rawId.isEmpty() ? parentId + "_" + (anon++) : rawId;
+                out.put(childId, childObj);
+            }
+        }
+        return out;
+    }
+
     // ===== BOSS =====
 
     private static void loadBoss(String src, String id, JsonObject j) {
@@ -102,9 +141,13 @@ public final class ContentLoader {
         if (j.has("defaultPresence")) b.defaultPresence(com.ember.duality.presence.PresenceLevel.valueOf(getStr(j, "defaultPresence", "DANGER").toUpperCase()));
         if (j.has("musicId")) b.musicId(new ResourceLocation(getStr(j, "musicId", "")));
         if (j.has("dialogueSet")) b.dialogueSet(getStr(j, "dialogueSet", "default"));
+        if (j.has("arenaType")) b.arenaType(new ResourceLocation(getStr(j, "arenaType", "")));
         if (j.has("lootTableId")) b.lootTableId(new ResourceLocation(getStr(j, "lootTableId", "")));
         if (j.has("tags") && j.get("tags").isJsonArray()) {
             j.getAsJsonArray("tags").forEach(t -> b.addTag(t.getAsString()));
+        }
+        if (j.has("capabilities") && j.get("capabilities").isJsonArray()) {
+            j.getAsJsonArray("capabilities").forEach(c -> b.addCapability(c.getAsString()));
         }
         // Parse phase data from JSON
         if (j.has("phases") && j.get("phases").isJsonObject()) {
@@ -124,29 +167,6 @@ public final class ContentLoader {
         b.putConfig("source", src);
         BossRegistry.register(b.build());
         Duality.LOGGER.debug("ContentLoader: loaded boss {}", id);
-    }
-
-    // ===== LOOT =====
-
-    private static void loadLoot(String src, String id, JsonObject j) {
-        LootDefinition.Builder b = LootDefinition.builder()
-                .lootId(new ResourceLocation(id))
-                .displayName(getStr(j, "displayName", "Unknown"))
-                .tier(LootTier.valueOf(getStr(j, "tier", "ORDINARY").toUpperCase()))
-                .type(LootType.valueOf(getStr(j, "type", "ITEM").toUpperCase()))
-                .weight(getFloat(j, "weight", 1.0f))
-                .minQuantity(getInt(j, "minQuantity", 1))
-                .maxQuantity(getInt(j, "maxQuantity", 1))
-                .guaranteed(getBool(j, "guaranteed", false))
-                .firstKillOnly(getBool(j, "firstKillOnly", false));
-        if (j.has("requiredThreat")) b.requiredThreat(ThreatTier.valueOf(getStr(j, "requiredThreat", "COMMON").toUpperCase()));
-        if (j.has("requiredEncounterResult")) b.requiredEncounterResult(getStr(j, "requiredEncounterResult", ""));
-        if (j.has("requiredAffinity")) b.requiredAffinity(getInt(j, "requiredAffinity", 0));
-        if (j.has("bossTags") && j.get("bossTags").isJsonArray()) {
-            j.getAsJsonArray("bossTags").forEach(t -> b.addRequiredBossTag(t.getAsString()));
-        }
-        LootRegistry.register(b.build());
-        Duality.LOGGER.debug("ContentLoader: loaded loot {}", id);
     }
 
     // ===== SOUND =====

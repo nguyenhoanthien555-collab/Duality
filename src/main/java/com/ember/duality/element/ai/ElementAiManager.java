@@ -128,6 +128,8 @@ public final class ElementAiManager {
         if (event.getEntity() != null) {
             forget(event.getEntity().getUUID());
             com.ember.duality.element.ai.behavior.ElementBehaviorManager.clear(event.getEntity().getUUID());
+            com.ember.duality.element.ai.skill.ElementSkillMemory.clear(event.getEntity().getUUID());
+            com.ember.duality.element.ai.skill.ElementSkillBrain.forget(event.getEntity().getUUID());
         }
     }
 
@@ -136,6 +138,8 @@ public final class ElementAiManager {
         if (event.getEntity() != null) {
             forget(event.getEntity().getUUID());
             com.ember.duality.element.ai.behavior.ElementBehaviorManager.clear(event.getEntity().getUUID());
+            com.ember.duality.element.ai.skill.ElementSkillMemory.clear(event.getEntity().getUUID());
+            com.ember.duality.element.ai.skill.ElementSkillBrain.forget(event.getEntity().getUUID());
         }
     }
 }

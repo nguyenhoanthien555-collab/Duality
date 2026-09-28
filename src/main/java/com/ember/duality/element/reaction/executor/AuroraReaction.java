@@ -41,8 +41,10 @@ public final class AuroraReaction implements ReactionExecutor {
             // Propagating radiant arc. The cap was already here; what was missing is that the arc damage
             // went out as a raw hurt(), so an arc victim's Light resistance and Light immunity were never
             // read. ReactionSplash reads both, and adds the distance falloff the arc never had.
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.LIGHT, ARC_RADIUS, MAX_ARC_TARGETS, ARC_DAMAGE,
-                    arcTarget -> ElementManager.applyElement(arcTarget, ElementIds.LIGHT, ARC_LIGHT_TICKS, 1, context.source()));
+                    arcTarget -> ElementManager.applyElement(arcTarget, ElementIds.LIGHT, ARC_LIGHT_TICKS, 1, context.source()),
+                    author);
 
             // Light is preserved and escalated.
             ElementManager.refreshElement(target, ElementIds.LIGHT, LIGHT_REFRESH_TICKS);

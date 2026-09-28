@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:ice",
+  "secondaryElement": "duality:nature",
+  "priority": 135,
+  "cooldownTicks": 30,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "frost_spore"
+}

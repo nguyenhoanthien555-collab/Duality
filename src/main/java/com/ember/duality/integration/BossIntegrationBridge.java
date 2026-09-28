@@ -1,9 +1,6 @@
 package com.ember.duality.integration;
 
 import com.ember.duality.Duality;
-import com.ember.duality.loot.LootEvents;
-import com.ember.duality.loot.LootManager;
-import com.ember.duality.loot.LootResult;
 import com.ember.duality.world.WorldContentProfile;
 import com.ember.duality.world.WorldContentRegistry;
 import net.minecraft.resources.ResourceLocation;
@@ -11,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -43,15 +39,6 @@ public final class BossIntegrationBridge {
         MinecraftForge.EVENT_BUS.post(event);
 
         Duality.LOGGER.info("[Duality] External boss defeated: {}", ctx.getBossId());
-
-        // Route to Loot pipeline
-        if (!profile.getLootTags().isEmpty()) {
-            List<LootResult> results = LootManager.generateFromTags(
-                    profile.getLootTags(), null);
-            for (LootResult result : results) {
-                MinecraftForge.EVENT_BUS.post(new LootEvents.LootGenerated(result, null));
-            }
-        }
 
         // Route to Progression
         if (ctx.getKiller() != null) {

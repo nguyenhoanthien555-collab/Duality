@@ -39,7 +39,6 @@ public final class ContentValidator {
         // Type-specific validation
         switch (type) {
             case BOSS -> validateBoss(sourceId, entryId, json, errors);
-            case LOOT -> validateLoot(sourceId, entryId, json, errors);
             case SOUND -> validateSound(sourceId, entryId, json, errors);
             case VFX -> validateVFX(sourceId, entryId, json, errors);
             case COMBAT_FEEL -> validateCombatFeel(sourceId, entryId, json, errors);
@@ -54,19 +53,12 @@ public final class ContentValidator {
 
     private static void validateBoss(String src, String id, JsonObject j, List<ContentException> errs) {
         requireString(j, "displayName", src, id, errs);
+        // The boss vocabulary carries TRANSCENDENT (04_THREAT_FRAMEWORK.md §4.7): a boss profile may
+        // claim the summoned-only seventh tier. The elite list below deliberately does not — elites
+        // spawn, and Transcendent is never a spawn tier.
         requireValidEnum(j, "threatTier", src, id, errs,
-                "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "GODLIKE");
+                "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "GODLIKE", "TRANSCENDENT");
         requirePositiveInt(j, "maxPhaseCount", src, id, errs);
-    }
-
-    private static void validateLoot(String src, String id, JsonObject j, List<ContentException> errs) {
-        requireString(j, "displayName", src, id, errs);
-        requireValidEnum(j, "tier", src, id, errs,
-                "ORDINARY", "EXCEPTIONAL", "RELIC", "ANCIENT", "MYTHIC", "TRANSCENDENT");
-        requireValidEnum(j, "type", src, id, errs,
-                "ITEM", "RELIC", "MATERIAL", "COSMETIC", "CODEX", "MEMORY",
-                "WORLD_UNLOCK", "ACHIEVEMENT", "VOICE", "TITLE");
-        if (j.has("weight")) requireNonNegative(j, "weight", src, id, errs);
     }
 
     private static void validateSound(String src, String id, JsonObject j, List<ContentException> errs) {

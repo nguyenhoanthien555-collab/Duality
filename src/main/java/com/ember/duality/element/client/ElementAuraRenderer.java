@@ -75,12 +75,15 @@ public final class ElementAuraRenderer {
         double y = living.getY();
         double z = living.getZ();
         double height = living.getBbHeight();
-        double radius = Math.max(0.4, living.getBbWidth() * 0.7);
+        // 2026-09-14 global tone-down (owner's verdict: "quá chói, chiếm diện tích quá"): every
+        // aura emits at half its old cadence and hugs the body tighter (0.5x width, down from 0.7).
+        // The earth case set the precedent - the obstruction was the point, not the identity.
+        double radius = Math.max(0.3, living.getBbWidth() * 0.5);
 
         switch (element) {
             case "fire" -> {
                 // Dual swirling flame & ember trail
-                if (tick % 2 == 0) {
+                if (tick % 4 == 0) {
                     double angle = (tick * 0.18);
                     spawn(mc, carry, ParticleTypes.FLAME,
                             x + Math.cos(angle) * radius,
@@ -96,7 +99,7 @@ public final class ElementAuraRenderer {
             }
             case "water" -> {
                 // Orbiting droplets and splash ring
-                if (tick % 3 == 0) {
+                if (tick % 6 == 0) {
                     double angle = (tick * 0.12);
                     spawn(mc, carry, ParticleTypes.DRIPPING_WATER,
                             x + Math.cos(angle) * radius,
@@ -112,7 +115,7 @@ public final class ElementAuraRenderer {
             }
             case "ice" -> {
                 // Cold crystal star orbit
-                if (tick % 3 == 0) {
+                if (tick % 6 == 0) {
                     double angle = (tick * 0.1);
                     spawn(mc, carry, ParticleTypes.SNOWFLAKE,
                             x + Math.cos(angle) * radius,
@@ -120,7 +123,7 @@ public final class ElementAuraRenderer {
                             z + Math.sin(angle) * radius,
                             0.0, 0.005, 0.0);
                 }
-                if (tick % 6 == 0) {
+                if (tick % 12 == 0) {
                     spawn(mc, carry, ParticleTypes.INSTANT_EFFECT,
                             x + (Math.random() - 0.5) * radius,
                             y + Math.random() * height,
@@ -130,17 +133,17 @@ public final class ElementAuraRenderer {
             }
             case "lightning" -> {
                 // Electric crackling sparks across bounding box
-                if (tick % 2 == 0) {
+                if (tick % 4 == 0) {
                     spawn(mc, carry, ParticleTypes.ELECTRIC_SPARK,
-                            x + (Math.random() - 0.5) * (radius * 1.5),
+                            x + (Math.random() - 0.5) * radius,
                             y + Math.random() * height,
-                            z + (Math.random() - 0.5) * (radius * 1.5),
+                            z + (Math.random() - 0.5) * radius,
                             (Math.random() - 0.5) * 0.05, 0.02, (Math.random() - 0.5) * 0.05);
                 }
             }
             case "nature" -> {
                 // Upward spiraling spores and composter motes
-                if (tick % 3 == 0) {
+                if (tick % 6 == 0) {
                     double angle = (tick * 0.15);
                     spawn(mc, carry, ParticleTypes.SPORE_BLOSSOM_AIR,
                             x + Math.cos(angle) * radius,
@@ -155,14 +158,19 @@ public final class ElementAuraRenderer {
                 }
             }
             case "earth" -> {
-                // Ground dust ring and mycelium fragments
-                if (tick % 3 == 0) {
+                // Ground dust ring and mycelium fragments. The dust puff is the fat sprite of the
+                // whole aura set, so it fires at half the mycelium's cadence - the owner's verdict
+                // on the earth aura was that it obstructed vision, and the dust was the obstruction.
+                if (tick % 12 == 0) {
                     double angle = (tick * 0.08);
                     spawn(mc, carry, ParticleTypes.POOF,
                             x + Math.cos(angle) * radius,
                             y + 0.1,
                             z + Math.sin(angle) * radius,
                             0.0, 0.01, 0.0);
+                }
+                if (tick % 6 == 0) {
+                    double angle = (tick * 0.08);
                     spawn(mc, carry, ParticleTypes.MYCELIUM,
                             x + Math.cos(angle + Math.PI) * radius,
                             y + 0.15,
@@ -172,7 +180,7 @@ public final class ElementAuraRenderer {
             }
             case "light" -> {
                 // Ascending radiant motes and holy halo
-                if (tick % 3 == 0) {
+                if (tick % 6 == 0) {
                     double angle = (tick * 0.12);
                     spawn(mc, carry, ParticleTypes.END_ROD,
                             x + Math.cos(angle) * (radius * 0.8),
@@ -188,12 +196,12 @@ public final class ElementAuraRenderer {
             }
             case "darkness" -> {
                 // Inward converging soul wisps and portal motes
-                if (tick % 3 == 0) {
+                if (tick % 6 == 0) {
                     double angle = (tick * 0.14);
                     spawn(mc, carry, ParticleTypes.SOUL,
-                            x + Math.cos(angle) * (radius * 1.2),
+                            x + Math.cos(angle) * (radius * 0.9),
                             y + height * 0.5,
-                            z + Math.sin(angle) * (radius * 1.2),
+                            z + Math.sin(angle) * (radius * 0.9),
                             -Math.cos(angle) * 0.02, 0.01, -Math.sin(angle) * 0.02);
                     spawn(mc, carry, ParticleTypes.REVERSE_PORTAL,
                             x + (Math.random() - 0.5) * radius,
@@ -204,7 +212,7 @@ public final class ElementAuraRenderer {
             }
             case "wind" -> {
                 // Fast orbital cloud vortex
-                if (tick % 2 == 0) {
+                if (tick % 4 == 0) {
                     double angle = (tick * 0.25);
                     spawn(mc, carry, ParticleTypes.CLOUD,
                             x + Math.cos(angle) * radius,
@@ -214,7 +222,7 @@ public final class ElementAuraRenderer {
                 }
             }
             default -> {
-                if (tick % 4 == 0) {
+                if (tick % 8 == 0) {
                     spawn(mc, carry, ParticleTypes.CRIT,
                             x + (Math.random() - 0.5) * radius,
                             y + Math.random() * height,

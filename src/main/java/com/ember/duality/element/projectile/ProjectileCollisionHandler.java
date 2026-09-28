@@ -122,7 +122,7 @@ public final class ProjectileCollisionHandler {
         ProjectileEvents.ProjectileHitBlockEvent event = new ProjectileEvents.ProjectileHitBlockEvent(projectile, hitResult);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PROJECTILE_BLOCK_HIT projectile={} block={}",
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PROJECTILE_BLOCK_HIT projectile={} block={}",
                 projectile.getId(), hitResult.getBlockPos());
 
         if (projectile.getRicochetCount() > 0) {
@@ -145,7 +145,7 @@ public final class ProjectileCollisionHandler {
         );
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=IMPACT_BEGIN skill={} projectile={} caster={} target={} targetUuid={} targetType={} targetHpBefore={} targetInvulnerableTime={}",
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=IMPACT_BEGIN skill={} projectile={} caster={} target={} targetUuid={} targetType={} targetHpBefore={} targetInvulnerableTime={}",
                 projectile.getSkillId(), projectile.getId(),
                 projectile.getCaster() != null ? projectile.getCaster().getName().getString() : "null",
                 target.getName().getString(), target.getUUID(), target.getType().getDescriptionId(),

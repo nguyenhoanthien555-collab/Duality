@@ -168,6 +168,8 @@ class WeaponLadderResourceWiringTest {
         tip("everguard", "brace.stats", 0);
         tip("everguard", "brace.reset", 1);
         tip("everguard", "brace.window", 1);
+        // The A3 parry line: one argument (PARRY_STACKS), rendered between the window and the note.
+        tip("everguard", "brace.parry", 1);
         tip("everguard", "brace.note", 0);
 
         tip("bloodfire_reaver", "title", 0);
@@ -191,6 +193,8 @@ class WeaponLadderResourceWiringTest {
         tip("voidforged_aegis", "ward.live", 4);
         tip("voidforged_aegis", "ward.physical", 2);
         tip("voidforged_aegis", "ward.magic", 2);
+        // The A3 parry line: one argument (1 + PARRY_BONUS_STACKS), the doubled grant.
+        tip("voidforged_aegis", "ward.parry", 1);
         tip("voidforged_aegis", "ward.reset", 1);
         tip("voidforged_aegis", "ward.note", 0);
     }

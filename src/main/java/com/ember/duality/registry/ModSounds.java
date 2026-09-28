@@ -51,9 +51,57 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> EVERGUARD_BRACE = register("everguard_brace");
     public static final RegistryObject<SoundEvent> BLOODFIRE_PHANTOM = register("bloodfire_phantom");
 
+    // Primordial Trident — one event per beat of the strike arc (the weapon waking as it is charged,
+    // the strike-launch, the mechanical detach of the head, impact, homecoming, the reassembly
+    // flourish at the hand), all composed from vanilla sound files in sounds.json, no custom .ogg
+    // (the integrity suite covers these too). The events are shared across all nine Aspects — the
+    // "one weapon platform" has one mechanical voice; the per-Aspect character is carried by the VFX.
+    public static final RegistryObject<SoundEvent> TRIDENT_COMMAND = register("trident_command");
+    public static final RegistryObject<SoundEvent> TRIDENT_ATTACK = register("trident_attack");
+    public static final RegistryObject<SoundEvent> TRIDENT_DETACH = register("trident_detach");
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPACT = register("trident_impact");
+    public static final RegistryObject<SoundEvent> TRIDENT_RETURN = register("trident_return");
+    public static final RegistryObject<SoundEvent> TRIDENT_REASSEMBLE = register("trident_reassemble");
+
+    // Elemental reactions — one layered event per reaction FAMILY, not per reaction. Families share
+    // a base cue (2-3 vanilla sounds, volume/pitch-spread, the established state_switch pattern) and
+    // the 36 reactions each resolve to their family through ClientElementCache's map, so the matrix
+    // stays audible without 36 hand-tuned events. The families follow each reaction's verb element —
+    // the element whose character the reaction expresses — not merely the pair it was built from:
+    // fire reactions roar regardless of what fed the fire, ice reactions crack and chime whether
+    // the cold came with darkness or nature. reaction_signature is the one solo entry: light +
+    // darkness colliding is the matrix's marquee pair and earns its own layered cue.
+    public static final RegistryObject<SoundEvent> REACTION_FIRE = register("reaction_fire");
+    public static final RegistryObject<SoundEvent> REACTION_ICE = register("reaction_ice");
+    public static final RegistryObject<SoundEvent> REACTION_LIGHTNING = register("reaction_lightning");
+    public static final RegistryObject<SoundEvent> REACTION_EARTH = register("reaction_earth");
+    public static final RegistryObject<SoundEvent> REACTION_WIND = register("reaction_wind");
+    public static final RegistryObject<SoundEvent> REACTION_NATURE = register("reaction_nature");
+    public static final RegistryObject<SoundEvent> REACTION_LIGHT = register("reaction_light");
+    public static final RegistryObject<SoundEvent> REACTION_DARKNESS = register("reaction_darkness");
+    public static final RegistryObject<SoundEvent> REACTION_SIGNATURE = register("reaction_signature");
+
+    // The six reaction hazard entities — each gets a distinct burst cue so a player who hears a
+    // discharge knows whether it was the storm cell's zap or the spore battery's pop. Like every
+    // other entry here, these are composed from vanilla sound files in sounds.json; no custom .ogg.
+    public static final RegistryObject<SoundEvent> HAZARD_BLOOM_CORE = register("hazard_bloom_core");
+    public static final RegistryObject<SoundEvent> HAZARD_STORM_CELL = register("hazard_storm_cell");
+    public static final RegistryObject<SoundEvent> HAZARD_MAGMA_PUDDLE = register("hazard_magma_puddle");
+    public static final RegistryObject<SoundEvent> HAZARD_VAPOR_CLOUD = register("hazard_vapor_cloud");
+    public static final RegistryObject<SoundEvent> HAZARD_FROST_SPORE = register("hazard_frost_spore");
+    public static final RegistryObject<SoundEvent> HAZARD_SPORE_BATTERY = register("hazard_spore_battery");
+
+    // Secret Saber — two beats: the swing and the contact. Composed from vanilla files in
+    // sounds.json like every other event here, and deliberately NOT the trident's voice: the
+    // saber is an independent weapon, so its slash is a sword sweep with an energy shimmer
+    // layered over it, and its impact is a crit with an amethyst edge — nothing that would read
+    // as "the trident's family" or as any element. The tier's character is pitch-shifted in code
+    // (BLACK lower, GREEN higher), so one pair of events serves both variants.
+    public static final RegistryObject<SoundEvent> SABER_SLASH = register("saber_slash");
+    public static final RegistryObject<SoundEvent> SABER_IMPACT = register("saber_impact");
+
     // Voice sounds — replace .ogg files with real voice acting
-    public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");
-    public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");
+    public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");    public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_ANCIENT = register("relic_voice_ancient");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_WARM = register("relic_voice_warm");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_DARK = register("relic_voice_dark");

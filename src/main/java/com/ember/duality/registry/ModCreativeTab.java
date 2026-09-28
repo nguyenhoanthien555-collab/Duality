@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -24,7 +25,9 @@ import net.minecraftforge.registries.RegistryObject;
  * the tab.
  *
  * <p><strong>Nothing registered is hidden.</strong> Every {@code ModItems} entry appears here exactly
- * once. The single entry that is <em>not</em> a {@code ModItems} item is the Patchouli guide stack in
+ * once — the Arbiter's remains trio while {@code arbiter.enabled} is false being the one deliberate
+ * exception (the encounter is parked, so its one-per-world items are unobtainable with it). The single
+ * entry that is <em>not</em> a {@code ModItems} item is the Patchouli guide stack in
  * section 8: it is built by hand with the {@code patchouli:book} tag, and guarded against
  * {@link Items#AIR} because Patchouli is declared {@code mandatory=false} — without the guard the whole
  * tab would fail to populate whenever the mod is absent.
@@ -69,6 +72,20 @@ public class ModCreativeTab {
                         output.accept(ModItems.BLOODFIRE_REAVER.get());
                         output.accept(ModItems.VOIDFORGED_AEGIS.get());
 
+                        // 1c. The nine Primordial Trident Aspects — one item class, one shared
+                        // model, registered in Aspect order with Water (the reference Aspect) first.
+                        for (RegistryObject<Item> trident : ModItems.tridents()) {
+                            output.accept(trident.get());
+                        }
+
+                        // 1d. The Secret Saber — hidden by default. The saber is found through its
+                        // own acquisition hook, not browsed; this gated slot exists so the item is
+                        // reachable in creative when the owner flips saber.creative_tab_visible, and
+                        // so the tab-completeness contract can see the registration.
+                        if (DualityConfig.saberEnabled() && DualityConfig.saberCreativeTabVisible.get()) {
+                            output.accept(ModItems.SECRET_SABER.get());
+                        }
+
                         // 2. Base & Legendary Crafting Materials
                         output.accept(ModItems.ARTIFACT_CORE.get());
                         output.accept(ModItems.RELIC_FRAGMENT.get());
@@ -96,6 +113,19 @@ public class ModCreativeTab {
                         output.accept(ModItems.WITHERED_HEART.get());
                         output.accept(ModItems.DRAGON_SOUL.get());
                         output.accept(ModItems.ECHO_CORE.get());
+                        // ...and the Arbiter's remains — the one-per-world trio above all others
+                        // (doc 09 §13.1). Listed after the farmable uniques: rarer than rare.
+                        // Parked with the encounter: while arbiter.enabled is off the items are
+                        // unobtainable, so they leave the tab with the fight that mints them.
+                        if (DualityConfig.arbiterEnabled.get()) {
+                            output.accept(ModItems.ARBITERS_FRAGMENT.get());
+                            output.accept(ModItems.MEMORY_OF_THE_FIRST.get());
+                            output.accept(ModItems.TRANSCENDENT_ESSENCE.get());
+                        }
+                        // The hidden hunters' signature materials (C1) — repeatable duel proof,
+                        // farmed by meeting the ambush again, not by rarity rolls.
+                        output.accept(ModItems.DAWNBLADE_SIGIL.get());
+                        output.accept(ModItems.DUSK_FLETCHING.get());
 
                         // 4a. Starter Artifacts — the COMMON/UNCOMMON/RARE rung of each side, listed
                         // first because they are where an unaligned player actually begins.

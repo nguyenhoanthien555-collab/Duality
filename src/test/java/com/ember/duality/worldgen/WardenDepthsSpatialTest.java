@@ -373,7 +373,7 @@ public class WardenDepthsSpatialTest {
      * size to begin with.
      * <p>
      * The room boxes are what the runtime's local offsets are measured against: the Final Gate's seal is a
-     * band of z inside a 15-long room, the arena's dais a band of z inside a 101-square one, and the boss's
+     * band of z inside a 15-long room, the arena's dais a band of z inside a 131-square one, and the boss's
      * spawn its centre. Those are the load-bearing positions in the dungeon's last two rooms - the gate the
      * progression opens, the floor the final boss stands on, and the chest the whole dungeon pays out to - and
      * they are offsets rather than fractions, so a room that is not the size it is supposed to be puts them in

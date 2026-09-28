@@ -116,7 +116,7 @@ public final class ReactionManager {
                 executor.onTriggered(context, result);
                 MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, reaction, result));
 
-                com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=REACTION_RESULT reaction={} target={} incoming={} existing={} result={} consumedPrimary={} consumedSecondary={} packetSent=true",
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=REACTION_RESULT reaction={} target={} incoming={} existing={} result={} consumedPrimary={} consumedSecondary={} packetSent=true",
                         reaction.getId(), entity.getUUID(), incoming.elementId(), existing.getElementId(),
                         result.triggered() ? "TRIGGERED" : "SKIPPED", reaction.isRemovePrimary() || result.consumePrimary(), reaction.isRemoveSecondary() || result.consumeSecondary());
 

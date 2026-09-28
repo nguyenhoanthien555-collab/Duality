@@ -87,7 +87,7 @@ public final class SkillFieldManager {
         if (caster == null) return false;
         if (!(caster.level() instanceof ServerLevel serverLevel)) return false;
         if (ACTIVE_FIELDS.size() >= MAX_ACTIVE_FIELDS) {
-            Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=FIELD_REGISTER skill={} result=FAIL failureCode=FIELD_LIMIT active={}",
+            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FIELD_REGISTER skill={} result=FAIL failureCode=FIELD_LIMIT active={}",
                     skill.getId(), ACTIVE_FIELDS.size());
             return false;
         }
@@ -99,7 +99,7 @@ public final class SkillFieldManager {
         ACTIVE_FIELDS.add(new ActiveField(serverLevel, caster, skill, context, center,
                 now, now + field.durationTicks()));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=FIELD_REGISTER skill={} caster={} duration={} interval={} radius={}",
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FIELD_REGISTER skill={} caster={} duration={} interval={} radius={}",
                 skill.getId(), caster.getUUID(), field.durationTicks(), field.intervalTicks(), field.radius());
         return true;
     }

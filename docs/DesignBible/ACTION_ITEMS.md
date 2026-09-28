@@ -28,7 +28,7 @@ The Design Bible is a strong foundation with a clear, consistent philosophical c
 - **Two critical missing topics.** There is no Multiplayer Architecture document and no Content Pipeline document. The framework is designed for single-player with multiplayer as an afterthought. The content creation workflow (dialogue → voice → testing) is undocumented.
 - **Scalability is claimed but unproven.** The framework asserts support for 50 Relics, 100 bosses, and 500 dialogue events. No document validates this claim with structural analysis. The current architecture has single-class registries that would become unmaintainable at that scale.
 - **Terminology inconsistency between documents.** "Light" vs "Holy" and "Darkness" vs "Dark" vs "Unholy" drift between documents. 00 and 02 use "Light/Darkness" consistently. 05 and 07 slip into "Holy/Dark." This will confuse implementers.
-- **The Transcendent tier is a framework violation.** 04_THREAT_FRAMEWORK defines exactly six tiers and explicitly states no entity may bypass the framework. 09_THE_ARBITER then introduces a seventh tier — "Transcendent" — that exists outside the hierarchy. This is a direct contradiction that must be resolved.
+- **The Transcendent tier is a framework violation.** 04_THREAT_FRAMEWORK defines exactly six tiers and explicitly states no entity may bypass the framework. 09_THE_ARBITER then introduces a seventh tier — "Transcendent" — that exists outside the hierarchy. This is a direct contradiction that must be resolved. **[RESOLVED 2026-09-12]** — 04 was formally extended to seven tiers by its own revision procedure (§10.2); Transcendent's identity is defined in 04 §4.7, and the tier exists in code (`ThreatTier.TRANSCENDENT`, no MobRarity, never rolled).
 - **Voice system is documented as complete but operationally broken.** The voice framework architecture is sound, but the production reality is that zero voice assets exist. No document acknowledges this gap or provides a phased rollout plan.
 
 ---
@@ -80,7 +80,7 @@ The Relic's identity is defined with unusual precision for a game design documen
 The Threat Hierarchy is clearly defined. The identity descriptions for each tier are vivid and actionable. The integration map across 12 systems is comprehensive. The recognition matrix (14 channels) is directly implementable.
 
 **Issues:**
-- **Structural conflict with 09_THE_ARBITER.** Section 10.3 states "Every entity in Duality, present and future, belongs to exactly one Threat Tier" and Section 3.1 states "Duality recognizes exactly six Threat Tiers." 09 then introduces a seventh tier (Transcendent) for the Arbiter. This must be resolved — either the Threat Framework is extended to seven tiers, or the Arbiter is reclassified to Godlike with unique modifiers.
+- **Structural conflict with 09_THE_ARBITER.** Section 10.3 states "Every entity in Duality, present and future, belongs to exactly one Threat Tier" and Section 3.1 states "Duality recognizes exactly six Threat Tiers." 09 then introduces a seventh tier (Transcendent) for the Arbiter. This must be resolved — either the Threat Framework is extended to seven tiers, or the Arbiter is reclassified to Godlike with unique modifiers. **[RESOLVED 2026-09-12]** — extended to seven tiers (04 §3.1, §4.7, §10.2). The Arbiter belongs to exactly one tier, Transcendent, inside the framework.
 - The document states "Threat is never based solely on HP" but then provides a reference table of HP multipliers. This is not a contradiction — the table is labeled "for reference only" — but implementers may treat the table as authoritative.
 
 ### 05_ENCOUNTER_FRAMEWORK.md — 8/10
@@ -129,7 +129,7 @@ The "world as character" philosophy is well-articulated. The persistence system 
 The Arbiter's lore, motivation, and emotional arc are well-crafted. The arena evolution across phases is appropriately dramatic. The final moment — the Arbiter speaking directly — is the right emotional beat.
 
 **Issues:**
-- **Transcendent tier conflict** (see 04_THREAT_FRAMEWORK issues). This is the highest-priority fix in the entire Bible.
+- **Transcendent tier conflict** (see 04_THREAT_FRAMEWORK issues). This is the highest-priority fix in the entire Bible. **[RESOLVED 2026-09-12 — 04 §4.7.]**
 - "The Arbiter speaks directly" is a powerful moment but contradicts 03_RELIC_PERSONALITY's rule that the Relic is the sole narrator. This exception is justified narratively but must be explicitly noted in the Relic document.
 - Phase 3's "Balance Inversion" mechanic (reversing gauge drift direction) is described but its duration, visual indicator, and counterplay are not specified. This mechanic could be frustrating without clear communication.
 - The Arbiter's post-defeat accessibility ("the Threshold becomes accessible as a remembrance site") implies persistent world state changes that aren't defined in 08_WORLD_EVENTS.
@@ -278,7 +278,7 @@ The central philosophy ("Balance is the highest virtue") is maintained across al
 
 Three framework violations identified:
 
-1. **Transcendent Tier (CRITICAL).** 04_THREAT_FRAMEWORK §10.3 states "There must never be an entity that bypasses the Threat Framework" and §3.1 defines exactly six tiers. 09_THE_ARBITER §3.2 introduces "Transcendent — a tier reserved for this single entity." This is a direct violation. Must be resolved.
+1. **Transcendent Tier (CRITICAL).** 04_THREAT_FRAMEWORK §10.3 states "There must never be an entity that bypasses the Threat Framework" and §3.1 defines exactly six tiers. 09_THE_ARBITER §3.2 introduces "Transcendent — a tier reserved for this single entity." This is a direct violation. Must be resolved. **[RESOLVED 2026-09-12 — the hierarchy was extended to seven tiers by 04's own revision procedure; see 04 §4.7 and §10.2.]**
 
 2. **Direct Entity Speech (MODERATE).** 03_RELIC_PERSONALITY §2.2 states the Relic "never controls — it advises, warns, and acknowledges, but never commands" and §10.1 states "The Relic is not the main character." 09_THE_ARBITER §6.4 has the Arbiter speaking directly to the player — bypassing the Relic as narrator. This is narratively justified (the Arbiter is the Relic's creator) but creates a precedent. Future bosses may claim the same justification.
 
@@ -372,7 +372,7 @@ The Eclipse Blade's mark system (Holy ☀ / Unholy ☾ marks, Eclipse Burst) is 
 | **P0** | Implement Element Charm Itemization Model (`ElementCharmItem`, `G` & `H` keybinds) | Replaces deprecated Vision container system with physical Charm items |
 | **P0** | Implement Element Charm Loot Generation & Boss Light/Dark drops | Injects normal charms into dungeons, Light/Dark into boss loot tables |
 | **P0** | Implement Wind Anemo Swirl mechanics & reaction damage balancing | Adds crowd control pull, affliction spreading, and damage amplification |
-| **P0** | Resolve Transcendent tier vs Threat Framework conflict | Blocks Arbiter implementation |
+| **P0** | Resolve Transcendent tier vs Threat Framework conflict — **RESOLVED 2026-09-12**: 04 revised to seven tiers (§3.1, §4.7, §10.2); `ThreatTier.TRANSCENDENT` in code, no MobRarity, never rolled | Arbiter implementation unblocked |
 | **P0** | Standardize Light/Holy and Darkness/Unholy terminology | Confuses implementers |
 | **P0** | Create voice asset production plan | Zero voice assets exist |
 | **P1** | Define Affinity calculation formula | Implementation requires arbitrary numbers |
@@ -389,7 +389,7 @@ The Eclipse Blade's mark system (Holy ☀ / Unholy ☾ marks, Eclipse Burst) is 
 
 ### P0 — Blocking (Fix Before Any Large-Scale Implementation)
 
-1. **Resolve Transcendent tier.** Either extend 04_THREAT_FRAMEWORK to seven tiers (with Transcendent defined as a formal tier) OR reclassify the Arbiter as Godlike with unique modifiers. The current contradiction blocks both documents.
+1. **Resolve Transcendent tier — RESOLVED 2026-09-12.** Extended 04_THREAT_FRAMEWORK to seven tiers: §4.7 defines Transcendent's full six-requirement identity, §10.2 records the extension. `ThreatTier.TRANSCENDENT` is in code (appended above GODLIKE, no MobRarity, pinned by `TranscendentTierTest`). The Arbiter keeps its tier.
 
 2. **Standardize terminology.** Produce a single-page terminology reference mapping design terms to code terms. Enforce it across all documents. "Light = Holy" and "Darkness = Unholy" must be stated explicitly in every document header.
 
@@ -429,7 +429,7 @@ The philosophical foundation is excellent. The core systems (Balance, Relic pers
 
 However, the team would encounter significant friction when reaching:
 
-1. **The Arbiter encounter.** The Transcendent tier conflict would need resolution before any boss implementation begins.
+1. **The Arbiter encounter.** The Transcendent tier conflict would need resolution before any boss implementation begins. **[Resolved 2026-09-12 — 04 §4.7; the Arbiter path is open.]**
 2. **Voice production.** The documents describe a complete voice system that doesn't exist. The team would need to either build it or descope it.
 3. **Mid-game content.** After implementing the core loop and the Arbiter, the team would realize there's a 15-hour gap in the player journey with no designed content.
 4. **Scale beyond the first Relic.** The current architecture patterns (hardcoded registries, single-class dialogue databases) would break at the projected scale of 50 Relics and 500 dialogue events.

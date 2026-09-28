@@ -16,31 +16,45 @@ import net.minecraftforge.registries.RegistryObject;
 import java.util.List;
 
 /**
- * Materialises rarity-tier loot when a rarity-tagged mob dies.
+ * Materialises rarity-tier loot when a rarity-tagged mob dies. This is the sole authority for
+ * turning a rarity or elite kill into real {@link ItemStack}s — the presentation-only Loot
+ * Framework that once mirrored these drops (describing them but never spawning them) was removed
+ * on 2026-09-28, so nothing else on the common side answers a mob death with an item.
  *
- * <p><strong>Why this class exists.</strong> Before Sprint 36 nothing in the mod ever turned a
- * rarity or elite kill into an actual {@link ItemStack}. {@code MobRarityEvents.onMobDeath} only
- * credited souls; {@code EliteManager} posted {@code EliteDefeated}, which reached
- * {@code LootManager.generateFromTags} and produced {@code LootResult} objects — but every
- * subscriber of {@code LootEvents.LootGenerated} is presentation-only (sound, VFX, UI, client
- * router), and {@code LootDefinition} carries no item identity at all. The entire pipeline could
- * describe a drop but never spawn one. Meanwhile no {@code LivingDropsEvent} subscriber existed
- * anywhere in the codebase, and the 35 Global Loot Modifiers all target chests rather than mobs.
- * The result players saw: a Godlike Zombie dropped nothing but vanilla Rotten Flesh.
+ * <p><strong>What it hooks.</strong> There is exactly one Forge event designed for this —
+ * {@link LivingDropsEvent} — and this is its only subscriber in the mod. It reads the rarity
+ * already stored on the entity by {@code MobRarityManager} and appends stacks to the drop list the
+ * game is about to spawn. It does not touch boss loot ({@code BossManager} spawns those signature
+ * items directly) nor the Global Loot Modifiers (which target chests, not mobs).
  *
- * <p>This is the missing link, and deliberately the smallest one that closes the gap: it hooks the
- * single Forge event designed for exactly this, reads the rarity already stored on the entity, and
- * appends stacks to the drop list the game is about to spawn. It does not replace, duplicate or
- * reroute the existing Loot Framework — that framework remains the authority for boss and
- * tag-driven loot, and its presentation events are untouched.
+ * <p><strong>Every tier drops.</strong> Design Bible 10 §5.1 asks that a kill always be a record:
+ * Common and Uncommon now yield the starter artifacts and low-tier relics at modest odds, Rare
+ * through Epic yield materials and essences, and the two apex tiers yield equippable artifacts and
+ * relics. There is no junk rung — the bottom of the ladder drops real, if basic, gear.
  *
- * <p><strong>Drop chance bands.</strong> Each tier has a minimum and maximum chance; the actual
- * chance scales across that band with the killer's Looting level. Rare therefore drops nothing
- * without Looting and reaches its ceiling at Looting III, which is what makes the bottom of the
- * band meaningful rather than dead config.
+ * <p><strong>Chance bands and the apex guarantee.</strong> Each tier has a minimum and maximum
+ * chance; the actual chance scales across that band with the killer's Looting level (0..III). The
+ * two apex tiers are special (Design Bible 10 §5.2): a Legendary or Godlike kill always yields at
+ * least one guaranteed signature piece from its pool, and Looting then scales how many extra rolls
+ * land on top. Every drop is player-kill gated, so rarity loot rewards the fight rather than
+ * farming fall damage or mob-on-mob kills.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class MobRarityLoot {
+
+    /** Starter artifacts — the Common band. Basic gear, the bottom rung of the ladder. */
+    private static final List<RegistryObject<Item>> COMMON_POOL = List.of(
+            ModItems.DAWN_EMBER, ModItems.PILGRIMS_CHARM, ModItems.ASHEN_CINDER,
+            ModItems.GRAVE_TOKEN, ModItems.TWIN_COIN, ModItems.EQUINOX_COMPASS,
+            ModItems.SUNBEAD_ROSARY, ModItems.SEXTONS_FILE
+    );
+
+    /** Low-tier relics and upper starters — the Uncommon band. */
+    private static final List<RegistryObject<Item>> UNCOMMON_POOL = List.of(
+            ModItems.KINDLED_WICK, ModItems.MORNING_CENSER, ModItems.UMBRA_MOTE,
+            ModItems.DIRGE_BELL, ModItems.LEVEL_STONE, ModItems.WAYFARERS_KNOT,
+            ModItems.RELIQUARY_CANDLE, ModItems.GRAVEWAKE_CENSER, ModItems.CONCORD_SEAL
+    );
 
     /** Common-tier crafting materials — the Rare band. */
     private static final List<RegistryObject<Item>> RARE_POOL = List.of(
@@ -61,7 +75,8 @@ public final class MobRarityLoot {
             ModItems.SUNFIRE_EMBLEM, ModItems.VOID_HEART, ModItems.CELESTIAL_CHARM,
             ModItems.ABYSSAL_TALISMAN, ModItems.CHRONO_PENDANT, ModItems.AETHER_RING,
             ModItems.SHADOW_BAND, ModItems.SOUL_GEM, ModItems.HOLY_CREST,
-            ModItems.DARK_AMULET, ModItems.RELIC_FRAGMENT
+            ModItems.DARK_AMULET, ModItems.RELIC_FRAGMENT,
+            ModItems.LIGHTNING_ORB, ModItems.FROST_CRYSTAL
     );
 
     /** Relics and apex artifacts — the Godlike band. */
@@ -70,7 +85,9 @@ public final class MobRarityLoot {
             ModItems.RELIC_OF_ABYSS, ModItems.RELIC_OF_TIME, ModItems.RELIC_OF_WAR,
             ModItems.RELIC_OF_STORMS, ModItems.RELIC_OF_FROST, ModItems.RELIC_OF_FLAMES,
             ModItems.RELIC_OF_BLOOD, ModItems.RELIC_OF_LIGHTNING, ModItems.RELIC_OF_SHADOWS,
-            ModItems.EQUINOX_CROWN, ModItems.TITAN_CORE, ModItems.PHANTOM_MIRROR
+            ModItems.EQUINOX_CROWN, ModItems.TITAN_CORE, ModItems.PHANTOM_MIRROR,
+            ModItems.RELIC_OF_PEACE, ModItems.RELIC_OF_HARMONY, ModItems.RELIC_OF_VOID,
+            ModItems.COLOSSUS
     );
 
     private MobRarityLoot() {}
@@ -81,53 +98,69 @@ public final class MobRarityLoot {
         if (entity.level().isClientSide()) return;
         if (!MobRarityManager.hasRarity(entity)) return;
 
+        // Every rarity-tagged mob can drop now — Common and Uncommon included. The old
+        // "Rare or better" gate was the hole that left the bottom two tiers dropping nothing.
         MobRarity rarity = MobRarityManager.getRarity(entity);
-        if (!rarity.isAtLeast(MobRarity.RARE)) return;
 
         // Player-kill gated: rarity loot is a reward for the fight, not a farmable
         // by-product of fall damage, cacti, or mob-on-mob kills.
         if (!(event.getSource().getEntity() instanceof ServerPlayer)) return;
 
-        int looting = event.getLootingLevel();
         List<RegistryObject<Item>> pool = poolFor(rarity);
         if (pool.isEmpty()) return;
 
+        int looting = event.getLootingLevel();
         double chance = chanceFor(rarity, looting);
         RandomSource random = entity.getRandom();
-        if (random.nextDouble() >= chance) return;
+        int dropped;
 
-        // Higher tiers roll more than one item so a Godlike kill reads as a haul.
-        int rolls = rollCount(rarity);
-        for (int i = 0; i < rolls; i++) {
-            Item item = pool.get(random.nextInt(pool.size())).get();
-            addDrop(event, entity, new ItemStack(item));
+        if (rarity.isAtLeast(MobRarity.LEGENDARY)) {
+            // The apex guarantee (Design Bible 10 §5.2): a Legendary or Godlike kill is a
+            // milestone, so it always yields at least one signature piece. Looting then scales
+            // how many of the extra rolls land on top, so the haul grows but the floor is fixed.
+            addDrop(event, entity, new ItemStack(pool.get(random.nextInt(pool.size())).get()));
+            dropped = 1;
+            int extras = rollCount(rarity);
+            for (int i = 0; i < extras; i++) {
+                if (random.nextDouble() >= chance) continue;
+                addDrop(event, entity, new ItemStack(pool.get(random.nextInt(pool.size())).get()));
+                dropped++;
+            }
+        } else {
+            // Common through Epic: a single chance-gated roll. Modest at the bottom, but never
+            // nothing — the band's minimum is what a plain kill is worth, its maximum what
+            // Looting III earns.
+            if (random.nextDouble() >= chance) return;
+            addDrop(event, entity, new ItemStack(pool.get(random.nextInt(pool.size())).get()));
+            dropped = 1;
         }
 
         Duality.LOGGER.debug("Rarity loot: {} dropped {}x from {} pool (looting={}, chance={})",
-                entity.getType().getDescriptionId(), rolls, rarity, looting, chance);
+                entity.getType().getDescriptionId(), dropped, rarity, looting, chance);
     }
 
     /** Chance band per tier, scaled across the band by Looting (0..3). */
     private static double chanceFor(MobRarity rarity, int looting) {
         double[] band = switch (rarity) {
-            case RARE -> new double[]{0.00, 0.45};
+            case COMMON -> new double[]{0.03, 0.08};
+            case UNCOMMON -> new double[]{0.06, 0.15};
+            case RARE -> new double[]{0.10, 0.45};
             case EPIC -> new double[]{0.20, 0.45};
             case LEGENDARY -> new double[]{0.45, 0.60};
             case GODLIKE -> new double[]{0.50, 0.60};
-            default -> null;
         };
-        if (band == null) return 0.0;
         double t = Math.min(1.0, Math.max(0, looting) / 3.0);
         return band[0] + (band[1] - band[0]) * t;
     }
 
     private static List<RegistryObject<Item>> poolFor(MobRarity rarity) {
         return switch (rarity) {
+            case COMMON -> COMMON_POOL;
+            case UNCOMMON -> UNCOMMON_POOL;
             case RARE -> RARE_POOL;
             case EPIC -> EPIC_POOL;
             case LEGENDARY -> LEGENDARY_POOL;
             case GODLIKE -> GODLIKE_POOL;
-            default -> List.of();
         };
     }
 

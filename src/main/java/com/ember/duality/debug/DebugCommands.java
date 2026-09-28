@@ -3,6 +3,7 @@ package com.ember.duality.debug;
 import com.ember.duality.Duality;
 import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.alignment.PlayerAlignmentData;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import com.ember.duality.worldevent.WorldEventManager;
 import com.ember.duality.worldevent.WorldEventProfile;
 import com.ember.duality.worldevent.WorldEventRegistry;
@@ -15,10 +16,16 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -75,8 +82,17 @@ public final class DebugCommands {
                                 ctx.getSource(),
                                 StringArgumentType.getString(ctx, "eventTypeId"))));
 
+        // 2026-09-15 body-facing fix verification: traces the rotation contract of nearby Warden
+        // Dragons to the log (tag WD_FACING) — state, aim yaw, body yaw, head yaw and the deltas —
+        // every 5 ticks for 30 seconds. The owner's report was the model showing its flank/tail
+        // during attacks; the fix rotates yBodyRot onto the aim yaw during the windup, and this
+        // trace is the readable proof that body, head and impact yaw agree through a committed clip.
+        var dragonfacing = Commands.literal("dragonfacing")
+                .executes(ctx -> traceDragonFacing(ctx.getSource()));
+
         debug.then(forcewave);
         debug.then(forceperiodic);
+        debug.then(dragonfacing);
         duality.then(debug);
 
         // /duality alignment — show alignment state
@@ -215,6 +231,86 @@ public final class DebugCommands {
                 + " (ID: " + eventId + ") at " + center.toShortString()
                 + " — this fired WITHOUT any reactive trigger (presence/encounter/threat)."), true);
         return 1;
+    }
+
+    // ===== DRAGON FACING TRACE =====
+    //
+    // Dragon UUID -> game time the trace started. Every 5 ticks, one WD_FACING log line per traced
+    // dragon; a trace retires itself after TRACE_LENGTH_TICKS or when the dragon dies. Static state
+    // is fine: this is a temporary, op-only, single-user verification instrument.
+
+    private static final int TRACE_LENGTH_TICKS = 600;
+    private static final Map<UUID, Long> FACING_TRACES = new HashMap<>();
+
+    /**
+     * /duality debug dragonfacing — start a 30-second rotation trace on every Warden Dragon within
+     * 64 blocks of the executing player. Output goes to the log, not chat, so a headless driver can
+     * read it.
+     */
+    private static int traceDragonFacing(CommandSourceStack src) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+
+        int found = 0;
+        for (WardenDragonEntity dragon : player.level().getEntitiesOfClass(WardenDragonEntity.class,
+                player.getBoundingBox().inflate(64.0))) {
+            FACING_TRACES.put(dragon.getUUID(), player.level().getGameTime());
+            found++;
+        }
+        if (found == 0) {
+            src.sendFailure(Component.literal(
+                    "No Warden Dragon within 64 blocks — summon one, then run the trace."));
+            return 0;
+        }
+        final int traced = found;
+        src.sendSuccess(() -> Component.literal("Tracing " + traced
+                + " Warden Dragon(s) for " + (TRACE_LENGTH_TICKS / 20) + "s — watch the log for WD_FACING."),
+                true);
+        return 1;
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || FACING_TRACES.isEmpty()) {
+            return;
+        }
+        long now = event.getServer().overworld().getGameTime();
+        if (now % 5 != 0) {
+            return;
+        }
+        Iterator<Map.Entry<UUID, Long>> it = FACING_TRACES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Long> trace = it.next();
+            if (now - trace.getValue() >= TRACE_LENGTH_TICKS) {
+                it.remove();
+                continue;
+            }
+            WardenDragonEntity dragon = (WardenDragonEntity) event.getServer().overworld()
+                    .getEntity(trace.getKey());
+            if (dragon == null || !dragon.isAlive()) {
+                it.remove();
+                continue;
+            }
+            LivingEntity target = dragon.getTarget();
+            float aimYaw = target == null ? dragon.getYRot()
+                    : (float) (Math.toDegrees(Math.atan2(
+                            target.getZ() - dragon.getZ(), target.getX() - dragon.getX())) - 90.0);
+            Duality.LOGGER.info("WD_FACING t={} state={} interruptible={} yRot={} yBodyRot={} "
+                            + "yHeadRot={} aimYaw={} bodyDelta={} headDelta={} target={} dist={}",
+                    now - trace.getValue(),
+                    dragon.getCombat().state(),
+                    dragon.getCombat().isInterruptible(),
+                    String.format("%.1f", dragon.getYRot()),
+                    String.format("%.1f", dragon.yBodyRot),
+                    String.format("%.1f", dragon.yHeadRot),
+                    String.format("%.1f", aimYaw),
+                    String.format("%.1f", Mth.degreesDifference(dragon.yBodyRot, aimYaw)),
+                    String.format("%.1f", Mth.degreesDifference(dragon.yHeadRot, aimYaw)),
+                    target == null ? "none" : target.getName().getString(),
+                    target == null ? -1.0 : String.format("%.1f", dragon.distanceTo(target)));
+        }
     }
 
     // ===== WORLD EVENT COMMANDS =====

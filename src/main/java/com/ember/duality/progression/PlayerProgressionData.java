@@ -24,6 +24,14 @@ public final class PlayerProgressionData {
     /** Total boss kills across all boss types. */
     private int totalKills;
 
+    /**
+     * Kills of Legendary-band (or rarer) rarity mobs. Boss kills and rarity kills are different
+     * ledgers: a boss is a designed encounter, a Legendary is the spawn system's top of the normal
+     * ladder. The hidden hunters' ambush gate (C1) reads the milestone this counter drives — it is
+     * the "hour-15 player" signal, because no hour-2 player has one of these.
+     */
+    private int legendaryKills;
+
     private int artifactsCreated;
     private int relicsCreated;
     private int artifactsDiscovered;
@@ -38,10 +46,12 @@ public final class PlayerProgressionData {
     }
 
     private PlayerProgressionData(Map<String, Integer> bossKills, Set<String> milestones,
-                                   int totalKills, int artifactsCreated, int relicsCreated) {
+                                   int totalKills, int legendaryKills,
+                                   int artifactsCreated, int relicsCreated) {
         this.bossKills = bossKills;
         this.milestones = milestones;
         this.totalKills = totalKills;
+        this.legendaryKills = legendaryKills;
         this.artifactsCreated = artifactsCreated;
         this.relicsCreated = relicsCreated;
     }
@@ -59,6 +69,8 @@ public final class PlayerProgressionData {
     public int getTotalKills() {
         return totalKills;
     }
+
+    public int getLegendaryKills() { return legendaryKills; }
 
     public int getArtifactsCreated() { return artifactsCreated; }
     public int getRelicsCreated() { return relicsCreated; }
@@ -82,6 +94,8 @@ public final class PlayerProgressionData {
         totalKills++;
     }
 
+    void incrementLegendaryKill() { legendaryKills++; }
+
     void addMilestone(String milestoneId) {
         milestones.add(milestoneId);
     }
@@ -100,6 +114,7 @@ public final class PlayerProgressionData {
     private static final String TAG_KILL_COUNT = "count";
     private static final String TAG_MILESTONES = "milestones";
     private static final String TAG_TOTAL = "totalKills";
+    private static final String TAG_LEGENDARY_KILLS = "legendaryKills";
     private static final String TAG_ARTIFACTS = "artifactsCreated";
     private static final String TAG_RELICS = "relicsCreated";
     private static final String TAG_DISCOVERED = "artifactsDiscovered";
@@ -120,6 +135,7 @@ public final class PlayerProgressionData {
         }
         root.put(TAG_MILESTONES, milestoneList);
         root.putInt(TAG_TOTAL, totalKills);
+        root.putInt(TAG_LEGENDARY_KILLS, legendaryKills);
         root.putInt(TAG_ARTIFACTS, artifactsCreated);
         root.putInt(TAG_RELICS, relicsCreated);
         return root;
@@ -138,8 +154,9 @@ public final class PlayerProgressionData {
             milestones.add(ml.getString(i));
         }
         int total = root.getInt(TAG_TOTAL);
+        int legendaries = root.getInt(TAG_LEGENDARY_KILLS);
         int art = root.getInt(TAG_ARTIFACTS);
         int rel = root.getInt(TAG_RELICS);
-        return new PlayerProgressionData(kills, milestones, total, art, rel);
+        return new PlayerProgressionData(kills, milestones, total, legendaries, art, rel);
     }
 }

@@ -1,6 +1,7 @@
 package com.ember.duality.item;
 
 import com.ember.duality.Duality;
+import com.ember.duality.combatfeel.CombatFeelEvents;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -109,6 +110,36 @@ public final class VoidforgedAegisEvents {
                     player.getZ() + Math.sin(a) * 0.85,
                     1, 0.02, 0.05, 0.02, 0.0);
         }
+    }
+
+    /**
+     * A perfect parry banks double: the block's own grant from {@link #onShieldBlock}, plus
+     * {@link VoidforgedAegisItem#PARRY_BONUS_STACKS} here.
+     *
+     * <p>The two ShieldBlockEvent subscribers' order does not matter, because the two grants are two separate
+     * adds that land wherever they land: whichever runs first, a parry totals one more than a block does. And
+     * reading the bonus as "the extra" is what keeps the promise honest -- {@link #onShieldBlock} stays the
+     * single definition of a normal block's rate, and the parry follows it at twice whatever that rate is.
+     *
+     * <p>The gate matches {@link #onShieldBlock} exactly: the ward is earned by blocking <em>with the Aegis</em>,
+     * not by holding it while something else does the blocking. Subscribed to the parry event rather than to
+     * {@code ShieldBlockEvent} a second time, so the window rule stays A1's alone and this weapon only reacts
+     * to the verdict.
+     */
+    @SubscribeEvent
+    public static void onPerfectParry(CombatFeelEvents.PerfectParryTriggered event) {
+        if (!(event.getContext().getPlayer() instanceof ServerPlayer player)) return;
+        if (!(player.getUseItem().getItem() instanceof VoidforgedAegisItem)) return;
+
+        int before = stacks(player);
+        int after = WeaponStacks.add(player, VoidforgedAegisItem.KEY_WARD, player.getUUID(),
+                player.level().getGameTime(), VoidforgedAegisItem.MAX_STACKS,
+                VoidforgedAegisItem.STACK_DURATION);
+        if (after >= VoidforgedAegisItem.MAX_STACKS && before < VoidforgedAegisItem.MAX_STACKS) {
+            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    ModSounds.VOIDFORGED_BULWARK.get(), SoundSource.PLAYERS, 0.7f, 1.1f);
+        }
+        spawnWardVfx(player.serverLevel(), player, after);
     }
 
     // ------------------------------------------------------------------

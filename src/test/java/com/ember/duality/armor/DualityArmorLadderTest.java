@@ -489,11 +489,11 @@ class DualityArmorLadderTest {
         assertTrue(regressions.isEmpty(), "Rungs that are not an upgrade on the rung below: "
                 + regressions);
 
-        // Eclipse's target figures, stated in the design as helmet 12, chestplate 24, leggings 16,
-        // boots 12. Restated here because they are the one place the ladder stops doubling gently.
-        assertEquals(List.of(12, 24, 16, 12), tiers.get("eclipse").defense());
-        assertEquals(64, tiers.get("eclipse").totalDefense());
-        assertEquals(32, tiers.get("heavy_celestial").totalDefense(),
+        // Eclipse's target figures, stated in the design as helmet 16, chestplate 30, leggings 22,
+        // boots 16. Restated here because they are the one place the ladder stops doubling gently.
+        assertEquals(List.of(16, 30, 22, 16), tiers.get("eclipse").defense());
+        assertEquals(84, tiers.get("eclipse").totalDefense());
+        assertEquals(42, tiers.get("heavy_celestial").totalDefense(),
                 "Eclipse is meant to be about twice a Heavy set");
     }
 
@@ -522,7 +522,8 @@ class DualityArmorLadderTest {
     @Test
     @DisplayName("Gilded really is an upgrade on the vanilla gold it is built from")
     void gildedBeatsTheGoldItReplaces() throws IOException {
-        ArmorTierSource.Tier gilded = ArmorTierSource.tiers().get("gilded");
+        Map<String, ArmorTierSource.Tier> tiers = ArmorTierSource.tiers();
+        ArmorTierSource.Tier gilded = tiers.get("gilded");
 
         // Vanilla GOLD is 1/3/5/2 for boots/leggings/chestplate/helmet, 7x durability, 0 toughness. Stated
         // as literals because ArmorMaterials cannot be loaded here either, and because the point of the
@@ -538,6 +539,19 @@ class DualityArmorLadderTest {
                 "Gold's durability multiplier is 7, and paper durability is the flaw the tier exists to "
                         + "fix. Gilded is " + gilded.durabilityMultiplier());
         assertTrue(gilded.toughness() > 0.0, "Vanilla gold has no toughness at all");
+
+        // The durability rebalance: every piece of every tier is endgame-grade durable rather than
+        // disposable vanilla-tier armour, and the smallest piece (helmet, base 11) of the lowest tier
+        // still clears the 20,000 floor. The ratios between slots are the vanilla bases, so a piece's
+        // share of its set is unchanged.
+        for (ArmorTierSource.Tier tier : tiers.values()) {
+            int floor = 11 * tier.durabilityMultiplier();
+            int ceiling = 16 * tier.durabilityMultiplier();
+            assertTrue(floor >= 20000, tier.id() + " helmet at " + floor + " is below the 20,000 "
+                    + "durability floor");
+            assertTrue(ceiling <= 50000, tier.id() + " chestplate at " + ceiling + " is above the "
+                    + "50,000 durability ceiling");
+        }
 
         // And it carries no Duality identity, because Layer 1 deliberately has none.
         assertEquals(ArmorAlignment.NONE, gilded.alignment());

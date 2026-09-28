@@ -79,6 +79,8 @@ public final class ElementRegistry {
             com.ember.duality.element.tick.ElementBehaviorRegistry.registerBuiltInBehaviors();
             freeze();
             com.ember.duality.element.reaction.BuiltInReactionRegistrar.registerAll();
+            com.ember.duality.element.reaction.chain.BuiltInChainRegistrar.registerAll();
+            com.ember.duality.element.reaction.chain.ChainReactionRegistry.freeze();
             com.ember.duality.element.skill.circle.BuiltInSpellCircles.registerAll();
             com.ember.duality.compat.ElementCompatManager.init();
         });

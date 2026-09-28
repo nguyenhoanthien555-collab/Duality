@@ -42,7 +42,7 @@ public class WardenDepthsGeneratorTest {
      * that links it to the corridor, and the two rooms the corridor ends at.
      * <p>
      * These are the pieces the reference window used to cut off — the gate and the boss chamber sit at the
-     * far end of a 485-block dungeon — so their presence in the plan is worth stating as a requirement
+     * far end of a 515-block dungeon — so their presence in the plan is worth stating as a requirement
      * rather than leaving implied by the room count.
      */
     @Test
@@ -64,9 +64,11 @@ public class WardenDepthsGeneratorTest {
                     "the dungeon's boss arena must be the boss chamber, seed " + seed);
 
             // The boss chamber is the reason the dungeon outgrew a single structure start; hold its size.
-            assertEquals(101, layout.bossRoom().bounds().getXSpan(),
+            // 131, widened from the 101 it was first drawn at so the dragon has floor to fight on — the
+            // widest room the shard grid can still carry (ten chunks straddled, an eight-chunk window).
+            assertEquals(131, layout.bossRoom().bounds().getXSpan(),
                     "the Final Boss Chamber must keep its full width, seed " + seed);
-            assertEquals(101, layout.bossRoom().bounds().getZSpan(),
+            assertEquals(131, layout.bossRoom().bounds().getZSpan(),
                     "the Final Boss Chamber must keep its full depth, seed " + seed);
 
             // Forty-eight, not the sixty it was first drawn at. The chamber hangs ARENA_DROP below the corridor,

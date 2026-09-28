@@ -103,6 +103,13 @@ public final class CodexRegistry {
         registerBossIfAbsent("minecraft:wither", "The Wither", "Three-Headed Nether Lord");
         registerBossIfAbsent("minecraft:ender_dragon", "Ender Dragon", "Sovereign of the End");
         registerBossIfAbsent("minecraft:elder_guardian", "Elder Guardian", "Ocean Monument Sentinel");
+        // The Arbiter (doc 09 §14): the destination. Registered up front so the entry exists
+        // before the first kill — the dynamic death-path registration and the Slayer chronicle
+        // land on top of it, and LivingWorldGameplayHandler's BOSSES unlock finds a home.
+        registerBossIfAbsent("duality:arbiter", "The Arbiter",
+                "The First Wielder — Balance corrupted, waiting at the Threshold");
+        registerBossIfAbsent("duality:the_arbiter", "The Arbiter",
+                "The First Wielder — Balance corrupted, waiting at the Threshold");
 
         // Locations
         registerLocationIfAbsent("duality:ancient_city", "Ancient City", "Deep ruined sanctum");
@@ -160,6 +167,29 @@ public final class CodexRegistry {
         // Chronicle
         registerChronicleIfAbsent("duality:bound_to_divine_will", "Bound to Divine Will", "Equipped The Call of God");
         registerChronicleIfAbsent("duality:balance_awakened", "Balance Awakened", "Harmonized Light and Darkness");
+
+        // The Relic's memories (doc 09 §14 — the Codex entry spans Bosses, The Relic and
+        // Chronicle). This category is what the Relic itself remembers: not the fight's
+        // statistics but what the fight meant. The Arbiter memory unlocks at the victory
+        // (ArbiterBossHandler completes it), and its text is the Relic's, grief-tinged.
+        registerTheRelicIfAbsent("duality:relic_memory_arbiter", "The First Wielder",
+                "The Relic remembers its creator");
+    }
+
+    /** The Relic's own memories — distinct from RELICS, the category of equippable items. */
+    private static void registerTheRelicIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.THE_RELIC)
+                    .titleKey(title).descriptionKey(desc)
+                    .putProperty("lore",
+                            "It was the most powerful wielder the Relic ever answered. It achieved "
+                                    + "perfect Balance, and then reached further — tried to become "
+                                    + "Balance itself. The Relic refused, and has carried that "
+                                    + "refusal for millennia. It watched the Threshold fall silent, "
+                                    + "and said only: \"It is done.\"")
+                    .putProperty("unlockedBy", "duality:arbiter_victory")
+                    .build());
+        }
     }
 
     private static void registerWeaponIfAbsent(String id, String title, String desc) {
@@ -312,6 +342,18 @@ public final class CodexRegistry {
             }
         }
     }
-    public static void clear() { entries.clear(); }
+    /**
+     * Clears all registered entries and re-arms the defaults latch, returning the registry to
+     * its fresh-JVM state. Every read path lazily calls {@code ensureDefaults()}, so a cleared
+     * registry must be able to re-acquire the defaults — otherwise the reload path
+     * ({@code ContentReloadListener}: clear, then re-register the content packs) leaves the
+     * hardcoded artifact, boss, chronicle and mastery definitions gone until a JVM restart.
+     * {@code synchronized} on the same lock as {@code ensureDefaults()} so a clear can never
+     * interleave with a defaults pass half-way through.
+     */
+    public static synchronized void clear() {
+        entries.clear();
+        defaultsInitialized = false;
+    }
 
 }

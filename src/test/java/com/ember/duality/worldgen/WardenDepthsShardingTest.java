@@ -27,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>
  * The regression being protected against: a {@code StructureStart} is only ever found from chunks within
  * {@link WardenDepthsSiting#REFERENCE_RADIUS} of it, because {@code ChunkGenerator.createReferences} scans no
- * further, so one start can only build inside a 17x17-chunk window. The dungeon is around 485 blocks long —
- * more than 30 chunks — so a single start could not reach its own far end: the corridor tail, the Final Gate
+ * further, so one start can only build inside a 17x17-chunk window. The dungeon is around 515 blocks long —
+ * more than 32 chunks — so a single start could not reach its own far end: the corridor tail, the Final Gate
  * and the boss chamber were planned, registered, reported by {@code /locate}, and never built, because
  * {@code postProcess} was never called on them.
  * <p>

@@ -22,10 +22,11 @@ public final class ElementStorage {
     }
 
     /**
-     * Returns a snapshot collection of active afflictions.
+     * Returns a snapshot list of active afflictions.
      * Snapshot prevents ConcurrentModificationException during iteration if elemental state mutates.
+     * The returned list is a fresh ArrayList - it IS the snapshot, callers iterate it directly.
      */
-    public Collection<ElementAffliction> getAllAfflictions() {
+    public List<ElementAffliction> getAllAfflictions() {
         return new ArrayList<>(afflictions.values());
     }
 

@@ -2058,18 +2058,18 @@ public class WardenDepthsPiece extends StructurePiece {
     private static final int ARENA_BALCONY_Y = WardenDepthTier.ARENA_DROP;
     /** Last local z of the balcony deck. The ceremonial stair starts on the next row. */
     private static final int ARENA_BALCONY_TO = 8;
-    private static final int ARENA_STAIR_WEST = 38;
-    private static final int ARENA_STAIR_EAST = 62;
-    private static final int ARENA_DAIS_FROM = 92;
-    private static final int ARENA_DAIS_TO = 97;
+    private static final int ARENA_STAIR_WEST = 53;
+    private static final int ARENA_STAIR_EAST = 77;
+    private static final int ARENA_DAIS_FROM = 122;
+    private static final int ARENA_DAIS_TO = 127;
     /** Local y the reward stands on: the dais is solid through y = ARENA_DAIS_Y - 1. */
     private static final int ARENA_DAIS_Y = 3;
     /** Local x/z of the arena's centre, and of the boss. */
-    private static final int ARENA_CENTRE = 50;
+    private static final int ARENA_CENTRE = 65;
 
     /**
-     * The final chamber: a hundred blocks square, entered from a balcony thirty blocks up, with a ceremonial
-     * stair down to the arena floor and the reward dais at the far end.
+     * The final chamber: a hundred and thirty blocks square, entered from a balcony thirty blocks up, with a
+     * ceremonial stair down to the arena floor and the reward dais at the far end.
      * <p>
      * Everything the room adds is at its edges. The fight needs an unobstructed floor - a godlike boss in a
      * pillared hall is a boss fought through pillars - so the four piers stand outside the fighting ring, the
@@ -2100,9 +2100,10 @@ public class WardenDepthsPiece extends StructurePiece {
         }
 
         // Sculk, kept to the outer ring. It is what the chamber is infested with, not what it is floored in.
+        // The clean square scales with the room: it keeps the same share of the floor it held at 101 wide.
         for (int x = 1; x <= inX; x++) {
             for (int z = 1; z <= inZ; z++) {
-                if (Math.abs(x - ARENA_CENTRE) <= 35 && Math.abs(z - ARENA_CENTRE) <= 35) {
+                if (Math.abs(x - ARENA_CENTRE) <= 45 && Math.abs(z - ARENA_CENTRE) <= 45) {
                     continue;
                 }
                 if (speckle(this.getWorldX(x, z), this.getWorldY(0), this.getWorldZ(x, z)) % 9 < 3) {
@@ -2150,22 +2151,24 @@ public class WardenDepthsPiece extends StructurePiece {
             }
         }
 
-        // Four piers, all four outside the fighting ring.
-        arenaPillar(level, chunkBounds, maxY, 14, 50);
-        arenaPillar(level, chunkBounds, maxY, 14, 76);
-        arenaPillar(level, chunkBounds, maxY, 82, 50);
-        arenaPillar(level, chunkBounds, maxY, 82, 76);
+        // Four piers, all four outside the fighting ring, each the same distance from the arena's centre
+        // they stood at before the chamber was widened.
+        arenaPillar(level, chunkBounds, maxY, 29, 65);
+        arenaPillar(level, chunkBounds, maxY, 29, 91);
+        arenaPillar(level, chunkBounds, maxY, 97, 65);
+        arenaPillar(level, chunkBounds, maxY, 97, 91);
 
-        // Wall brackets, and chains carrying light down out of a ceiling forty-eight blocks up.
-        for (int t = 12; t <= 96; t += 12) {
+        // Wall brackets, and chains carrying light down out of a ceiling forty-eight blocks up. The run
+        // stops three short of the corner, so it stretches with the room instead of bunching at one end.
+        for (int t = 12; t <= inZ - 3; t += 12) {
             sconce(level, chunkBounds, 1, 5, t, CHISELED_DEEPSLATE, SOUL_LANTERN);
             sconce(level, chunkBounds, inX, 5, t, CHISELED_DEEPSLATE, SOUL_LANTERN);
             sconce(level, chunkBounds, t, 5, inZ, CHISELED_DEEPSLATE, SOUL_LANTERN);
         }
-        chandelier(level, chunkBounds, 30, 45, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
-        chandelier(level, chunkBounds, 70, 45, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
-        chandelier(level, chunkBounds, 30, 80, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
-        chandelier(level, chunkBounds, 70, 80, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
+        chandelier(level, chunkBounds, 45, 60, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
+        chandelier(level, chunkBounds, 85, 60, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
+        chandelier(level, chunkBounds, 45, 95, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
+        chandelier(level, chunkBounds, 85, 95, maxY - 1, maxY - 12, HUNG_SOUL_LANTERN);
 
         // The dais, and the two treads up onto it. The reward stands on top of it at runtime, once the boss is
         // down: see finalRewardPos, which is the one place that position is written.

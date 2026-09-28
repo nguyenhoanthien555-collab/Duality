@@ -16,7 +16,7 @@ import java.util.List;
  * chunk being generated and records a reference only for those. Everything downstream — {@code Beardifier},
  * {@code StructureStart.placeInChunk}, and therefore {@code StructurePiece.postProcess} — reads those
  * references. A start can consequently only build inside a 17x17-chunk window centred on itself, roughly
- * 272 blocks a side. The Warden Depths is around 133 x 485 blocks, so a single start physically cannot
+ * 272 blocks a side. The Warden Depths is around 163 x 515 blocks, so a single start physically cannot
  * reach its own far end and the back two thirds of the dungeon never received a {@code postProcess} call.
  * <p>
  * <strong>What this class does about it.</strong> One dungeon is registered as several starts instead of
@@ -53,10 +53,12 @@ public final class WardenDepthsSiting {
      * Spacing of the chunk grid shards sit on, and the {@code spacing} of the structure set.
      * <p>
      * Has to be small enough that some multiple of it always lies in the window a room can be reached from.
-     * A room spanning {@code s} chunks can be carried by any chunk in a window {@code 17 - s} wide, so the
-     * grid must be no coarser than that for the largest room in the dungeon — the 101-block boss chamber,
-     * which straddles at most 8 chunks and therefore leaves a window of 9. Eight fits with one to spare;
-     * {@code WardenDepthsShardingTest} holds that margin.
+     * A room spanning {@code s} chunks can be carried by any chunk in a window {@code 18 - s} wide, so the
+     * grid must be no coarser than that for the largest room in the dungeon — the 131-block boss chamber,
+     * which straddles at most 10 chunks and therefore leaves a window of 8. Eight consecutive chunks always
+     * hold exactly one multiple of 8, so it fits — with nothing to spare: a room one chunk wider would put
+     * a multiple out of reach and fall to the fallback in {@link #gridNode}.
+     * {@code WardenDepthsShardingTest} holds the reach that follows from this.
      */
     public static final int SHARD_SPACING = 8;
 

@@ -56,7 +56,8 @@ public final class EclipseReaction implements ReactionExecutor {
             // the sweep was unbounded, so a collapse inside a mob farm walked every body in a five-block
             // ball. It is a touch, not a hit, so it goes through ReactionSplash.touch rather than splash —
             // no resistance profile governs whether aura can be stripped off you.
-            ReactionSplash.touch(target, SUPPRESSION_RADIUS, DRAIN_TARGETS, EclipseReaction::drainAuraIntensity);
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
+            ReactionSplash.touch(target, SUPPRESSION_RADIUS, DRAIN_TARGETS, EclipseReaction::drainAuraIntensity, author);
         }
 
         List<ReactionEffect> effects = List.of(

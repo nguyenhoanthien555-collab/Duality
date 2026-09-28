@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:earth",
+  "secondaryElement": "duality:water",
+  "priority": 135,
+  "cooldownTicks": 35,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "mudslide"
+}

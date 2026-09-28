@@ -1,9 +1,13 @@
 package com.ember.duality.element.network;
 
+import com.ember.duality.Duality;
 import com.ember.duality.element.monster.ElementalMonsterState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -22,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link ElementalMonsterSnapshotPacket}, and the server remains authoritative.
  */
 @OnlyIn(Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class ClientElementalMonsterCache {
 
     /** One view per tracked monster. Absent means "not a monster, as far as this client knows". */
@@ -95,6 +100,23 @@ public final class ClientElementalMonsterCache {
 
     public static void remove(int entityId) {
         VIEWS.remove(entityId);
+    }
+
+    // The same lifecycle its sibling ClientElementCache already has: the server only sends a
+    // snapshot when a monster's state changes, so without these two hooks a view would survive
+    // the entity leaving render distance or the whole client leaving the server — and a
+    // recycled entity id in the next world would read as a monster it is not.
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() && event.getEntity() != null) {
+            remove(event.getEntity().getId());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
     }
 
     /** Clears every entry. Called on disconnect, where entity ids from the old session are meaningless. */

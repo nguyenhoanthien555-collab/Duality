@@ -33,6 +33,14 @@ public final class WardenDepthsPlacement {
     /** Blocks of air the dungeon's boss needs above its feet. A Warden stands nearly three high. */
     static final int BOSS_CLEARANCE = 3;
 
+    /**
+     * Blocks of air the final chamber's dragon needs above its feet. Its registered hitbox is eight
+     * tall, and one spare block keeps the search from parking it under a low niche the ceiling
+     * decoration leaves. The chamber's centre is open to a ceiling forty-eight up, so this bound is
+     * only ever exercised by the outward search.
+     */
+    static final int DRAGON_CLEARANCE = 9;
+
     /** How far from the position asked for the search is willing to wander, on each horizontal axis. */
     static final int SEARCH_RADIUS = 8;
 

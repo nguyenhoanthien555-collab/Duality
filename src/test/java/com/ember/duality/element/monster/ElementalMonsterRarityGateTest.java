@@ -71,19 +71,29 @@ class ElementalMonsterRarityGateTest {
         for (MobRarity rarity : MobRarity.values()) {
             assertNotEquals("ELITE", rarity.name());
         }
-        assertEquals(6, ThreatTier.values().length);
+        // Seven threat tiers since the 2026-09-12 revision: the six spawn tiers plus the
+        // summoned-only TRANSCENDENT. MobRarity is the spawn system and stays at six — that
+        // asymmetry is the contract, and this is where it is pinned.
+        assertEquals(7, ThreatTier.values().length);
         assertEquals(6, MobRarity.values().length);
     }
 
     @Test
-    @DisplayName("Rarity and threat stay a 1:1 mapping, so the gate means the same thing on both sides")
+    @DisplayName("The six spawn tiers stay 1:1 with rarity; Transcendent is outside the spawn system")
     void rarityAndThreatAgree() {
-        assertEquals(MobRarity.values().length, ThreatTier.values().length);
-        for (ThreatTier tier : ThreatTier.values()) {
+        // The gate means the same thing on both sides for every tier a monster can actually be.
+        // ThreatTier.TRANSCENDENT (the Arbiter) is deliberately unrarity'd: summoned, never
+        // spawned, so no monster gate can ever read it through a MobRarity.
+        assertEquals(6, MobRarity.values().length);
+        for (int i = 0; i < MobRarity.values().length; i++) {
+            ThreatTier tier = ThreatTier.values()[i];
             MobRarity backing = tier.getBackingRarity();
+            assertNotNull(backing, tier + " must keep its MobRarity mapping");
             assertEquals(tier.ordinal(), backing.ordinal(), tier + " must map 1:1 to " + backing);
             assertEquals(tier.name(), backing.name());
         }
+        assertNull(ThreatTier.TRANSCENDENT.getBackingRarity(),
+                "Transcendent is beyond the spawn system and must map to no rarity");
         assertSame(MobRarity.EPIC, ThreatTier.EPIC.getBackingRarity());
         assertSame(MobRarity.LEGENDARY, ThreatTier.LEGENDARY.getBackingRarity());
     }

@@ -46,7 +46,9 @@ public enum WardenRoomType {
 
     // The end of the dungeon
     FINAL_GATE(25, 25, 15, 15, 15),
-    FINAL_BOSS_CHAMBER(101, 101, 101, 101, 48);
+    // 131, widened from the 101 it was first drawn at: the dragon needed more floor to fight on. The
+    // shard window this size leaves is exactly one grid multiple wide - see WardenDepthsSiting.SHARD_SPACING.
+    FINAL_BOSS_CHAMBER(131, 131, 131, 131, 48);
 
     private final int minCross;
     private final int maxCross;

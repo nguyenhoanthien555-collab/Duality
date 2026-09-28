@@ -32,7 +32,7 @@ public final class ClientElementNetworkHandler {
 
     public static void handleReactionTriggered(ReactionTriggeredPacket packet) {
         if (packet == null) return;
-        com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=PACKET_RECEIVED entityId={} reaction={} x={} y={} z={}",
+        com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PACKET_RECEIVED entityId={} reaction={} x={} y={} z={}",
                 packet.entityId(), packet.reactionId(), packet.x(), packet.y(), packet.z());
         // Trigger client-side particle effects, sound events, and HUD notifications
         ClientElementCache.onReactionVisual(packet.entityId(), packet.x(), packet.y(), packet.z(), packet.reactionId(), packet.primaryElement(), packet.secondaryElement());

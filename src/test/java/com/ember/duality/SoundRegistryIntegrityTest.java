@@ -62,7 +62,17 @@ class SoundRegistryIntegrityTest {
             "everguard_brace", "bloodfire_phantom",
             "relic_voice_first", "relic_voice_curious", "relic_voice_ancient", "relic_voice_warm",
             "relic_voice_dark", "relic_voice_light", "relic_voice_break", "relic_voice_death",
-            "relic_voice_victory", "relic_voice_overload"));
+            "relic_voice_victory", "relic_voice_overload",
+            "trident_command", "trident_attack", "trident_detach", "trident_impact",
+            "trident_return", "trident_reassemble",
+            // Reaction families + hazard burst cues (elemental reactions SFX pass). All layered
+            // from vanilla event references, like everything above.
+            "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
+            "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature",
+            "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
+            "hazard_frost_spore", "hazard_spore_battery",
+            // The Secret Saber — layered vanilla events like everything above.
+            "saber_slash", "saber_impact"));
 
     /** The mod's own sound files that are deliberately not shipped, documented in the relic README. */
     private static final Set<String> VOICE_PLACEHOLDERS = new LinkedHashSet<>(List.of(
@@ -221,5 +231,23 @@ class SoundRegistryIntegrityTest {
         }
         assertTrue(orphaned.isEmpty(), "Translated subtitles no sound event names, which means either a "
                 + "removed event or a typo in sounds.json: " + orphaned);
+    }
+
+    @Test
+    @DisplayName("The flesh impact is a crisp pierce — a sharp transient, not a soft thunk")
+    void tridentFleshImpactIsCrisp() throws IOException {
+        // The user's brief: "nghe âm thanh sắc sảo khi gâm vào da thịt" — a crisp, sharp sound when it
+        // pierces flesh. trident_impact is the entity-hit layer (TridentStrikeEntity.onHitEntity plays
+        // it; a block hit uses the inherited dull item.trident.hit_ground instead), so it must carry a
+        // sharp transient. This pins that so a future edit can't quietly dull it back to a soft pad.
+        JsonObject sounds = json("assets/duality/sounds.json");
+        JsonArray layers = sounds.getAsJsonObject("trident_impact").getAsJsonArray("sounds");
+        Set<String> names = new TreeSet<>();
+        for (JsonElement layer : layers) {
+            names.add(soundName(layer));
+        }
+        assertTrue(names.contains("minecraft:entity.player.attack.crit"),
+                "the flesh impact must layer a sharp crit transient so the pierce reads crisp, not the "
+                        + "old soft thunk: " + names);
     }
 }

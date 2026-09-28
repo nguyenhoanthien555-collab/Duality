@@ -12,7 +12,17 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "6"; // Increment on packet structure changes
+    // Bumped from 8 when the Threshold ritual packet was appended (the Arbiter's manifestation
+    // gesture, client-authorised like the other hold inputs). It took the next free ID and shifted
+    // nothing, but a client on 8 has no ID 26 and must be refused at handshake.
+    // Bumped from 9 when the Secret Saber's S2C slash packet was appended (ID 27, rendering-only —
+    // the same rule: appended, nothing shifted, but a client on 9 has no ID 27).
+    // Bumped from 10 when the saber's C2S swing request was appended (ID 28). Vanilla never sends
+    // a packet for a left-click that hits nothing, so the air swing rides its own wire; a client
+    // on 10 cannot send it and must be refused rather than silently never igniting the blade.
+    // Bumped from 11 when the saber's S2C plunge-impact packet was appended (ID 29, rendering-only —
+    // the ground shockwave ring). Appended last, nothing shifted, but a client on 11 has no ID 29.
+    private static final String PROTOCOL_VERSION = "12"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -76,6 +86,17 @@ public final class ModNetwork {
                 SyncAlignmentPacket::encode, SyncAlignmentPacket::decode, SyncAlignmentPacket::handle);
         CHANNEL.registerMessage(packetId++, S2CLegendaryStacksPacket.class,
                 S2CLegendaryStacksPacket::encode, S2CLegendaryStacksPacket::decode, S2CLegendaryStacksPacket::handle);
+        CHANNEL.registerMessage(packetId++, ThresholdRitualPacket.class,
+                ThresholdRitualPacket::encode, ThresholdRitualPacket::decode, ThresholdRitualPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.saber.SaberSlashPacket.class,
+                com.ember.duality.saber.SaberSlashPacket::encode, com.ember.duality.saber.SaberSlashPacket::decode,
+                com.ember.duality.saber.SaberSlashPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.saber.SaberSwingRequestPacket.class,
+                com.ember.duality.saber.SaberSwingRequestPacket::encode, com.ember.duality.saber.SaberSwingRequestPacket::decode,
+                com.ember.duality.saber.SaberSwingRequestPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.saber.SaberPlungeImpactPacket.class,
+                com.ember.duality.saber.SaberPlungeImpactPacket::encode, com.ember.duality.saber.SaberPlungeImpactPacket::decode,
+                com.ember.duality.saber.SaberPlungeImpactPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

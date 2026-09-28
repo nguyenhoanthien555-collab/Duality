@@ -69,8 +69,9 @@ class KeybindDefaultsTest {
                 found.add(new Binding(m.group(1), m.group(2), path.getParent().getFileName().toString()));
             }
         }
-        assertEquals(5, found.size(),
-                "expected the two charm casts plus switch state, equinox slash and codex: " + found);
+        assertEquals(6, found.size(),
+                "expected the two charm casts plus switch state, equinox slash, codex and the "
+                        + "threshold ritual: " + found);
         return found;
     }
 

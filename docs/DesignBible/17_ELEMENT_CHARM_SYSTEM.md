@@ -109,19 +109,97 @@ Combat depth comes from **choosing two complementary elements** and executing ra
 
 ## 6. Elemental Reaction Matrix
 
-Rather than creating dozens of obscure element combinations, Duality focuses strictly on **high-impact, meaningful gameplay reactions**:
+> **Doctrine revision (owner decision, 2026-09-13, elemental reactions engagement).** This section
+> originally promised to avoid "dozens of obscure element combinations" and shipped nine high-impact
+> reactions. The owner has since decided the opposite, on purpose: **the complete matrix *is* the
+> high-impact version** — every elemental pair a player can land reads as a designed moment with its
+> own damage shape, state or hazard, layered sound family and coded geometry. The old nine-row table
+> is preserved in git history; the thirty-six-row matrix below is the contract the mod now ships.
 
-| Reaction | Primary Pair | Gameplay Effect |
+Thirty-six reactions cover every pairing of the nine elements. Six of them spawn a damage-dealing
+hazard entity (the bloom-style family, bolded in the table); the rest are instant hits or
+short-lived states. Every reaction resolves through one executor seam, plays one of nine layered
+sound families keyed to its *verb element* — the element whose character the reaction expresses; a
+quench is Fire's story, a superconductor is Lightning's — and renders through the shared
+coded-geometry catalog (`ReactionShapes`/`ReactionVfxCatalog` through
+`ReactionRenderTypes.REACTION_GLOW`), so the visuals survive any particle setting on the options
+screen.
+
+> **VFX revision (owner order, 2026-09-15, reaction loudness audit).** Three changes, all
+> presentation — damage, radii and cadences are untouched:
+> 1. **No more see-through-blocks.** The visuals first drew through `RenderType.lightning()`,
+>    which flushes into the weather render target and its stale depth buffer — reaction geometry
+>    glowed through terrain (frost patches through hills, the storm column through the ground).
+>    Every reaction visual now draws through `ReactionRenderTypes.REACTION_GLOW` — the same
+>    additive vertex path, depth-tested against the main render target, correct in every graphics
+>    mode.
+> 2. **Seven motifs, not one.** The catalog's old composition was one ring + one billboard for
+>    all 36 reactions, varied only by colour — the owner's verdict: "không dùng mô típ giống
+>    nhau". The vocabulary is now seven distinct silhouettes assigned by each reaction's verb:
+>    BURST (blast ring), CONVERGE (collapsing ring), SPARK (snapping arcs), POP (a light flick —
+>    bloom, steam, pollen, ash, frost spore), RISING (slim glow column), SHELL (warding bubble),
+>    STREAK (crossed shear blades). The six hazards got the same treatment: seed pip (bloom),
+>    jittering charged pip (spore battery — its outer ring deleted by the same order), filled
+>    pool + hot heart (magma), crust ring + mist (frost), slim rotating column (storm), bare
+>    breathing shells (vapor). Bloom's outer wire ring is deleted outright — a bloom is nothing
+>    but small particles around a swelling seed.
+> 3. **Everything quieter and smaller.** Flash life 16→12 t, all motif dimensions roughly a
+>    third to a half, hazard visuals scaled to ~60% of their damage radius via each entity's
+>    `VISUAL_RADIUS_SCALE` (the storm cell's ground ring keeps the *true* zap radius — it is the
+>    one hazard whose damage reaches far past its visible body), and every reaction sound dropped
+>    a step (catalog flash 0.65→0.45, per-hazard pulses and bursts scaled likewise).
+
+| Reaction | Elements | Effect |
 |---|---|---|
-| **Steam** | Fire + Water | High thermal damage burst; creates a vapor cloud. |
-| **Melt** | Fire + Ice | Liquefies frozen armor, dealing bonus thermal damage. |
-| **Frozen** | Water + Ice | Encases the target in ice, immobilizing them for 3 seconds. |
-| **Electro-Charged** | Lightning + Water | Causes continuous shock damage that chains to nearby wet entities. |
-| **Magma** | Fire + Earth | Melts target armor attributes by 25% with molten damage over time. |
-| **Bloom** | Water + Nature | Spawns healing spores while amplifying nature damage over time. |
-| **Shatter** | Ice + Earth | Heavy physical impact against a frozen target deals true impact damage. |
-| **Abyssal Decay** | Darkness + Nature | Corrupts plant and life force for wither damage over time with lifesteal. |
-| **Overcharge** | Lightning + Wind | Increases attack speed and chains electric sparks to nearby enemies. |
+| **Steam** | Fire + Water | 3.0 direct burst, then one **Vapor Cloud** lingers ~4 s, scalding whatever crosses it |
+| **Firestorm** | Fire + Wind | Fire kept and duration reset, Wind consumed as catalyst; 3.0 AoE + Fire RES Down (-40%) |
+| **Electro-Charged** | Water + Lightning | persistent - both elements remain; 3.0 shock per 20 t for 100 t, chaining to wet foes |
+| **Frozen** | Water + Ice | 0 initial damage; encases the target - hard CC blocking movement, attacks and casts |
+| **Squall** | Water + Wind | radial gale shoving everything outward from the victim - spacing, no damage |
+| **Bloom** | Water + Nature | no damage of its own; spawns one stationary **Bloom Core** that bursts after its prime |
+| **Overcharge** | Lightning + Fire | reaction damage discharged outward through chained sparks |
+| **Magnetize** | Lightning + Earth | 4.0 damage plus a 40-t magnetic slow (-30%); both elements consumed |
+| **Storm Cell** | Lightning + Wind | no damage of its own; spawns one roaming **Storm Cell** that discharges on nearby foes |
+| **Galvanic Growth** | Lightning + Nature | 2.0 zap on contact, then a **Spore Battery** hazard ticks against the area |
+| **Melt** | Ice + Fire | 6.0 direct thermal damage; both elements consumed |
+| **Superconductor** | Ice + Lightning | single cold-metal shock burst; lands harder on a victim still holding Frozen |
+| **Shatter** | Ice + Earth | heavy true impact damage against a frozen target |
+| **Rime Gale** | Ice + Wind | freezing gust that carries the Ice aura off the victim onto nearby foes (swirl spread) |
+| **Frost Spore** | Ice + Nature | plants one **Frost Spore** - a ~4 s creeping ice-flower zone that chills, slows and blooms underfoot |
+| **Prism** | Ice + Light | leaves a refraction window - the next elemental hit on the victim lands amplified |
+| **Magma** | Earth + Fire | 4.0 direct, resistance-scaled, plus one **Magma Puddle** poured at the contact point |
+| **Mudslide** | Earth + Water | the ground turns to mud - 45% slow and a jump that no longer clears the ground |
+| **Sandstorm** | Earth + Wind | grit in the eyes - blindness plus a small chip of abrasion damage |
+| **Overgrowth** | Earth + Nature | roots seize the victim ~1.5 s (Slow 6) and open an element-amp window |
+| **Burning** | Nature + Fire | Duality-owned burning state - 1.5 per 20 t while the Nature fuel persists; Fire consumed |
+| **Pollen Burst** | Nature + Wind | carries the Nature aura off the victim onto nearby foes (swirl spread) |
+| **Purify** | Light + Fire | 3.5 direct, resistance-scaled; both elements consumed |
+| **Cleanse** | Light + Water | resonance - purges lingering healing-denial states and escalates Light; Water consumed |
+| **Aurora** | Light + Lightning | resonance - 5.0 damage and radiance arcs to a capped number of nearby hostiles |
+| **Sanctum** | Light + Earth | resonance - 3.0 damage plus a temporary Armor/Knockback Resistance field |
+| **Radiant Gale** | Light + Wind | luminous wind - shoves the victim back and lights it up, glow carrying to neighbors |
+| **Verdance** | Light + Nature | resonance - 3.0 damage plus a short periodic regeneration; Light preserved |
+| **Eclipse** | Light + Darkness | the signature conflict - 12.0 burst with knockback, the Light pair's heaviest moment |
+| **Ashen Blight** | Darkness + Fire | the fire is smothered into ash - Wither I plus an armor-ignoring damage drip |
+| **Abyssal Decay** | Darkness + Water | 7.0 direct and healing cut -30% for 100 t; both elements consumed |
+| **Void Current** | Darkness + Lightning | 7.0 damage and a dark-electric fork into a capped number of nearby foes |
+| **Hoarfrost Curse** | Darkness + Ice | freeze-lite curse - 60% slow plus Wither; any fire damage thaws it |
+| **Collapse** | Darkness + Earth | 12.0 burst with knockback; both elements consumed |
+| **Umbral Maw** | Darkness + Wind | the inverse of Squall - drags the nearest bodies into the shadow instead of throwing them |
+| **Blight** | Darkness + Nature | 6.0 initial, then self-sustaining decay at 2.0 per 20 t |
+
+**Author-safety rule (owner rule, 2026-09-13 smoke).** A diffusion reaction — swirl spread, splash,
+touch, radial knockback, or a hazard entity's area pulse — never hits the player who caused it.
+Spread targets are gathered excluding both the reaction's origin *and* its author, and the hazard
+entities store their author at spawn and exclude them for their whole lifetime.
+
+**Fire ↔ vanilla-fire sync (owner rule, 2026-09-13 smoke).** The fire element never stacks a second
+fire damage stream on top of a vanilla burn: while the target carries vanilla fire ticks (lava,
+set-fire, or the element's own 2-second opening ignite), the element's periodic damage stays
+silent — the vanilla burn *is* the fire damage — while the affliction still displays and still
+feeds reactions. When the vanilla burn expires while the affliction is live, the element's damage
+resumes for the remaining window (~2 s vanilla + ~4.5 s element at Basic intensity, in line with
+Lightning's budget).
 
 ---
 
@@ -129,22 +207,27 @@ Rather than creating dozens of obscure element combinations, Duality focuses str
 
 ### 7.1 Neutral Alignment & Anemo Support Role
 
-Wind is the sole **Neutral** element in Duality. It serves three primary combat functions:
-1. **Crowd Control:** Pulls dispersed enemies together into a tight vortex.
-2. **Element Amplifier:** Increases all incoming non-neutral elemental damage taken by affected targets.
-3. **Swirl Catalyst:** Spreads pre-existing elemental afflictions (Fire, Ice, Water, Lightning, etc.) from one target to all nearby surrounding foes.
+Wind is the sole **Neutral** element in Duality. It serves three primary combat functions, all shipped:
+1. **Crowd Control:** the gale verbs space or drag crowds — **Squall** (Water + Wind) shoves everything outward from the victim; **Umbral Maw** (Darkness + Wind) drags the nearest bodies into the shadow.
+2. **Element Amplifier:** Wind is the consumable catalyst of the matrix's amplification reactions — **Firestorm** keeps Fire alive, resets its duration and applies Fire RES Down (-40%); **Storm Cell** (Lightning + Wind) spawns a roaming discharger that keeps zapping after the gust.
+3. **Swirl Catalyst:** the shared `ReactionSwirl` primitive spreads a pre-existing elemental affliction off the victim onto all nearby foes — Ice for **Rime Gale**, Nature for **Pollen Burst** — never onto the player who caused it (author-safety rule, §6).
 
-### 7.2 Example Anemo Interaction
+### 7.2 Example Anemo Interaction (as shipped)
 1. Player casts a **Fire Charm** on enemy A, applying *Fire Affliction*.
-2. Player casts a **Wind Charm** on enemy A.
+2. Player casts a **Wind Charm** on enemy A — **Firestorm** (Fire + Wind).
 3. **Result:**
-   - Enemy A and nearby enemies B & C are pulled together.
-   - *Fire Affliction* swirls and spreads instantly to B & C.
-   - All affected targets take +20% increased Fire damage for the duration.
+   - Fire is kept and its duration reset; Wind is consumed as the catalyst.
+   - A 3.0 AoE burst lands around A, and A carries **Fire RES Down (-40%)** — the amplification is a resistance debuff on the target, not a flat damage bonus.
 
 ---
 
 ## 8. Development Roadmap & System Priorities
+
+> **Status note (2026-09-13, elemental reactions engagement).** §8.1 items 5–6 (reaction balancing
+> and the wind mechanics) and the §8.2 lines for ground hazards (magma puddles, vapor clouds, spore
+> patches) and enhanced reaction VFX are **shipped** — 36 reactions, six hazard entities, nine
+> layered sound families, a coded-geometry visual catalog. See
+> `docs/ELEMENTAL_REACTIONS_CHANGELOG.md`. The items below are kept as the historical plan.
 
 ### 8.1 High Priority (Immediate Sprints)
 1. **Element Charm Item System (`ElementCharmItem`):** Create the physical item class, Charm NBT capability storage, and slot equipping mechanics.

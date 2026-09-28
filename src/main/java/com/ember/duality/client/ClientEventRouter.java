@@ -2,11 +2,9 @@ package com.ember.duality.client;
 
 import com.ember.duality.Duality;
 import com.ember.duality.boss.BossEvents;
-import com.ember.duality.client.ui.InvasionBannerRenderer;
 import com.ember.duality.codex.CodexEvents;
 import com.ember.duality.combat.CombatEvents;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootEvents;
 import com.ember.duality.presence.PresenceEvents;
 import com.ember.duality.sound.SoundEvents;
 import com.ember.duality.ui.UIEvents;
@@ -72,6 +70,16 @@ public final class ClientEventRouter {
         ClientRenderAPI.dispatchBoss("defeated", event.getContext());
     }
 
+    /** Boss despawned (wielder fell, manifest reset) → the bar must come down too. Same
+     *  find as the UIManager despawn handler: without this, "The Arbiter" bar outlived the
+     *  fight that ended when the player died. */
+    @SubscribeEvent
+    public static void onBossDespawned(BossEvents.BossDespawned event) {
+        Duality.LOGGER.debug("ClientRouter: BossDespawned {} reason={}",
+                event.getContext().getProfile().getBossId(), event.getReason());
+        ClientRenderAPI.dispatchBoss("defeated", event.getContext());
+    }
+
     @SubscribeEvent
     public static void onBossStateChanged(BossEvents.BossStateChanged event) {
         Duality.LOGGER.debug("ClientRouter: BossStateChanged {}→{}",
@@ -86,11 +94,12 @@ public final class ClientEventRouter {
                 event.getDecision().getDecisionType(), String.format("%.2f", event.getDecision().getScore()));
     }
 
+    /** Combat decision chosen → decision overlay: the dispatch is gone (see the note in
+     *  {@link ClientRenderAPI}); the decision itself is still logged here. */
     @SubscribeEvent
     public static void onDecisionChosen(CombatEvents.DecisionChosen event) {
         Duality.LOGGER.debug("ClientRouter: DecisionChosen {}",
                 event.getDecision().getDecisionType());
-        ClientRenderAPI.dispatchCombat(event.getDecision().getDecisionType().toString(), event.getProfile());
     }
 
     @SubscribeEvent
@@ -128,37 +137,18 @@ public final class ClientEventRouter {
         Duality.LOGGER.debug("ClientRouter: PresenceEnded {}", event.getContext().getPresenceId());
     }
 
-    // ===== LOOT EVENTS =====
-
-    @SubscribeEvent
-    public static void onLootGenerated(LootEvents.LootGenerated event) {
-        Duality.LOGGER.debug("ClientRouter: LootGenerated {} qty={}",
-                event.getLootResult().getDefinition().getLootId(),
-                event.getLootResult().getQuantity());
-        ClientRenderAPI.dispatchLoot(event.getLootResult());
-    }
-
-    @SubscribeEvent
-    public static void onLootGranted(LootEvents.LootGranted event) {
-        Duality.LOGGER.debug("ClientRouter: LootGranted {} → player={}",
-                event.getLootResult().getDefinition().getLootId(),
-                event.getPlayerId());
-    }
-
     // ===== CODEX EVENTS =====
 
     @SubscribeEvent
     public static void onDiscoveryUnlocked(CodexEvents.DiscoveryUnlocked event) {
         Duality.LOGGER.debug("ClientRouter: DiscoveryUnlocked {}",
                 event.getEntry().getEntryId());
-        ClientRenderAPI.dispatchCodex("discovered", event.getEntry().getEntryId());
     }
 
     @SubscribeEvent
     public static void onDiscoveryCompleted(CodexEvents.DiscoveryCompleted event) {
         Duality.LOGGER.debug("ClientRouter: DiscoveryCompleted {}",
                 event.getEntry().getEntryId());
-        ClientRenderAPI.dispatchCodex("completed", event.getEntry().getEntryId());
     }
 
     // ===== SOUND EVENTS =====
@@ -269,21 +259,19 @@ public final class ClientEventRouter {
     }
 
     // ===== WORLD EVENT EVENTS =====
+    // The invasion banner dispatch is gone (2026-09-14, owner's request — a clean screen);
+    // the events themselves still tick, log, and change the world.
 
     @SubscribeEvent
     public static void onWorldEventStarted(WorldEventEvents.Started event) {
         Duality.LOGGER.debug("ClientRouter: WorldEventStarted {}",
                 event.getContext().getEventType());
-        InvasionBannerRenderer.show(
-                event.getContext().getEventType().toString(),
-                "#FFAA00", 1200);
     }
 
     @SubscribeEvent
     public static void onWorldEventEnded(WorldEventEvents.Ended event) {
         Duality.LOGGER.debug("ClientRouter: WorldEventEnded {} state={}",
                 event.getContext().getEventType(), event.getFinalState());
-        InvasionBannerRenderer.hide();
     }
 
     // ===== COMBAT FEEL EVENTS =====

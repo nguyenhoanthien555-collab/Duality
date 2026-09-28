@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -283,14 +284,25 @@ class ModelResourcePipelineTest {
         Path assets = Path.of("src", "main", "resources", "assets");
         assertTrue(Files.isDirectory(assets));
 
+        // The real-mesh POCs, the production G1 path and the Primordial
+        // Trident ship assets under their own duality_poc / duality_poc2 /
+        // duality_warden_dragon / duality_trident namespaces ON PURPOSE:
+        // GeckoLib resolves the bake factory by the model's namespace, so
+        // separate namespaces keep custom BakedModelFactories isolated from
+        // the legacy duality namespace. They are our own duality-prefixed
+        // namespaces, not foreign-namespace override fights; when one is
+        // removed, its allowlist entry goes with it.
+        Set<String> allowed = Set.of("duality", "duality_poc", "duality_poc2",
+                "duality_warden_dragon", "duality_trident");
+
         try (var namespaces = Files.list(assets)) {
             List<String> foreign = namespaces
                     .filter(Files::isDirectory)
                     .map(path -> path.getFileName().toString())
-                    .filter(namespace -> !namespace.equals("duality"))
+                    .filter(namespace -> !allowed.contains(namespace))
                     .toList();
             assertTrue(foreign.isEmpty(),
-                    "src/main/resources/assets holds namespaces other than duality: " + foreign);
+                    "src/main/resources/assets holds namespaces outside the mod's own: " + foreign);
         }
     }
 }

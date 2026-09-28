@@ -1,5 +1,6 @@
 package com.ember.duality.codex;
 
+import com.ember.duality.Duality;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -32,10 +33,25 @@ public class CodexMemoryData extends SavedData {
         CompoundTag entriesTag = tag.getCompound("Entries");
         for (String id : entriesTag.getAllKeys()) {
             CompoundTag entryTag = entriesTag.getCompound(id);
+            // SavedData loads run unguarded at the vanilla layer: one corrupt entry must not
+            // make the whole world unloadable. A bad category id skips the entry (the next
+            // unlock recreates it); a bad state resets to UNKNOWN, which costs one re-unlock.
+            ResourceLocation category = ResourceLocation.tryParse(entryTag.getString("Category"));
+            if (category == null) {
+                Duality.LOGGER.warn("Skipping unreadable codex entry '{}' — bad category id", id);
+                continue;
+            }
+            CodexDiscoveryState state;
+            try {
+                state = CodexDiscoveryState.valueOf(entryTag.getString("State"));
+            } catch (IllegalArgumentException badState) {
+                Duality.LOGGER.warn("Codex entry '{}' has an unreadable state — resetting to UNKNOWN", id);
+                state = CodexDiscoveryState.UNKNOWN;
+            }
             CodexEntry entry = CodexEntry.builder()
                     .entryId(id)
-                    .category(new ResourceLocation(entryTag.getString("Category")))
-                    .state(CodexDiscoveryState.valueOf(entryTag.getString("State")))
+                    .category(category)
+                    .state(state)
                     .unlockTimestamp(entryTag.getLong("UnlockTimestamp"))
                     .build();
             data.entries.put(id, entry);

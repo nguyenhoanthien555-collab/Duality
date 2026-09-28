@@ -35,6 +35,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "The Arbiter's Remains",
+      "text": "The exception to everything on this page. The Arbiter's three drops sit a tier above every material here, and none of the three has a forge — they exist to be $(o)kept$(), not spent:$(br2)$(li)$(5)Arbiter's Fragment$() — the shard of the First Wielder$(li)$(6)Memory of the First$() — use it, and it speaks$(li)$(d)Transcendent Essence$() — what Balance briefly was$(br2)All three arrive together, guaranteed, once per world. Since the Threshold never opens twice, there is no repeat kill around them — the ingot economy described next page simply never starts."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The Rest Of The Payout",
       "text": "Unique materials are only one part of what a boss owes you. The first kill of a type writes a Chronicle entry, every kill after the first pays repeatable materials, and the tenth is recorded as well.$(br2)Those numbers live with the bosses themselves rather than here — see $(l)Bosses & Encounters$() in the World chapter for the full ledger, including what counts as a boss in the first place."
     }

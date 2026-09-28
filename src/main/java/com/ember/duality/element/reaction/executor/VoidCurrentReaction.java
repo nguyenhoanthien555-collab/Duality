@@ -45,8 +45,9 @@ public final class VoidCurrentReaction implements ReactionExecutor {
             // Darkness resistance and Darkness immunity were both ignored. Routed through ReactionSplash
             // it reads the victim's own profile and falls off with distance, and the drain now only lands
             // on a body the fork actually reached.
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.DARKNESS, FORK_RADIUS, MAX_FORK_TARGETS, FORK_DAMAGE,
-                    VoidCurrentReaction::drainAuraIntensity);
+                    VoidCurrentReaction::drainAuraIntensity, author);
         }
 
         List<ReactionEffect> effects = List.of(

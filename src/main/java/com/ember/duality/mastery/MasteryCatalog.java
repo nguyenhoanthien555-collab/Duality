@@ -113,6 +113,19 @@ public final class MasteryCatalog {
                 "Equanimous",
                 "The treaty held, and the seal is yours.",
                 List.of());
+
+        // ===== THE THRESHOLD LINE =====
+        // The encounter itself (doc 09). One entry, not three: the fight is a single journey,
+        // earned the moment the Arbiter falls — the gate makes it once per world, so there is
+        // no streak, no count, no depth to farm. The reward is §18's closing line, verbatim,
+        // because it is the best sentence in the Design Bible.
+
+        add("threshold_stilled", "The Threshold Stilled",
+                "End what waited between the dimensions since the first wielding.",
+                "Defeat The Arbiter",
+                "Wielder the Arbiter Waited For",
+                "They brought Balance to the one who created it.",
+                List.of("duality:arbiter", "duality:relic_memory_arbiter"));
     }
 
     private static void add(String path, String title, String description, String requirement,

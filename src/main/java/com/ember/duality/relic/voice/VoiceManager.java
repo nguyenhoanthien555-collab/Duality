@@ -6,6 +6,10 @@ import com.ember.duality.relic.DialogueDB;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.*;
 
@@ -28,6 +32,7 @@ import java.util.*;
  * VoiceManager.registerProfile(newRelicProfile, newRelicDialogueDB);
  * Then call VoiceManager.request(player, someTrigger) for the new relic.
  */
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class VoiceManager {
 
     // Track what's currently playing per player
@@ -47,52 +52,59 @@ public final class VoiceManager {
      * Request a voice line for a player.
      * Handles priority, cooldown, queue, and playback automatically.
      * Safe to call from any event handler — never blocks, never throws.
+     *
+     * @return whether the line was spoken or queued; {@code false} means the request was
+     *         silently refused (unknown trigger, category cooldown, an active voice inside the
+     *         global cooldown), and — for callers that consume something to speak — the caller
+     *         should keep what it had rather than drop it.
      */
-    public static void request(ServerPlayer player, DialogueDB.Trigger trigger) {
-        request(player, trigger, VoiceProfile.duality());
+    public static boolean request(ServerPlayer player, DialogueDB.Trigger trigger) {
+        return request(player, trigger, VoiceProfile.duality());
     }
 
     /**
      * Request a voice line with a specific profile (for future relics).
      */
-    public static void request(ServerPlayer player, DialogueDB.Trigger trigger, VoiceProfile profile) {
+    public static boolean request(ServerPlayer player, DialogueDB.Trigger trigger, VoiceProfile profile) {
         UUID pid = player.getUUID();
         profiles.putIfAbsent(pid, profile);
 
         VoiceEvent event = profile.getVoiceEvent(trigger);
-        if (event == null) return;
+        if (event == null) return false;
 
         long now = player.level().getGameTime();
 
         // Check cooldown for this category
-        if (isOnCooldown(pid, event.getCategory(), now)) return;
+        if (isOnCooldown(pid, event.getCategory(), now)) return false;
 
         // Check global cooldown
         ActiveVoice current = activeVoice.get(pid);
-        if (current != null && now - current.startedAt < profile.getGlobalCooldownTicks()) return;
+        if (current != null && now - current.startedAt < profile.getGlobalCooldownTicks()) return false;
 
         String line = DialogueDB.getRandom(trigger);
-        if (line == null) return;
+        if (line == null) return false;
 
         VoiceRequest request = new VoiceRequest(line, event, now);
 
         // If nothing playing, play immediately
         if (current == null) {
             playNow(player, request);
-            return;
+            return true;
         }
 
         // If this request has higher priority, interrupt current
         if (event.getPriority().canInterrupt(current.event.getPriority())) {
             playNow(player, request);
-            return;
+            return true;
         }
 
         // Otherwise, queue it (only if queue not full)
         Deque<VoiceRequest> queue = queues.computeIfAbsent(pid, k -> new ArrayDeque<>());
         if (queue.size() < 5) {
             queue.addLast(request);
+            return true;
         }
+        return false;
     }
 
     /**
@@ -149,6 +161,38 @@ public final class VoiceManager {
                     player.getX() + ox, player.getY() + oy, player.getZ() + oz,
                     1, 0, 0.01, 0, 0);
         }
+    }
+
+    /**
+     * Drops a player's session state when they leave. A whisper queued before a logout is not owed to
+     * whoever logs back in hours later — {@link #tick} never checks a request's age, so without this
+     * the stale queue played on relogin. The cooldown map is deliberately kept: it is keyed on game
+     * time, so it already survives relogin coherently, and clearing it would let a player reset voice
+     * cooldowns by relogging.
+     */
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID pid = event.getEntity().getUUID();
+        activeVoice.remove(pid);
+        queues.remove(pid);
+        profiles.remove(pid);
+    }
+
+    /**
+     * Server stop is the one moment it is right to drop the cooldowns too. Logout deliberately keeps them
+     * (see {@link #onPlayerLoggedOut}) so a same-world relog cannot reset voice pacing — but the cooldown
+     * stamps are absolute game time, and in single-player this static map outlives the world in the shared
+     * JVM. Carried into a different world loaded after a quit-to-title, a stamp from the old world's higher
+     * game time reads as "still cooling down" until the new world's clock passes it, silencing the relic for
+     * up to the full stale interval. Server stop is not a relog — you cannot rejoin the same world without it
+     * — so wiping here fixes the cross-world silence without touching the relog contract the tests pin.
+     */
+    @SubscribeEvent
+    public static void onServerStop(ServerStoppedEvent event) {
+        activeVoice.clear();
+        cooldowns.clear();
+        queues.clear();
+        profiles.clear();
     }
 
     private static boolean isOnCooldown(UUID pid, VoiceCategory category, long now) {

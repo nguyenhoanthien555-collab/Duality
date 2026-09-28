@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:earth",
+  "secondaryElement": "duality:wind",
+  "priority": 140,
+  "cooldownTicks": 35,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "sandstorm"
+}

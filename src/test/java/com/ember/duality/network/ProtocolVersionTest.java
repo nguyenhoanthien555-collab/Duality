@@ -24,8 +24,8 @@ class ProtocolVersionTest {
     private static final Path MOD_NETWORK =
             Path.of("src", "main", "java", "com", "ember", "duality", "network", "ModNetwork.java");
 
-    /** Registrations at the time the legendary-stacks packet was appended. */
-    private static final int EXPECTED_PACKET_COUNT = 26;
+    /** Registrations at the time the saber plunge-impact packet was appended. */
+    private static final int EXPECTED_PACKET_COUNT = 30;
 
     private static String source() {
         assertTrue(Files.isRegularFile(MOD_NETWORK),
@@ -46,13 +46,14 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The protocol version is 6")
-    void protocolVersionIsSix() {
-        // Bumped from 5 because a packet was added to the channel. A client on 5 and a server on 6 must be
-        // refused at handshake rather than desynchronise on an unknown ID.
-        assertTrue(source().contains("PROTOCOL_VERSION = \"6\""),
-                "ModNetwork must declare protocol version 6");
-        assertFalse(source().contains("PROTOCOL_VERSION = \"5\""));
+    @DisplayName("The protocol version is 12")
+    void protocolVersionIsTwelve() {
+        // Bumped from 11 when the saber plunge-impact packet was appended — registered last, so no
+        // existing ID moved; but a client on 11 has no ID 29 and must be refused at handshake rather
+        // than silently never drawing the plunge shockwave ring.
+        assertTrue(source().contains("PROTOCOL_VERSION = \"12\""),
+                "ModNetwork must declare protocol version 12");
+        assertFalse(source().contains("PROTOCOL_VERSION = \"11\""));
     }
 
     @Test
@@ -66,8 +67,14 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The packet count is unchanged, so nothing was removed alongside the bump")
-    void packetCountUnchanged() {
+    @DisplayName("No trace of the removed trident command packet remains")
+    void removedCommandPacketIsGone() {
+        // The packet was appended last, so its removal shifts no other ID — but a stale reference
+        // anywhere (a registration, a send call, an import) would break the build or, worse, keep
+        // a class alive that mentions a packet that no longer has an ID.
+        assertFalse(source().contains("C2STridentCommandPacket"),
+                "The command packet was removed with the autonomous strike design; the "
+                        + "vanilla-style throw crosses no wire");
         assertEquals(EXPECTED_PACKET_COUNT, occurrences(source(), "registerMessage(packetId++"),
                 "A changed packet count means IDs moved; the version bump alone would not describe it");
     }
@@ -81,15 +88,5 @@ class ProtocolVersionTest {
                 "No registration may pass a hard-coded packet ID");
         assertEquals(1, occurrences(source, "private static int packetId = 0;"),
                 "One counter, starting at zero");
-    }
-
-    @Test
-    @DisplayName("The legendary-stacks packet is registered last, so no existing ID shifted")
-    void newPacketIsAppendedLast() {
-        String source = source();
-        int lastRegistration = source.lastIndexOf("registerMessage(packetId++");
-        assertTrue(lastRegistration > 0, "No registrations found");
-        assertTrue(source.substring(lastRegistration).contains("S2CLegendaryStacksPacket"),
-                "The added packet must be the last registration, or every packet after it changes ID");
     }
 }

@@ -27,7 +27,7 @@ public final class ElementCombatMatchupHandler {
                 float newDamage = originalDamage * multiplier;
                 event.setAmount(newDamage);
 
-                Duality.LOGGER.debug("[ElementMatchup] Multiplier {:.1f}x applied (Attacker: {} [{}], Victim: {} [{}], Damage: {:.1f} -> {:.1f})",
+                Duality.LOGGER.debug("[ElementMatchup] Multiplier {}x applied (Attacker: {} [{}], Victim: {} [{}], Damage: {} -> {})",
                         multiplier,
                         attacker.getName().getString(),
                         ElementMatchupCalculator.getEntityAlignment(attacker),

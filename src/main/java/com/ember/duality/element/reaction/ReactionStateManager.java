@@ -7,7 +7,11 @@ import com.ember.duality.element.network.ReactionTriggeredPacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server-authoritative manager for persistent elemental reaction states (Burning, Frozen, Electro-Charged,
- * Abyssal Decay, Sanctum, Verdance, Blight, Elemental Suppression).
+ * Abyssal Decay, Sanctum, Verdance, Blight, Elemental Suppression, Hoarfrost Curse, Element Amp).
  * Reaction states are logically distinct from Elemental Auras and Elemental Resistance Modifiers.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
@@ -65,6 +69,15 @@ public final class ReactionStateManager {
     public record VerdanceState(long expireGameTime, long nextTickGameTime, float tickHeal, int intervalTicks) {}
     public record BlightState(long expireGameTime, long nextTickGameTime, float tickDamage, int intervalTicks, float healingReduction) {}
     public record SuppressionState(long expireGameTime) {}
+    public record HoarfrostState(long expireGameTime) {}
+    /**
+     * One amp window per target. A window is either fixed ({@link #startElementAmp}: every matching
+     * hit inside the duration is amped) or one-shot ({@link #startPrismWindow}: the first matching
+     * hit spends it), and either keyed to one element or - with {@code anyElement} - open to every
+     * element.
+     */
+    public record ElementAmpState(@Nullable ResourceLocation elementId, long expireGameTime,
+                                  boolean anyElement, boolean consumedOnUse) {}
 
     private static final Map<UUID, BurningState> BURNING_STATES = new ConcurrentHashMap<>();
     private static final Map<UUID, FrozenState> FROZEN_STATES = new ConcurrentHashMap<>();
@@ -74,6 +87,8 @@ public final class ReactionStateManager {
     private static final Map<UUID, VerdanceState> VERDANCE_STATES = new ConcurrentHashMap<>();
     private static final Map<UUID, BlightState> BLIGHT_STATES = new ConcurrentHashMap<>();
     private static final Map<UUID, SuppressionState> SUPPRESSION_STATES = new ConcurrentHashMap<>();
+    private static final Map<UUID, HoarfrostState> HOARFROST_STATES = new ConcurrentHashMap<>();
+    private static final Map<UUID, ElementAmpState> ELEMENT_AMP_STATES = new ConcurrentHashMap<>();
 
     private ReactionStateManager() {}
 
@@ -111,7 +126,7 @@ public final class ReactionStateManager {
 
         BURNING_STATES.put(uuid, new BurningState(expireTime, nextTick, tickDamage, interval, finalSource));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=BURNING_STATE_START target={} duration={} tickDamage={}", uuid, durationTicks, tickDamage);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BURNING_STATE_START target={} duration={} tickDamage={}", uuid, durationTicks, tickDamage);
     }
 
     public static boolean isBurning(@Nullable LivingEntity entity) {
@@ -148,7 +163,7 @@ public final class ReactionStateManager {
         FROZEN_STATES.put(uuid, new FrozenState(expireTime));
         applyFrozenMovementModifier(entity);
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=FROZEN_STATE_START target={} duration={}", uuid, durationTicks);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FROZEN_STATE_START target={} duration={}", uuid, durationTicks);
     }
 
     public static boolean isFrozen(@Nullable LivingEntity entity) {
@@ -193,7 +208,7 @@ public final class ReactionStateManager {
 
         ELECTRO_CHARGED_STATES.put(uuid, new ElectroChargedState(expireTime, nextTick, tickDamage, interval, finalSource));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=ELECTRO_CHARGED_START target={} duration={} tickDamage={}", uuid, durationTicks, tickDamage);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELECTRO_CHARGED_START target={} duration={} tickDamage={}", uuid, durationTicks, tickDamage);
     }
 
     public static boolean isElectroCharged(@Nullable LivingEntity entity) {
@@ -229,7 +244,7 @@ public final class ReactionStateManager {
 
         ABYSSAL_DECAY_STATES.put(uuid, new AbyssalDecayState(expireTime, healingReduction));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=ABYSSAL_DECAY_START target={} duration={} healingReduction={}", uuid, durationTicks, healingReduction);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ABYSSAL_DECAY_START target={} duration={} healingReduction={}", uuid, durationTicks, healingReduction);
     }
 
     public static boolean isAbyssalDecay(@Nullable LivingEntity entity) {
@@ -280,7 +295,7 @@ public final class ReactionStateManager {
         SANCTUM_STATES.put(uuid, new SanctumState(expireTime));
         applySanctumModifiers(entity);
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=SANCTUM_STATE_START target={} duration={}", uuid, durationTicks);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SANCTUM_STATE_START target={} duration={}", uuid, durationTicks);
     }
 
     public static boolean isSanctum(@Nullable LivingEntity entity) {
@@ -333,7 +348,7 @@ public final class ReactionStateManager {
 
         VERDANCE_STATES.put(uuid, new VerdanceState(expireTime, nextTick, tickHeal, interval));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=VERDANCE_STATE_START target={} duration={} tickHeal={}", uuid, durationTicks, tickHeal);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=VERDANCE_STATE_START target={} duration={} tickHeal={}", uuid, durationTicks, tickHeal);
     }
 
     public static boolean isVerdance(@Nullable LivingEntity entity) {
@@ -365,7 +380,7 @@ public final class ReactionStateManager {
 
         BLIGHT_STATES.put(uuid, new BlightState(expireTime, nextTick, tickDamage, interval, healingReduction));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=BLIGHT_STATE_START target={} duration={} tickDamage={} healingReduction={}", uuid, durationTicks, tickDamage, healingReduction);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BLIGHT_STATE_START target={} duration={} tickDamage={} healingReduction={}", uuid, durationTicks, tickDamage, healingReduction);
     }
 
     public static boolean isBlight(@Nullable LivingEntity entity) {
@@ -391,7 +406,7 @@ public final class ReactionStateManager {
 
         SUPPRESSION_STATES.put(uuid, new SuppressionState(expireTime));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=SUPPRESSION_STATE_START target={} duration={}", uuid, durationTicks);
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SUPPRESSION_STATE_START target={} duration={}", uuid, durationTicks);
     }
 
     public static boolean isSuppressed(@Nullable LivingEntity entity) {
@@ -402,6 +417,126 @@ public final class ReactionStateManager {
     public static void stopSuppression(@Nullable LivingEntity entity) {
         if (entity == null) return;
         SUPPRESSION_STATES.remove(entity.getUUID());
+    }
+
+    // ==========================================
+    // HOARFROST CURSE STATE (Darkness + Ice)
+    // ==========================================
+
+    /**
+     * Marks the target as hoarfrost-cursed. The curse's slow and wither are plain MobEffects with
+     * durations matching this state; the state itself exists so the fire counterplay below can tell
+     * the curse's effects apart from anyone else's, and strip exactly those.
+     */
+    public static void startHoarfrostCurse(@Nullable LivingEntity entity, int durationTicks) {
+        if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
+        long expireTime = entity.level().getGameTime() + Math.max(20, durationTicks);
+        HOARFROST_STATES.put(entity.getUUID(), new HoarfrostState(expireTime));
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=HOARFROST_CURSE_START target={} duration={}", entity.getUUID(), durationTicks);
+    }
+
+    public static boolean isHoarfrostCursed(@Nullable LivingEntity entity) {
+        if (entity == null) return false;
+        return HOARFROST_STATES.containsKey(entity.getUUID());
+    }
+
+    public static void stopHoarfrostCurse(@Nullable LivingEntity entity) {
+        if (entity == null) return;
+        HOARFROST_STATES.remove(entity.getUUID());
+    }
+
+    // ==========================================
+    // HOARFROST COUNTERPLAY (fire thaws the curse)
+    // ==========================================
+
+    /**
+     * The Hoarfrost Curse's counterplay: fire damage thaws it. Any fire-flavoured hurt - a burning
+     * weapon, a Fire aura's burn tick, lava - strips the curse's slow and wither along with the
+     * curse itself, so the answer to a cursed target is the element Ice fears. This is the only
+     * thing this handler does; it must not become a second damage pipeline, so it never touches
+     * the event's amount.
+     */
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
+        if (!event.getSource().is(DamageTypeTags.IS_FIRE)) return;
+        if (!isHoarfrostCursed(entity)) return;
+
+        stopHoarfrostCurse(entity);
+        entity.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        entity.removeEffect(MobEffects.WITHER);
+        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4f, 1.4f);
+
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=HOARFROST_CURSE_THAW target={} source=fire", entity.getUUID());
+    }
+
+    // ==========================================
+    // ELEMENT AMP STATE (Overgrowth roots / Prism refraction)
+    // ==========================================
+
+    /** While the window holds, the named element's skill damage on this target lands at this multiplier. */
+    public static final float ELEMENT_AMP_MULTIPLIER = 1.25f;
+
+    /**
+     * Opens the amp window: while it holds, the named element's skill damage on this target lands
+     * at {@link #ELEMENT_AMP_MULTIPLIER}. One window per target - a second application replaces
+     * the first rather than stacking, which is why this ships as a window instead of a passive
+     * multiplier.
+     */
+    public static void startElementAmp(@Nullable LivingEntity entity, @Nullable ResourceLocation elementId, int durationTicks) {
+        if (entity == null || entity.level().isClientSide() || !entity.isAlive() || elementId == null) return;
+        long expireTime = entity.level().getGameTime() + Math.max(20, durationTicks);
+        ELEMENT_AMP_STATES.put(entity.getUUID(), new ElementAmpState(elementId, expireTime, false, false));
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_AMP_START target={} element={} duration={}", entity.getUUID(), elementId, durationTicks);
+    }
+
+    /**
+     * Opens Prism's refraction window: the next elemental hit on this target - any element - lands
+     * at {@link #ELEMENT_AMP_MULTIPLIER} and spends the window. Replaces any open window exactly
+     * like {@link #startElementAmp}, so the two flavours can never stack on one target.
+     */
+    public static void startPrismWindow(@Nullable LivingEntity entity, int durationTicks) {
+        if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
+        long expireTime = entity.level().getGameTime() + Math.max(20, durationTicks);
+        ELEMENT_AMP_STATES.put(entity.getUUID(), new ElementAmpState(null, expireTime, true, true));
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PRISM_WINDOW_START target={} duration={}", entity.getUUID(), durationTicks);
+    }
+
+    /**
+     * The multiplier a hit of {@code elementId} currently suffers on this target - 1.0 for everyone
+     * without an open window, a wrong-element window, or an expired one (expired windows are
+     * dropped here as well as on the tick, so a read is never served a stale window).
+     */
+    public static float elementAmpMultiplier(@Nullable LivingEntity entity, @Nullable ResourceLocation elementId) {
+        if (entity == null || elementId == null) return 1.0f;
+        ElementAmpState amp = ELEMENT_AMP_STATES.get(entity.getUUID());
+        if (amp == null) return 1.0f;
+        if (entity.level().getGameTime() > amp.expireGameTime()) {
+            ELEMENT_AMP_STATES.remove(entity.getUUID());
+            return 1.0f;
+        }
+        return amp.anyElement() || elementId.equals(amp.elementId()) ? ELEMENT_AMP_MULTIPLIER : 1.0f;
+    }
+
+    /**
+     * Spends a one-shot amp window that matched this hit. Fixed windows ({@link #startElementAmp})
+     * are deliberately untouched: their duration, not a hit count, closes them.
+     */
+    public static void consumeElementAmp(@Nullable LivingEntity entity, @Nullable ResourceLocation elementId) {
+        if (entity == null || elementId == null) return;
+        ElementAmpState amp = ELEMENT_AMP_STATES.get(entity.getUUID());
+        if (amp == null || !amp.consumedOnUse()) return;
+        if (amp.anyElement() || elementId.equals(amp.elementId())) {
+            ELEMENT_AMP_STATES.remove(entity.getUUID());
+            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=PRISM_WINDOW_SPENT target={} element={}", entity.getUUID(), elementId);
+        }
+    }
+
+    public static void stopElementAmp(@Nullable LivingEntity entity) {
+        if (entity == null) return;
+        ELEMENT_AMP_STATES.remove(entity.getUUID());
     }
 
     // ==========================================
@@ -419,6 +554,8 @@ public final class ReactionStateManager {
         VERDANCE_STATES.remove(uuid);
         BLIGHT_STATES.remove(uuid);
         SUPPRESSION_STATES.remove(uuid);
+        HOARFROST_STATES.remove(uuid);
+        ELEMENT_AMP_STATES.remove(uuid);
     }
 
     // ==========================================
@@ -511,6 +648,19 @@ public final class ReactionStateManager {
         if (suppression != null && now > suppression.expireGameTime()) {
             stopSuppression(entity);
         }
+
+        // 9. Tick Hoarfrost Curse State (expiry only - the slow and wither are MobEffects whose
+        //    durations match, so there is nothing to re-assert)
+        HoarfrostState hoarfrost = HOARFROST_STATES.get(uuid);
+        if (hoarfrost != null && now > hoarfrost.expireGameTime()) {
+            stopHoarfrostCurse(entity);
+        }
+
+        // 10. Tick Element Amp State (the window closes on its own; nothing to re-assert)
+        ElementAmpState amp = ELEMENT_AMP_STATES.get(uuid);
+        if (amp != null && now > amp.expireGameTime()) {
+            stopElementAmp(entity);
+        }
     }
 
     @SubscribeEvent
@@ -561,9 +711,9 @@ public final class ReactionStateManager {
         ElementManager.removeElement(target, ElementIds.WATER, ElementEvents.RemovalReason.REPLACEMENT);
         ElementManager.removeElement(target, ElementIds.ICE, ElementEvents.RemovalReason.REPLACEMENT);
 
-        // Deal the ShatterReaction payoff as physical damage. Kept equal to
-        // ShatterReaction.execute so the same named payoff is one number.
-        target.hurt(target.damageSources().playerAttack(player), 5.0f);
+        // Deal the ShatterReaction payoff as physical damage, from the single source of truth
+        // in ShatterReaction so the same named payoff is one number.
+        target.hurt(target.damageSources().playerAttack(player), com.ember.duality.element.reaction.executor.ShatterReaction.SHATTER_DAMAGE);
 
         // Dispatch Shatter reaction packet to tracking clients
         CompoundTag meta = new CompoundTag();
@@ -579,7 +729,8 @@ public final class ReactionStateManager {
                 meta
         ));
 
-        Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=REACTION_RESULT reaction=duality:shatter target={} result=TRIGGERED damage=9.0", target.getUUID());
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=REACTION_RESULT reaction=duality:shatter target={} result=TRIGGERED damage={}",
+                target.getUUID(), com.ember.duality.element.reaction.executor.ShatterReaction.SHATTER_DAMAGE);
     }
 
     /**
@@ -646,6 +797,8 @@ public final class ReactionStateManager {
             VERDANCE_STATES.remove(uuid);
             BLIGHT_STATES.remove(uuid);
             SUPPRESSION_STATES.remove(uuid);
+            HOARFROST_STATES.remove(uuid);
+            ELEMENT_AMP_STATES.remove(uuid);
         }
     }
 
@@ -661,6 +814,8 @@ public final class ReactionStateManager {
             VERDANCE_STATES.remove(uuid);
             BLIGHT_STATES.remove(uuid);
             SUPPRESSION_STATES.remove(uuid);
+            HOARFROST_STATES.remove(uuid);
+            ELEMENT_AMP_STATES.remove(uuid);
         }
     }
 }

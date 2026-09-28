@@ -4,7 +4,7 @@ import com.ember.duality.element.skill.cast.CastState;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Mutable state container storing active vision, cast state, mana, energy, and combo history for a player.
+ * Mutable state container storing active vision, cast state, mana, and energy for a player.
  *
  * <p>The mana pool is the one resource the whole Charm ladder is priced against, so the two figures below
  * are balance and not defaults. The pool was 100 with a 2.0/s trickle, which was sized for a ladder whose
@@ -29,8 +29,6 @@ public final class PlayerSkillState {
     private double maxMana = 160.0;
     private double manaRegenPerTick = 0.3; // 6.0 mana per sec
     private double ultimateEnergy = 0.0;
-    private ResourceLocation lastCastSkillId = null;
-    private long lastCastTick = 0L;
     private ResourceLocation chargedSkillId = null;
     private double chargedManaCost = 0.0;
 
@@ -58,13 +56,6 @@ public final class PlayerSkillState {
     public double getUltimateEnergy() { return ultimateEnergy; }
     public void setUltimateEnergy(double energy) { this.ultimateEnergy = Math.max(0.0, Math.min(100.0, energy)); }
     public void addUltimateEnergy(double amount) { setUltimateEnergy(this.ultimateEnergy + amount); }
-
-    public ResourceLocation getLastCastSkillId() { return lastCastSkillId; }
-    public long getLastCastTick() { return lastCastTick; }
-    public void recordCast(ResourceLocation skillId, long tick) {
-        this.lastCastSkillId = skillId;
-        this.lastCastTick = tick;
-    }
 
     /**
      * Remembers what a cast was actually charged, so a refund can return that rather than the list price.

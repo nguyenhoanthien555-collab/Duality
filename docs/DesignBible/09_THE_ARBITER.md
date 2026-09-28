@@ -80,6 +80,8 @@ The Arbiter is what the player could become. It is the logical endpoint of the p
 
 The Arbiter exists above the standard Threat hierarchy. It is **Transcendent** — a tier reserved for this single entity. It is not Godlike. Godlike entities are rare and powerful, but they are natural creatures. The Arbiter is something else entirely — a being that exists outside the natural order.
 
+> **Resolved 2026-09-12:** this tier is now formal. 04_THREAT_FRAMEWORK's revision of the same date extended the hierarchy to seven tiers and defines Transcendent's full identity in its §4.7 (visual, audio, combat, environmental, narrative, player expectation), with the extension recorded in its §10.2. In code, `ThreatTier.TRANSCENDENT` is appended above GODLIKE, mapped to no `MobRarity`, and never rolled — summoned, never spawned. The framework was not bypassed; it was extended by its own contract.
+
 ### 3.3 Visual Identity
 
 The Arbiter appears as a towering humanoid figure, approximately four times the player's height, composed entirely of swirling Light and Darkness. Its form is unstable — shifting, flickering, never fully solid. One half of its body blazes with golden-white Light. The other half seethes with purple-black Darkness. The dividing line runs vertically down its center — a thin, jagged crack of pure white, like lightning frozen in glass.

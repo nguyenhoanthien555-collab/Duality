@@ -52,21 +52,26 @@ public final class PerfectParryRenderer {
         Player p = activeParry.player;
         if (p == null) { activeParry = null; return; }
 
-        // Expanding shield ring (entire duration)
+        // Expanding shield ring — 10 particles every other tick, not 24 every tick: the
+        // original density put ~300 particles on one parry and read as fireworks, not a
+        // split-second counter (owner feedback 2026-09-14). The read survives at a fifth.
         double ringRadius = 2.0 * progress;
-        int ringParticles = 24;
-        for (int i = 0; i < ringParticles; i++) {
-            double angle = (Math.PI * 2 * i) / ringParticles;
-            level.addParticle(ParticleTypes.END_ROD,
-                    p.getX() + Math.cos(angle) * ringRadius,
-                    p.getY() + 1.0,
-                    p.getZ() + Math.sin(angle) * ringRadius,
-                    0, 0, 0);
+        int tickIndex = (int) (elapsed / 50);
+        if (tickIndex % 2 == 0) {
+            int ringParticles = 10;
+            for (int i = 0; i < ringParticles; i++) {
+                double angle = (Math.PI * 2 * i) / ringParticles;
+                level.addParticle(ParticleTypes.END_ROD,
+                        p.getX() + Math.cos(angle) * ringRadius,
+                        p.getY() + 1.0,
+                        p.getZ() + Math.sin(angle) * ringRadius,
+                        0, 0, 0);
+            }
         }
 
-        // Metal spark burst (first 40% of sequence)
-        if (progress < 0.4f) {
-            for (int i = 0; i < 15; i++) {
+        // Metal spark burst — only the first two ticks, six particles each.
+        if (tickIndex < 2) {
+            for (int i = 0; i < 6; i++) {
                 double angle = RNG.nextDouble() * Math.PI * 2;
                 double dist = 1.0 + RNG.nextDouble() * 1.5;
                 level.addParticle(ParticleTypes.CRIT,

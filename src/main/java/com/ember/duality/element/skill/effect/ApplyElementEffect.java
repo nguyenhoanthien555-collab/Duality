@@ -38,15 +38,15 @@ public final class ApplyElementEffect implements SkillEffect {
     @Override
     public boolean execute(@Nonnull ElementSkillContext context, @Nonnull ElementSkill skill, @Nonnull LivingEntity target) {
         if (target == null) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} result=FAIL failureCode=NULL_TARGET reason=Target entity is null", skill.getId());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} result=FAIL failureCode=NULL_TARGET reason=Target entity is null", skill.getId());
             return false;
         }
         if (!target.isAlive()) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=TARGET_DEAD reason=Target entity is dead", skill.getId(), target.getUUID());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=TARGET_DEAD reason=Target entity is dead", skill.getId(), target.getUUID());
             return false;
         }
         if (target.level().isClientSide()) {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=CLIENT_SIDE_EXECUTION reason=State mutation must execute on server", skill.getId(), target.getUUID());
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=CLIENT_SIDE_EXECUTION reason=State mutation must execute on server", skill.getId(), target.getUUID());
             return false;
         }
 
@@ -66,10 +66,10 @@ public final class ApplyElementEffect implements SkillEffect {
         );
 
         if (applied) {
-            com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=APPLIED duration={} intensity={}",
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=APPLIED duration={} intensity={}",
                     target.getUUID(), targetElement, scaledDuration, scaledIntensity);
         } else {
-            com.ember.duality.Duality.LOGGER.warn("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=FAIL failureCode=STORAGE_REJECTED reason=ElementManager.applyElement returned false",
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=FAIL failureCode=STORAGE_REJECTED reason=ElementManager.applyElement returned false",
                     target.getUUID(), targetElement);
         }
 

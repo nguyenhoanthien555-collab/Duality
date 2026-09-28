@@ -77,50 +77,11 @@ public final class EliteIndicatorRenderer {
     }
 
     // ===== RENDER =====
-
-    @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
-        if (indicators.isEmpty()) return;
-
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) return;
-        GuiGraphics g = event.getGuiGraphics();
-        int w = mc.getWindow().getGuiScaledWidth();
-
-        // Snapshot under the lock, then draw outside it: the GUI calls below are slow next to a copy of
-        // at most MAX_INDICATORS entries, and holding the monitor across them would stall the server
-        // thread on every frame an elite happens to spawn.
-        List<Map.Entry<UUID, EliteIndicator>> visible;
-        synchronized (indicators) {
-            visible = new ArrayList<>(indicators.entrySet());
-        }
-
-        List<UUID> dead = new ArrayList<>();
-        int row = 0;
-
-        for (Map.Entry<UUID, EliteIndicator> entry : visible) {
-            EliteIndicator ind = entry.getValue();
-            if (ind.entity == null || !ind.entity.isAlive()) {
-                dead.add(entry.getKey());
-                continue;
-            }
-
-            int color = resolveColor(ind.profile);
-            String label = ind.profile.getDisplayName();
-
-            // Simple right-side indicator bar. The row counts what is actually drawn: it used to be the
-            // entry's position in the whole key set, which left a blank gap wherever a dead elite had
-            // not been swept yet, and rebuilt a list of every key once per entry per frame to find it.
-            int y = 50 + row * 16;
-            row++;
-            g.fill(w - 80, y, w - 10, y + 12, 0x44000000);
-            g.fill(w - 80, y, w - 78, y + 12, color);
-            g.drawString(mc.font, label, w - 74, y + 2, color);
-        }
-
-        for (UUID id : dead) indicators.remove(id);
-    }
+    //
+    // Removed 2026-09-14 at the owner's request — the right-edge elite list ("Skeletal Lord",
+    // up to 16 rows) was screen furniture they never asked for, and it filled on its own from
+    // natural elite spawns. Tracking stays so the event API and any future consumer still see
+    // the same state; nothing draws.
 
     /**
      * The indicator colour for an elite: its own authored {@code indicatorColor}, or its threat tier's
