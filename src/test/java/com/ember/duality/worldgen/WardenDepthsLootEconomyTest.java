@@ -150,9 +150,11 @@ class WardenDepthsLootEconomyTest {
                 "the boss chest pays apex items, not bulk currency");
         assertFalse(names.contains("duality:dark_piece"),
                 "the boss chest pays apex items, not bulk currency");
-        // The chase items that define the boss chest, still present.
+        // The chase items that define the boss chest, still present. The Warden's cache was de-lit to
+        // match its dark alignment (bug 6): the LIGHT saint_halo and celestial_core gave way to void_heart
+        // and relic_of_abyss, mirroring warden_dragon.json — so void_heart, not saint_halo, is now pinned.
         for (String apex : new String[]{"duality:warden_heart", "duality:abyssal_crown",
-                "duality:saint_halo", "duality:warrior_oath", "duality:origin_fragment"}) {
+                "duality:void_heart", "duality:warrior_oath", "duality:origin_fragment"}) {
             assertTrue(names.contains(apex), "the boss chest must still pay " + apex);
         }
     }

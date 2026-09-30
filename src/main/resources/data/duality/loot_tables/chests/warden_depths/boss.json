@@ -47,7 +47,7 @@
       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.5 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:abyssal_crown", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:saint_halo", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:void_heart", "weight": 3 },
         { "type": "minecraft:item", "name": "duality:warrior_oath", "weight": 3 }
       ]
     },
@@ -56,7 +56,7 @@
       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.2 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:void_crystal", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:celestial_core", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:relic_of_abyss", "weight": 2 },
         { "type": "minecraft:item", "name": "duality:origin_fragment", "weight": 1 }
       ]
     }

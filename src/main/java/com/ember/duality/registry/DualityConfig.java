@@ -98,16 +98,12 @@ public final class DualityConfig {
     // (the mod registers no CLIENT-type config); the value only gates rendering.
     public static ForgeConfigSpec.BooleanValue showAlignmentOverlay;
 
-    // The Secret Saber — defaults live in SaberRules, the single authority on the weapon's numbers.
-    // Unlike the Arbiter section this master switch defaults true: the saber ships live, and only
-    // its discovery is secret. creative_tab_visible is the secrecy dial — the weapon is not in the
-    // creative tab by default; it is found, not browsed.
+    // The Secret Saber — now a plain vanilla Netherite sword; the only per-tier variation is cosmetic
+    // (name, rarity, blade colour), so there is no numbers file behind it any more. This master switch
+    // defaults true: the saber ships live, and only its discovery is secret. creative_tab_visible is the
+    // secrecy dial — the weapon is not in the creative tab by default; it is found, not browsed.
     public static ForgeConfigSpec.BooleanValue saberEnabled;
     public static ForgeConfigSpec.BooleanValue saberCreativeTabVisible;
-    public static ForgeConfigSpec.DoubleValue saberBonusDamage;
-    public static ForgeConfigSpec.BooleanValue saberComboBeamEnabled;
-    public static ForgeConfigSpec.BooleanValue saberChargedSlashEnabled;
-    public static ForgeConfigSpec.BooleanValue saberPlungeEnabled;
 
     /**
      * Reads the saber master switch defensively (same contract as {@link #showAlignmentOverlay}):
@@ -115,38 +111,6 @@ public final class DualityConfig {
      */
     public static boolean saberEnabled() {
         return saberEnabled == null || saberEnabled.get();
-    }
-
-    /**
-     * Reads the saber's bonus damage defensively: the SaberRules default before config load.
-     */
-    public static double saberBonusDamage() {
-        return saberBonusDamage == null ? com.ember.duality.saber.SaberRules.BONUS_DAMAGE : saberBonusDamage.get();
-    }
-
-    /**
-     * Whether the 5-hit combo beam finisher fires. Defaults true (ships live); reads defensively so an
-     * unloaded config never silently disables it. Independent of the master switch — turning this off
-     * keeps the melee saber whole, just without the ranged finisher.
-     */
-    public static boolean saberComboBeamEnabled() {
-        return saberComboBeamEnabled == null || saberComboBeamEnabled.get();
-    }
-
-    /**
-     * Whether the hold-right-click charged heavy slash is enabled. Defaults true; reads defensively.
-     * Independent of the master switch — off keeps the normal melee + combo beam, without the charge.
-     */
-    public static boolean saberChargedSlashEnabled() {
-        return saberChargedSlashEnabled == null || saberChargedSlashEnabled.get();
-    }
-
-    /**
-     * Whether the airborne plunge attack (jump + attack → downward slam) is enabled. Defaults true; reads
-     * defensively. Independent of the master switch.
-     */
-    public static boolean saberPlungeEnabled() {
-        return saberPlungeEnabled == null || saberPlungeEnabled.get();
     }
 
     /**
@@ -343,9 +307,9 @@ public final class DualityConfig {
 
         B.push("saber");
         saberEnabled = B
-                .comment("Master switch for the Z Saber (ZX Saber once upgraded). false parks the whole",
-                        "weapon: the swing engine stops (held sabers are ordinary Netherite swords), the",
-                        "slash trail never fires, and the creative tab entry is hidden. The item stays",
+                .comment("Master switch for the Z Saber (ZX Saber once upgraded). The saber is a plain",
+                        "Netherite sword in every case; this flag gates its creative-tab entry (together",
+                        "with creative_tab_visible) rather than any combat behaviour. The item stays",
                         "registered so existing worlds keep their stacks.")
                 .define("enabled", true);
         saberCreativeTabVisible = B
@@ -353,27 +317,6 @@ public final class DualityConfig {
                         "secret, found through its own acquisition hook, not browsed next to the",
                         "other weapons. Flip this to true to hand it out in creative.")
                 .define("creative_tab_visible", false);
-        saberBonusDamage = B
-                .comment("The saber's bonus slash damage per hit in the active window, before the",
-                        "tier multiplier (BLACK deals 1.5x). This is the arc-sweep line only — the",
-                        "vanilla sword line the weapon carries is untouched.")
-                .defineInRange("bonus_damage", com.ember.duality.saber.SaberRules.BONUS_DAMAGE, 0.0, 100.0);
-        saberComboBeamEnabled = B
-                .comment("The 5-hit combo beam finisher: five consecutive swings fire a forward energy",
-                        "slash for half the base slash damage (green for Z, black-purple for ZX). false",
-                        "keeps the melee saber whole but drops the ranged finisher. Independent of the",
-                        "master switch above.")
-                .define("combo_beam_enabled", true);
-        saberChargedSlashEnabled = B
-                .comment("The hold-right-click charged heavy slash: hold to charge (~1s), release for a",
-                        "wide, heavy lunging slash on a 3s cooldown. false removes the charged slash but",
-                        "keeps the normal melee and the combo beam. Independent of the master switch.")
-                .define("charged_slash_enabled", true);
-        saberPlungeEnabled = B
-                .comment("The airborne plunge attack: attack while off the ground to slam straight down,",
-                        "dealing an AoE hit on impact scaled by how far you fell. false removes it.",
-                        "Independent of the master switch.")
-                .define("plunge_enabled", true);
         B.pop();
 
         com.ember.duality.element.ElementConfig.register(B);

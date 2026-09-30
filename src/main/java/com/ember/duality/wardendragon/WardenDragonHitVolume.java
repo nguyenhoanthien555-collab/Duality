@@ -59,6 +59,25 @@ public final class WardenDragonHitVolume {
     }
 
     /**
+     * Where a mouth-emitted skill leaves the body: forward of the dragon's position by
+     * {@link WardenDragonAttack#MOUTH_FORWARD} along its facing, and up by
+     * {@link WardenDragonAttack#MOUTH_HEIGHT_FRACTION} of its height. The breath weapons cast from the
+     * head rather than the torso centre, so their damage volume and every server-drawn cue start at the
+     * snout the animation shows roaring, not a body-length behind it.
+     *
+     * <p>Facing yaw, the same {@code directionFromRotation(0, yaw)} the axis uses, so the mouth advances
+     * exactly along the heading the arc opens down. Additive to {@link #origin} and {@link #axis} rather
+     * than folded into either, because those two are byte-pinned by the shape tests.
+     */
+    public static Vec3 mouthOrigin(Vec3 position, double bbHeight, float facingYawDegrees) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, facingYawDegrees);
+        return new Vec3(
+                position.x + forward.x * WardenDragonAttack.MOUTH_FORWARD,
+                position.y + bbHeight * WardenDragonAttack.MOUTH_HEIGHT_FRACTION,
+                position.z + forward.z * WardenDragonAttack.MOUTH_FORWARD);
+    }
+
+    /**
      * Whether {@code candidate} is inside {@code attack}'s volume.
      *
      * <p>Three independent tests, cheapest first: horizontal distance against the resolved reach, vertical

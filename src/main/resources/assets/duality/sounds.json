@@ -1120,51 +1120,5 @@
         "pitch": 0.9
       }
     ]
-  },
-  "saber_slash": {
-    "subtitle": "subtitles.duality.saber_slash",
-    "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.sweep",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 1.25
-      },
-      {
-        "name": "minecraft:item.trident.throw",
-        "type": "event",
-        "volume": 0.55,
-        "pitch": 1.7
-      },
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.9
-      }
-    ]
-  },
-  "saber_impact": {
-    "subtitle": "subtitles.duality.saber_impact",
-    "sounds": [
-      {
-        "name": "minecraft:entity.player.attack.crit",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 1.3
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.45
-      },
-      {
-        "name": "minecraft:block.conduit.attack.target",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.9
-      }
-    ]
   }
 }

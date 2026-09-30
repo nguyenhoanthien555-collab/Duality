@@ -348,7 +348,7 @@ public class ModItems {
 
     // The Secret Saber — the independent secret weapon (see the com.ember.duality.saber package).
     // One item id, two tiers on stack NBT (GREEN as found, BLACK after the hidden upgrade): the
-    // variants share rig, clips, hilt and moveset by design, so they share one registration. Not
+    // variants share rig, hilt and idle clip by design, so they share one registration. Not
     // part of the trident map, not part of any Charm ladder — it is deliberately outside every
     // family. Rarity is stack-derived (see SecretSaberItem#getRarity), so nothing is set here.
     public static final RegistryObject<Item> SECRET_SABER =

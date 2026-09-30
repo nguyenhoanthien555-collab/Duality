@@ -158,6 +158,10 @@ public final class WardenDragonImpact {
      * hand-started attack, not a second code path the fight can take.
      */
     static Vec3 volumeOrigin(WardenDragonEntity dragon, WardenDragonAttack attack) {
+        if (attack.emitsFromMouth()) {
+            return WardenDragonHitVolume.mouthOrigin(
+                    dragon.position(), dragon.getBbHeight(), dragon.getYRot());
+        }
         if (!attack.isAnchoredVolume()) {
             return WardenDragonHitVolume.origin(attack, dragon.position(), dragon.getBbHeight());
         }

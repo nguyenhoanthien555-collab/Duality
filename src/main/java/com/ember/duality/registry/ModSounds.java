@@ -91,15 +91,6 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> HAZARD_FROST_SPORE = register("hazard_frost_spore");
     public static final RegistryObject<SoundEvent> HAZARD_SPORE_BATTERY = register("hazard_spore_battery");
 
-    // Secret Saber — two beats: the swing and the contact. Composed from vanilla files in
-    // sounds.json like every other event here, and deliberately NOT the trident's voice: the
-    // saber is an independent weapon, so its slash is a sword sweep with an energy shimmer
-    // layered over it, and its impact is a crit with an amethyst edge — nothing that would read
-    // as "the trident's family" or as any element. The tier's character is pitch-shifted in code
-    // (BLACK lower, GREEN higher), so one pair of events serves both variants.
-    public static final RegistryObject<SoundEvent> SABER_SLASH = register("saber_slash");
-    public static final RegistryObject<SoundEvent> SABER_IMPACT = register("saber_impact");
-
     // Voice sounds — replace .ogg files with real voice acting
     public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");    public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_ANCIENT = register("relic_voice_ancient");

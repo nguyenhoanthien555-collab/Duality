@@ -40,21 +40,6 @@ public class ModEntities {
             );
 
     /**
-     * Secret Saber combo beam — the forward energy slash the fifth swing of a combo fires. Fast and
-     * short-lived, so it needs a tight update interval like the skill projectile; the box is small since
-     * it is a thin wave.
-     */
-    public static final RegistryObject<EntityType<com.ember.duality.saber.SaberBeamProjectile>> SABER_BEAM =
-            ENTITY_TYPES.register("saber_beam", () ->
-                    EntityType.Builder.<com.ember.duality.saber.SaberBeamProjectile>of(
-                                    com.ember.duality.saber.SaberBeamProjectile::new, MobCategory.MISC)
-                            .sized(0.4f, 0.4f)
-                            .clientTrackingRange(64)
-                            .updateInterval(1)
-                            .build("saber_beam")
-            );
-
-    /**
      * Bloom Core. Never moves, so the update interval only gates position packets - its synched
      * remaining-tick counter still propagates promptly.
      */
@@ -151,7 +136,7 @@ public class ModEntities {
     public static final RegistryObject<EntityType<WardenDragonEntity>> WARDEN_DRAGON =
             ENTITY_TYPES.register("warden_dragon", () ->
                     EntityType.Builder.<WardenDragonEntity>of(WardenDragonEntity::new, MobCategory.MONSTER)
-                            .sized(6.0f, 8.0f)
+                            .sized(10.0f, 8.0f)
                             .clientTrackingRange(128)
                             .updateInterval(1)
                             .build("warden_dragon")

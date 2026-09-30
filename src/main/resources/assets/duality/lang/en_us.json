@@ -722,8 +722,5 @@
   "subtitles.duality.hazard_spore_battery": "Spore battery zaps",
   "item.duality.secret_saber": "Z Saber",
   "item.duality.secret_saber.black": "ZX Saber",
-  "tooltip.duality.secret_saber.lore": "Its origin is not written anywhere.",
-  "tooltip.duality.secret_saber.combo": "Five unbroken strikes loose an energy slash.",
-  "subtitles.duality.saber_slash": "Z Saber slashes",
-  "subtitles.duality.saber_impact": "Z Saber strikes true"
+  "tooltip.duality.secret_saber.lore": "Its origin is not written anywhere."
 }

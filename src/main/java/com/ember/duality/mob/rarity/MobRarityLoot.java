@@ -1,7 +1,10 @@
 package com.ember.duality.mob.rarity;
 
 import com.ember.duality.Duality;
+import com.ember.duality.alignment.Affinity;
+import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.registry.ModItems;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,8 +14,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -106,7 +111,7 @@ public final class MobRarityLoot {
         // by-product of fall damage, cacti, or mob-on-mob kills.
         if (!(event.getSource().getEntity() instanceof ServerPlayer)) return;
 
-        List<RegistryObject<Item>> pool = poolFor(rarity);
+        List<RegistryObject<Item>> pool = filterByOrigin(poolFor(rarity), originAffinity(entity));
         if (pool.isEmpty()) return;
 
         int looting = event.getLootingLevel();
@@ -182,5 +187,42 @@ public final class MobRarityLoot {
                 entity.getX(), entity.getY() + 0.5, entity.getZ(), stack);
         drop.setDefaultPickUpDelay();
         event.getDrops().add(drop);
+    }
+
+    /**
+     * The alignment a mob's drops inherit from what it is. The Warden and the Warden Dragon are
+     * creatures of the dark, so their hauls must not include Light relics - a saint's halo off a
+     * thing of the abyss is the tonal miss the alignment economy exists to prevent. Every other mob
+     * reads {@link Affinity#NEUTRAL}, which {@link #filterByOrigin} treats as no restriction.
+     */
+    private static Affinity originAffinity(LivingEntity entity) {
+        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        if (id != null && (id.equals(new ResourceLocation("minecraft", "warden"))
+                || id.equals(new ResourceLocation(Duality.MOD_ID, "warden_dragon")))) {
+            return Affinity.DARK;
+        }
+        return Affinity.NEUTRAL;
+    }
+
+    /**
+     * Hands a dark creature its dark and neutral pieces, never its opposite polarity. A LIGHT or DARK
+     * origin forbids the other pole; NEUTRAL and BALANCED origins restrict nothing and return the pool
+     * untouched. If the filter would empty the pool - a tier that happens to hold only the forbidden
+     * polarity - the full pool is handed back rather than dropping nothing, so origin filtering can
+     * only narrow a haul, never erase it.
+     */
+    private static List<RegistryObject<Item>> filterByOrigin(
+            List<RegistryObject<Item>> pool, Affinity origin) {
+        if (origin != Affinity.LIGHT && origin != Affinity.DARK) {
+            return pool;
+        }
+        Affinity forbidden = origin == Affinity.DARK ? Affinity.LIGHT : Affinity.DARK;
+        List<RegistryObject<Item>> filtered = new ArrayList<>();
+        for (RegistryObject<Item> item : pool) {
+            if (AlignmentManager.affinityOf(item.getId()) != forbidden) {
+                filtered.add(item);
+            }
+        }
+        return filtered.isEmpty() ? pool : filtered;
     }
 }

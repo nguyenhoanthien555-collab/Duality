@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class WardenDragonHitVolumeTest {
 
-    /** {@code ModEntities} registers {@code EntityType.Builder.sized(6.0f, 8.0f)}. Blocker B2 may change it. */
-    private static final double BB_WIDTH = 6.0;
+    /** {@code ModEntities} registers {@code EntityType.Builder.sized(10.0f, 8.0f)}. Blocker B2 may change it. */
+    private static final double BB_WIDTH = 10.0;
     private static final double BB_HEIGHT = 8.0;
 
     /** The dragon's feet, at a y far from zero so a sign error in the vertical test cannot pass by luck. */
@@ -100,14 +100,14 @@ class WardenDragonHitVolumeTest {
     void theCornerOfTheGatheringBoxIsNotInTheCircle() {
         WardenDragonAttack attack = WardenDragonAttack.GROUND_POUND;
         double reach = attack.horizontalReach(BB_WIDTH);
-        assertEquals(7.0, reach, 1.0e-9, "Three blocks of body plus four of authored reach");
+        assertEquals(9.0, reach, 1.0e-9, "Five blocks of body plus four of authored reach");
 
         AABB atCorner = standingAt(reach - 0.2, reach - 0.2);
         Vec3 origin = WardenDragonHitVolume.origin(attack, FEET, BB_HEIGHT);
         assertTrue(WardenDragonHitVolume.gatheringBox(attack, origin, BB_WIDTH).intersects(atCorner),
                 "The broad phase really does gather this candidate, so the filter is what must reject it");
         assertFalse(covers(attack, atCorner),
-                "A cube corner reaches sqrt(2) of the reach - nine blocks out of a seven-block slam");
+                "A cube corner reaches sqrt(2) of the reach - twelve blocks out of a nine-block slam");
         assertTrue(covers(attack, standingAt(reach - 0.5, 0.0)),
                 "The same distance straight along an axis is inside, which is what makes it a circle");
     }

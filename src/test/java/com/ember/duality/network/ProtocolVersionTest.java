@@ -24,8 +24,8 @@ class ProtocolVersionTest {
     private static final Path MOD_NETWORK =
             Path.of("src", "main", "java", "com", "ember", "duality", "network", "ModNetwork.java");
 
-    /** Registrations at the time the saber plunge-impact packet was appended. */
-    private static final int EXPECTED_PACKET_COUNT = 30;
+    /** Registrations after the saber's three packets were removed with its custom combat. */
+    private static final int EXPECTED_PACKET_COUNT = 27;
 
     private static String source() {
         assertTrue(Files.isRegularFile(MOD_NETWORK),
@@ -46,14 +46,15 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The protocol version is 12")
-    void protocolVersionIsTwelve() {
-        // Bumped from 11 when the saber plunge-impact packet was appended — registered last, so no
-        // existing ID moved; but a client on 11 has no ID 29 and must be refused at handshake rather
-        // than silently never drawing the plunge shockwave ring.
-        assertTrue(source().contains("PROTOCOL_VERSION = \"12\""),
-                "ModNetwork must declare protocol version 12");
-        assertFalse(source().contains("PROTOCOL_VERSION = \"11\""));
+    @DisplayName("The protocol version is 13")
+    void protocolVersionIsThirteen() {
+        // Bumped from 12 when the saber's three packets (the S2C slash, the C2S swing request and the
+        // S2C plunge-impact — old IDs 27/28/29) were removed along with its custom combat: it is now a
+        // plain vanilla sword and sends nothing. They were the last three IDs, so nothing below them
+        // moved; but a client on 12 still expects IDs 27-29 and must be refused at handshake.
+        assertTrue(source().contains("PROTOCOL_VERSION = \"13\""),
+                "ModNetwork must declare protocol version 13");
+        assertFalse(source().contains("PROTOCOL_VERSION = \"12\""));
     }
 
     @Test

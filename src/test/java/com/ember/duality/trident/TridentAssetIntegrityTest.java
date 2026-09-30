@@ -74,12 +74,12 @@ class TridentAssetIntegrityTest {
 
     /**
      * The actions the entity/item actually drive; every one must exist in the shipped file. REASSEMBLE
-     * is deliberately absent — Phase 2.9 dropped that beat with the head-only model (the whole weapon
-     * returns and is caught the vanilla way), so the clip is retained in the file (see {@link #ACTIONS})
-     * but is no longer played.
+     * and SPIN are deliberately absent — Phase 2.9 dropped REASSEMBLE with the head-only model, and the
+     * flight was later made rigid, tip-forward like a vanilla trident (no end-over-end tumble), so SPIN
+     * is retained in the file (see {@link #ACTIONS}, {@link #LOOPING}) but is no longer played.
      */
     private static final Set<String> PLAYED_BY_ENTITY = Set.of(
-            "SPIN", "COMMAND", "DETACH", "ATTACK_PIERCE", "ATTACK_SLASH", "ATTACK_DIVE",
+            "COMMAND", "DETACH", "ATTACK_PIERCE", "ATTACK_SLASH", "ATTACK_DIVE",
             "IMPACT", "RETURN");
 
     private static final Set<String> LOOPING = Set.of("IDLE", "SPIN");

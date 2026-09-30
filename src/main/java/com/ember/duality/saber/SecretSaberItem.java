@@ -1,22 +1,14 @@
 package com.ember.duality.saber;
 
-import com.ember.duality.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoItem;
@@ -32,28 +24,21 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The Secret Saber — a fast melee weapon whose whole identity is THE SLASH.
+ * The Secret Saber — a compact hilt that projects a long, clean energy blade: GREEN in the base
+ * form (Z Saber), BLACK once upgraded (ZX Saber; power, never Darkness). It is an independent secret
+ * weapon, deliberately outside every family the mod already has: not a tenth Primordial Trident
+ * Aspect, not a faction weapon, not an elemental focus. Its element and alignment are intentionally
+ * unresolved — the tooltip says {@code ???} and nothing in this class ever calls {@code ElementAPI},
+ * so the saber generates no afflictions and no reaction, by construction rather than by discipline.
  *
- * <p>A compact hilt projects a long, clean energy blade: GREEN in the base form, BLACK once upgraded
- * (power, never Darkness). It is an independent secret weapon, deliberately outside every family the
- * mod already has: not a tenth Primordial Trident Aspect, not a faction weapon, not an elemental
- * focus. Its element and alignment are intentionally unresolved — the tooltip says {@code ???} and
- * nothing in this class ever calls {@code ElementAPI}, so the saber generates no afflictions and no
- * reaction, by construction rather than by discipline.
+ * <p><b>Combat.</b> A plain vanilla Netherite-tier sword: left-click connects for honest melee
+ * damage with no extra rider and no custom swing engine, so the saber is exactly as elemental as an
+ * iron sword. Right-click does nothing.
  *
- * <p><b>Combat.</b> The melee line is a vanilla Netherite-tier sword — a swing that connects deals
- * honest melee damage with no extra rider, so the saber is exactly as elemental as an iron sword. The
- * animation-driven chain lives in {@link SaberAttackState}: each swing cycles a direction
- * (horizontal → vertical → diagonal → reverse-diagonal), and the swing's own tick window — not the key
- * press — decides when the slash trail fires and when the bonus reach is live.
- *
- * <p><b>Presentation.</b> The held weapon is a GeckoLib mesh (hilt + projected blade): IDLE is the
- * rest state, and each swing direction has its own one-shot clip, triggered on every client by the
- * same S2C packet that drives the slash ribbon. The clips are authored to SaberArc — the arc the
- * trail samples and the hit window sweeps — so mesh, ribbon and damage all describe one cut; the
- * trajectory-driven ribbon itself is rendered by the client's saber trail renderer, not a particle
- * burst. Same rig, same clips, one material parameter — GREEN or BLACK — through
- * {@link SaberTier#energyColor()}.
+ * <p><b>Presentation.</b> The held weapon is a GeckoLib mesh (hilt + projected blade) that loops a
+ * single IDLE clip; the projected blade is emissive, drawn by an auto-glowing layer keyed to a
+ * {@code _glowmask} companion texture. The only things that differ between the two variants are the
+ * blade colour, the display name and the rarity — all a function of the stack's {@link SaberTier}.
  */
 public class SecretSaberItem extends SwordItem implements GeoItem {
 
@@ -63,54 +48,9 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
 
     public SecretSaberItem(Properties properties) {
         // Netherite tier, fast: -1.6F attack speed mod puts the saber at the quick end of the sword
-        // family. The tier's own damage multiplier (SaberTier) applies to the bonus line in
-        // SaberCombat, not to this base — the base is the weapon; the bonus is the variant.
+        // family. Plain vanilla melee — no bonus line and no swing engine; the SaberTier is cosmetic
+        // only (name, rarity, blade colour).
         super(Tiers.NETHERITE, 3, -1.6F, properties.stacksTo(1).fireResistant());
-    }
-
-    // ------------------------------------------------------------------
-    // Charged heavy slash (hold right-click)
-    // ------------------------------------------------------------------
-
-    /** No arm-lower pose while charging — the saber is held ready; the charge reads through its VFX. */
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.NONE;
-    }
-
-    /** Bow-length hold: the wielder charges for as long as right-click is held; the threshold is short. */
-    @Override
-    public int getUseDuration(ItemStack stack) {
-        return 72000;
-    }
-
-    /**
-     * Right-click begins charging the heavy slash. Gated on both the master switch and the charged-slash
-     * toggle; when off, right-click is inert (an ordinary sword's right-click does nothing).
-     */
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!com.ember.duality.registry.DualityConfig.saberEnabled()
-                || !com.ember.duality.registry.DualityConfig.saberChargedSlashEnabled()) {
-            return InteractionResultHolder.pass(stack);
-        }
-        player.startUsingItem(hand);
-        return InteractionResultHolder.consume(stack);
-    }
-
-    /**
-     * Release: the server resolves the charged slash from how long right-click was held
-     * ({@link SaberCombat#releaseCharge}). A hold below the charge threshold fizzles. Server-authoritative
-     * — the client's release is only the trigger; only the server hurts anything.
-     */
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        if (level.isClientSide() || !(entity instanceof ServerPlayer player)) {
-            return;
-        }
-        int heldTicks = getUseDuration(stack) - timeLeft;
-        SaberCombat.releaseCharge(player, heldTicks);
     }
 
     // ------------------------------------------------------------------
@@ -136,13 +76,6 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
                 .append(Component.literal("????").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.BOLD)));
         tooltip.add(Component.translatable("tooltip.duality.secret_saber.lore")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-        // One mechanic hint — the combo finisher — in the tier's own energy colour. Kept to a single
-        // line so the element/alignment mystery above stays the tooltip's focus.
-        if (com.ember.duality.registry.DualityConfig.saberComboBeamEnabled()) {
-            tooltip.add(Component.translatable("tooltip.duality.secret_saber.combo")
-                    .withStyle(SaberTier.of(stack) == SaberTier.BLACK
-                            ? ChatFormatting.DARK_PURPLE : ChatFormatting.GREEN));
-        }
     }
 
     /**
@@ -170,33 +103,8 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
     }
 
     // ------------------------------------------------------------------
-    // Combat
+    // GeckoLib: the held weapon is the real mesh — a single looping idle
     // ------------------------------------------------------------------
-
-    /**
-     * The one server-side hook on the melee line itself: a landed vanilla hit plays the saber's
-     * contact cue. The swing state machine ({@code SaberCombat}) is driven from the attack event,
-     * not from here — {@code hurtEnemy} only fires when vanilla already accepted the hit, which is
-     * a subset of the swings the animation shows.
-     */
-    @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (!attacker.level().isClientSide && attacker.level() instanceof ServerLevel level) {
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    ModSounds.SABER_IMPACT.get(), SoundSource.PLAYERS, 0.8F,
-                    SaberTier.of(stack) == SaberTier.BLACK ? 0.8F : 1.1F);
-        }
-        return super.hurtEnemy(stack, target, attacker);
-    }
-
-    // ------------------------------------------------------------------
-    // GeckoLib: the held weapon is the real mesh — idle at rest, one clip per cut
-    // ------------------------------------------------------------------
-
-    /** The clip name for a swing direction — the one spelling shared by the .blend, the JSON and this controller. */
-    public static String slashClip(SaberAttackState.SlashDirection direction) {
-        return "SLASH_" + direction.name();
-    }
 
     @Override
     public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
@@ -227,14 +135,10 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Transition 0: every slash clip opens and closes on the rest pose (IDLE's frame 0), so the
-        // cut back to idle is seamless — and the strike lands on the trigger tick instead of
-        // smearing in over a four-tick blend.
+        // No swing engine — the held mesh just loops its rest pose. One controller, named "main"
+        // (the id the renderer resolves), running the idle predicate.
         AnimationController<SecretSaberItem> main =
                 new AnimationController<>(this, "main", 0, this::idleAnimation);
-        for (SaberAttackState.SlashDirection direction : SaberAttackState.SlashDirection.values()) {
-            main.triggerableAnim(slashClip(direction), RawAnimation.begin().thenPlay(slashClip(direction)));
-        }
         controllers.add(main);
     }
 

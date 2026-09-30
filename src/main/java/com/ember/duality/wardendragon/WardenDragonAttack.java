@@ -332,6 +332,18 @@ public enum WardenDragonAttack {
     /** A snare's amplifier: Slowness II. */
     public static final int EFFECT_SNARE_AMPLIFIER = 1;
 
+    // ===== MOUTH ORIGIN =====
+    // Where a breath weapon leaves the body. The sonic roar and the elemental breath are cast from the
+    // head, not from the dragon's centre - a beam that erupts from the middle of the torso reads as
+    // coming from nowhere and lands its damage a body-length short of where the mouth points. These two
+    // numbers move that origin forward of the position and up the height, and WardenDragonHitVolume
+    // turns them into a world point so damage and every server VFX leave the same place.
+
+    /** How far forward of the dragon's position a mouth-emitted skill originates, in blocks. */
+    public static final double MOUTH_FORWARD = 4.1;
+    /** How far up the dragon's height the mouth sits, as a fraction of its height. */
+    public static final double MOUTH_HEIGHT_FRACTION = 0.35;
+
     /** Whether a reach is measured from the dragon's collision box or from its position. */
     public enum ReachBasis {
         /**
@@ -570,6 +582,15 @@ public enum WardenDragonAttack {
      */
     public boolean isRearArc() {
         return Math.abs(this.axisOffsetDegrees) > 90.0F;
+    }
+
+    /**
+     * True for the breath weapons cast from the head - the sonic roar and the elemental breath. Their
+     * volume and cues leave the mouth ({@link WardenDragonHitVolume#mouthOrigin}) instead of the torso
+     * centre every other attack measures from, so both read as erupting from where the animation roars.
+     */
+    public boolean emitsFromMouth() {
+        return this == SONIC_ROAR || this == ELEMENTAL_BREATH;
     }
 
     /**

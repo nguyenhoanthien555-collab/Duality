@@ -7,6 +7,7 @@ import com.ember.duality.wardendragon.client.mesh.WeightedMeshEntityRenderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -84,6 +85,21 @@ public final class WardenDragonRenderer
             }
         }
         this.drawTelegraph(entity, shape, entity.telegraphAnchor(), partialTicks, poseStack, buffer);
+    }
+
+    /**
+     * Faces the mesh the way the fight does. The G1 source is authored looking down +Z, but a mob's
+     * forward is -Z: {@code getYRot()} - which the damage volumes and the target-facing brain both
+     * read - points the head-on arc one way while the unturned mesh showed its tail. Everything that
+     * deals or aims damage already agreed with the yaw; only the drawn body disagreed, so the fix is a
+     * half-turn on the mesh alone. This runs inside {@code super.render}'s pushed frame and is undone
+     * before it returns, so the telegraph overlay - drawn afterwards on the entry pose - is untouched.
+     */
+    @Override
+    protected void applyRotations(WardenDragonEntity animatable, PoseStack poseStack,
+                                  float ageInTicks, float rotationYaw, float partialTick) {
+        super.applyRotations(animatable, poseStack, ageInTicks, rotationYaw, partialTick);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
     }
 
     /**

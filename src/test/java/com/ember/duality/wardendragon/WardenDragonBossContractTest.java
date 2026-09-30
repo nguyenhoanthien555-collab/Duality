@@ -47,7 +47,7 @@ class WardenDragonBossContractTest {
     }
 
     /**
-     * The Blender source stands 37 blocks tall and 77 long; the registered hitbox is 6 by 8. Both
+     * The Blender source stands 37 blocks tall and 77 long; the registered hitbox is 10 by 8. Both
      * renderers must draw at the one scale that reconciles the two, read from the entity beside the
      * box it agrees with - a renderer that scales itself, or one renderer that scales and the other
      * that does not, is the dragon and its benchmark silently disagreeing about what they measure.

@@ -38,8 +38,6 @@ public final class ModClientEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.SKILL_PROJECTILE.get(), ProjectileRenderer::new);
-        event.registerEntityRenderer(ModEntities.SABER_BEAM.get(),
-                com.ember.duality.saber.client.SaberBeamProjectileRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOM_CORE.get(), BloomCoreRenderer::new);
         event.registerEntityRenderer(ModEntities.STORM_CELL.get(), StormCellRenderer::new);
         event.registerEntityRenderer(ModEntities.MAGMA_PUDDLE.get(), MagmaPuddleRenderer::new);

@@ -241,17 +241,16 @@ class SaberAssetIntegrityTest {
     // ---- Animation ----
 
     @Test
-    @DisplayName("animation: IDLE plus the four slash clips, IDLE loop-smooth on every channel")
+    @DisplayName("animation: a single looping IDLE clip, loop-smooth on every channel")
     void animationIdleClip() throws Exception {
         JsonObject anim = parse(ASSETS.resolve(Path.of("animations", "entity", "secret_saber.animation.json")));
         assertEquals("1.8.0", anim.getAsJsonPrimitive("format_version").getAsString());
 
         JsonObject animations = anim.getAsJsonObject("animations");
-        // IDLE plus one clip per swing direction: the held mesh plays the cuts itself, on the same
-        // arc the trail ribbon samples — the full clip-level contract lives in
-        // SaberAnimationContractTest; this pins that the set ships at all.
-        assertEquals(5, animations.size(),
-                "IDLE plus SLASH_{HORIZONTAL,VERTICAL,DIAGONAL,REVERSE_DIAGONAL} — the mesh plays every cut");
+        // The saber is a plain vanilla sword now: the held mesh only loops its rest pose, so IDLE is
+        // the whole clip set. The four SLASH_* cuts went with the removed combat engine.
+        assertEquals(1, animations.size(),
+                "IDLE only — the mesh no longer plays authored cuts");
         JsonObject idle = animations.getAsJsonObject("IDLE");
         assertEquals(true, idle.getAsJsonPrimitive("loop").getAsBoolean());
         assertEquals(1.6, idle.getAsJsonPrimitive("animation_length").getAsDouble(), 1e-9);
@@ -314,29 +313,7 @@ class SaberAssetIntegrityTest {
     // ---- Sounds and language ----
 
     @Test
-    @DisplayName("sounds: slash and impact are layered vanilla events, no shipped audio files")
-    void soundsAreVanillaLayers() throws Exception {
-        JsonObject sounds = parse(ASSETS.resolve("sounds.json"));
-
-        for (String event : new String[]{"saber_slash", "saber_impact"}) {
-            JsonObject entry = sounds.getAsJsonObject(event);
-            assertNotNull(entry, "sound event " + event + " missing");
-            assertNotNull(entry.getAsJsonPrimitive("subtitle"));
-
-            JsonArray layers = entry.getAsJsonArray("sounds");
-            assertTrue(layers.size() >= 2, event + " layers at least two sounds");
-            for (JsonElement layerElement : layers) {
-                JsonObject layer = layerElement.getAsJsonObject();
-                assertTrue(layer.getAsJsonPrimitive("name").getAsString().startsWith("minecraft:"),
-                        event + " references vanilla audio only");
-                double volume = layer.getAsJsonPrimitive("volume").getAsDouble();
-                assertTrue(volume > 0.0 && volume <= 1.0, "layer volume inside (0, 1]");
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("lang: item name, secret lore tooltip and both subtitles exist")
+    @DisplayName("lang: item name and the secret lore tooltip exist for both tiers")
     void langKeys() throws Exception {
         JsonObject lang = parse(ASSETS.resolve(Path.of("lang", "en_us.json")));
         // One item id, two tier-derived display names (SecretSaberItem#getName): the base blade is the
@@ -344,10 +321,6 @@ class SaberAssetIntegrityTest {
         assertEquals("Z Saber", lang.getAsJsonPrimitive("item.duality.secret_saber").getAsString());
         assertEquals("ZX Saber", lang.getAsJsonPrimitive("item.duality.secret_saber.black").getAsString());
         assertTrue(lang.getAsJsonPrimitive("tooltip.duality.secret_saber.lore").getAsString().length() > 10);
-        // The one mechanic hint on the tooltip — the combo beam finisher.
-        assertTrue(lang.getAsJsonPrimitive("tooltip.duality.secret_saber.combo").getAsString().length() > 10);
-        assertNotNull(lang.getAsJsonPrimitive("subtitles.duality.saber_slash"));
-        assertNotNull(lang.getAsJsonPrimitive("subtitles.duality.saber_impact"));
     }
 
     // ---- Secret acquisition ----

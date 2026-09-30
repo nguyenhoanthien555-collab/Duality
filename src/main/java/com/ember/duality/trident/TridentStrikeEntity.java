@@ -74,7 +74,6 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
     public static final String TRIGGER_IMPACT = "impact";
     public static final String TRIGGER_RETURN = "return";
 
-    private static final RawAnimation ANIM_SPIN = RawAnimation.begin().thenLoop("SPIN");
     // The one-shot beats of the strike arc. Each RawAnimation names the shipped clip it plays; the
     // trigger verbs above name the server decision. GeckoLib 4.8 silently no-ops a triggerAnim for
     // an unregistered triggerable, so every verb MUST be registered on the controller below — that
@@ -334,16 +333,14 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
     }
 
     /**
-     * The client's half: FLYING is a condition, so the controller derives the SPIN loop from the
-     * synched state; everything one-shot (DETACH, IMPACT, RETURN) was already
-     * triggered by the server at the moment it happened. A registered one-shot plays with priority
-     * over this predicate and SPIN resumes when it finishes.
+     * The client's half. Flight itself carries NO looping clip: like a vanilla trident the weapon
+     * flies rigid, tip leading, and its orientation is supplied entirely by the renderer's yaw/pitch
+     * ({@code TridentStrikeRenderer#applyRotations}), never by a spin animation. Only the one-shot
+     * beats (DETACH, IMPACT, RETURN) animate, and each is triggered by the server at the moment it
+     * happens; a registered one-shot plays with priority over this predicate, so returning STOP here
+     * never suppresses them.
      */
     protected PlayState animationState(AnimationState<TridentStrikeEntity> state) {
-        if (getState() == State.FLYING) {
-            state.setAndContinue(ANIM_SPIN);
-            return PlayState.CONTINUE;
-        }
         return PlayState.STOP;
     }
 

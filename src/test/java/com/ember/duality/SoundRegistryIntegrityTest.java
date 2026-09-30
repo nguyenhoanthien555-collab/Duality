@@ -70,9 +70,7 @@ class SoundRegistryIntegrityTest {
             "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
             "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature",
             "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
-            "hazard_frost_spore", "hazard_spore_battery",
-            // The Secret Saber — layered vanilla events like everything above.
-            "saber_slash", "saber_impact"));
+            "hazard_frost_spore", "hazard_spore_battery"));
 
     /** The mod's own sound files that are deliberately not shipped, documented in the relic README. */
     private static final Set<String> VOICE_PLACEHOLDERS = new LinkedHashSet<>(List.of(

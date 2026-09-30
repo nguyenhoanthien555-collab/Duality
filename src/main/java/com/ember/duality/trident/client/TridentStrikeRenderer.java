@@ -20,10 +20,12 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * back to the neutral texture; they throw and fly like the real weapon, they just have no
  * elemental identity to show yet.
  *
- * <p>The throw pitches the body along its trajectory: a trident lobbed at a zombie below should
- * point down at that zombie, not hover flat at whatever yaw it left the hand with. GeckoLib's
- * default rotation handles the yaw; the pitch is the flight's own, read the same way vanilla's
- * own trident renderer reads it.
+ * <p>The throw orients the body along its trajectory, exactly like a vanilla trident: the tip leads
+ * the flight, tracking both the throw yaw and pitch, so a trident lobbed at a zombie below points
+ * down at that zombie instead of hovering flat or tumbling end over end. GeckoLib feeds a non-living
+ * entity a rotationYaw of 0, so its default {@code YP(180 - yaw)} would ignore the heading entirely;
+ * we override that below and feed the entity's own flight yaw and pitch, read the same way vanilla's
+ * {@code ThrownTridentRenderer} reads them.
  */
 public final class TridentStrikeRenderer
         extends GeoEntityRenderer<TridentStrikeEntity> {
@@ -51,8 +53,14 @@ public final class TridentStrikeRenderer
     @Override
     protected void applyRotations(TridentStrikeEntity animatable, PoseStack poseStack,
                                   float ageInTicks, float rotationYaw, float partialTick) {
-        super.applyRotations(animatable, poseStack, ageInTicks, rotationYaw, partialTick);
+        // Rigid, tip-forward flight (vanilla ThrownTridentRenderer parity). Deliberately does NOT
+        // call super: GeckoLib's default applies YP(180 - rotationYaw) with rotationYaw fixed at 0
+        // for a non-living entity, which pins the model to one world heading. We supply the flight
+        // yaw ourselves (GeckoLib's own 180 - yaw convention, so it tracks the throw correctly),
+        // then tilt the +Y-authored tip down the trajectory with the pitch.
+        float yaw = Mth.lerp(partialTick, animatable.yRotO, animatable.getYRot());
         float pitch = Mth.lerp(partialTick, animatable.xRotO, animatable.getXRot());
-        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F - pitch));
     }
 }

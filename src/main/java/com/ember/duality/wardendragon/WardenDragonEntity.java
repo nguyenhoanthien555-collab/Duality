@@ -30,6 +30,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -327,7 +328,12 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 .add(Attributes.ATTACK_DAMAGE, 30.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 1.5D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D);
+                .add(Attributes.FOLLOW_RANGE, 48.0D)
+                // Twice vanilla gravity. The body is huge and its fall speed is a physical property,
+                // not a phase power number: at base gravity a creature this size drifts down from a
+                // knock-up or a ledge like a feather, which reads as floaty. Doubling the pull lets it
+                // settle with the weight its silhouette promises without touching a single combat value.
+                .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D);
     }
 
     @Override

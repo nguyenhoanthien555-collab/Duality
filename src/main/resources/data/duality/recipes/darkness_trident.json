@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "GRG",
+    " R "
+  ],
+  "key": {
+    "T": { "item": "duality:titanium_plate" },
+    "C": { "item": "duality:darkness_charm" },
+    "G": { "item": "duality:prismatic_gem" },
+    "R": { "item": "minecraft:netherite_ingot" }
+  },
+  "result": {
+    "item": "duality:darkness_trident",
+    "count": 1
+  }
+}
