@@ -27,6 +27,10 @@ public final class ElementAiSkillCaster {
     public static void onMobTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide() || !(entity instanceof Mob mob)) return;
+
+        // Safeguard: Hostile mobs are NOT skill users; only Players and explicit Bosses cast skills
+        if (!com.ember.duality.element.skill.ElementSkillUser.isSkillUser(mob)) return;
+
         if (mob.getTarget() == null || !mob.getTarget().isAlive()) return;
 
         // Evaluate every 15 ticks for living mobs with a target

@@ -11,8 +11,8 @@
   "homingStrength": 0.0,
   "movementType": "NO_GRAVITY",
   "trailParticle": "minecraft:end_rod",
-  "impactParticle": "minecraft:instant_effect",
-  "travelSound": "minecraft:block.beacon.activate",
+  "impactParticle": "minecraft:glow",
+  "travelSound": "minecraft:block.beacon.power_select",
   "impactSound": "minecraft:block.bell.use",
   "renderType": "SPRITE",
   "tags": ["light", "projectile"]

@@ -3,6 +3,7 @@ package com.ember.duality.client.sound;
 import com.ember.duality.Duality;
 import com.ember.duality.client.ClientRenderContext;
 import com.ember.duality.sound.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -48,6 +49,10 @@ public final class SoundRenderer {
      * Called by ClientRenderAPI.dispatchSound().
      */
     public static void play(SoundProfile profile, SoundContext context) {
+        if (!Minecraft.getInstance().isSameThread()) {
+            Minecraft.getInstance().execute(() -> play(profile, context));
+            return;
+        }
         ensureInit();
 
         switch (profile.getCategory()) {
@@ -67,6 +72,10 @@ public final class SoundRenderer {
      * Request a voice line with explicit dialogue text.
      */
     public static void playVoice(SoundProfile profile, SoundContext context, String dialogueLine) {
+        if (!Minecraft.getInstance().isSameThread()) {
+            Minecraft.getInstance().execute(() -> playVoice(profile, context, dialogueLine));
+            return;
+        }
         ensureInit();
         voice.playVoice(profile, context, dialogueLine);
     }
@@ -75,6 +84,10 @@ public final class SoundRenderer {
      * Stop a specific sound by profile ID.
      */
     public static void stop(ResourceLocation profileId) {
+        if (!Minecraft.getInstance().isSameThread()) {
+            Minecraft.getInstance().execute(() -> stop(profileId));
+            return;
+        }
         String key = profileId.toString();
         sfx.stop(key);
     }
@@ -83,6 +96,10 @@ public final class SoundRenderer {
      * Stop all sounds in a category.
      */
     public static void stopCategory(SoundCategory category) {
+        if (!Minecraft.getInstance().isSameThread()) {
+            Minecraft.getInstance().execute(() -> stopCategory(category));
+            return;
+        }
         switch (category) {
             case MUSIC, BOSS -> music.stop();
             case VOICE, RELIC -> voice.interrupt();
@@ -94,6 +111,10 @@ public final class SoundRenderer {
      * Crossfade to a new music track.
      */
     public static void crossfade(SoundProfile toTrack, SoundContext context) {
+        if (!Minecraft.getInstance().isSameThread()) {
+            Minecraft.getInstance().execute(() -> crossfade(toTrack, context));
+            return;
+        }
         ensureInit();
         music.crossfade(toTrack, context);
         SoundCache.cacheProfile(toTrack);

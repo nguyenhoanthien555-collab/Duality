@@ -4,8 +4,8 @@ package com.ember.duality.artifact.effect;
  * Types of artifact/relic effects the engine can apply as real stat modifiers.
  */
 public enum ArtifactEffectType {
-    DAMAGE_BONUS,       // +% attack damage (light, dark, or balanced)
-    DEFENSE_BONUS,      // + armor points
+    DAMAGE_BONUS,       // +% damage for the declared element (light, dark, or balanced)
+    DEFENSE_BONUS,      // +% incoming damage reduction
     EXPERIENCE_BONUS,   // +% XP from kills
     MOVEMENT_SPEED,     // +% movement speed
     MAX_HEALTH,         // + max health points

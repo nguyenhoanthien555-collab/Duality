@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FXF",
+    "PAP",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "duality:light_piece"
+    },
+    "X": {
+      "item": "duality:warden_heart"
+    },
+    "P": {
+      "item": "duality:sacred_alloy"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:leviathan_fang",
+    "count": 1
+  }
+}

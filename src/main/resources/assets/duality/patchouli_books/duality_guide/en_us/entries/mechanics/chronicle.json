@@ -2,6 +2,7 @@
   "name": "The Chronicle",
   "category": "duality:mechanics",
   "icon": "minecraft:writable_book",
+  "sortnum": 10,
   "pages": [
     {
       "type": "patchouli:text",

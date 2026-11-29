@@ -1,8 +1,13 @@
 package com.ember.duality.element.skill;
 
+import com.ember.duality.Duality;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
 import java.util.Map;
@@ -88,5 +93,30 @@ public final class ElementSkillCooldownManager {
 
     public static void clearAll() {
         COOLDOWNS.clear();
+    }
+
+    /**
+     * Cross-session cleanup. Cooldowns are stored as absolute game-time deadlines
+     * ({@code getGameTime() + ticks}) keyed by player UUID, and the only pre-existing callers of
+     * {@link #clearEntity(UUID)} and {@link #clearAll()} were a mob-death handler (which excludes
+     * players) and test code. In single-player the integrated server shares the JVM, so a player's
+     * deadlines survived a quit-to-title into a different world — where a newer, lower game time
+     * read as "still cooling down" for up to the full remaining duration. Clearing the player on
+     * logout and the whole map on server stop closes that bleed, matching the pattern used by
+     * ResonanceManager and CombatManager.
+     */
+    @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
+    public static final class Lifecycle {
+        private Lifecycle() {}
+
+        @SubscribeEvent
+        public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+            clearEntity(event.getEntity().getUUID());
+        }
+
+        @SubscribeEvent
+        public static void onServerStop(ServerStoppedEvent event) {
+            clearAll();
+        }
     }
 }

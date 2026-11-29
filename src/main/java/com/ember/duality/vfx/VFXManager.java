@@ -5,8 +5,6 @@ import com.ember.duality.boss.BossEvents;
 import com.ember.duality.codex.CodexEvents;
 import com.ember.duality.combat.CombatEvents;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootEvents;
-import com.ember.duality.presence.PresenceEvents;
 import com.ember.duality.worldevent.WorldEventEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -205,21 +203,8 @@ public final class VFXManager {
         }
     }
 
-    /** Presence created → environmental aura. */
-    @SubscribeEvent
-    public static void onPresenceCreated(PresenceEvents.Created event) {
-        if (event.getContext().getLevel().ordinal() < 2) return; // DANGER+
-
-        VFXProfile aura = VFXRegistry.findByCategoryAndTag(VFXCategory.AURA, "presence");
-        if (aura != null) {
-            VFXContext ctx = VFXContext.builder()
-                    .position(event.getContext().getOrigin())
-                    .presence(new ResourceLocation("duality",
-                            event.getContext().getLevel().name().toLowerCase()))
-                    .build();
-            play(aura, ctx);
-        }
-    }
+    // Presence created → environmental aura: removed 2026-09-14 at the owner's request, as
+    // part of taking the Presence fan-out off the screen and out of the speakers.
 
     /** Combat decision chosen → attack trail. */
     @SubscribeEvent
@@ -231,18 +216,6 @@ public final class VFXManager {
                     .combatProfile(event.getProfile())
                     .build();
             play(trail, ctx);
-        }
-    }
-
-    /** Loot generated → loot beam. */
-    @SubscribeEvent
-    public static void onLootGenerated(LootEvents.LootGenerated event) {
-        VFXProfile beam = VFXRegistry.findByCategoryAndTag(VFXCategory.PARTICLE, "loot");
-        if (beam != null) {
-            VFXContext ctx = VFXContext.builder()
-                    .putMetadata("loot_id", event.getLootResult().getDefinition().getLootId().toString())
-                    .build();
-            play(beam, ctx);
         }
     }
 

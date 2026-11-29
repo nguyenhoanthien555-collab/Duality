@@ -19,7 +19,8 @@ public final class ElementEvents {
         MANUAL,
         CLEARED,
         DEATH,
-        REPLACEMENT
+        REPLACEMENT,
+        EXPIRED
     }
 
     public enum RefreshType {
@@ -160,12 +161,18 @@ public final class ElementEvents {
         private final AfflictionSnapshot oldSnapshot;
         private final AfflictionSnapshot newSnapshot;
         private final RefreshType refreshType;
+        private final AfflictionSource source;
 
-        public ElementRefreshed(LivingEntity entity, AfflictionSnapshot oldSnapshot, AfflictionSnapshot newSnapshot, RefreshType refreshType) {
+        public ElementRefreshed(LivingEntity entity, AfflictionSnapshot oldSnapshot, AfflictionSnapshot newSnapshot, RefreshType refreshType, AfflictionSource source) {
             this.entity = entity;
             this.oldSnapshot = oldSnapshot;
             this.newSnapshot = newSnapshot;
             this.refreshType = refreshType;
+            this.source = source != null ? source : AfflictionSource.unknown();
+        }
+
+        public ElementRefreshed(LivingEntity entity, AfflictionSnapshot oldSnapshot, AfflictionSnapshot newSnapshot, RefreshType refreshType) {
+            this(entity, oldSnapshot, newSnapshot, refreshType, AfflictionSource.unknown());
         }
 
         public LivingEntity getEntity() {
@@ -182,6 +189,10 @@ public final class ElementEvents {
 
         public RefreshType getRefreshType() {
             return refreshType;
+        }
+
+        public AfflictionSource getSource() {
+            return source;
         }
     }
 

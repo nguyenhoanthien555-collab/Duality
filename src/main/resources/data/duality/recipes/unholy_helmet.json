@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XCX",
+    "MAM",
+    "XCX"
+  ],
+  "key": {
+    "X": {
+      "item": "duality:dark_piece"
+    },
+    "C": {
+      "item": "duality:corrupted_core"
+    },
+    "M": {
+      "item": "duality:corrupted_essence"
+    },
+    "A": {
+      "item": "duality:reinforced_netherite_helmet"
+    }
+  },
+  "result": {
+    "item": "duality:unholy_helmet",
+    "count": 1
+  }
+}

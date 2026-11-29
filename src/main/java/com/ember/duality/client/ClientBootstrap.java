@@ -1,9 +1,9 @@
 package com.ember.duality.client;
 
 import com.ember.duality.Duality;
+import com.ember.duality.wardendragon.client.mesh.WardenDragonPerformanceRecorder;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
@@ -65,6 +65,7 @@ public final class ClientBootstrap {
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
+        WardenDragonPerformanceRecorder.INSTANCE.recordFrameStart();
         lastContext = ClientRenderContext.capture();
     }
 
@@ -94,12 +95,18 @@ public final class ClientBootstrap {
     }
 
     // ===== HUD OVERLAY REGISTRATION =====
-
-    @SubscribeEvent
-    public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        // Future: register Duality HUD overlays
-        Duality.LOGGER.debug("ClientBootstrap: HUD overlay registration");
-    }
+    //
+    // Sprint 36: an empty onRegisterOverlays(RegisterGuiOverlaysEvent) handler was removed from
+    // here. It could never have run: this class is subscribed to the FORGE bus, and
+    // RegisterGuiOverlaysEvent is only ever posted on the MOD bus. It did nothing but log, so the
+    // dead subscription had no runtime effect — but left in place it reads as a working
+    // registration hook, and the next overlay added to it would silently never register.
+    //
+    // Duality's overlays do not need that event at all. Every one of them (BalanceGaugeHudOverlay,
+    // DualityHudOverlay, ElementSkillHudOverlay and the rest) draws from RenderGuiOverlayEvent.Post
+    // on the FORGE bus, filtered to the vanilla HOTBAR overlay. If a future overlay genuinely needs
+    // to be registered as a NamedGuiOverlay, it must go on a MOD-bus subscriber — see
+    // ElementDebugOverlay, which declares bus = Mod.EventBusSubscriber.Bus.MOD correctly.
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {

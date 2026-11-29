@@ -40,6 +40,7 @@ public final class ElementSkillBuilder {
     private final List<SkillEffect> effects = new ArrayList<>();
     private final List<String> tags = new ArrayList<>();
     private CompoundTag metadata = new CompoundTag();
+    private com.ember.duality.element.skill.field.SkillField field;
 
     public ElementSkillBuilder(@Nonnull ResourceLocation id) {
         this.id = Objects.requireNonNull(id, "Skill ID cannot be null");
@@ -154,6 +155,12 @@ public final class ElementSkillBuilder {
         return this;
     }
 
+    /** The lingering area this skill leaves on release. Null keeps the skill a single-instant cast. */
+    public ElementSkillBuilder field(@Nullable com.ember.duality.element.skill.field.SkillField field) {
+        this.field = field;
+        return this;
+    }
+
     public ElementSkill build() {
         if (elementId == null) {
             throw new IllegalStateException("Element ID must be set on ElementSkillBuilder for skill: " + id);
@@ -162,7 +169,8 @@ public final class ElementSkillBuilder {
         return new ElementSkill(
                 id, displayName, description, elementId, cooldownTicks, castTimeTicks,
                 manaCost, staminaCost, range, radius, baseDamage, isProjectile, isInstant,
-                friendlyFire, interruptible, animationId, soundId, particleId, targetMode, pipeline, tags, metadata
+                friendlyFire, interruptible, animationId, soundId, particleId, targetMode, pipeline, tags, metadata,
+                field
         );
     }
 }

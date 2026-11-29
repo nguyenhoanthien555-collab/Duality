@@ -2,6 +2,8 @@ package com.ember.duality.network;
 
 import com.ember.duality.client.hud.BalanceClientData;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
@@ -38,13 +40,21 @@ public class SyncBalancePacket {
     }
 
     public static void handle(SyncBalancePacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            BalanceClientData.setBalance(msg.balance);
-            BalanceClientData.setBalanceBreakTimer(msg.balanceBreakTimer);
-            BalanceClientData.setBalanceBreakActive(msg.balanceBreakActive);
-            BalanceClientData.setEquinoxCooldownEnd(msg.equinoxCooldownEnd);
-            BalanceClientData.setInCombat(msg.inCombat);
-        });
+        ctx.get().enqueueWork(() ->
+                // Dist-guarded so BalanceClientData (which links net.minecraft.client.Minecraft) is
+                // never referenced on a dedicated server. Without a NetworkDirection on the channel
+                // registration, a modified client can send this S2C packet to the server; the guard
+                // makes that a no-op there instead of a NoClassDefFoundError crash. Matches every
+                // other S2C handler in this package (see SyncEnergyPacket.handle).
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> applyClient(msg)));
         ctx.get().setPacketHandled(true);
+    }
+
+    private static void applyClient(SyncBalancePacket msg) {
+        BalanceClientData.setBalance(msg.balance);
+        BalanceClientData.setBalanceBreakTimer(msg.balanceBreakTimer);
+        BalanceClientData.setBalanceBreakActive(msg.balanceBreakActive);
+        BalanceClientData.setEquinoxCooldownEnd(msg.equinoxCooldownEnd);
+        BalanceClientData.setInCombat(msg.inCombat);
     }
 }

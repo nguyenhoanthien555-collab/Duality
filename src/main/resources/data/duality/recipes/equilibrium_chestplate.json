@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XCX",
+    "MAM",
+    "XCX"
+  ],
+  "key": {
+    "X": {
+      "item": "duality:greater_essence"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    },
+    "M": {
+      "item": "duality:prismatic_gem"
+    },
+    "A": {
+      "item": "duality:reinforced_netherite_chestplate"
+    }
+  },
+  "result": {
+    "item": "duality:equilibrium_chestplate",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "The Warden Dragon",
+  "category": "duality:world",
+  "icon": "duality:warden_heart",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Warden Depths keeps two bosses, and each is tied to its own arena: a $(l)Warden$() in the cathedral, raised at Legendary through the rarity system like every other Duality mob — and the $(d)Warden Dragon$() in the dungeon's final chamber, raised by the Depths itself when you first stand in that arena.$(br2)Each is raised at most $(o)once per visit$(). An arena whose boss was beaten is recorded and never raises it again; an arena the boss abandoned re-arms on your next visit, so the dungeon stays completable."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Ring, Not The Wall",
+      "text": "The dragon does not charge into your face. It closes to a stand-off ring around you and $(o)paces that circle$() between attacks, changing direction after every committed swing — a predator making a pass, not a wall shoving you around.$(br2)Every attack is $(l)telegraphed$(): the dragon turns its whole body to face where the swing will land during the windup, and the attack commits to where you $(o)stood$() when it began. The dodge is to move — and moving works, because the arc already chose its ground."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Three Escalations",
+      "text": "The fight has four phases, and none of them is a bigger number:$(br2)$(li)$(l)Base$() — the melee kit$(li)$(l)Heavy$() below $(o)66%$() health — the stance and the heavy clips open$(li)$(l)Enraged$() below $(o)33%$() — the cadence tightens$(li)$(l)Final$() below $(o)15%$() — everything, with no rest between$(br2)Phases escalate through $(o)skill availability, cadence and approach speed$(), never through inflated health or damage. The dragon also cannot be shoved — full knockback resistance — and it does not forget you while it can see you."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What To Watch For",
+      "text": "The kit is a boss kit, and its highlights read like this:$(br2)$(li)$(l)Bite, claws and tail sweeps$() — the melee band; step out of the arc, not backwards$(li)$(d)Sonic roar$() — the signature. It arrives with sound, and it can kill through armour; break line of sight or be somewhere else$(li)$(l)Elemental breath and pound$() — area denial on the floor$(li)$(l)Ground pound and world break$() — the arena itself answers$(br2)Every clip has a windup you can read. The fight is a rhythm, and the first rule of it is: watch the body."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Spoils",
+      "text": "One $(d)Warden Heart$(), every time, no roll.$(br2)Then two draws from the dragon's hoard: $(o)2–4$() Relic Fragments, an $(l)Echo Core$(), a $(6)Divine$() or $(5)Corrupted$() Core, a $(o)1–2$() Duality Fragment, or one of the artifacts — $(d)Abyssal Crown$(), $(6)Saint Halo$(), $(l)Warrior's Oath$(), $(o)Void Crystal$(), $(6)Celestial Core$(), $(d)Origin Fragment$().$(br2)And one draw in five pulls from the rarest three of those again. The first kill writes $(l)Slayer of the Warden Dragon$() into the Chronicle like any boss — and like any boss, every kill after pays again."
+    }
+  ]
+}

@@ -42,6 +42,10 @@ public final class ProgressionManager {
         MILESTONES.put("first_warden_kill", data -> data.getBossKills("duality:warden") >= 1);
         MILESTONES.put("first_wither_kill", data -> data.getBossKills("duality:wither") >= 1);
         MILESTONES.put("first_dragon_kill", data -> data.getBossKills("duality:ender_dragon") >= 1);
+        // The hidden hunters' ambush gate (C1) reads this milestone: no ambush before the player's
+        // first Legendary-band kill. Credit comes from onLivingDeath below — rarity kills are not
+        // boss kills, so the boss-defeat pipeline never touches this counter.
+        MILESTONES.put("first_legendary_kill", data -> data.getLegendaryKills() >= 1);
         MILESTONES.put("first_artifact", data -> data.getArtifactsCreated() >= 1);
         MILESTONES.put("first_relic", data -> data.getRelicsCreated() >= 1);
         MILESTONES.put("first_artifact_found", data -> data.getArtifactsDiscovered() >= 1);
@@ -87,6 +91,37 @@ public final class ProgressionManager {
                     new ProgressionEvents.ProgressionUpdated(pid, data, id, newCount));
             checkMilestones(pid, data);
         }
+    }
+
+    /**
+     * Credits Legendary-band rarity kills to the killer. This is the progression read the hidden
+     * hunters' gate consumes (C1): a Legendary kill is the spawn ladder's own "this player is past
+     * the early game" signal, independent of the designed-boss ledger. Godlike counts too — it
+     * sits above Legendary, and a player with a Godlike kill has unambiguously passed the bar the
+     * gate is asking about.
+     *
+     * <p>Eligibility mirrors {@code MobRarityEvents.onMobDeath} (Enemy + rarity-tagged + player
+     * killer) rather than duplicating its soul credit — the two ledgers are separate concerns that
+     * happen to read the same death. Vanilla bosses carry no rarity roll, so they cannot arrive
+     * here and double-credit against {@code onBossDefeated}.
+     */
+    @SubscribeEvent
+    public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        net.minecraft.world.entity.LivingEntity living = event.getEntity();
+        if (!(living instanceof net.minecraft.world.entity.monster.Enemy)) return;
+        if (!(event.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+        if (!com.ember.duality.mob.rarity.MobRarityManager.hasRarity(living)) return;
+
+        com.ember.duality.mob.rarity.MobRarity rarity = com.ember.duality.mob.rarity.MobRarityManager.getRarity(living);
+        if (!rarity.isAtLeast(com.ember.duality.mob.rarity.MobRarity.LEGENDARY)) return;
+
+        PlayerProgressionData data = playerData.computeIfAbsent(player.getUUID(), k -> new PlayerProgressionData());
+        data.incrementLegendaryKill();
+        MinecraftForge.EVENT_BUS.post(
+                new ProgressionEvents.ProgressionUpdated(player.getUUID(), data, "legendary_kill",
+                        data.getLegendaryKills()));
+        checkMilestones(player.getUUID(), data);
     }
 
     private static void checkMilestones(UUID playerId, PlayerProgressionData data) {

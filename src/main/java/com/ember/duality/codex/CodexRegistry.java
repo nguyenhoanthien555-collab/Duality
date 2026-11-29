@@ -28,6 +28,212 @@ public final class CodexRegistry {
 
     private CodexRegistry() {}
 
+    private static boolean defaultsInitialized = false;
+
+    public static synchronized void ensureDefaults() {
+        if (defaultsInitialized) return;
+        defaultsInitialized = true;
+
+        // Artifacts
+        for (com.ember.duality.artifact.ArtifactProfile artifact : com.ember.duality.artifact.ArtifactRegistry.getAll()) {
+            String id = artifact.getArtifactId().toString();
+            registerArtifactIfAbsent(id, artifact.getDisplayName(), artifact.getDescription());
+        }
+        registerArtifactIfAbsent("duality:shadow_fragment", "Shadow Fragment", "A shard of pure shadow essence.");
+        registerArtifactIfAbsent("duality:holy_emblem", "Holy Emblem", "An emblem blessed with sacred light.");
+        registerArtifactIfAbsent("duality:warden_heart", "Warden Heart", "The still-beating heart of an ancient guardian.");
+        registerArtifactIfAbsent("duality:elemental_core", "Elemental Core", "A core humming with balanced energy.");
+        registerArtifactIfAbsent("duality:ancient_memory", "Ancient Memory", "Fragment of knowledge from a bygone era.");
+        registerArtifactIfAbsent("duality:golden_gospel", "The Golden Gospel", "A holy book radiating divine light.");
+        registerArtifactIfAbsent("duality:the_isolation", "The Isolation", "A forbidden grimoire bound in shadow.");
+        registerArtifactIfAbsent("duality:duality_codex", "Duality Codex", "Light and darkness bound as one.");
+        registerArtifactIfAbsent("duality:eclipse_fragment", "Eclipse Fragment", "Half sun, half moon — eternal twilight.");
+        registerArtifactIfAbsent("duality:abyssal_memory", "Abyssal Memory", "Ancient crystal humming with void energy.");
+        registerArtifactIfAbsent("duality:abyssal_crown", "Abyssal Crown", "A crown worn by forgotten kings of the deep.");
+        registerArtifactIfAbsent("duality:saint_halo", "Saint's Broken Halo", "A shattered halo that still holds divine power.");
+        registerArtifactIfAbsent("duality:warrior_oath", "Warrior's Last Oath", "The final vow of a warrior who refused to fall.");
+        registerArtifactIfAbsent("duality:sunfire_emblem", "Sunfire Emblem", "An emblem forged in solar flame.");
+        registerArtifactIfAbsent("duality:void_heart", "Void Heart", "A heart consumed by the abyss.");
+        registerArtifactIfAbsent("duality:celestial_charm", "Celestial Charm", "A charm blessed by the stars.");
+        registerArtifactIfAbsent("duality:abyssal_talisman", "Abyssal Talisman", "A talisman pulsing with deep-sea dread.");
+        registerArtifactIfAbsent("duality:chrono_pendant", "Chrono Pendant", "A pendant that bends the flow of time.");
+        registerArtifactIfAbsent("duality:aether_ring", "Aether Ring", "A ring woven from condensed aether.");
+        registerArtifactIfAbsent("duality:shadow_band", "Shadow Band", "A band that drinks the surrounding light.");
+        registerArtifactIfAbsent("duality:soul_gem", "Soul Gem", "A crystallized soul fragment humming with life.");
+        registerArtifactIfAbsent("duality:holy_crest", "Holy Crest", "A crest carried by an order of holy knights.");
+        registerArtifactIfAbsent("duality:dark_amulet", "Dark Amulet", "An amulet steeped in malevolent intent.");
+        registerArtifactIfAbsent("duality:equinox_crown", "Equinox Crown", "A crown forged at the moment between day and night.");
+        registerArtifactIfAbsent("duality:titan_core", "Titan Core", "The power source of an ancient colossus.");
+        registerArtifactIfAbsent("duality:phantom_mirror", "Phantom Mirror", "A mirror reflecting what was and what will be.");
+        registerArtifactIfAbsent("duality:lightning_orb", "Lightning Orb", "A sphere crackling with captured storm energy.");
+        registerArtifactIfAbsent("duality:frost_crystal", "Frost Crystal", "An ever-frozen crystal radiating cold authority.");
+
+        // Relics
+        for (com.ember.duality.artifact.RelicProfile relic : com.ember.duality.artifact.RelicRegistry.getAll()) {
+            String id = relic.getRelicId().toString();
+            registerRelicIfAbsent(id, relic.getName(), relic.getPassiveEffect());
+        }
+        registerRelicIfAbsent("duality:the_call_of_god", "The Call of God", "Primordial bound relic.");
+        registerRelicIfAbsent("duality:darkness_core", "Darkness Core", "+15% Darkness Damage");
+        registerRelicIfAbsent("duality:nether_soul", "Nether Soul", "+12% Darkness Damage");
+        registerRelicIfAbsent("duality:dragon_essence", "Dragon Essence", "+18% Universal Damage");
+        registerRelicIfAbsent("duality:void_crystal", "Void Crystal", "+10% Universal Damage");
+        registerRelicIfAbsent("duality:duality_fragment", "Duality Fragment", "+12% Balanced Damage");
+        registerRelicIfAbsent("duality:celestial_core", "Celestial Core", "+15% Light Damage");
+        registerRelicIfAbsent("duality:origin_fragment", "Origin Fragment", "+15% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_sol", "Relic of Sol", "+15% Light Damage");
+        registerRelicIfAbsent("duality:relic_of_luna", "Relic of Luna", "+15% Dark Damage");
+        registerRelicIfAbsent("duality:relic_of_aether", "Relic of Aether", "+15% Light Damage");
+        registerRelicIfAbsent("duality:relic_of_abyss", "Relic of Abyss", "+15% Dark Damage");
+        registerRelicIfAbsent("duality:relic_of_void", "Relic of Void", "+15% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_harmony", "Relic of Harmony", "+15% Balanced Damage");
+        registerRelicIfAbsent("duality:relic_of_war", "Relic of War", "+12% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_peace", "Relic of Peace", "+12% Light Damage");
+        registerRelicIfAbsent("duality:relic_of_storms", "Relic of Storms", "+12% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_frost", "Relic of Frost", "+12% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_flames", "Relic of Flames", "+12% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_blood", "Relic of Blood", "+12% Dark Damage");
+        registerRelicIfAbsent("duality:relic_of_lightning", "Relic of Lightning", "+12% Universal Damage");
+        registerRelicIfAbsent("duality:relic_of_shadows", "Relic of Shadows", "+12% Dark Damage");
+        registerRelicIfAbsent("duality:relic_of_time", "Relic of Time", "+12% Balanced Damage");
+        registerRelicIfAbsent("duality:colossus", "Colossus", "Heart of an ancient Colossus — landing 10 consecutive strikes detonates a massive shockwave scaling with maximum health.");
+
+        // Bosses
+        registerBossIfAbsent("minecraft:warden", "The Warden", "Deep Dark Blind Colossus");
+        registerBossIfAbsent("minecraft:wither", "The Wither", "Three-Headed Nether Lord");
+        registerBossIfAbsent("minecraft:ender_dragon", "Ender Dragon", "Sovereign of the End");
+        registerBossIfAbsent("minecraft:elder_guardian", "Elder Guardian", "Ocean Monument Sentinel");
+        // The Arbiter (doc 09 §14): the destination. Registered up front so the entry exists
+        // before the first kill — the dynamic death-path registration and the Slayer chronicle
+        // land on top of it, and LivingWorldGameplayHandler's BOSSES unlock finds a home.
+        registerBossIfAbsent("duality:arbiter", "The Arbiter",
+                "The First Wielder — Balance corrupted, waiting at the Threshold");
+        registerBossIfAbsent("duality:the_arbiter", "The Arbiter",
+                "The First Wielder — Balance corrupted, waiting at the Threshold");
+
+        // Locations
+        registerLocationIfAbsent("duality:ancient_city", "Ancient City", "Deep ruined sanctum");
+        registerLocationIfAbsent("duality:nether_fortress", "Nether Fortress", "Blaze-guarded citadel");
+        registerLocationIfAbsent("duality:bastion_remnant", "Bastion Remnant", "Piglin treasury");
+        registerLocationIfAbsent("duality:end_city", "End City", "Void purpur citadel");
+        registerLocationIfAbsent("duality:stronghold", "Stronghold", "Subterranean portal chamber");
+
+        // Bestiary
+        registerBestiaryIfAbsent("minecraft:zombie", "Zombie");
+        registerBestiaryIfAbsent("minecraft:skeleton", "Skeleton");
+        registerBestiaryIfAbsent("minecraft:creeper", "Creeper");
+        registerBestiaryIfAbsent("minecraft:spider", "Spider");
+        registerBestiaryIfAbsent("minecraft:enderman", "Enderman");
+        registerBestiaryIfAbsent("minecraft:phantom", "Phantom");
+        registerBestiaryIfAbsent("minecraft:witch", "Witch");
+        registerBestiaryIfAbsent("minecraft:blaze", "Blaze");
+        registerBestiaryIfAbsent("minecraft:ghast", "Ghast");
+        registerBestiaryIfAbsent("minecraft:drowned", "Drowned");
+        registerBestiaryIfAbsent("minecraft:husk", "Husk");
+        registerBestiaryIfAbsent("minecraft:stray", "Stray");
+        registerBestiaryIfAbsent("minecraft:slime", "Slime");
+        registerBestiaryIfAbsent("minecraft:magma_cube", "Magma Cube");
+        registerBestiaryIfAbsent("minecraft:piglin", "Piglin");
+        registerBestiaryIfAbsent("minecraft:hoglin", "Hoglin");
+
+        // Weapons — the two forgeable legendaries. Their acquisition is already chronicled on pickup
+        // by LivingWorldGameplayHandler; the definitions here give the Codex a category to put those
+        // records in, and give the two ladders a home the Mastery section can link to.
+        registerWeaponIfAbsent("duality:eclipse_blade", "Eclipse Blade",
+                "Two forces bound in one blade, neither overcoming the other. Forged in three stages.");
+        registerWeaponIfAbsent("duality:aethernox_bow", "Aethernox Bow",
+                "A bow that charges light and void, and reconciles them on release. Forged in three stages.");
+
+        // Mastery — the curated challenge catalog, pre-registered so the MASTERY tab renders the
+        // challenges before they are earned. MasteryManager.earn re-registers the earned entry
+        // (register() overwrites), and the player-scoped earn state travels through
+        // MasteryManager's own NBT — this registry is only the definition surface, never the
+        // progress surface, exactly like every other category.
+        for (com.ember.duality.mastery.MasteryCatalog.MasteryEntry entry
+                : com.ember.duality.mastery.MasteryCatalog.all()) {
+            if (!entries.containsKey(entry.id().toString())) {
+                entries.put(entry.id().toString(), Definition.builder()
+                        .entryId(entry.id().toString())
+                        .category(CodexCategory.MASTERY)
+                        .titleKey(entry.title())
+                        .descriptionKey(entry.description())
+                        .putProperty("requirement", entry.requirement())
+                        .putProperty("rewardTitle", entry.rewardTitle())
+                        .putProperty("rewardLore", entry.rewardLore())
+                        .build());
+            }
+        }
+
+        // Chronicle
+        registerChronicleIfAbsent("duality:bound_to_divine_will", "Bound to Divine Will", "Equipped The Call of God");
+        registerChronicleIfAbsent("duality:balance_awakened", "Balance Awakened", "Harmonized Light and Darkness");
+
+        // The Relic's memories (doc 09 §14 — the Codex entry spans Bosses, The Relic and
+        // Chronicle). This category is what the Relic itself remembers: not the fight's
+        // statistics but what the fight meant. The Arbiter memory unlocks at the victory
+        // (ArbiterBossHandler completes it), and its text is the Relic's, grief-tinged.
+        registerTheRelicIfAbsent("duality:relic_memory_arbiter", "The First Wielder",
+                "The Relic remembers its creator");
+    }
+
+    /** The Relic's own memories — distinct from RELICS, the category of equippable items. */
+    private static void registerTheRelicIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.THE_RELIC)
+                    .titleKey(title).descriptionKey(desc)
+                    .putProperty("lore",
+                            "It was the most powerful wielder the Relic ever answered. It achieved "
+                                    + "perfect Balance, and then reached further — tried to become "
+                                    + "Balance itself. The Relic refused, and has carried that "
+                                    + "refusal for millennia. It watched the Threshold fall silent, "
+                                    + "and said only: \"It is done.\"")
+                    .putProperty("unlockedBy", "duality:arbiter_victory")
+                    .build());
+        }
+    }
+
+    private static void registerWeaponIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.WEAPONS).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
+    private static void registerArtifactIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.ARTIFACTS).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
+    private static void registerRelicIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.RELICS).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
+    private static void registerBossIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.BOSSES).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
+    private static void registerLocationIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.LOCATIONS).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
+    private static void registerBestiaryIfAbsent(String id, String title) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.BESTIARY).titleKey(title).build());
+        }
+    }
+
+    private static void registerChronicleIfAbsent(String id, String title, String desc) {
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder().entryId(id).category(CodexCategory.CHRONICLE).titleKey(title).descriptionKey(desc).build());
+        }
+    }
+
     /**
      * Register a new entry definition.
      * Silently overwrites if the same ID is registered twice.
@@ -38,16 +244,19 @@ public final class CodexRegistry {
 
     /** Returns the definition for an entry ID, or null. */
     public static Definition get(String entryId) {
+        ensureDefaults();
         return entries.get(entryId);
     }
 
     /** Returns all registered entry definitions. */
     public static Collection<Definition> getAll() {
+        ensureDefaults();
         return Collections.unmodifiableCollection(entries.values());
     }
 
     /** Returns all definitions in a given category. */
     public static List<Definition> getByCategory(ResourceLocation category) {
+        ensureDefaults();
         return entries.values().stream()
                 .filter(d -> d.category.equals(category))
                 .toList();
@@ -55,11 +264,13 @@ public final class CodexRegistry {
 
     /** Returns true if an entry ID is registered. */
     public static boolean isRegistered(String entryId) {
+        ensureDefaults();
         return entries.containsKey(entryId);
     }
 
     /** Returns the number of registered entries. */
     public static int size() {
+        ensureDefaults();
         return entries.size();
     }
 
@@ -131,6 +342,18 @@ public final class CodexRegistry {
             }
         }
     }
-    public static void clear() { entries.clear(); }
+    /**
+     * Clears all registered entries and re-arms the defaults latch, returning the registry to
+     * its fresh-JVM state. Every read path lazily calls {@code ensureDefaults()}, so a cleared
+     * registry must be able to re-acquire the defaults — otherwise the reload path
+     * ({@code ContentReloadListener}: clear, then re-register the content packs) leaves the
+     * hardcoded artifact, boss, chronicle and mastery definitions gone until a JVM restart.
+     * {@code synchronized} on the same lock as {@code ensureDefaults()} so a clear can never
+     * interleave with a defaults pass half-way through.
+     */
+    public static synchronized void clear() {
+        entries.clear();
+        defaultsInitialized = false;
+    }
 
 }

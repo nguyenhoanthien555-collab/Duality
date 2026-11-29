@@ -1,0 +1,65 @@
+{
+  "name": "Relics",
+  "icon": "duality:relic_of_harmony",
+  "category": "duality:items",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "The Relic Slot",
+      "text": "You have $(l)five$() relic slots. Twenty-three items compete for them: the twenty-two relics below and $(l)The Call of God$().$(br2)Every relic grants an element-typed damage bonus, and the element it names decides where that bonus lands.$(br2)$(li)$(6)Light$() or $(5)Darkness$() scoped — $(o)spells only$(). It raises Element Skill damage of that alignment and nothing else.$(li)$(l)Universal$() scoped — spells $(o)and$() melee."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Why It Says \"Spells Only\"",
+      "text": "A sword swing carries no element, so there is nothing for a Darkness bonus to match against. Only a Universal relic can honestly raise it.$(br2)Read the tooltip: any line ending $(o)(spells only)$() is telling you the truth about where its number applies.$(br2)This is worth planning around. Five Universal relics stack into real melee damage. Five Darkness relics do nothing at all for your sword — but a great deal for your Darkness Charm."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Relics And Your Path",
+      "text": "Relics pull your alignment two separate ways.$(br2)$(l)Dominance$() counts $(o)items$(), not points. Each equipped piece votes once for Light, Dark or Balance. Then $(o)(Light − Dark) − Balance$() is taken: $(o)+2$() or more makes you Light-dominant, $(o)−2$() or less Dark-dominant, anything between is Balanced.$(br2)So a Balanced relic is not neutral. It actively cancels a vote from whichever side you lean.$(br2)$(l)Your path score$() adds the weights instead, and refreshes whether or not you are fighting."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Seven Found Relics",
+      "text": "These are not crafted. They come off bosses and out of the deep chests.$(br2)$(li)$(5)Darkness Core$() — $(o)Legendary$(), +15% Darkness (spells). $(o)20%$() from the Warden.$(li)$(5)Nether Soul$() — $(o)Epic$(), +12% Darkness (spells). $(o)Guaranteed$() from the Wither.$(li)$(l)Dragon Essence$() — $(o)Mythic$(), $(4)+18% Universal$(). $(o)Guaranteed$() from the Ender Dragon. The single largest damage bonus in the mod."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Seven, Continued",
+      "text": "$(li)$(l)Void Crystal$() — $(o)Epic$(), +10% Universal. $(o)5%$() of dungeon chests. Balance-leaning.$(li)$(l)Duality Fragment$() — $(o)Legendary$(), +12% Universal. $(o)3%$() of End City treasure.$(li)$(6)Celestial Core$() — $(o)Legendary$(), +15% Light (spells). $(o)5%$() of Ancient City chests.$(li)$(l)Origin Fragment$() — $(o)Mythic$(), +15% Universal. $(o)3%$() of Ancient City chests, and the heart of the Relic of Harmony.$(br2)$(l)Origin Fragment$() rewards finishing what you started: a kill on a target you personally brought under $(o)30%$() health opens a $(l)Judgement$() window — $(o)5 seconds$() in which your element damage hits $(o)15%$() harder. A kill someone else softened pays nothing.$(br2)Four of these — Darkness Core, Nether Soul, Void Crystal and Duality Fragment — also sit in the $(l)Warden Depths$() rare chest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Aligned Six",
+      "text": "Legendary at $(o)+15%$(), Epic at $(o)+12%$(), all $(o)spells only$().$(br2)$(li)$(6)Sol$() — Legendary Light. Also $(4)×1.25 damage against undead$(), which does apply to your sword.$(li)$(5)Luna$() — Legendary Darkness.$(li)$(6)Aether$() — Legendary Light.$(li)$(5)Abyss$() — Legendary Darkness.$(li)$(5)Blood$() — Epic Darkness. $(o)Heals you 1.5$() on every hit.$(li)$(5)Shadows$() — Epic Darkness."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Universal Six",
+      "text": "All $(o)Epic$(), all $(o)+12% Universal$() — melee included.$(br2)$(li)$(l)Time$() — nothing further. The cleanest of the six.$(li)$(l)War$() — likewise.$(li)$(l)Storms$() — likewise.$(li)$(l)Frost$() — inflicts $(o)Slowness II for 3s$() on hit.$(li)$(l)Flames$() — $(o)sets the target alight for 4s$().$(li)$(l)Lightning$() — $(o)20% chance of 4 extra damage$() on hit.$(br2)If you fight with a weapon rather than a charm, these are your relics."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drop Or Forge",
+      "text": "All twelve above, and the three overleaf, have a recipe: a $(l)Relic Fragment$() ringed by materials that match the relic's theme.$(br2)The same twelve also drop from $(4)Godlike$() mobs — $(o)one$() roll at $(o)50%$(), rising to $(o)60%$() with Looting III, and a success draws $(l)three$() items from a pool of fifteen. That is the fastest route by a wide margin.$(br2)$(l)Relic Fragment$() is never a bottleneck: craft it from $(o)four gold ingots and one netherite scrap$(), or find it at $(o)8%$() in dungeons and $(o)10%$() in bastion treasure."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Three You Must Craft",
+      "text": "No mob drops these. There is exactly one way to each.$(br2)$(li)$(6)Relic of Peace$() — $(o)Epic$(), +12% Light (spells). Two golden apples, a Holy Crest, a Prismatic Gem.$(li)$(l)Relic of Harmony$() — $(o)Mythic$(), +15% Universal, and for $(o)3s after every cast$() you take $(o)15%$() less damage. Two diamond blocks and two Origin Fragments, so it costs two Ancient City finds.$(li)$(5)Relic of Void$() — $(o)Mythic$(), +15% Universal. Below $(o)half health$() the Void feeds you: part of the damage you take comes back as healing, and your strikes afflict their target with Darkness. Two Void Crystals and two Echo Cores.$(br2)Note the Void: it is Dark-aligned for your path, yet its damage is Universal. It is the one relic that pays you for $(o)not retreating$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Relic of Void",
+      "recipe": "duality:relic_of_void",
+      "text": "Two $(l)Void Crystals$() on the arms, two $(l)Echo Cores$() above and below, a $(l)Relic Fragment$() at the centre.$(br2)Every crystal is a separate 5% dungeon chest — or four Echo Cores of its own — so the Void asks for Wardens whichever way you come at it.$(br2)Below half health it converts danger into sustain — 3 half-hearts back on every hit absorbed, and Darkness riding every swing. The risk window is where it lives."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Relic of Harmony",
+      "recipe": "duality:relic_of_harmony",
+      "text": "The Mythic ceiling of the crafted relics. $(o)+15% Universal$() and a Balanced vote, which makes it the natural anchor for a Balance build."
+    }
+  ]
+}

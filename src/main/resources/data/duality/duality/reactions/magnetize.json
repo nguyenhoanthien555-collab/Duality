@@ -2,9 +2,9 @@
   "primaryElement": "duality:lightning",
   "secondaryElement": "duality:earth",
   "priority": 120,
-  "cooldownTicks": 0,
+  "cooldownTicks": 25,
   "allowReverseOrder": true,
   "removePrimary": true,
-  "removeSecondary": false,
+  "removeSecondary": true,
   "executorType": "magnetize"
 }

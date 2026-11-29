@@ -1,0 +1,41 @@
+{
+  "name": "The Three Books",
+  "icon": "duality:duality_codex",
+  "category": "duality:items",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Three Books, Three Creeds",
+      "text": "You have $(l)three$() book slots, and there are exactly three books to put in them — so you can wear all of them at once, and the choice is never which to keep.$(br2)All three are also tagged for the $(l)artifact$() slots, so a book can occupy either. Wear them as books and your three artifact slots stay free.$(br2)Each is a $(4)key$() as much as a stat stick: one book anchors each of the three creed resonance sets."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Golden Gospel",
+      "recipe": "duality:golden_gospel",
+      "text": "$(6)Rare$(). Light-aligned.$(br)$(li)$(o)+10% Light$() damage — spells only$(li)$(o)+10% Defence$()$(li)$(o)+8% Movement Speed$()$(br)The only book that gives speed. Its $(l)Holy Emblem$() wants a gold block and two amethyst shards."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "The Isolation",
+      "recipe": "duality:the_isolation",
+      "text": "$(5)Rare$(). Dark-aligned.$(br)$(li)$(o)+12% Darkness$() damage — spells only$(li)$(o)+0.35 Knockback Resistance$()$(br)The largest single damage figure of the three, and no defence at all. Its $(l)Shadow Fragment$() needs two $(o)echo shards$(), so this book begins in an Ancient City."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Duality Codex",
+      "recipe": "duality:duality_codex",
+      "text": "$(l)Epic$(). Balanced.$(br)$(li)$(o)+10% Light$() damage — spells only$(li)$(o)+10% Darkness$() damage — spells only$(li)$(o)+10% Defence$()$(br)Two damage lines instead of one, which only pays off if you actually cast both alignments. Needs an $(l)Eclipse Fragment$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What \"Defence\" Means Here",
+      "text": "$(o)+10% Defence$() is not armour points. It multiplies the damage you take by $(o)0.90$(), before armour, and it applies to every damage type — including the ones armour ignores entirely.$(br2)Several sources of defence stack $(o)multiplicatively$(). Two of them give $(o)0.90 × 0.90 = 0.81$(), not 0.80. You will never reach immunity by stacking, which is the point.$(br2)$(l)Golden Gospel$() and $(l)Duality Codex$() together: $(o)0.81$() incoming."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Books Unlock Creeds",
+      "text": "Wear all three items of a set — in any slots — and the set activates on the next equipment poll. Take one off and it deactivates.$(br2)$(li)$(6)Divine Covenant$() — Golden Gospel + Holy Emblem + Celestial Core$(li)$(5)Isolation Oath$() — The Isolation + Shadow Fragment + Darkness Core$(li)$(l)Twilight Accord$() — Duality Codex + Eclipse Fragment + Origin Fragment$(br2)Each set needs its book, one artifact and one relic, so none of them competes with itself for a slot. See $(l)Resonance Sets$()."
+    }
+  ]
+}

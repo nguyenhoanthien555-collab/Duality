@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "ECE",
+    " E "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:blaze_powder"
+    },
+    "C": {
+      "item": "duality:elemental_core"
+    }
+  },
+  "result": {
+    "item": "duality:fire_charm",
+    "count": 1
+  }
+}

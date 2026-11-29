@@ -101,6 +101,21 @@ public final class BossAPI {
         return ctx != null ? ctx.getParticipants() : Collections.emptySet();
     }
 
+    // ===== ENCOUNTER BINDING =====
+
+    /**
+     * Ties an active boss to the encounter it belongs to.
+     *
+     * The id is the caller's to define — a fixed dungeon arena, a world event,
+     * a ritual — and rides along on the BossContext, so anything reacting to
+     * BossEvents can tell which encounter a transition came from.
+     *
+     * No-ops if the entity is not a currently active boss.
+     */
+    public static void bindEncounter(LivingEntity entity, UUID encounterId) {
+        BossManager.setEncounter(entity.getUUID(), encounterId);
+    }
+
     // ===== SPATIAL QUERIES =====
 
     /** Get the nearest active boss to a player within a radius, or null. */

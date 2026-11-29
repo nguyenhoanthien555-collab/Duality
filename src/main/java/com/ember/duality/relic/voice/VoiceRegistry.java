@@ -56,6 +56,11 @@ public final class VoiceRegistry {
         register(PERFECT_BALANCE_REPEAT, ModSounds.RELIC_VOICE_WARM.get(), HIGH, VoiceCategory.BALANCE);
         register(OVERLOAD_LIGHT, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
         register(OVERLOAD_DARK, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_EXTREME_100, ModSounds.RELIC_VOICE_OVERLOAD.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_EXTREME_SUSTAINED, ModSounds.RELIC_VOICE_ANCIENT.get(), HIGH, VoiceCategory.BALANCE);
+        register(BALANCE_SUBTLE_WARNING, ModSounds.RELIC_VOICE_CURIOUS.get(), MEDIUM, VoiceCategory.BALANCE);
+        register(BALANCE_RECOVERY, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.BALANCE);
+        register(BALANCE_EQUILIBRIUM, ModSounds.RELIC_VOICE_LIGHT.get(), MEDIUM, VoiceCategory.BALANCE);
         register(AFFINITY_100, ModSounds.RELIC_VOICE_BREAK.get(), HIGH, VoiceCategory.AFFINITY);
 
         // === MEDIUM PRIORITY ===
@@ -67,6 +72,19 @@ public final class VoiceRegistry {
         register(AFFINITY_50, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
         register(AFFINITY_75, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
         register(IMPROVEMENT, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        // === RELIC MEMORY REVELATIONS (C2) ===
+        // The affinity-milestone slot exactly — MEDIUM + AFFINITY + the warm voice, the same
+        // registration as AFFINITY_50/75. MEDIUM cannot interrupt anything above it, so a
+        // memory never displaces a boss line, a death line or a first-time event (doc 03 §10.1:
+        // the Relic is a witness, not the protagonist); it queues behind them or waits for a
+        // quieter tick. RelicMemoryWhisper owns the firing discipline.
+        register(RELIC_MEMORY_AFFINITY_40, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_AFFINITY_60, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_AFFINITY_80, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_NETHER, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_BOSS_EASY, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_BOSS_HARD, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
+        register(RELIC_MEMORY_BOSS_EXTREME, ModSounds.RELIC_VOICE_WARM.get(), MEDIUM, VoiceCategory.AFFINITY);
         register(COMBO_LARGE, ModSounds.RELIC_VOICE_VICTORY.get(), MEDIUM, VoiceCategory.COMBAT);
         register(KILL_STREAK, ModSounds.RELIC_VOICE_DARK.get(), MEDIUM, VoiceCategory.COMBAT);
         register(THUNDERSTORM_FIRST, ModSounds.RELIC_VOICE_DARK.get(), MEDIUM, VoiceCategory.EXPLORATION);
@@ -80,6 +98,22 @@ public final class VoiceRegistry {
         register(AFFINITY_25, ModSounds.RELIC_VOICE_CURIOUS.get(), LOW, VoiceCategory.AFFINITY);
         register(EQUIP_ECLIPSE_BLADE, ModSounds.RELIC_VOICE_CURIOUS.get(), LOW, VoiceCategory.COMBAT);
         register(SILENCE, ModSounds.RELIC_VOICE_ANCIENT.get(), LOW, VoiceCategory.IDLE);
+
+        // === THE ARBITER ENCOUNTER (doc 09 §9.1) ===
+        // All CRITICAL / BOSS: the most narratively significant lines in the game interrupt
+        // whatever else the Relic is saying (doc 09 §17.3 — silence here would be a betrayal).
+        // Sounds reuse the placeholder set like every other trigger; the real VO slots in later
+        // without code changes.
+        register(ARBITER_APPROACH, ModSounds.RELIC_VOICE_ANCIENT.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_SIGHT, ModSounds.RELIC_VOICE_ANCIENT.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_PHASE_AWAKENING, ModSounds.RELIC_VOICE_ANCIENT.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_PHASE_RECKONING, ModSounds.RELIC_VOICE_ANCIENT.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_PHASE_SHATTERING, ModSounds.RELIC_VOICE_ANCIENT.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_BREAK, ModSounds.RELIC_VOICE_BREAK.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_DEATH, ModSounds.RELIC_VOICE_DEATH.get(), CRITICAL, VoiceCategory.BOSS);
+        register(ARBITER_AFTERMATH, ModSounds.RELIC_VOICE_WARM.get(), CRITICAL, VoiceCategory.BOSS);
+        // §13.3's remembrance reflection — the same grief-tinged warmth as the aftermath beat.
+        register(ARBITER_REMEMBRANCE, ModSounds.RELIC_VOICE_WARM.get(), CRITICAL, VoiceCategory.BOSS);
     }
 
     private static void register(DialogueDB.Trigger trigger, SoundEvent sound,

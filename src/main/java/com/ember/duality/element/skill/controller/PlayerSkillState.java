@@ -4,7 +4,19 @@ import com.ember.duality.element.skill.cast.CastState;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Mutable state container storing active vision, cast state, mana, energy, and combo history for a player.
+ * Mutable state container storing active vision, cast state, mana, and energy for a player.
+ *
+ * <p>The mana pool is the one resource the whole Charm ladder is priced against, so the two figures below
+ * are balance and not defaults. The pool was 100 with a 2.0/s trickle, which was sized for a ladder whose
+ * upper rungs <em>discounted</em> mana; once those rungs became a surcharge that pool stopped being able
+ * to hold the spells it was meant to pay for. A Masterwork Ritual costs 118.9 of the old 100.
+ *
+ * <p>160 and 6.0/s are chosen against the actual authored costs rather than rounded up for comfort. The
+ * heaviest authored skill is the 82-mana Ritual on a 380-tick cooldown: at Masterwork it costs 118.9 and
+ * comes back in 285 ticks, over which the pool regenerates 85.5 — sustainable, but only just, and never
+ * twice in a row, because two Masterwork Rituals want 237.8 and the pool holds 160. A Masterwork
+ * lightning_strike at 58 mana leaves room for two casts from full and a third after four seconds. The
+ * ladder therefore stays castable at every rung without any rung becoming free.
  */
 public final class PlayerSkillState {
 
@@ -13,12 +25,12 @@ public final class PlayerSkillState {
     private ResourceLocation activeSkillId = null;
     private int castTicks = 0;
     private int chargeTicks = 0;
-    private double currentMana = 100.0;
-    private double maxMana = 100.0;
-    private double manaRegenPerTick = 0.1; // 2.0 mana per sec
+    private double currentMana = 160.0;
+    private double maxMana = 160.0;
+    private double manaRegenPerTick = 0.3; // 6.0 mana per sec
     private double ultimateEnergy = 0.0;
-    private ResourceLocation lastCastSkillId = null;
-    private long lastCastTick = 0L;
+    private ResourceLocation chargedSkillId = null;
+    private double chargedManaCost = 0.0;
 
     public ResourceLocation getActiveVisionId() { return activeVisionId; }
     public void setActiveVisionId(ResourceLocation visionId) { this.activeVisionId = visionId; }
@@ -45,11 +57,42 @@ public final class PlayerSkillState {
     public void setUltimateEnergy(double energy) { this.ultimateEnergy = Math.max(0.0, Math.min(100.0, energy)); }
     public void addUltimateEnergy(double amount) { setUltimateEnergy(this.ultimateEnergy + amount); }
 
-    public ResourceLocation getLastCastSkillId() { return lastCastSkillId; }
-    public long getLastCastTick() { return lastCastTick; }
-    public void recordCast(ResourceLocation skillId, long tick) {
-        this.lastCastSkillId = skillId;
-        this.lastCastTick = tick;
+    /**
+     * Remembers what a cast was actually charged, so a refund can return that rather than the list price.
+     *
+     * <p>A Charm above Basic surcharges its skill's mana cost, and the refund paths only ever see the
+     * skill. Refunding {@code skill.getManaCost()} against a surcharged charge would hand back less than
+     * was taken, so every interrupted Ritual would quietly tax the player for holding a better Charm —
+     * and while the tier was a discount instead, the same mismatch ran the other way and made every
+     * interruptible channel a mana pump. Recording the charged figure is what makes the transaction
+     * symmetric in either direction. One slot is enough: mana is charged once per cast and a player can
+     * only be mid-channel on one skill at a time.
+     */
+    public void recordManaCharge(ResourceLocation skillId, double cost) {
+        this.chargedSkillId = skillId;
+        this.chargedManaCost = cost;
+    }
+
+    /**
+     * Takes back the recorded charge for a skill, or -1 when nothing matching is recorded.
+     *
+     * <p>Clearing on read is what keeps a refund single-shot: two paths racing to end the same channel
+     * produce one recorded charge between them, so the second sees -1 and — per
+     * {@code PlayerSkillController.refundChannelCost} — pays out nothing at all rather than guessing at a
+     * figure it has no record of.
+     */
+    public double consumeManaCharge(ResourceLocation skillId) {
+        if (chargedSkillId == null || !chargedSkillId.equals(skillId)) {
+            return -1.0;
+        }
+        double cost = chargedManaCost;
+        clearManaCharge();
+        return cost;
+    }
+
+    public void clearManaCharge() {
+        this.chargedSkillId = null;
+        this.chargedManaCost = 0.0;
     }
 
     public void tickManaRegen() {

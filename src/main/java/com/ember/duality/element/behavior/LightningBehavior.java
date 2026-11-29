@@ -24,9 +24,10 @@ public final class LightningBehavior implements ElementBehavior {
             return TickResult.PASS;
         }
 
-        int interval = ElementConfig.lightningTickInterval != null ? ElementConfig.lightningTickInterval.get() : 30;
+        int interval = ElementConfig.lightningTickInterval != null ? ElementConfig.lightningTickInterval.get() : 20;
         if (context.tickCounter() > 0 && context.tickCounter() % interval == 0) {
-            float damage = ElementConfig.lightningDamage != null ? ElementConfig.lightningDamage.get().floatValue() : 2.5f;
+            float damage = ElementConfig.lightningDamage != null ? ElementConfig.lightningDamage.get().floatValue() : 1.5f;
+            damage = ElementBehavior.scaleByIntensity(damage, context.affliction().getIntensity());
             if (damage > 0.0f) {
                 entity.hurt(entity.damageSources().magic(), damage);
                 return TickResult.MUTATED;

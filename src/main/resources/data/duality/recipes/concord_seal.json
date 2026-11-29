@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LWD",
+    "AGA"
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "W": {
+      "item": "minecraft:honeycomb"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    }
+  },
+  "result": {
+    "item": "duality:concord_seal",
+    "count": 1
+  }
+}

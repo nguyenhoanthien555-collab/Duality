@@ -18,6 +18,8 @@ public final class CodexCategory {
     public static final ResourceLocation MOBS = new ResourceLocation(Duality.MOD_ID, "mobs");
     public static final ResourceLocation RELICS = new ResourceLocation(Duality.MOD_ID, "relics");
     public static final ResourceLocation ARTIFACTS = new ResourceLocation(Duality.MOD_ID, "artifacts");
+    public static final ResourceLocation WEAPONS = new ResourceLocation(Duality.MOD_ID, "weapons");
+    public static final ResourceLocation MASTERY = new ResourceLocation(Duality.MOD_ID, "mastery");
     public static final ResourceLocation LOCATIONS = new ResourceLocation(Duality.MOD_ID, "locations");
     public static final ResourceLocation EVENTS = new ResourceLocation(Duality.MOD_ID, "events");
 

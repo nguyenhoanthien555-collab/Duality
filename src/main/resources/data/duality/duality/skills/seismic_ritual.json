@@ -1,0 +1,64 @@
+{
+  "id": "duality:seismic_ritual",
+  "display_name": "Seismic Ritual",
+  "description": "The longest channel of the nine. The ground is worked loose for three and a half seconds before it goes, and the aftershocks keep shoving anything that stays inside the widest footprint in the set.",
+  "element_id": "duality:earth",
+  "cooldown_ticks": 300,
+  "cast_time_ticks": 75,
+  "mana_cost": 76.0,
+  "stamina_cost": 0.0,
+  "range": 14.0,
+  "radius": 10.0,
+  "base_damage": 30.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ritual",
+  "sound_id": "minecraft:entity.warden.attack_impact",
+  "particle_id": "minecraft:ash",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 30.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 1.4
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:earth",
+      "duration": 360,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:ash",
+      "count": 30
+    }
+  ],
+  "field": {
+    "duration_ticks": 140,
+    "interval_ticks": 20,
+    "radius": 8.0,
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "value": 6.0
+      },
+      {
+        "type": "KNOCKBACK",
+        "value": 0.5
+      },
+      {
+        "type": "APPLY_ELEMENT",
+        "element": "duality:earth",
+        "duration": 120,
+        "intensity": 2
+      }
+    ]
+  },
+  "tags": ["offense", "earth", "ritual", "area", "field", "displacement"]
+}

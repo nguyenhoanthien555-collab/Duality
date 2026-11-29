@@ -1,8 +1,8 @@
 {
   "primaryElement": "duality:darkness",
-  "secondaryElement": "duality:nature",
+  "secondaryElement": "duality:water",
   "priority": 175,
-  "cooldownTicks": 0,
+  "cooldownTicks": 35,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

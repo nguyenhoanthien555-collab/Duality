@@ -1,0 +1,367 @@
+package com.ember.duality.item;
+
+import com.ember.duality.alignment.Affinity;
+import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Stormchain — a Light weapon that banks Electric Charge on every swing and spends a full bar on lightning
+ * that jumps between enemies.
+ *
+ * <p>The charge lives on the stack rather than on the player, so it is the weapon that is charged and not
+ * its owner: a Stormchain handed to someone else arrives with whatever it had, and a player carrying two of
+ * them fills two separate bars at half the rate each rather than alternating one full bar between them.
+ *
+ * <p>Charge per swing is deliberately random, which makes the bar something a player watches rather than
+ * counts. It also means the number of swings to a discharge varies between four and ten, so the weapon does
+ * not settle into a rhythm the way a fixed counter would — and a fixed counter is what Leviathan's Fang
+ * already is, so making this one a second fixed counter would have been the same mechanic twice.
+ *
+ * <p>The chain is a bounded walk, not a recursion. Each jump searches for the nearest enemy it has not
+ * already hit, and the loop runs a fixed number of times. Nothing in the walk calls back into
+ * {@link #hurtEnemy} or re-enters the chain, and the damage it deals is an indirect-magic instance rather
+ * than a melee hit, so no on-hit handler anywhere in the mod can read a link as a swing and start the whole
+ * thing again. That was the failure mode worth designing against: a chain that procs weapons is a chain that
+ * procs itself.
+ */
+public class StormchainItem extends SwordItem {
+
+    /** A full bar. Charge is stated out of this on the tooltip, so it is the scale the player sees. */
+    public static final int CHARGE_FULL = LegendaryRules.Stormchain.CHARGE_FULL;
+
+    /**
+     * Charge gained per landed hit, rolled inclusively between the two.
+     *
+     * <p>Four swings at best and ten at worst, averaging 5.7. That average is what the discharge is balanced
+     * against, and the spread is what keeps the weapon from feeling like a metronome.
+     */
+    private static final int CHARGE_PER_HIT_MIN = LegendaryRules.Stormchain.CHARGE_PER_HIT_MIN;
+    private static final int CHARGE_PER_HIT_MAX = LegendaryRules.Stormchain.CHARGE_PER_HIT_MAX;
+
+    /**
+     * Discharge cooldown in ticks, and the window in which swings bank nothing.
+     *
+     * <p>Charge does not accumulate while this is running. Without that the bar would refill during the
+     * cooldown and every discharge would be followed immediately by another, which turns a cooldown into a
+     * delay and makes the charge bar decorative. Dead banking is the cost of the discharge, and it is why the
+     * average 5.7-swing fill matters: at 1.8 swings a second that is 3.2 seconds of filling on top of the
+     * cooldown itself.
+     *
+     * <p>Five seconds down to four. The fill is unchanged -- how long the weapon takes to arm is its
+     * identity -- so the whole of the buff to its pace comes from the lockout, moving the real cycle from one
+     * discharge every 8.2 seconds to one every 7.2.
+     */
+    private static final int COOLDOWN_TICKS = LegendaryRules.Stormchain.COOLDOWN_TICKS;
+
+    /**
+     * How many enemies one discharge can touch, counting the one that was struck.
+     *
+     * <p>A limit rather than a radius sweep, because falloff without a cap is still unbounded in a mob farm.
+     *
+     * <p>Four links to six. Four at the old numbers totalled 20.3 across four separate entities -- one and a
+     * half ordinary swings, for six hits of banking and a five second lockout, which is not what a weapon that
+     * saves up is supposed to pay. Six links at the numbers below total 44.3, about 6.2 damage per second of
+     * extra output in a crowd at the 7.2 second cycle, and the cap is still what keeps that from being
+     * unbounded.
+     */
+    private static final int MAX_TARGETS = LegendaryRules.Stormchain.MAX_TARGETS;
+
+    /**
+     * First bolt's damage and the fraction each jump keeps of the one before it.
+     *
+     * <p>12.0, 9.6, 7.68, 6.14, 4.92, 3.93. The first bolt lands on the enemy that was actually hit — not on
+     * a neighbour — because a discharge that does nothing at all against a single target would mean the player
+     * fills a bar in a boss fight and is paid nothing for it. Against a lone boss the discharge is therefore
+     * 12.0 every 7.2 seconds, which is a real but small reward, and the weapon's crowd identity is preserved
+     * by the five jumps being worth more together than the bolt that starts them.
+     *
+     * <p>The falloff was softened from 30% a jump to 20% for the same reason the link count went up: at 30%
+     * the fourth link was 2.7 damage, less than a third of the first, so the back half of the chain was
+     * decoration. At 20% the sixth link is still 3.9, which means every link the walk manages to find is worth
+     * finding.
+     *
+     * <p>The largest instant Stormchain can put on one entity is 19.0 — a 7.0 swing plus the first bolt.
+     * That is well under Thunderheart's 32.0, the ceiling of the other weapon that fills a bar and spends it,
+     * which is the correct trade for the one that scales with how many enemies are present instead.
+     */
+    private static final float CHAIN_BASE_DAMAGE = LegendaryRules.Stormchain.CHAIN_BASE_DAMAGE;
+    private static final float CHAIN_FALLOFF = LegendaryRules.Stormchain.CHAIN_FALLOFF;
+
+    /**
+     * How far each jump may reach for its next enemy, in blocks.
+     *
+     * <p>Five blocks to six and a half. The link count is worth nothing if the walk cannot find anything to
+     * spend it on, and five blocks between two mobs is closer than a crowd usually stands -- the chain was
+     * dying on its second link in exactly the fights it exists for.
+     */
+    private static final double CHAIN_JUMP_RANGE = LegendaryRules.Stormchain.CHAIN_JUMP_RANGE;
+
+    /** Charge and cooldown both live on the stack, for the reason in this class's javadoc. */
+    private static final String KEY_CHARGE = "duality_storm_charge";
+    private static final String KEY_COOLDOWN = "duality_storm_cooldown";
+
+    /**
+     * 7.0 damage at 1.8 swings a second.
+     *
+     * <p>Diamond tier, not netherite, and that is the recipe ladder made visible on the tooltip: Stormchain
+     * is one of the two Medium-cost weapons and it should read as the cheaper thing it is. 12.6 melee against
+     * Leviathan's Fang's 14.0 and the Eclipse Blade's 16.2 puts it beneath both High-tier Light weapons.
+     *
+     * <p>Its total is 14.3 against a lone enemy and about 18.8 in a crowd. The single-target figure is still
+     * the lowest of the Light weapons, which is correct -- what the buff bought is the crowd figure, and a
+     * crowd is the only place this weapon is supposed to lead.
+     */
+    public StormchainItem() {
+        super(Tiers.DIAMOND, 3, -2.2F, new Item.Properties()
+                .stacksTo(1).rarity(Rarity.RARE));
+    }
+
+    // ---- Charge store ----
+
+    /** Current charge, clamped on read so a hand-edited or legacy tag cannot report a full bar of 900. */
+    public static int charge(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : Mth.clamp(tag.getInt(KEY_CHARGE), 0, CHARGE_FULL);
+    }
+
+    private static void setCharge(ItemStack stack, int value) {
+        stack.getOrCreateTag().putInt(KEY_CHARGE, Mth.clamp(value, 0, CHARGE_FULL));
+    }
+
+    /**
+     * Whether the discharge is still cooling.
+     *
+     * <p>Reads low as well as high: a negative elapsed time means the stack has met a lower game time than
+     * the one it was stamped in — a restored backup, or a level whose clock is behind — and treating that as
+     * "cooling" would disable the weapon until the clock caught up.
+     */
+    private static boolean cooling(ItemStack stack, long now) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(KEY_COOLDOWN)) {
+            return false;
+        }
+        long since = now - tag.getLong(KEY_COOLDOWN);
+        return since >= 0 && since < COOLDOWN_TICKS;
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (!(attacker instanceof ServerPlayer player)) return super.hurtEnemy(stack, target, attacker);
+        if (player.level().isClientSide()) return super.hurtEnemy(stack, target, attacker);
+
+        long now = player.level().getGameTime();
+
+        // The cooldown gate is on banking, not on spending, and it is checked before anything is added. A
+        // gate on spending alone would let the bar refill during the cooldown and fire the instant it
+        // lapsed, which is the behaviour the constant's javadoc explains this exists to prevent.
+        if (cooling(stack, now)) {
+            return super.hurtEnemy(stack, target, attacker);
+        }
+
+        int gained = CHARGE_PER_HIT_MIN
+                + player.getRandom().nextInt(CHARGE_PER_HIT_MAX - CHARGE_PER_HIT_MIN + 1);
+        int charge = charge(stack) + gained;
+
+        if (charge < CHARGE_FULL) {
+            setCharge(stack, charge);
+            spawnChargeTell(player.serverLevel(), target, charge);
+            return super.hurtEnemy(stack, target, attacker);
+        }
+
+        // Reset to zero rather than carrying the overflow. A roll of 25 into a bar at 90 would otherwise
+        // bank 15 toward the next discharge, which quietly shortens every fill after the first and makes the
+        // advertised four-to-ten range wrong.
+        setCharge(stack, 0);
+        stack.getOrCreateTag().putLong(KEY_COOLDOWN, now);
+        discharge(player, target);
+
+        return super.hurtEnemy(stack, target, attacker);
+    }
+
+    /**
+     * The bounded chain walk.
+     *
+     * <p>{@code visited} is what makes it terminate independently of the loop bound: without it the nearest
+     * unvisited search would return the enemy the walk just came from and the chain would oscillate between
+     * two mobs, spending all four links on the pair.
+     */
+    private void discharge(ServerPlayer player, LivingEntity struck) {
+        ServerLevel level = player.serverLevel();
+
+        // The target is the direct entity and the player is the cause, the same shape the Eclipse Blade's
+        // detonation uses. The player as cause is what gives kill credit, XP and player-credited loot; the
+        // target as direct entity is what keeps every "was this a melee swing" check in the mod from
+        // treating a bolt as one.
+        DamageSource bolt = level.damageSources().indirectMagic(struck, player);
+
+        List<UUID> visited = new ArrayList<>();
+        visited.add(struck.getUUID());
+
+        LivingEntity node = struck;
+
+        for (int link = 0; link < MAX_TARGETS; link++) {
+            if (link > 0) {
+                LivingEntity next = nearestUnvisited(level, player, node, visited);
+                if (next == null) {
+                    break;
+                }
+                visited.add(next.getUUID());
+                arc(level, node, next);
+                node = next;
+            }
+
+            // Asked of LegendaryRules by index rather than carried in a local that multiplies down. Same
+            // arithmetic, but the number the game deals is now the number a test can read.
+            node.hurt(bolt, LegendaryRules.Stormchain.linkDamage(link));
+            burst(level, node);
+        }
+
+        level.playSound(null, struck.getX(), struck.getY(), struck.getZ(),
+                ModSounds.STORMCHAIN_DISCHARGE.get(), SoundSource.PLAYERS, 0.9f, 1.1f);
+        level.sendParticles(ParticleTypes.FLASH,
+                struck.getX(), struck.getY() + struck.getBbHeight() * 0.6, struck.getZ(),
+                1, 0, 0, 0, 0);
+    }
+
+    /** Nearest hostile within one jump of {@code from} that the walk has not already spent a link on. */
+    @Nullable
+    private LivingEntity nearestUnvisited(ServerLevel level, ServerPlayer player,
+                                          LivingEntity from, List<UUID> visited) {
+        AABB reach = from.getBoundingBox().inflate(CHAIN_JUMP_RANGE);
+        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,
+                e -> WeaponTargeting.isHostile(player, e) && !visited.contains(e.getUUID()));
+
+        LivingEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (LivingEntity candidate : candidates) {
+            double distance = candidate.distanceToSqr(from);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * The visible jump: sparks stepped along the line between two nodes.
+     *
+     * <p>Drawn between the nodes rather than at them, because the shape a player has to be able to read is
+     * the connection. A burst at each end without the line between would look like two unrelated procs.
+     */
+    private void arc(ServerLevel level, LivingEntity from, LivingEntity to) {
+        Vec3 a = from.position().add(0, from.getBbHeight() * 0.6, 0);
+        Vec3 b = to.position().add(0, to.getBbHeight() * 0.6, 0);
+        int steps = Math.max(4, (int) (a.distanceTo(b) * 3));
+
+        for (int i = 0; i <= steps; i++) {
+            Vec3 at = a.lerp(b, i / (double) steps);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.04, 0.04, 0.04, 0.0);
+        }
+    }
+
+    /** Where a bolt lands. */
+    private void burst(ServerLevel level, LivingEntity at) {
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                at.getX(), at.getY() + at.getBbHeight() * 0.5, at.getZ(),
+                8, 0.2, 0.3, 0.2, 0.05);
+        level.sendParticles(ParticleTypes.GLOW,
+                at.getX(), at.getY() + at.getBbHeight() * 0.5, at.getZ(),
+                2, 0.12, 0.18, 0.12, 0.01);
+    }
+
+    /** Charge readout: a small node brightens as the bar approaches overload. */
+    private void spawnChargeTell(ServerLevel level, LivingEntity target, int charge) {
+        int nodes = Math.max(1, Math.min(4, (charge + 24) / 25));
+        double y = target.getY() + target.getBbHeight() * 0.7;
+        for (int i = 0; i < nodes; i++) {
+            double a = Math.PI * 2.0 * i / nodes + charge * 0.02;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                    target.getX() + Math.cos(a) * 0.45,
+                    y,
+                    target.getZ() + Math.sin(a) * 0.45,
+                    1, 0.02, 0.02, 0.02, 0.02);
+        }
+    }
+
+    /**
+     * The charge bar is on the tooltip because it is the weapon's whole state and nothing else shows it.
+     *
+     * <p>A player cannot see stack NBT, and a bar that fills by a random amount is unguessable — without the
+     * number the mechanic is a discharge that happens at times the player has no model for.
+     */
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        FactionWeaponTooltip.appendIdentity(tooltip, Affinity.LIGHT, EquipmentRarity.LEGENDARY);
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.title")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+        tooltip.add(Component.empty());
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.lore")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.empty());
+
+        int charge = charge(stack);
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.charge", charge, CHARGE_FULL)
+                .withStyle(charge >= CHARGE_FULL ? ChatFormatting.YELLOW : ChatFormatting.WHITE));
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.gain",
+                        CHARGE_PER_HIT_MIN, CHARGE_PER_HIT_MAX)
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.discharge",
+                        plain(CHAIN_BASE_DAMAGE), MAX_TARGETS)
+                .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.falloff", pct(CHAIN_FALLOFF))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.cooldown",
+                        String.format("%.1f", COOLDOWN_TICKS / 20.0))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.duality.stormchain.tooltip.no_banking")
+                .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /**
+     * A charged Stormchain glints, so a full bar is legible in the hotbar and not only on the tooltip -- and an
+     * enchanted one glints for the ordinary reason as well.
+     *
+     * <p>The second clause is the point. Overriding {@code isFoil} without it replaces the vanilla glint instead
+     * of adding to it, so an enchanted Stormchain looked unenchanted; the overload state has its own model to
+     * announce itself with and never needed the glint to itself. This is what the three legendaries that already
+     * OR with {@code super} do, and Stormchain is now the same.
+     */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return charge(stack) >= CHARGE_FULL || super.isFoil(stack);
+    }
+
+    private static String plain(float value) {
+        return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
+    }
+
+    /** {@code 0.7f} as "70", so the falloff line reads as the percentage each jump keeps. */
+    private static int pct(float fraction) {
+        return Math.round(fraction * 100f);
+    }
+}

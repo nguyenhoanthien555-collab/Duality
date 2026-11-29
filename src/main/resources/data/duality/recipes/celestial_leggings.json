@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XCX",
+    "MAM",
+    "XCX"
+  ],
+  "key": {
+    "X": {
+      "item": "duality:light_piece"
+    },
+    "C": {
+      "item": "duality:divine_core"
+    },
+    "M": {
+      "item": "duality:blessed_essence"
+    },
+    "A": {
+      "item": "duality:reinforced_netherite_leggings"
+    }
+  },
+  "result": {
+    "item": "duality:celestial_leggings",
+    "count": 1
+  }
+}

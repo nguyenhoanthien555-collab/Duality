@@ -1,0 +1,43 @@
+{
+  "name": "Resonance Sets",
+  "icon": "duality:warden_heart",
+  "category": "duality:mechanics",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Sets That Notice Each Other",
+      "text": "Five combinations of equipment are watched for. Wear every item of a set — in $(o)any$() Curios slots, they need not be the intended ones — and the set activates on the next equipment poll. Remove one and it deactivates.$(br2)Unlike relic damage lines, resonance attack bonuses are $(o)untyped$(). They raise every swing, spell and arrow.$(br2)Sets $(l)stack$(). Two active sets grant both, and one of the pairings below is very cheap indeed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Divine Covenant",
+      "text": "$(6)Golden Gospel + Holy Emblem + Celestial Core$()$(br2)$(li)$(o)+15%$() Attack Damage$(li)$(o)+4$() Max Health — two hearts$(li)$(o)Regeneration I$(), permanent$(br2)$(4)The regeneration has no icon and no particles.$() That is deliberate, not a fault — check whether your health is climbing, not whether the HUD says so.$(br2)Two of the three items are Light-aligned, so this set drags you firmly onto the Light path whether you meant to go there or not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolation Oath",
+      "text": "$(5)The Isolation + Shadow Fragment + Darkness Core$()$(br2)$(li)$(o)+15%$() Attack Damage$(li)$(o)+20%$() Movement Speed$(br2)The same attack bonus as the Covenant, traded from survivability into pace. Twenty percent is a great deal of speed — it stacks on top of the Unholy state's own boost.$(br2)All three items are Dark. Expect to be Dark-dominant while wearing it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Twilight Accord",
+      "text": "$(l)Duality Codex + Eclipse Fragment + Origin Fragment$()$(br2)$(li)$(o)+10%$() Attack Damage$(li)$(o)+4$() Armour$(br2)The smallest attack bonus of the three creeds, and the only one that asks for a $(o)Mythic$() relic — the Origin Fragment is a 3% Ancient City find.$(br2)Its consolation is the alignment: all three items are Balanced, so the Accord is the one creed that does not fight the Balance Gauge."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Warden Legacy",
+      "text": "$(5)Warden Heart + Darkness Core$()$(br2)$(li)$(o)+8$() Armour$(li)$(o)+4$() Armour Toughness$(li)$(o)+0.5$() Knockback Resistance$(br2)Two items, and no damage at all — the only purely defensive set. Eight armour is a full netherite chestplate's worth, granted on top of whatever you are already wearing.$(br2)Both drop from the same fight: the Heart at $(o)5%$(), the Core at $(o)20%$(). Kill the Warden enough times and the set assembles itself."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dragon Ascension",
+      "text": "$(l)Dragon Essence + Ancient Memory$()$(br2)$(li)$(o)+8%$() Attack Damage$(li)$(o)+2$() Max Health — one heart$(br2)The weakest set on paper, and the least trouble to keep: two items, one of them $(o)guaranteed$() from the Ender Dragon and the other a $(o)5%$() dungeon find.$(br2)It is worth holding for the Essence alone, which carries the largest damage bonus of any relic at $(o)+18% Universal$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Four-Item Double",
+      "text": "$(l)Isolation Oath$() and $(l)Warden Legacy$() share the $(5)Darkness Core$(). Wearing $(o)four$() items — The Isolation, Shadow Fragment, Warden Heart and Darkness Core — activates both at once:$(br2)$(li)$(o)+15%$() Attack Damage$(li)$(o)+20%$() Movement Speed$(li)$(o)+8$() Armour$(li)$(o)+4$() Armour Toughness$(li)$(o)+0.5$() Knockback Resistance$(br2)That is one book slot, two artifact slots and one relic slot, leaving four relic slots free. It is the best return on equipment in the mod, and the price is being unmistakably Dark."
+    }
+  ]
+}

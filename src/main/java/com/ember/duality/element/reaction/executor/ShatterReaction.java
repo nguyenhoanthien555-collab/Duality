@@ -17,6 +17,13 @@ public final class ShatterReaction implements ReactionExecutor {
 
     public static final ShatterReaction INSTANCE = new ShatterReaction();
 
+    /**
+     * The Shatter payoff, in physical damage. Single source of truth: the physical-attack Shatter path
+     * in {@code ReactionStateManager.triggerShatter} deals this same number, so the named payoff is one
+     * value defined once here.
+     */
+    public static final float SHATTER_DAMAGE = 5.0f;
+
     private ShatterReaction() {}
 
     @Override
@@ -25,7 +32,7 @@ public final class ShatterReaction implements ReactionExecutor {
         tag.putBoolean("shatter", true);
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(10.0f),
+                ReactionEffects.damage(SHATTER_DAMAGE),
                 ReactionEffects.metadata("shatter", true)
         );
 

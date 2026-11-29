@@ -1,5 +1,6 @@
 package com.ember.duality.element.reaction;
 
+import com.ember.duality.Duality;
 import com.ember.duality.element.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,10 +18,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * evaluating reaction rules, enforcing cooldowns, executing reaction logic,
  * and processing elemental consumption.
  */
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class ReactionManager {
 
     private static final Map<UUID, Map<ResourceLocation, Long>> COOLDOWNS = new ConcurrentHashMap<>();
+    private static final Set<UUID> PROCESSING_ENTITIES = ConcurrentHashMap.newKeySet();
 
     private ReactionManager() {}
 
@@ -28,19 +30,45 @@ public final class ReactionManager {
     public static void onElementApplied(ElementEvents.ElementApplied event) {
         LivingEntity entity = event.getEntity();
         if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
-
         AfflictionSnapshot incoming = event.getSnapshot();
         if (incoming == null) return;
+        processReactions(entity, incoming, event.getSource());
+    }
 
+    @SubscribeEvent
+    public static void onElementRefreshed(ElementEvents.ElementRefreshed event) {
+        LivingEntity entity = event.getEntity();
+        if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
+        AfflictionSnapshot incoming = event.getNewSnapshot();
+        if (incoming == null) return;
+        processReactions(entity, incoming, event.getSource());
+    }
+
+    private static void processReactions(LivingEntity entity, AfflictionSnapshot incoming, AfflictionSource source) {
         UUID uuid = entity.getUUID();
-        ElementStorage storage = ElementStorageManager.get(uuid);
-        if (storage == null || storage.isEmpty()) return;
+        if (!PROCESSING_ENTITIES.add(uuid)) {
+            return; // Prevent recursive re-entrant reaction evaluation on the same entity
+        }
+        try {
+            ElementStorage storage = ElementStorageManager.get(uuid);
+            if (storage == null || storage.isEmpty()) return;
 
-        long currentGameTime = entity.level().getGameTime();
+            long currentGameTime = entity.level().getGameTime();
 
-        // Evaluate incoming element against existing active afflictions
-        for (ElementAffliction existing : storage.getAllAfflictions()) {
-            // Do not react an element with itself unless explicit
+            // Evaluate incoming element against existing active afflictions.
+            // Iterate a snapshot copy to prevent ConcurrentModificationException when reactions mutate storage.
+            for (ElementAffliction existing : new ArrayList<>(storage.getAllAfflictions())) {
+                // If the incoming element was consumed or cancelled by a prior reaction, stop processing
+                if (!storage.hasAffliction(incoming.elementId())) {
+                    break;
+                }
+
+            // A reaction earlier in this loop may already have consumed this existing element
+            if (!storage.hasAffliction(existing.getElementId())) {
+                continue;
+            }
+
+            // Do not react an element with itself
             if (existing.getElementId().equals(incoming.elementId())) {
                 continue;
             }
@@ -64,7 +92,7 @@ public final class ReactionManager {
                         incoming,
                         storage,
                         currentGameTime,
-                        event.getSource()
+                        source
                 );
 
                 // Phase 1: Pre-reaction event (Cancelable)
@@ -78,11 +106,19 @@ public final class ReactionManager {
                 ReactionResult result = executor.execute(context);
 
                 if (!result.triggered()) {
+                    if (result.cancelIncoming()) {
+                        ElementManager.removeElement(entity, incoming.elementId(), ElementEvents.RemovalReason.REPLACEMENT);
+                        break;
+                    }
                     continue; // Reaction skipped by executor
                 }
 
                 executor.onTriggered(context, result);
                 MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, reaction, result));
+
+                com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=REACTION_RESULT reaction={} target={} incoming={} existing={} result={} consumedPrimary={} consumedSecondary={} packetSent=true",
+                        reaction.getId(), entity.getUUID(), incoming.elementId(), existing.getElementId(),
+                        result.triggered() ? "TRIGGERED" : "SKIPPED", reaction.isRemovePrimary() || result.consumePrimary(), reaction.isRemoveSecondary() || result.consumeSecondary());
 
                 long rxDur = System.nanoTime() - rxStart;
                 com.ember.duality.element.debug.ElementDebugManager.recordTraceStage(uuid, "Reaction", "Triggered " + reaction.getId(), rxDur);
@@ -106,18 +142,25 @@ public final class ReactionManager {
                     secondaryElementId = incoming.elementId();
                 }
 
-                // Dispatch network notification to tracking clients for visuals/particles/HUD
-                if (com.ember.duality.element.ElementConfig.enableReactionPackets.get()) {
-                    com.ember.duality.element.network.ElementNetwork.sendTracking(
+                // Dispatch network notification to tracking clients (and self) for visuals/particles/HUD
+                if (com.ember.duality.element.ElementConfig.enableReactionPackets == null || com.ember.duality.element.ElementConfig.enableReactionPackets.get()) {
+                    com.ember.duality.element.network.ElementNetwork.sendTrackingAndSelf(
                             entity,
                             new com.ember.duality.element.network.ReactionTriggeredPacket(
                                     entity.getId(),
+                                    entity.getX(),
+                                    entity.getY(),
+                                    entity.getZ(),
                                     reaction.getId(),
                                     primaryElementId,
                                     secondaryElementId,
                                     result.metadata()
                             )
                     );
+                }
+
+                if (result.cancelIncoming()) {
+                    ElementManager.removeElement(entity, incoming.elementId(), ElementEvents.RemovalReason.REPLACEMENT);
                 }
 
                 boolean shouldRemovePrimary = result.consumePrimary() || reaction.isRemovePrimary();
@@ -142,30 +185,35 @@ public final class ReactionManager {
                 com.ember.duality.element.reaction.chain.ChainReactionManager.onReactionTriggered(entity, context, reaction, result);
 
                 // Set cooldown
-                if (reaction.getCooldownTicks() > 0) {
-                    setCooldown(uuid, reaction.getId(), currentGameTime + reaction.getCooldownTicks());
-                }
+                applyCooldown(uuid, reaction, currentGameTime);
 
-                // If either element was consumed, break early to prevent invalid multi-reacts in one frame
-                if (shouldRemovePrimary || shouldRemoveSecondary) {
+                // If either element was consumed or cancelled, break early to prevent invalid multi-reacts in one frame
+                if (shouldRemovePrimary || shouldRemoveSecondary || result.cancelIncoming()) {
                     break;
                 }
                 }
             }
+        }
+        } finally {
+            PROCESSING_ENTITIES.remove(uuid);
         }
     }
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() != null) {
-            COOLDOWNS.remove(event.getEntity().getUUID());
+            UUID uuid = event.getEntity().getUUID();
+            COOLDOWNS.remove(uuid);
+            PROCESSING_ENTITIES.remove(uuid);
         }
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
         if (event.getEntity() instanceof LivingEntity entity) {
-            COOLDOWNS.remove(entity.getUUID());
+            UUID uuid = entity.getUUID();
+            COOLDOWNS.remove(uuid);
+            PROCESSING_ENTITIES.remove(uuid);
         }
     }
 
@@ -174,6 +222,22 @@ public final class ReactionManager {
         if (entityCooldowns == null) return false;
         Long readyTime = entityCooldowns.get(reactionId);
         return readyTime != null && currentTime < readyTime;
+    }
+
+    /**
+     * Starts {@code reaction}'s cooldown on {@code entityUuid}, or does nothing if it declares none.
+     *
+     * <p>Public because the chain engine fires reactions too. {@code ChainReactionManager.executeFollowUp}
+     * used to run an executor without ever reading or writing this map, which made a chain a way to have
+     * a reaction for free: the primary hit paid its cooldown, every follow-up in the chain did not, and a
+     * chain rule that led back toward its own start could re-fire a reaction that was still cooling down.
+     * Handing the chain engine this method rather than its own copy of the arithmetic keeps one owner of
+     * the cooldown map — the {@code cooldownTicks > 0} guard included, so a zero-cooldown reaction is not
+     * stamped with a ready-time equal to now and then read back as cooling down on the same tick.
+     */
+    public static void applyCooldown(UUID entityUuid, ReactionDefinition reaction, long currentTime) {
+        if (entityUuid == null || reaction == null || reaction.getCooldownTicks() <= 0) return;
+        setCooldown(entityUuid, reaction.getId(), currentTime + reaction.getCooldownTicks());
     }
 
     private static void setCooldown(UUID entityUuid, ResourceLocation reactionId, long readyTime) {

@@ -1,0 +1,63 @@
+{
+  "name": "Bosses & Encounters",
+  "icon": "duality:dragon_soul",
+  "category": "duality:world",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "What Counts As A Boss",
+      "text": "Wider than you would guess. A kill counts as a boss kill if the victim is an $(l)Ender Dragon$(), a $(l)Wither$(), an $(l)Elder Guardian$() or a $(l)Warden$() — $(o)or$() if its maximum health is $(l)200$() or more.$(br2)That last clause is the useful one. Any sufficiently inflated elite or modded creature qualifies on health alone, and collects the same chronicle entries and repeat-kill rewards as the vanilla four."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Unique Materials",
+      "text": "Three bosses each guarantee one material, every time, with no roll involved:$(br2)$(li)$(l)Wither$() — $(o)Withered Heart$()$(li)$(l)Ender Dragon$() — $(o)Dragon Soul$()$(li)$(l)Warden$() — $(o)Echo Core$()$(br2)One apiece, dropped where the boss died. Two of the three are Eclipse Blade upgrade ingredients: the Dragon Soul forges $(6)Ascendant$(), the Withered Heart forges $(5)Descendant$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The First Kill",
+      "text": "Killing a boss for the first time writes $(l)Slayer of$() that boss into the Chronicle and announces a $(6)LEGENDARY VICTORY$().$(br2)It pays no bonus materials — the first kill's reward is the unique drop and the record itself.$(br2)Everyone within $(o)64 blocks$() also has that boss unlocked in their Codex bestiary, whether they landed a hit on it or not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Every Kill After",
+      "text": "From the $(l)second$() kill onward, every boss of that type also drops:$(br2)$(li)$(o)2$() Celestial Ingots$(li)$(o)1$() Radiant Crystal$(br2)There is no ceiling on this. The hundredth Wither pays exactly what the second one did, which matters because the Celestial Ingot has no recipe and no chest that holds it — returning to a boss is the only way to keep it coming."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Master Slayer",
+      "text": "The $(l)tenth$() kill of any one boss type adds a $(d)Master Slayer$() entry to the Chronicle and announces it in magenta.$(br2)The count is per boss $(o)type$() and world-wide, so ten Withers shared between every player on a server earns it once.$(br2)It is a record, not an unlock — nothing is gated behind it, and that tenth kill still pays its ingots like any other."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What The Codex Learns",
+      "text": "The same count drives the Living Codex, and there it counts $(o)every$() mob rather than only bosses:$(br2)$(li)$(o)1$() kill — $(l)Discovered$()$(li)$(o)10$() kills — $(l)Understood$()$(li)$(o)50$() kills — $(l)Mastered$()$(li)$(o)200$() kills — $(l)Legendary$()$(br2)Anything you kill is registered automatically, modded creatures included. Open the Codex with $(k:duality.open_codex)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Summoning World Events",
+      "text": "Encounters arrive on their own timers. The four atmospheric events do not — an operator has to call them:$(br2)$(li)$(o)/duality event list$()$(li)$(o)/duality event start <id>$()$(li)$(o)/duality event stop <id>$()$(br2)All three need permission level $(l)2$() — op. There is no unprivileged way to start one, so on an ordinary server the sky stays as it is unless someone decides otherwise.$(br2)See $(l)World Events$() for what each one does."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Threshold",
+      "text": "The end of the road is not summoned at a table — the Relic itself opens it. Hold $(k:duality.threshold_ritual) for one second while carrying $(l)The Call of God$(), and the Threshold materializes around you: a silent disc of end stone, the Anchor glowing at its heart, the Arbiter waiting beside it.$(br2)The floor places itself only into air. Nothing where you stand is broken, and nothing is ever restored — when an attempt ends, the arena stays exactly as it was left, as a scar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One Fight Per World",
+      "text": "The Arbiter's death is permanent — the one gate in this mod that never reopens.$(br2)$(o)Your$() death, on the other hand, resets nothing: the attempt simply ends, the Arbiter despawns, and the Threshold can be opened again from wherever you like. Practice costs nothing but the walk back.$(br2)The first kill closes it forever, which is why nothing about the Arbiter repeats — not the loot, not the records. Every other page in this chapter describes a farm; this one describes a funeral."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Floor Is Part Of The Fight",
+      "text": "The Threshold decays as the Arbiter does. At $(l)Reckoning$() the stone cracks and light and dark seep up through the splits. At $(l)Shattering$() the outer ring breaks away — the platform falls to a smaller circle, announced before it goes and raining ash the whole countdown.$(br2)The leash keeps the Arbiter on whatever floor remains, and you should keep to the same rule. The Anchor's glow at the center is the one place its ultimate cannot touch, and the walk from the rim always arrives in time if you start when the ash starts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Victory Leaves",
+      "text": "Three remains, every one guaranteed, every one singular:$(br2)$(li)$(5)Arbiter's Fragment$() — the shard of the First Wielder$(li)$(6)Memory of the First$() — use it, and it speaks$(li)$(d)Transcendent Essence$() — what Balance briefly was$(br2)And the site stays. The platform falls silent around a darkened Anchor, a small disc that the Chronicle remembers and so does the Relic. Come back with the Relic on you, stand in the glow, and sometimes it tells you what peace feels like."
+    }
+  ]
+}

@@ -46,12 +46,10 @@ public final class CodexWeaknessResolver {
 
         // Check Forge EntityType MobCategory fallback
         ResourceLocation loc = ResourceLocation.tryParse(rawId);
-        if (loc != null) {
+        if (loc != null && ForgeRegistries.ENTITY_TYPES.containsKey(loc)) {
             EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(loc);
-            if (type != null) {
-                if (type.getCategory() == MobCategory.MONSTER) {
-                    return "• Hostile Monster; weak to Physical Impact & Elemental Bursts.";
-                }
+            if (type.getCategory() == MobCategory.MONSTER) {
+                return "• Hostile Monster; weak to Physical Impact & Elemental Bursts.";
             }
         }
 

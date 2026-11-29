@@ -17,7 +17,7 @@ public enum VoiceCategory {
     /** Affinity milestones, improvement, bond growth */
     AFFINITY(4000),
     /** Balance events: perfect balance, overload, break */
-    BALANCE(1200);
+    BALANCE(36000);
 
     private final long cooldownMs;
 

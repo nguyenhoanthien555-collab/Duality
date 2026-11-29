@@ -2,9 +2,9 @@
   "primaryElement": "duality:water",
   "secondaryElement": "duality:nature",
   "priority": 150,
-  "cooldownTicks": 0,
+  "cooldownTicks": 60,
   "allowReverseOrder": true,
   "removePrimary": true,
-  "removeSecondary": false,
+  "removeSecondary": true,
   "executorType": "bloom"
 }

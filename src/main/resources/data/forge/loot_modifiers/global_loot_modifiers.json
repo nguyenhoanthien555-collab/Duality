@@ -32,6 +32,14 @@
     "duality:duality_fragment_end_city",
     "duality:saint_halo_end_city",
     "duality:elemental_core_nether_fortress",
-    "duality:warrior_oath_nether_fortress"
+    "duality:warrior_oath_nether_fortress",
+    "duality:element_charms_structure_chests",
+    "duality:light_charm_dragon",
+    "duality:darkness_charm_wither",
+    "duality:sigil_end_city_treasure",
+    "duality:sigil_ancient_city",
+    "duality:sigil_bastion_treasure",
+    "duality:sigil_woodland_mansion",
+    "duality:secret_saber_ancient_city"
   ]
 }

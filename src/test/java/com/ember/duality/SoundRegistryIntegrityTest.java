@@ -1,0 +1,251 @@
+package com.ember.duality;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Whether the sounds the mod declares can actually be heard.
+ *
+ * <p>This exists because of a failure that is completely silent in every sense. A {@code sounds.json}
+ * entry whose {@code name} has no {@code "type": "event"} is a <em>file path</em>, resolved against
+ * {@code assets/<namespace>/sounds/}. Fifteen entries were written as though vanilla's sound files were
+ * laid out to mirror its sound event ids — {@code minecraft:block/note_block/harp} for the event
+ * {@code block.note_block.harp}, and so on. Vanilla's file tree is nothing like that: the file is
+ * {@code note/harp.ogg}, the dragon growl is {@code mob/enderdragon/growl1.ogg}, and there is no
+ * {@code block/amethyst_block/} directory at all. Every one of those references resolved to a file that
+ * does not exist, so Minecraft logged a line at resource load and the layer never played. The mod
+ * appeared to have sound design; six events and every relic voice line were partly or wholly mute.
+ *
+ * <p>The fix, and what this test pins, is that vanilla sounds are referenced by <em>event id</em> in dot
+ * form with {@code "type": "event"}. An event id is a registry key, so it either exists or fails loudly,
+ * and it is stable across versions in a way the private file layout is not.
+ *
+ * <p>File-form references are still legitimate for the mod's own {@code .ogg} files, and ten of them
+ * remain: the relic voice lines, which {@code assets/duality/sounds/relic/README.txt} documents as a
+ * slot for a player or maintainer to drop recordings into. Those are allowed by name and no others, so a
+ * genuinely forgotten sound file cannot hide among them.
+ */
+class SoundRegistryIntegrityTest {
+
+    /**
+     * Every sound event {@code ModSounds} registers. Listed rather than reflected because loading the
+     * registry class headlessly throws {@code Not bootstrapped}, and listed rather than read from
+     * {@code sounds.json} because then the two could drift together and this would still pass.
+     */
+    private static final Set<String> REGISTERED_EVENTS = new LinkedHashSet<>(List.of(
+            "state_switch", "balance_break", "equinox_slash", "overload_pulse",
+            "perfect_balance_ambient", "relic_whisper",
+            "eclipse_detonate_holy", "eclipse_detonate_unholy", "eclipse_detonate_balance",
+            "eclipse_ward",
+            "aethernox_draw", "aethernox_charge_ready", "aethernox_holy_release",
+            "aethernox_unholy_release", "aethernox_balance_release",
+            "leviathan_pierce", "stormchain_discharge", "thunderheart_surge", "umbral_vanish",
+            "soulreaper_execute", "abyssal_carve", "godslayer_ascend", "voidforged_bulwark",
+            "everguard_brace", "bloodfire_phantom",
+            "relic_voice_first", "relic_voice_curious", "relic_voice_ancient", "relic_voice_warm",
+            "relic_voice_dark", "relic_voice_light", "relic_voice_break", "relic_voice_death",
+            "relic_voice_victory", "relic_voice_overload",
+            "trident_command", "trident_attack", "trident_detach", "trident_impact",
+            "trident_return", "trident_reassemble",
+            // Reaction families + hazard burst cues (elemental reactions SFX pass). All layered
+            // from vanilla event references, like everything above.
+            "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
+            "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature",
+            "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
+            "hazard_frost_spore", "hazard_spore_battery"));
+
+    /** The mod's own sound files that are deliberately not shipped, documented in the relic README. */
+    private static final Set<String> VOICE_PLACEHOLDERS = new LinkedHashSet<>(List.of(
+            "duality:relic/voice_first", "duality:relic/voice_curious", "duality:relic/voice_ancient",
+            "duality:relic/voice_warm", "duality:relic/voice_dark", "duality:relic/voice_light",
+            "duality:relic/voice_break", "duality:relic/voice_death", "duality:relic/voice_victory",
+            "duality:relic/voice_overload"));
+
+    private static JsonObject json(String path) throws IOException {
+        try (InputStream stream = SoundRegistryIntegrityTest.class.getClassLoader()
+                .getResourceAsStream(path)) {
+            assertNotNull(stream, "Missing shipped resource: " + path);
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+        }
+    }
+
+    private static String soundName(JsonElement element) {
+        return element.isJsonObject()
+                ? element.getAsJsonObject().get("name").getAsString()
+                : element.getAsString();
+    }
+
+    private static boolean isEventReference(JsonElement element) {
+        return element.isJsonObject()
+                && element.getAsJsonObject().has("type")
+                && "event".equals(element.getAsJsonObject().get("type").getAsString());
+    }
+
+    @Test
+    @DisplayName("sounds.json defines exactly the events ModSounds registers")
+    void everyRegisteredEventIsDefined() throws IOException {
+        JsonObject sounds = json("assets/duality/sounds.json");
+
+        Set<String> defined = new TreeSet<>(sounds.keySet());
+        Set<String> undefined = new TreeSet<>(REGISTERED_EVENTS);
+        undefined.removeAll(defined);
+        assertTrue(undefined.isEmpty(), "Registered sound events with no sounds.json entry, so playing "
+                + "them is silence: " + undefined);
+
+        Set<String> unregistered = new TreeSet<>(defined);
+        unregistered.removeAll(REGISTERED_EVENTS);
+        assertTrue(unregistered.isEmpty(), "sounds.json entries that ModSounds does not register, so "
+                + "nothing can ever play them: " + unregistered);
+    }
+
+    @Test
+    @DisplayName("No vanilla sound is referenced by file path, which never resolves")
+    void vanillaSoundsAreReferencedByEventId() throws IOException {
+        JsonObject sounds = json("assets/duality/sounds.json");
+        List<String> offenders = new ArrayList<>();
+
+        for (String event : sounds.keySet()) {
+            JsonArray list = sounds.getAsJsonObject(event).getAsJsonArray("sounds");
+            assertNotNull(list, event + " defines no sounds at all");
+            for (JsonElement element : list) {
+                String name = soundName(element);
+                if (name.startsWith("minecraft:") && !isEventReference(element)) {
+                    offenders.add(event + " -> " + name);
+                }
+            }
+        }
+
+        assertTrue(offenders.isEmpty(), offenders.size() + " references treat a vanilla sound as a file "
+                + "path. Vanilla's .ogg layout does not mirror its event ids, so each of these resolves "
+                + "to a missing file and plays as silence. Add \"type\": \"event\" and use the dot-form "
+                + "event id: " + offenders);
+    }
+
+    @Test
+    @DisplayName("The only unshipped sound files are the documented relic voice placeholders")
+    void modFileReferencesAreOnlyTheDocumentedPlaceholders() throws IOException {
+        JsonObject sounds = json("assets/duality/sounds.json");
+        List<String> unexpected = new ArrayList<>();
+        Set<String> seen = new TreeSet<>();
+
+        for (String event : sounds.keySet()) {
+            for (JsonElement element : sounds.getAsJsonObject(event).getAsJsonArray("sounds")) {
+                String name = soundName(element);
+                if (!name.startsWith("duality:") || isEventReference(element)) {
+                    continue;
+                }
+                seen.add(name);
+                if (!VOICE_PLACEHOLDERS.contains(name)) {
+                    // Either a sound file the build forgot to ship, or a new placeholder nobody wrote
+                    // down. Both are worth a failure, because both play as silence.
+                    String resource = "assets/duality/sounds/"
+                            + name.substring("duality:".length()) + ".ogg";
+                    boolean shipped = SoundRegistryIntegrityTest.class.getClassLoader()
+                            .getResource(resource) != null;
+                    if (!shipped) {
+                        unexpected.add(event + " -> " + name);
+                    }
+                }
+            }
+        }
+
+        assertTrue(unexpected.isEmpty(), "References to Duality sound files that are neither shipped nor "
+                + "listed as known placeholders: " + unexpected);
+        assertEquals(VOICE_PLACEHOLDERS, seen, "The set of unshipped voice placeholders changed. If a "
+                + "voice file was added, drop it from VOICE_PLACEHOLDERS; if one was added to "
+                + "sounds.json, document it in assets/duality/sounds/relic/README.txt first.");
+    }
+
+    @Test
+    @DisplayName("Every sound event has at least one layer that actually plays")
+    void everyEventIsAudible() throws IOException {
+        JsonObject sounds = json("assets/duality/sounds.json");
+        List<String> mute = new ArrayList<>();
+
+        for (String event : sounds.keySet()) {
+            boolean audible = false;
+            for (JsonElement element : sounds.getAsJsonObject(event).getAsJsonArray("sounds")) {
+                String name = soundName(element);
+                if (VOICE_PLACEHOLDERS.contains(name)) {
+                    continue;  // not shipped, so it contributes nothing until someone adds the file
+                }
+                audible = true;
+            }
+            if (!audible) {
+                mute.add(event);
+            }
+        }
+
+        // The relic voice events depend on this: their voice line is absent, so the vanilla layers under
+        // it are the whole sound. When those layers were broken file paths the events were fully mute.
+        assertTrue(mute.isEmpty(), "Sound events with no layer that resolves, so triggering them produces "
+                + "nothing at all: " + mute);
+    }
+
+    @Test
+    @DisplayName("Every sound event has a subtitle, and no subtitle is orphaned")
+    void subtitlesMatchEvents() throws IOException {
+        JsonObject sounds = json("assets/duality/sounds.json");
+        JsonObject lang = json("assets/duality/lang/en_us.json");
+
+        Set<String> used = new TreeSet<>();
+        List<String> untranslated = new ArrayList<>();
+        for (String event : sounds.keySet()) {
+            JsonObject entry = sounds.getAsJsonObject(event);
+            assertTrue(entry.has("subtitle"),
+                    event + " has no subtitle, so it shows nothing with captions on");
+            String key = entry.get("subtitle").getAsString();
+            used.add(key);
+            if (!lang.has(key)) {
+                untranslated.add(event + " -> " + key);
+            }
+        }
+        assertTrue(untranslated.isEmpty(), "Subtitles that would render as the raw key: " + untranslated);
+
+        Set<String> orphaned = new TreeSet<>();
+        for (String key : lang.keySet()) {
+            if (key.startsWith("subtitles.duality.") && !used.contains(key)) {
+                orphaned.add(key);
+            }
+        }
+        assertTrue(orphaned.isEmpty(), "Translated subtitles no sound event names, which means either a "
+                + "removed event or a typo in sounds.json: " + orphaned);
+    }
+
+    @Test
+    @DisplayName("The flesh impact is a crisp pierce — a sharp transient, not a soft thunk")
+    void tridentFleshImpactIsCrisp() throws IOException {
+        // The user's brief: "nghe âm thanh sắc sảo khi gâm vào da thịt" — a crisp, sharp sound when it
+        // pierces flesh. trident_impact is the entity-hit layer (TridentStrikeEntity.onHitEntity plays
+        // it; a block hit uses the inherited dull item.trident.hit_ground instead), so it must carry a
+        // sharp transient. This pins that so a future edit can't quietly dull it back to a soft pad.
+        JsonObject sounds = json("assets/duality/sounds.json");
+        JsonArray layers = sounds.getAsJsonObject("trident_impact").getAsJsonArray("sounds");
+        Set<String> names = new TreeSet<>();
+        for (JsonElement layer : layers) {
+            names.add(soundName(layer));
+        }
+        assertTrue(names.contains("minecraft:entity.player.attack.crit"),
+                "the flesh impact must layer a sharp crit transient so the pierce reads crisp, not the "
+                        + "old soft thunk: " + names);
+    }
+}

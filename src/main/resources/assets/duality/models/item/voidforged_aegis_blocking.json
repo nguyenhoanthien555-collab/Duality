@@ -1,0 +1,46 @@
+{
+  "parent": "duality:item/voidforged_aegis",
+  "textures": {
+    "layer0": "duality:item/voidforged_aegis"
+  },
+  "comment": [
+    "Same correction as the idle model, solved for this pose's rotation. item/shield_blocking's right hand is",
+    "[3.51,11,-2] at rotation [45,135,0]; placing a centred sprite where that puts ShieldModel's plate centre",
+    "gives [4.57,-1.91,-0.41].",
+    "",
+    "Vanilla's two blocking hands are not an exact mirror of each other -- solving them separately disagrees by",
+    "1.3 units, and the 3.51 / 13.51 pair says plainly that someone nudged them by hand. A centred sprite has",
+    "nothing to nudge, so both hands take the right hand's value and apply's negation supplies the mirror.",
+    "",
+    "That 1.3-unit residual is also how the rotation order was settled rather than assumed. ItemTransform.apply",
+    "builds the pose with Quaternionf.rotationXYZ, which composes as Rx * Ry * Rz acting on a vector; under the",
+    "opposite order vanilla's own two hands disagree by 8 units instead of 1.3. The idle pose cannot decide it --",
+    "one axis is order-free -- and it is the pose that confirms the mesh offset, so the two checks are separate.",
+    "",
+    "First person is measured against a vanilla shield blocking in the same slot and camera: the off-hand plate",
+    "sat 219 px inboard of vanilla's and 81 px high, the main-hand plate 228 px inboard and 41 px high. Depth",
+    "steps from the idle pose's -3.9 to -4.9, the same sixteenth item/shield gives up when it raises."
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [45, 135, 0],
+      "translation": [4.57, -1.91, -0.41],
+      "scale": [0.92, 0.92, 0.92]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [45, 135, 0],
+      "translation": [4.57, -1.91, -0.41],
+      "scale": [0.92, 0.92, 0.92]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 180, -5],
+      "translation": [-2.17, 1.65, -4.9],
+      "scale": [1.15, 1.15, 1.15]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 180, -5],
+      "translation": [-7.22, -0.69, -4.9],
+      "scale": [1.15, 1.15, 1.15]
+    }
+  }
+}

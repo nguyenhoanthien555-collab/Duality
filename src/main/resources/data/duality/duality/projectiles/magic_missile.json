@@ -11,7 +11,7 @@
   "homingStrength": 0.5,
   "movementType": "HOMING",
   "trailParticle": "minecraft:crit",
-  "impactParticle": "minecraft:crit",
+  "impactParticle": "minecraft:enchanted_hit",
   "travelSound": "minecraft:entity.firework_rocket.blast",
   "impactSound": "minecraft:entity.firework_rocket.twinkle",
   "renderType": "SPRITE",

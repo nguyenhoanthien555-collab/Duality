@@ -11,7 +11,7 @@
   "homingStrength": 0.0,
   "movementType": "LINEAR",
   "trailParticle": "minecraft:cloud",
-  "impactParticle": "minecraft:cloud",
+  "impactParticle": "minecraft:poof",
   "travelSound": "minecraft:entity.player.attack.sweep",
   "impactSound": "minecraft:entity.player.attack.strong",
   "renderType": "SPRITE",

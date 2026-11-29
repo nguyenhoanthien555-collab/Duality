@@ -10,6 +10,17 @@ import java.util.List;
 
 /**
  * Manager detecting optional third-party mod integrations at startup and safely initializing compatibility modules.
+ *
+ * <p>The four built-in entries are <b>presence probes only</b>. They report that a mod was found; they do not
+ * implement anything. This is deliberately explicit because the log lines used to read "registered integration
+ * with Jade HUD", which was untrue in a way that costs real debugging time — someone reading the log would
+ * conclude Duality's auras should be visible in Jade's tooltip and go looking for a bug in the display code,
+ * when no Jade provider has ever existed. A probe that says what it is beats a stub that flatters itself.
+ *
+ * <p>Where the real work lives, for the one of the four that has any: Curios support is in
+ * {@code com.ember.duality.curios.CuriosSetup} and {@code com.ember.duality.CuriosPoller}, not here. Jade, The
+ * One Probe and JEI have no integration code anywhere in the mod. {@link #registerCompat} remains the seam to
+ * add one; a real provider registered through it will run in exactly the same loop.
  */
 public final class ElementCompatManager {
 
@@ -19,10 +30,10 @@ public final class ElementCompatManager {
     private ElementCompatManager() {}
 
     public static void init() {
-        registerBuiltInCompat("curios", "Curios API");
-        registerBuiltInCompat("jade", "Jade HUD");
-        registerBuiltInCompat("theoneprobe", "The One Probe");
-        registerBuiltInCompat("jei", "Just Enough Items");
+        probeFor("curios", "Curios API", "slot registration and artifact polling handled by com.ember.duality.curios");
+        probeFor("jade", "Jade HUD", "no Duality provider registered; elemental auras will not appear in Jade tooltips");
+        probeFor("theoneprobe", "The One Probe", "no Duality provider registered");
+        probeFor("jei", "Just Enough Items", "no Duality plugin registered");
 
         for (CompatProvider provider : PROVIDERS) {
             if (provider.isLoaded()) {
@@ -44,7 +55,12 @@ public final class ElementCompatManager {
         }
     }
 
-    private static void registerBuiltInCompat(String modId, String name) {
+    /**
+     * Registers a detection-only entry for an optional mod.
+     *
+     * @param status what Duality actually does about this mod, logged verbatim so the log cannot overstate it
+     */
+    private static void probeFor(String modId, String name, String status) {
         registerCompat(new CompatProvider() {
             @Override
             public String getModId() {
@@ -53,7 +69,7 @@ public final class ElementCompatManager {
 
             @Override
             public void init() {
-                LOGGER.info("Duality Elemental System registered integration with {}", name);
+                LOGGER.info("Detected optional mod {} ({}): {}", name, modId, status);
             }
         });
     }

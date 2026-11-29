@@ -2,9 +2,9 @@
   "primaryElement": "duality:nature",
   "secondaryElement": "duality:fire",
   "priority": 140,
-  "cooldownTicks": 0,
+  "cooldownTicks": 40,
   "allowReverseOrder": true,
-  "removePrimary": true,
-  "removeSecondary": false,
+  "removePrimary": false,
+  "removeSecondary": true,
   "executorType": "burning"
 }

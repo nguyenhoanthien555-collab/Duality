@@ -16,7 +16,7 @@
   "interruptible": true,
   "animation_id": "duality:cast_roots",
   "sound_id": "minecraft:block.roots.break",
-  "particle_id": "minecraft:composter",
+  "particle_id": "minecraft:spore_blossom_air",
   "target": "AREA",
   "effects": [
     {
@@ -31,7 +31,7 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:composter",
+      "particle": "minecraft:spore_blossom_air",
       "count": 30
     }
   ],

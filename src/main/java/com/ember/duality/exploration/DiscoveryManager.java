@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -80,6 +82,25 @@ public final class DiscoveryManager {
 
         Duality.LOGGER.debug("[Duality] Discovery unlocked: {} ({}) for player {}",
                 profile.getDisplayName(), triggerType, pid.toString().substring(0, 8));
+    }
+
+    // ===== LIFECYCLE CLEANUP =====
+
+    // Discoveries are session-scoped and never serialized, so the maps are pure in-memory caches keyed by
+    // player UUID. Without this cleanup a singleplayer JVM that survives "Quit to Title" would carry world
+    // A's discoveries into world B (a real re-discovery there fires no DiscoveryUnlocked), and a dedicated
+    // server would grow the maps without bound. Same idiom as ProgressionManager / MasteryManager.
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID pid = event.getEntity().getUUID();
+        discovered.remove(pid);
+        knowledge.remove(pid);
+    }
+
+    @SubscribeEvent
+    public static void onServerStop(ServerStoppedEvent event) {
+        discovered.clear();
+        knowledge.clear();
     }
 
     // ===== QUERIES =====

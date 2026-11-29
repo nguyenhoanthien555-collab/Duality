@@ -54,19 +54,18 @@ public final class ElementOverlayRenderer {
         int y = startY;
 
         // ===== 1. HEADER =====
-        graphics.drawString(font, "--- DUALITY ELEMENT DEBUG ---", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
+        graphics.drawString(font, "=== DUALITY ELEMENT STATE ===", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
         y += lineHeight;
 
-        double distance = mc.player != null ? mc.player.distanceTo(target) : 0.0;
-        String headerText = String.format("Entity: %s [%s] (%s)",
+        String headerText = String.format("Target: %s | HP: %.1f / %.1f",
                 target.getDisplayName().getString(),
-                ElementOverlayFormatter.shortenUuid(target.getUUID()),
-                ElementOverlayFormatter.formatDistance(distance));
+                target.getHealth(),
+                target.getMaxHealth());
         graphics.drawString(font, headerText, startX, y, ElementOverlayFormatter.COLOR_WHITE, false);
-        y += lineHeight * 2;
+        y += lineHeight + 2;
 
         // ===== 2. ACTIVE AFFLICTIONS =====
-        graphics.drawString(font, "[ Active Afflictions ]", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
+        graphics.drawString(font, "[ Active Elements ]", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
         y += lineHeight;
 
         Collection<ElementAffliction> afflictions = data.afflictions();
@@ -75,10 +74,10 @@ public final class ElementOverlayRenderer {
             y += lineHeight;
         } else {
             for (ElementAffliction a : afflictions) {
-                String line = String.format("  - %s: Lvl %d | %dt remaining | Stacks: %d",
-                        a.getElementId().getPath(),
-                        a.getIntensity(),
+                String line = String.format("  - %s: Duration: %dt | Intensity: %d | Stacks: %d",
+                        a.getElementId().getPath().toUpperCase(java.util.Locale.ROOT),
                         a.getRemainingDuration(),
+                        a.getIntensity(),
                         a.getStackCount());
                 graphics.drawString(font, line, startX, y, ElementOverlayFormatter.COLOR_GREEN, false);
                 y += lineHeight;
@@ -87,16 +86,16 @@ public final class ElementOverlayRenderer {
         y += 4;
 
         // ===== 3. PENDING REACTIONS =====
-        graphics.drawString(font, "[ Pending Reactions ]", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
+        graphics.drawString(font, "[ Potential Reactions ]", startX, y, ElementOverlayFormatter.COLOR_HEADER, false);
         y += lineHeight;
 
         List<ResourceLocation> pending = data.pendingReactions();
         if (pending.isEmpty()) {
-            graphics.drawString(font, "  No pending reactions", startX, y, ElementOverlayFormatter.COLOR_GRAY, false);
+            graphics.drawString(font, "  (No matching reactions)", startX, y, ElementOverlayFormatter.COLOR_GRAY, false);
             y += lineHeight;
         } else {
             for (ResourceLocation r : pending) {
-                graphics.drawString(font, "  - " + r.getPath() + " (Ready)", startX, y, ElementOverlayFormatter.COLOR_YELLOW, false);
+                graphics.drawString(font, "  - Reaction: " + r.getPath().toUpperCase(java.util.Locale.ROOT) + " (Ready)", startX, y, ElementOverlayFormatter.COLOR_YELLOW, false);
                 y += lineHeight;
             }
         }

@@ -2,28 +2,50 @@
   "name": "Crafting Materials",
   "icon": "duality:greater_essence",
   "category": "duality:items",
-  "sortnum": 2,
+  "sortnum": 6,
   "pages": [
     {
       "type": "patchouli:text",
-      "title": "Light Piece",
-      "text": "$(6)Light Piece$() — a golden crystal shard.$(br2)Found in:$(li)Dungeon chests (8%)$(li)Bastion treasure (10%)$(br2)Rare, unstackable, and glows with inner light.$(br2)Combines with a Dark Piece to create Greater Essence."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Dark Piece",
-      "text": "$(5)Dark Piece$() — a shadow-infused crystal.$(br2)Found in:$(li)End City treasure (8%)$(li)Ancient City (10%)$(br2)Rare, unstackable, and pulses with dark energy.$(br2)Combines with a Light Piece to create Greater Essence."
+      "title": "Light & Dark Pieces",
+      "text": "$(6)Light Piece$() and $(5)Dark Piece$() are the two halves everything else is built from. Both are $(o)Rare$(), stack to 16, and are fireproof.$(br2)They drop from the same four chest types at the same rates, so neither half is harder to find than the other:$(br)$(li)Dungeon — $(o)12%$()$(li)End City treasure — $(o)12%$()$(li)Bastion treasure — $(o)15%$()$(li)Ancient City — $(o)15%$()$(br2)They also appear in every Warden Depths reward chest — the deeper the tier, the better the odds — so a full dungeon clear is a second road to a full set. A full clear averages about six of each.$(br2)You will accumulate them in pairs whether you mean to or not. That is deliberate — the recipes below all want one of each."
     },
     {
       "type": "patchouli:crafting",
       "title": "Greater Essence",
       "recipe": "duality:greater_essence",
-      "text": "$(d)Greater Essence$() — the convergence of light and dark.$(br2)Craft Light Piece + Dark Piece together (shapeless).$(br2)This is the key ingredient for forging the Eclipse Blade."
+      "text": "$(d)Greater Essence$() — one $(6)Light Piece$() and one $(5)Dark Piece$(), shapeless. $(o)Epic$(), stacks to 16.$(br2)This is the mod's workhorse material, not a one-off. It is the first ingredient of every $(l)Element Charm$() upgrade, and it sits at the centre of four crafts: $(o)Artifact Core$(), $(o)Lunar Dust$(), $(o)Solar Essence$() and $(o)Soul Gem$().$(br2)Keep a stack. Nothing else substitutes for it."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Artifact Core",
+      "recipe": "duality:artifact_core",
+      "text": "$(l)Artifact Core$() — a Greater Essence ringed by Light and Dark: two $(6)Light Pieces$(), two $(5)Dark Pieces$(), two $(o)Sacred Alloy$() and two $(o)Radiant Crystals$().$(br2)If you would rather dig than garden, it turns up in $(o)15%$() of dungeon chests.$(br2)The core goes on to make the $(l)Eclipse Fragment$() and the $(l)Prismatic Gem$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Prismatic Gem",
+      "recipe": "duality:prismatic_gem",
+      "text": "$(l)Prismatic Gem$() — four $(o)Diamonds$() around an $(o)Artifact Core$().$(br2)It is the third rung's cost on the $(l)Element Charm$() ladder and part of the final forge for both Legendary weapons, which means you will want more than one."
     },
     {
       "type": "patchouli:text",
-      "title": "Smithing Template",
-      "text": "$(l)Eclipse Smithing Template$() is a rare tablet that teaches the smithing table how to forge the Eclipse Blade.$(br2)Found in:$(li)Dungeon chests (3%)$(li)Ancient City (3%)$(br2)Place it in the $(o)template$() slot of a Smithing Table along with a Netherite Sword and Greater Essence."
+      "title": "Eclipse Smithing Template",
+      "text": "$(l)Eclipse Smithing Template$() teaches a smithing table one thing: how to forge the Eclipse Blade.$(br2)Found in:$(li)Dungeon chests — $(o)3%$()$(li)Ancient City — $(o)3%$()$(br2)It cannot be crafted and it cannot be duplicated, so a template is a real find.$(br2)Place it in the $(o)template$() slot with a $(o)Netherite Sword$() in the base slot and an $(o)Eclipse Fragment$() as the addition. $(4)Not$() Greater Essence — the fragment is its own item, and not a cheap one: a Light Piece and a Dark Piece around an Artifact Core, with a Divine Core above and a Corrupted Core below."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two More From Essence",
+      "text": "$(5)Lunar Dust$() — Greater Essence and $(o)Glowstone Dust$(), shapeless, and you get $(o)two$().$(br2)$(6)Solar Essence$() — Greater Essence and $(o)Blaze Powder$(), shapeless, also $(o)two$().$(br2)Both also drop from elites — Lunar Dust in the Rare band, Solar Essence in the Epic band — so the recipe is a shortcut rather than the only road. Lunar Dust goes into the $(l)Corrupted Core$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where The Rest Comes From",
+      "text": "The heavy materials split three ways, and the distinction matters when you are planning a forge.$(br2)$(li)$(l)Crafted from drops$() — $(o)Divine Core$(), $(o)Corrupted Core$() and $(o)Ancient Bow Limb$() have recipes, but every ingredient is itself a drop. You cannot shortcut them from Light and Dark Pieces.$(li)$(l)Elite drops only$() — $(o)Celestial Ingot$(), $(o)Void Shard$(), $(o)Abyssal Forge Core$(), $(o)Chrono Fragment$(), $(o)Aetheric Weave$(), $(o)Titanium Plate$() and $(o)Soul-Infused Leather$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Elites Or The Depths",
+      "text": "The third group drops from elites $(o)and$() sits in Warden Depths chests, so it is the only heavy material you can farm two ways:$(br2)$(li)$(o)Sacred Alloy$()$(li)$(o)Blessed Essence$()$(li)$(o)Corrupted Essence$()$(li)$(o)Celestial String$()$(li)$(o)Radiant Crystal$()$(li)$(o)Ancient Mechanism$()$(br2)See $(l)Legendary Materials$() for the drop bands and which chest holds what."
     }
   ]
 }

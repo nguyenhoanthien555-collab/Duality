@@ -6,10 +6,8 @@ import com.ember.duality.client.combatfeel.CombatFeelRenderer;
 import com.ember.duality.client.sound.SoundRenderer;
 import com.ember.duality.client.ui.*;
 import com.ember.duality.client.vfx.VFXRenderer;
-import com.ember.duality.combat.CombatProfile;
 import com.ember.duality.combatfeel.CombatFeelContext;
 import com.ember.duality.combatfeel.CombatFeelProfile;
-import com.ember.duality.loot.LootResult;
 import com.ember.duality.sound.SoundContext;
 import com.ember.duality.sound.SoundProfile;
 import com.ember.duality.ui.UIContext;
@@ -79,14 +77,11 @@ public final class ClientRenderAPI {
     }
 
     // ===== COMBAT DISPATCH =====
-
-    public static void dispatchCombat(String decisionType, CombatProfile profile) {
-        UIProfile p = UIProfile.builder()
-                .id(new net.minecraft.resources.ResourceLocation("duality", "combat_" + decisionType))
-                .category(com.ember.duality.ui.UICategory.COMBAT).build();
-        UIContext c = UIContext.builder().putMetadata("decision_type", decisionType).build();
-        HUDOverlayRenderer.show(p, c);
-    }
+    //
+    // Removed 2026-09-14 at the owner's request — the decision overlay put text like "AOE
+    // ATTACK" on screen every time the combat brain chose anything, screen furniture they
+    // never asked for. (Its last body also carried the namespaced-id crash fix; the router
+    // now only logs the decision, so the id never reaches a ResourceLocation at all.)
 
     // ===== COMBAT FEEL DISPATCH =====
 
@@ -99,17 +94,11 @@ public final class ClientRenderAPI {
         }
     }
 
-    // ===== LOOT DISPATCH =====
-
-    public static void dispatchLoot(LootResult result) {
-        LootFeedRenderer.show(result);
-    }
-
-    // ===== CODEX DISPATCH =====
-
-    public static void dispatchCodex(String action, String entryId) {
-        CodexDiscoveryRenderer.show(action, entryId);
-    }
+    // ===== LOOT / CODEX DISPATCH =====
+    //
+    // Removed 2026-09-14 at the owner's request (clean screen): the loot feed and the codex
+    // discovery popups — nine of which fired at every login — rendered text the owner never
+    // asked for. The loot and codex systems themselves are untouched; the router logs only.
 
     // ===== OVERLAY DISPATCH =====
 

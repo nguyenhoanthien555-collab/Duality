@@ -25,6 +25,10 @@ public final class EliteAbilityEngine {
 
     private static final int CHECK_INTERVAL = 20;
 
+    /** Ability ids already reported as unimplemented, so the warning is issued once and not every tick. */
+    private static final java.util.Set<String> warnedUnknownAbilities =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private EliteAbilityEngine() {}
 
     @SubscribeEvent
@@ -65,6 +69,17 @@ public final class EliteAbilityEngine {
             case "sand_burst" -> executeSandBurst(elite, mag, level);
             case "arrow_volley" -> executeArrowVolley(elite, target, mag, level);
             case "bone_shield" -> executeBoneShield(elite, mag, level);
+            // Elite definitions are datapack-loadable through ContentLoader, so an ability id here can
+            // be anything an author typed. Without this branch a misspelt id was indistinguishable from
+            // a working one: the cooldown was spent, no ability ran, and nothing was logged — an elite
+            // that simply never used the ability its own JSON declared. Warned once per id rather than
+            // per attempt, because this runs every second for every elite that owns the ability.
+            default -> {
+                if (warnedUnknownAbilities.add(shortId)) {
+                    Duality.LOGGER.warn("EliteAbilityEngine: elite ability '{}' has no implementation; "
+                            + "declared by an elite definition but never executed", abilityId);
+                }
+            }
         }
     }
 
@@ -173,7 +188,7 @@ public final class EliteAbilityEngine {
                     1, 0, 0.05, 0, 0);
         }
         level.playSound(null, elite.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.0f, 0.4f);
-        level.playSound(null, elite.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 1.5f, 0.2f);
+        level.playSound(null, elite.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.HOSTILE, 0.9f, 0.2f);
     }
 
     // ═══════════════════════════════════════════

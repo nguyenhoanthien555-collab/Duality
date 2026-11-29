@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LFD",
+    "SAV",
+    "LFD"
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "F": {
+      "item": "duality:eclipse_fragment"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "S": {
+      "item": "duality:solar_essence"
+    },
+    "A": {
+      "tag": "duality:heavy_boots"
+    },
+    "V": {
+      "item": "duality:void_shard"
+    }
+  },
+  "result": {
+    "item": "duality:eclipse_boots",
+    "count": 1
+  }
+}

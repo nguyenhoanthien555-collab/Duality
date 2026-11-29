@@ -1,6 +1,10 @@
 package com.ember.duality.element.reaction.chain;
 
+import com.ember.duality.element.AfflictionSnapshot;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAffliction;
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementStorage;
 import com.ember.duality.element.reaction.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +37,7 @@ public final class ChainReactionManager {
         final UUID entityUuid;
         final Set<ResourceLocation> visitedReactions = new HashSet<>();
         int activationCount = 0;
+        boolean terminated = false;
 
         ChainState(UUID chainId, UUID entityUuid) {
             this.chainId = chainId;
@@ -73,25 +78,31 @@ public final class ChainReactionManager {
         ACTIVE_CHAINS_PER_ENTITY.computeIfAbsent(entity.getUUID(), k -> ConcurrentHashMap.newKeySet()).add(chainId);
 
         processChainStep(entity, context, result, rootNode, state);
+
+        // The chain terminates once, when its whole tree is exhausted: after the synchronous expansion
+        // returns here, and again after the last delayed branch runs (see onServerTick). maybeTerminate
+        // is a no-op while any delayed branch of this chain is still queued, so a chain with deferred
+        // links finishes exactly once, when the last of them has fired - not per-branch, not per-leaf.
+        maybeTerminate(entity, state);
     }
 
     private static void processChainStep(LivingEntity entity, ReactionContext context, ReactionResult previousResult, ChainReactionNode currentNode, ChainState state) {
         int maxDepth = ElementConfig.maxChainDepth != null ? ElementConfig.maxChainDepth.get() : 8;
         int maxActivations = ElementConfig.maxChainActivations != null ? ElementConfig.maxChainActivations.get() : 32;
 
+        // Depth, activation cap and a leaf with no follow-ups all stop expanding *this* branch; none of
+        // them terminates the chain, because sibling branches and queued delayed links may still be live.
+        // Termination is centralized in maybeTerminate, called once the whole tree has unwound.
         if (currentNode.depth() >= maxDepth) {
-            terminateChain(entity, state, "Max depth limit reached (" + maxDepth + ")");
             return;
         }
 
         if (state.activationCount >= maxActivations) {
-            terminateChain(entity, state, "Max activations limit reached (" + maxActivations + ")");
             return;
         }
 
         List<ChainReactionRule> followUps = ChainReactionRegistry.lookup(currentNode.reaction().getId());
         if (followUps.isEmpty()) {
-            terminateChain(entity, state, "Natural chain completion");
             return;
         }
 
@@ -127,7 +138,23 @@ public final class ChainReactionManager {
 
     private static void executeFollowUp(LivingEntity entity, ReactionContext context, ReactionResult previousResult, ChainReactionNode parentNode, ChainReactionRule rule, ReactionDefinition nextDefinition, ChainState state) {
         if (!entity.isAlive()) {
-            terminateChain(entity, state, "Entity died");
+            // The chain stops expanding on a dead target; its state is torn down centrally
+            // (LivingDeathEvent cleanup, or the root/delayed maybeTerminate as the stack unwinds).
+            return;
+        }
+
+        long now = entity.level().getGameTime();
+        UUID uuid = entity.getUUID();
+
+        // A follow-up is a reaction, and it has to pay what a reaction pays. Neither of these checks was
+        // here: a chain ran its executor directly, so a chain step could land a reaction on an entity that
+        // is immune to one of its elements, or that has the exact same reaction still on cooldown from the
+        // hit that started the chain. Both are refused rather than terminating the chain, because a single
+        // blocked branch is not a reason to abandon the rest of the tree.
+        if (!com.ember.duality.element.resistance.ReactionRules.canReact(entity, nextDefinition)) {
+            return;
+        }
+        if (ReactionManager.isCoolingDown(uuid, nextDefinition.getId(), now)) {
             return;
         }
 
@@ -135,18 +162,109 @@ public final class ChainReactionManager {
         state.activationCount++;
 
         ChainReactionNode nextNode = new ChainReactionNode(nextDefinition, parentNode.depth() + 1, state.chainId, nextDefinition.getPrimaryElement(), new CompoundTag());
-        ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, entity.level().getGameTime());
+        ChainReactionContext chainContext = new ChainReactionContext(entity, context, previousResult, nextNode, now);
+
+        // The follow-up runs against its OWN element pair, not the parent reaction's. The parent context
+        // described the pair that started the chain; running nextDefinition's executor against it made a
+        // follow-up read the wrong elements' intensity/source and consume the wrong auras. Build a context
+        // for nextDefinition: real afflictions where the entity carries them, minimal synthetic ones where
+        // it does not (a combo cascade is a scripted payoff, so the follow-up fires whether or not its
+        // elements are still present).
+        ReactionContext followUpContext = buildFollowUpContext(entity, context, nextDefinition, now);
 
         // Execute next reaction
-        ReactionResult result = nextDefinition.getExecutor().execute(context);
+        ReactionExecutor executor = nextDefinition.getExecutor();
+        ReactionResult result = executor.execute(followUpContext);
         MinecraftForge.EVENT_BUS.post(new ChainReactionEvents.ChainReactionStepEvent(entity, chainContext, rule));
 
         if (result.triggered()) {
-            processChainStep(entity, context, result, nextNode, state);
+            // Stamped before the effects run, so a reaction whose own effects re-enter the element
+            // pipeline cannot see itself as ready and fire a second time inside one chain step.
+            ReactionManager.applyCooldown(uuid, nextDefinition, now);
+
+            executor.onTriggered(followUpContext, result);
+            MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, nextDefinition, result));
+
+            // Execute gameplay effects
+            if (result.effects() != null && !result.effects().isEmpty()) {
+                com.ember.duality.element.reaction.effect.ReactionEffectContext effectContext =
+                        new com.ember.duality.element.reaction.effect.ReactionEffectContext(entity, followUpContext, nextDefinition, result, now);
+                com.ember.duality.element.reaction.effect.ReactionEffectExecutor.executeEffects(entity, result.effects(), effectContext);
+            }
+
+            // Elemental consumption
+            boolean shouldRemovePrimary = result.consumePrimary() || nextDefinition.isRemovePrimary();
+            boolean shouldRemoveSecondary = result.consumeSecondary() || nextDefinition.isRemoveSecondary();
+
+            if (shouldRemovePrimary) {
+                com.ember.duality.element.ElementManager.removeElement(entity, nextDefinition.getPrimaryElement(), com.ember.duality.element.ElementEvents.RemovalReason.REPLACEMENT);
+            }
+            if (shouldRemoveSecondary) {
+                com.ember.duality.element.ElementManager.removeElement(entity, nextDefinition.getSecondaryElement(), com.ember.duality.element.ElementEvents.RemovalReason.REPLACEMENT);
+            }
+
+            executor.onFinished(followUpContext, result);
+            MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionFinishedEvent(entity, nextDefinition, result));
+
+            processChainStep(entity, followUpContext, result, nextNode, state);
         }
     }
 
+    /**
+     * Builds the {@link ReactionContext} a follow-up reaction executes against. The context must describe
+     * the follow-up's own element pair; where the entity still carries those auras the live afflictions are
+     * used, and where it does not minimal synthetic ones stand in so the executor sees the correct element
+     * ids, source and game time. Storage and source are inherited from the parent context (both non-null).
+     */
+    private static ReactionContext buildFollowUpContext(LivingEntity entity, ReactionContext parent, ReactionDefinition next, long now) {
+        ElementStorage storage = parent.storage();
+        AfflictionSource source = parent.source();
+        ResourceLocation primary = next.getPrimaryElement();
+        ResourceLocation secondary = next.getSecondaryElement();
+
+        ElementAffliction existing = storage.getAffliction(primary);
+        if (existing == null) {
+            existing = new ElementAffliction(primary, 1, 1, 1, source, now, null);
+        }
+
+        ElementAffliction secondaryAffliction = storage.getAffliction(secondary);
+        AfflictionSnapshot incoming = secondaryAffliction != null
+                ? secondaryAffliction.createSnapshot()
+                : new AfflictionSnapshot(secondary, 1, 1, 1, 1, source, now, null);
+
+        return new ReactionContext(entity, existing, incoming, storage, now, source);
+    }
+
+    /**
+     * Terminates a chain if, and only if, none of its links are still queued for a later tick. Called at
+     * the end of the synchronous expansion and after every delayed link fires, so a chain with deferred
+     * links is finished by whichever call runs last - the one that leaves nothing pending.
+     */
+    private static void maybeTerminate(LivingEntity entity, ChainState state) {
+        if (hasPendingDelayed(state.chainId)) {
+            return;
+        }
+        terminateChain(entity, state, "Chain complete");
+    }
+
+    private static boolean hasPendingDelayed(UUID chainId) {
+        synchronized (DELAYED_TASKS) {
+            for (DelayedChainTask task : DELAYED_TASKS) {
+                if (chainId.equals(task.currentNode().chainId())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static void terminateChain(LivingEntity entity, ChainState state, String reason) {
+        // Idempotent: a chain finishes exactly once, no matter how many branches unwind through here.
+        if (state.terminated) {
+            return;
+        }
+        state.terminated = true;
+
         ACTIVE_CHAINS.remove(state.chainId);
         Set<UUID> entityChains = ACTIVE_CHAINS_PER_ENTITY.get(entity.getUUID());
         if (entityChains != null) {
@@ -162,6 +280,7 @@ public final class ChainReactionManager {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
 
+        List<DelayedChainTask> dueTasks = new ArrayList<>();
         synchronized (DELAYED_TASKS) {
             if (DELAYED_TASKS.isEmpty()) return;
 
@@ -170,14 +289,30 @@ public final class ChainReactionManager {
                 DelayedChainTask task = iterator.next();
                 if (task.target().level().getGameTime() >= task.executeAtTime()) {
                     iterator.remove();
-                    ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
-                    if (state != null && task.target().isAlive()) {
-                        ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
-                        if (nextDef != null) {
-                            executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
-                        }
-                    }
+                    dueTasks.add(task);
                 }
+            }
+        }
+
+        // Track the chains a due link touched so each is offered termination once, after the whole batch
+        // ran. Terminating inside the loop could finish a chain while a sibling due link of the same chain
+        // is still waiting its turn in this batch.
+        Map<UUID, ChainState> touched = new HashMap<>();
+        for (DelayedChainTask task : dueTasks) {
+            ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
+            if (state != null && task.target().isAlive()) {
+                ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
+                if (nextDef != null) {
+                    executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
+                    touched.putIfAbsent(state.chainId, state);
+                }
+            }
+        }
+
+        for (DelayedChainTask task : dueTasks) {
+            ChainState state = touched.get(task.currentNode().chainId());
+            if (state != null && !state.terminated) {
+                maybeTerminate(task.target(), state);
             }
         }
     }

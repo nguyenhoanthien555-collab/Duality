@@ -55,7 +55,7 @@ public final class ScreenOverlayRenderer {
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay().id() != VanillaGuiOverlay.HOTBAR.id()) return;
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
         if (overlays.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();

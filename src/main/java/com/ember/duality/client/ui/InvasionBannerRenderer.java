@@ -60,7 +60,7 @@ public final class InvasionBannerRenderer {
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay().id() != VanillaGuiOverlay.HOTBAR.id()) return;
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
         if (bannerText == null) return;
 
         Minecraft mc = Minecraft.getInstance();

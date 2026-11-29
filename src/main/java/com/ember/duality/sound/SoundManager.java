@@ -5,8 +5,6 @@ import com.ember.duality.boss.BossEvents;
 import com.ember.duality.codex.CodexEvents;
 import com.ember.duality.combat.CombatEvents;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootEvents;
-import com.ember.duality.presence.PresenceEvents;
 import com.ember.duality.worldevent.WorldEventEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -246,20 +244,8 @@ public final class SoundManager {
         }
     }
 
-    /** Presence created → ambient layer shift. */
-    @SubscribeEvent
-    public static void onPresenceCreated(PresenceEvents.Created event) {
-        if (event.getContext().getLevel().ordinal() < 2) return;
-        SoundProfile ambient = SoundRegistry.findByCategoryAndTag(SoundCategory.AMBIENT, "presence");
-        if (ambient != null) {
-            SoundContext ctx = SoundContext.builder()
-                    .position(event.getContext().getOrigin())
-                    .presenceLevel(new ResourceLocation("duality",
-                            event.getContext().getLevel().name().toLowerCase()))
-                    .build();
-            play(ambient, ctx);
-        }
-    }
+    // Presence created → ambient layer shift: removed 2026-09-14 at the owner's request, as
+    // part of taking the Presence fan-out off the screen and out of the speakers.
 
     /** Combat decision chosen → attack sound. */
     @SubscribeEvent
@@ -271,17 +257,6 @@ public final class SoundManager {
                     .combatProfile(event.getProfile())
                     .build();
             play(attackSound, ctx);
-        }
-    }
-
-    /** Loot generated → reward stinger. */
-    @SubscribeEvent
-    public static void onLootGenerated(LootEvents.LootGenerated event) {
-        SoundProfile reward = SoundRegistry.findByCategoryAndTag(SoundCategory.UI, "loot");
-        if (reward != null) {
-            play(reward, SoundContext.builder()
-                    .putMetadata("loot_id", event.getLootResult().getDefinition().getLootId().toString())
-                    .build());
         }
     }
 

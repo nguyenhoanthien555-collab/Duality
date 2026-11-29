@@ -1,0 +1,48 @@
+{
+  "name": "Legendary Materials",
+  "icon": "duality:celestial_ingot",
+  "category": "duality:progression",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Two Ways Down",
+      "text": "The heavy materials have no recipe and sit in no vanilla chest. There are exactly two sources: killing a $(l)rarity-tagged mob$() yourself, and the chests of the $(l)Warden Depths$().$(br2)Rarity drops are the reliable half. Every tagged mob from $(o)Rare$() upward rolls once on the pool for its tier, and what it rolls is decided entirely by that tier — not by the mob, the biome or the dimension."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Four Bands",
+      "text": "Each tier has a chance band, and $(l)Looting$() moves you across it — nothing else does.$(br2)$(li)$(o)Rare$() — $(4)0%$() to $(o)45%$(), one item$(li)$(o)Epic$() — $(o)20%$() to $(o)45%$(), one item$(li)$(o)Legendary$() — $(o)45%$() to $(o)60%$(), $(l)two$() items$(li)$(o)Godlike$() — $(o)50%$() to $(o)60%$(), $(l)three$() items$(br2)Common and Uncommon mobs roll nothing at all."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Looting Is Not Optional",
+      "text": "The bottom of each band is the chance with a bare sword; the top is the chance at $(l)Looting III$(), and the two middle levels sit a third and two thirds of the way up.$(br2)$(4)A Rare kill without Looting drops nothing.$() Its band starts at zero, so the enchantment is not a bonus there — it is the whole mechanic.$(br2)At Looting III the bands close up: Rare matches Epic at $(o)45%$(), and Legendary matches Godlike at $(o)60%$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "You Must Land The Kill",
+      "text": "The drop is gated on a $(l)player$() dealing the killing blow. A tagged mob that falls, burns, drowns, walks into a cactus or is killed by another mob drops its vanilla loot and nothing else.$(br2)That rules out every passive farm, and it is deliberate: rarity loot is payment for the fight.$(br2)One roll decides the whole drop. A Godlike kill gives you $(l)three items or none$() — never one or two."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Rare Band",
+      "text": "Nine crafting materials, one drawn at random:$(br2)$(li)$(o)Lunar Dust$()$(li)$(o)Chrono Fragment$()$(li)$(o)Aetheric Weave$()$(li)$(o)Titanium Plate$()$(li)$(o)Soul-Infused Leather$()$(li)$(o)Celestial String$()$(li)$(o)Radiant Crystal$()$(li)$(o)Sacred Alloy$()$(li)$(o)Ancient Mechanism$()$(br2)$(l)Titanium Plate$() is here, and it is the last ingredient of a Masterwork Element Charm."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Epic Band",
+      "text": "Eight refined materials and essences:$(br2)$(li)$(o)Solar Essence$()$(li)$(o)Void Shard$()$(li)$(o)Celestial Ingot$()$(li)$(o)Abyssal Forge Core$()$(li)$(o)Prismatic Gem$()$(li)$(o)Artifact Core$()$(li)$(o)Corrupted Essence$()$(li)$(o)Blessed Essence$()$(br2)$(o)Void Shard$(), $(o)Celestial Ingot$() and $(o)Abyssal Forge Core$() have no recipe at all, and all three are Eclipse Blade upgrade ingredients."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Legendary Band",
+      "text": "Eleven finished artifacts, and a Legendary kill draws $(l)two$() of them:$(br2)$(li)$(o)Sunfire Emblem$()$(li)$(o)Void Heart$()$(li)$(o)Celestial Charm$()$(li)$(o)Abyssal Talisman$()$(li)$(o)Chrono Pendant$()$(li)$(o)Aether Ring$()$(li)$(o)Shadow Band$()$(li)$(o)Soul Gem$()$(li)$(o)Holy Crest$()$(li)$(o)Dark Amulet$()$(li)$(o)Relic Fragment$()$(br2)The two draws are independent, so the same artifact twice is possible."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Godlike Band",
+      "text": "Twelve $(l)relics$() and three apex artifacts, $(l)three$() draws per kill:$(br2)$(li)Relic of $(6)Sol$(), $(5)Luna$(), $(d)Aether$(), $(5)Abyss$()$(li)Relic of $(d)Time$(), $(4)War$(), $(9)Storms$(), $(9)Frost$()$(li)Relic of $(4)Flames$(), $(4)Blood$(), $(9)Lightning$(), $(5)Shadows$()$(li)$(o)Equinox Crown$(), $(o)Titan Core$(), $(o)Phantom Mirror$()$(br2)This is the only source of the twelve relics, and the reason a Godlike mob is worth hunting rather than avoiding."
+    }
+  ]
+}

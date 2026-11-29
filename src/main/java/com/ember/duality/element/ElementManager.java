@@ -19,6 +19,19 @@ public final class ElementManager {
 
     private ElementManager() {}
 
+    /**
+     * The intensity a re-application leaves behind, delegated to the affliction that owns the rule.
+     *
+     * <p>Re-application used to discard the requested intensity outright — {@code REFRESH} moved only
+     * the duration, and every one of the nine built-in elements is {@code REFRESH}. So an Element Charm's
+     * intensity bonus reached {@link #applyElement} (via {@code ApplyElementEffect}) and died there on
+     * every cast but the first, which is the one cast a player is least likely to notice: a Masterwork
+     * charm re-hitting a target that already carried its aura landed a Basic charm's aura.
+     */
+    private static int escalatedIntensity(ElementAffliction existing, int requestedIntensity, ElementDefinition def) {
+        return existing.escalatedIntensity(requestedIntensity, def.getMaxIntensity());
+    }
+
     public static boolean applyElement(LivingEntity entity, ResourceLocation elementId, int durationTicks, int intensity, AfflictionSource source) {
         if (entity == null || !entity.isAlive() || entity.level().isClientSide() || elementId == null) return false;
         long appStart = System.nanoTime();
@@ -31,6 +44,27 @@ public final class ElementManager {
         ElementAffliction existing = storage.getAffliction(elementId);
         long now = entity.level().getGameTime();
         AfflictionSource finalSource = source == null ? AfflictionSource.unknown() : source;
+
+        // Two-Aura Limit & Third Element Reset Rule:
+        // An entity may have at most TWO active elemental auras participating in elemental reactions.
+        // If a THIRD elemental aura is introduced:
+        // 1. Remove Aura A
+        // 2. Remove Aura B
+        // 3. Remove their associated reaction states
+        // 4. Apply Aura C
+        // Wind is the ONLY exception (acts as catalyst and does not occupy a normal aura slot).
+        if (existing == null && !ElementIds.WIND.equals(elementId)) {
+            List<ElementAffliction> nonWindAuras = storage.getAllAfflictions().stream()
+                    .filter(a -> !ElementIds.WIND.equals(a.getElementId()))
+                    .toList();
+
+            if (nonWindAuras.size() >= 2) {
+                for (ElementAffliction a : nonWindAuras) {
+                    removeElement(entity, a.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
+                }
+                com.ember.duality.element.reaction.ReactionStateManager.onAurasReset(entity);
+            }
+        }
 
         int maxCapacity = ElementConfig.maxAfflictionsPerEntity != null ? ElementConfig.maxAfflictionsPerEntity.get() : 9;
 
@@ -75,7 +109,16 @@ public final class ElementManager {
                 isReplacement = true;
                 proposedAffliction = new ElementAffliction(elementId, finalDuration, finalIntensity, 1, finalSource, now, existing.getMetadata().copy());
             } else {
-                proposedAffliction = new ElementAffliction(elementId, Math.max(existing.getMaxDuration(), finalDuration), finalIntensity, existing.getStackCount(), finalSource, now, existing.getMetadata().copy());
+                // The snapshot handed to the cancellable event below is the state a listener gates on,
+                // so it has to be the state that will actually land. Each arm here mirrors exactly one
+                // arm of the mutation switch further down; if one moves, the other moves with it.
+                int proposedIntensity = behavior == StackingBehavior.INTENSIFY
+                        ? Math.min(existing.getIntensity() + 1, def.getMaxIntensity())
+                        : escalatedIntensity(existing, finalIntensity, def);
+                int proposedStacks = behavior == StackingBehavior.STACK
+                        ? Math.min(existing.getStackCount() + 1, def.getMaxStacks())
+                        : existing.getStackCount();
+                proposedAffliction = new ElementAffliction(elementId, Math.max(existing.getMaxDuration(), finalDuration), proposedIntensity, proposedStacks, finalSource, now, existing.getMetadata().copy());
             }
         }
 
@@ -94,6 +137,7 @@ public final class ElementManager {
             ElementStorageManager.markDirty(uuid);
 
             com.ember.duality.element.tick.ElementBehaviorRegistry.get(elementId).onApplied(entity, proposedAffliction);
+            com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, finalDuration, finalIntensity);
 
             // Phase 3: Post-application event (Non-cancelable)
             MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementApplied(entity, proposedAffliction.createSnapshot(), finalSource, false));
@@ -106,29 +150,40 @@ public final class ElementManager {
 
         switch (behavior) {
             case REFRESH -> {
+                int escalated = escalatedIntensity(existing, finalIntensity, def);
+                boolean intensityRose = escalated > existing.getIntensity();
                 existing.refresh(finalDuration);
+                existing.setIntensity(escalated, def.getMaxIntensity());
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+                com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, finalDuration, escalated);
+                ElementEvents.RefreshType refreshType = intensityRose
+                        ? ElementEvents.RefreshType.INTENSITY
+                        : ElementEvents.RefreshType.DURATION;
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), refreshType, finalSource));
             }
             case STACK -> {
                 existing.refresh(finalDuration);
                 existing.addStacks(1, def.getMaxStacks());
+                existing.setIntensity(escalatedIntensity(existing, finalIntensity, def), def.getMaxIntensity());
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK));
+                com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, finalDuration, existing.getIntensity());
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK, finalSource));
             }
             case INTENSIFY -> {
                 existing.refresh(finalDuration);
                 existing.setIntensity(existing.getIntensity() + 1, def.getMaxIntensity());
                 existing.setSource(finalSource);
                 ElementStorageManager.markDirty(uuid);
-                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY));
+                com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, finalDuration, existing.getIntensity());
+                MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY, finalSource));
             }
             case REPLACE -> {
                 storage.setAfflictionDirect(proposedAffliction);
                 ElementStorageManager.markDirty(uuid);
                 com.ember.duality.element.tick.ElementBehaviorRegistry.get(elementId).onApplied(entity, proposedAffliction);
+                com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, finalDuration, finalIntensity);
                 MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementApplied(entity, proposedAffliction.createSnapshot(), finalSource, true));
             }
             default -> {}
@@ -154,6 +209,7 @@ public final class ElementManager {
         ElementStorageManager.markDirty(uuid);
 
         com.ember.duality.element.tick.ElementBehaviorRegistry.get(elementId).onRemoved(entity, affliction, reason);
+        com.ember.duality.registry.ModMobEffects.removeMobEffect(entity, elementId);
 
         MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRemoved(entity, snapshot, reason));
         return true;
@@ -173,6 +229,7 @@ public final class ElementManager {
 
         storage.clear();
         ElementStorageManager.markDirty(uuid);
+        com.ember.duality.registry.ModMobEffects.clearMobEffects(entity);
 
         MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementsCleared(entity, cleared, reason));
     }
@@ -189,8 +246,9 @@ public final class ElementManager {
         AfflictionSnapshot oldSnapshot = existing.createSnapshot();
         existing.refresh(newDuration);
         ElementStorageManager.markDirty(uuid);
+        com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, newDuration, existing.getIntensity());
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION, existing.getSource()));
         return true;
     }
 
@@ -209,9 +267,12 @@ public final class ElementManager {
 
         if (existing.isExpired()) {
             storage.removeAffliction(elementId);
+            com.ember.duality.element.tick.ElementBehaviorRegistry.get(elementId).onRemoved(entity, existing, ElementEvents.RemovalReason.EXPIRED);
+            com.ember.duality.registry.ModMobEffects.removeMobEffect(entity, elementId);
             MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementExpired(entity, oldSnapshot));
         } else {
-            MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION));
+            com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, existing.getRemainingDuration(), existing.getIntensity());
+            MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.DURATION, existing.getSource()));
         }
         return true;
     }
@@ -231,8 +292,9 @@ public final class ElementManager {
         AfflictionSnapshot oldSnapshot = existing.createSnapshot();
         existing.setIntensity(newIntensity, def.getMaxIntensity());
         ElementStorageManager.markDirty(uuid);
+        com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, existing.getRemainingDuration(), newIntensity);
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.INTENSITY, existing.getSource()));
         return true;
     }
 
@@ -251,8 +313,9 @@ public final class ElementManager {
         AfflictionSnapshot oldSnapshot = existing.createSnapshot();
         existing.addStacks(stacksToAdd, def.getMaxStacks());
         ElementStorageManager.markDirty(uuid);
+        com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, elementId, existing.getRemainingDuration(), existing.getIntensity());
 
-        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK));
+        MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(entity, oldSnapshot, existing.createSnapshot(), ElementEvents.RefreshType.STACK, existing.getSource()));
         return true;
     }
 }

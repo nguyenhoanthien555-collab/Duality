@@ -10,7 +10,7 @@
   "ricochet": 0,
   "homingStrength": 0.2,
   "movementType": "HOMING",
-  "trailParticle": "minecraft:dragon_breath",
+  "trailParticle": "minecraft:reverse_portal",
   "impactParticle": "minecraft:sculk_soul",
   "travelSound": "minecraft:entity.wither.shoot",
   "impactSound": "minecraft:entity.wither.hurt",

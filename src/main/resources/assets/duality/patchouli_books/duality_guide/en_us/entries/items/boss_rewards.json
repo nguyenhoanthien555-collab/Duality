@@ -2,14 +2,46 @@
   "name": "Boss Unique Rewards",
   "category": "duality:items",
   "icon": "duality:withered_heart",
+  "sortnum": 7,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Defeating major bosses guarantees unique endgame crafting rewards: Withered Heart (Wither), Dragon Soul (Ender Dragon), and Echo Core (Warden)."
+      "text": "Three bosses each guarantee one material. There is no roll, no Looting scaling and no chance to miss it — it drops where the boss died, once per kill:$(br2)$(li)$(l)Wither$() — $(5)Withered Heart$()$(li)$(l)Ender Dragon$() — $(6)Dragon Soul$()$(li)$(l)Warden$() — $(d)Echo Core$()$(br2)Each one exists to be spent. What follows is every place they can go."
     },
     {
       "type": "patchouli:text",
-      "text": "Repeat boss kills (kills 2-9) grant bonus Celestial Ingots and Radiant Crystals, while the 10th kill unlocks the Master Slayer title."
+      "title": "Withered Heart",
+      "text": "One sink, and it is the important one: the $(5)Descendant$() branch of the Eclipse Blade's second forge.$(br2)$(li)$(o)1$() Corrupted Core$(li)$(o)1$() Void Shard$(li)$(o)1$() Withered Heart$(br2)One heart is all the blade will ever ask for, because the two second-forge branches are exclusive — you take Ascendant or Descendant, never both. Killing a second Wither buys you nothing the first did not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dragon Soul",
+      "text": "The only boss material spent at $(o)two$() different forges, which makes it the only one you may need twice.$(br2)$(6)Ascendant Eclipse$() — second forge:$(li)$(o)1$() Divine Core$(li)$(o)1$() Celestial Ingot$(li)$(o)1$() Dragon Soul$(br2)$(6)Aethernox Eternal$() — final forge:$(li)$(o)1$() Abyssal Forge Core$(li)$(o)1$() Dragon Soul$(li)$(o)1$() Prismatic Gem$(br2)Want an Ascendant blade $(o)and$() an Eternal bow? That is two dragons."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Echo Core",
+      "text": "The Warden's core feeds two recipes. The hungry one:$(br2)$(li)$(o)4$() Echo Cores in a diamond$(li)$(o)1$() Relic Fragment in the centre$(li)Makes $(o)1$() $(d)Void Crystal$()$(br2)The $(5)Relic of Void$() then takes $(o)2$() more on its own arms.$(br2)Four Wardens per crystal is a heavy price, so this is not the only source — the Echo Core also turns up in the $(l)boss chest$() of the Warden Depths, and the crystal itself can be found without any Warden at all."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where Crystals Come From",
+      "text": "You are not forced through four Wardens:$(br2)$(li)Warden Depths $(l)boss chest$() — a common entry in its pool$(li)Warden Depths $(l)rare chest$()$(li)Any vanilla $(l)dungeon chest$() — $(o)5%$() to add one$(br2)Between them, the Depths is the honest route and dungeons are the lucky one. Crafting from Echo Cores is for players who have already run out of both."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What A Crystal Buys",
+      "text": "The $(d)Void Crystal$() is not only an ingredient — it is a wearable relic in its own right, so a spare one is never wasted.$(br2)Spent, it makes the $(5)Relic of Void$() in the same diamond pattern:$(br2)$(li)$(o)2$() Void Crystals$(li)$(o)2$() Echo Cores$(li)$(o)1$() Relic Fragment$(br2)Built entirely from scratch that is $(o)10$() Echo Cores and $(o)3$() Relic Fragments. Find the crystals instead."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Arbiter's Remains",
+      "text": "The exception to everything on this page. The Arbiter's three drops sit a tier above every material here, and none of the three has a forge — they exist to be $(o)kept$(), not spent:$(br2)$(li)$(5)Arbiter's Fragment$() — the shard of the First Wielder$(li)$(6)Memory of the First$() — use it, and it speaks$(li)$(d)Transcendent Essence$() — what Balance briefly was$(br2)All three arrive together, guaranteed, once per world. Since the Threshold never opens twice, there is no repeat kill around them — the ingot economy described next page simply never starts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Rest Of The Payout",
+      "text": "Unique materials are only one part of what a boss owes you. The first kill of a type writes a Chronicle entry, every kill after the first pays repeatable materials, and the tenth is recorded as well.$(br2)Those numbers live with the bosses themselves rather than here — see $(l)Bosses & Encounters$() in the World chapter for the full ledger, including what counts as a boss in the first place."
     }
   ]
 }

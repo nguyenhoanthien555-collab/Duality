@@ -2,9 +2,9 @@
   "primaryElement": "duality:water",
   "secondaryElement": "duality:ice",
   "priority": 160,
-  "cooldownTicks": 0,
+  "cooldownTicks": 20,
   "allowReverseOrder": true,
   "removePrimary": true,
-  "removeSecondary": false,
+  "removeSecondary": true,
   "executorType": "frozen"
 }

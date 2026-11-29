@@ -1,6 +1,7 @@
 package com.ember.duality.element.skill;
 
 import com.ember.duality.element.skill.effect.SkillEffectPipeline;
+import com.ember.duality.element.skill.field.SkillField;
 import com.ember.duality.element.skill.target.TargetMode;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -39,6 +40,7 @@ public final class ElementSkill {
     private final SkillEffectPipeline pipeline;
     private final List<String> tags;
     private final CompoundTag metadata;
+    private final SkillField field;
 
     ElementSkill(
             @Nonnull ResourceLocation id,
@@ -62,7 +64,8 @@ public final class ElementSkill {
             @Nullable TargetMode targetMode,
             @Nullable SkillEffectPipeline pipeline,
             @Nullable List<String> tags,
-            @Nullable CompoundTag metadata
+            @Nullable CompoundTag metadata,
+            @Nullable SkillField field
     ) {
         this.id = Objects.requireNonNull(id, "Skill ID cannot be null");
         this.displayName = Objects.requireNonNull(displayName, "Display Name cannot be null");
@@ -86,6 +89,9 @@ public final class ElementSkill {
         this.pipeline = pipeline == null ? new SkillEffectPipeline(Collections.emptyList()) : pipeline;
         this.tags = tags == null ? Collections.emptyList() : Collections.unmodifiableList(tags);
         this.metadata = metadata == null ? new CompoundTag() : metadata.copy();
+        // Null is the norm: only a skill that authored a "field" block leaves anything behind, so every
+        // existing skill keeps resolving in a single instant with no extra branch on its path.
+        this.field = field != null && !field.isEmpty() ? field : null;
     }
 
     public ResourceLocation getId() { return id; }
@@ -110,6 +116,12 @@ public final class ElementSkill {
     public SkillEffectPipeline getPipeline() { return pipeline; }
     public List<String> getTags() { return tags; }
     public CompoundTag getMetadata() { return metadata.copy(); }
+
+    /** The lingering area this skill leaves on release, or null when it resolves in one instant. */
+    @Nullable
+    public SkillField getField() { return field; }
+
+    public boolean hasField() { return field != null; }
 
     @Override
     public boolean equals(Object o) {

@@ -7,6 +7,7 @@
   "cast_time_ticks": 12,
   "mana_cost": 50.0,
   "stamina_cost": 0.0,
+  "range": 0.0,
   "radius": 6.0,
   "base_damage": 18.0,
   "is_projectile": false,
@@ -14,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_drain",
-  "sound_id": "minecraft:entity.wither.spawn",
+  "sound_id": "minecraft:particle.soul_escape",
   "particle_id": "minecraft:sculk_soul",
   "target": "AREA",
   "effects": [

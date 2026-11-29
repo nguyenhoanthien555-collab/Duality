@@ -64,7 +64,6 @@ public final class ContentSource implements Comparable<ContentSource> {
      */
     public enum ContentType {
         BOSS("bosses"),
-        LOOT("loot"),
         SOUND("sounds"),
         VFX("vfx"),
         COMBAT_FEEL("combat_feel"),

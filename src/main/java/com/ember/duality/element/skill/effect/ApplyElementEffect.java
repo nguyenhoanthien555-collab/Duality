@@ -37,15 +37,42 @@ public final class ApplyElementEffect implements SkillEffect {
 
     @Override
     public boolean execute(@Nonnull ElementSkillContext context, @Nonnull ElementSkill skill, @Nonnull LivingEntity target) {
-        if (target == null || !target.isAlive() || target.level().isClientSide()) return false;
+        if (target == null) {
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} result=FAIL failureCode=NULL_TARGET reason=Target entity is null", skill.getId());
+            return false;
+        }
+        if (!target.isAlive()) {
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=TARGET_DEAD reason=Target entity is dead", skill.getId(), target.getUUID());
+            return false;
+        }
+        if (target.level().isClientSide()) {
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT skill={} target={} result=FAIL failureCode=CLIENT_SIDE_EXECUTION reason=State mutation must execute on server", skill.getId(), target.getUUID());
+            return false;
+        }
 
         ResourceLocation targetElement = elementId != null ? elementId : skill.getElementId();
-        return ElementManager.applyElement(
+        int scaledDuration = Math.max(20, (int) Math.round(durationTicks * context.getApplicationDurationMultiplier()));
+        int scaledIntensity = intensity + context.getApplicationIntensityBonus();
+        AfflictionSource source = context.caster() != null
+                ? AfflictionSource.ability(context.caster().getUUID(), skill.getId())
+                : AfflictionSource.environment(skill.getId());
+
+        boolean applied = ElementManager.applyElement(
                 target,
                 targetElement,
-                durationTicks,
-                intensity,
-                AfflictionSource.ability(context.caster().getUUID(), skill.getId())
+                scaledDuration,
+                scaledIntensity,
+                source
         );
+
+        if (applied) {
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=APPLIED duration={} intensity={}",
+                    target.getUUID(), targetElement, scaledDuration, scaledIntensity);
+        } else {
+            com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=ELEMENT_APPLY_RESULT target={} element={} result=FAIL failureCode=STORAGE_REJECTED reason=ElementManager.applyElement returned false",
+                    target.getUUID(), targetElement);
+        }
+
+        return applied;
     }
 }

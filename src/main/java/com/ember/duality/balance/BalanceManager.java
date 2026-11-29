@@ -1,7 +1,9 @@
 package com.ember.duality.balance;
 
 import com.ember.duality.Duality;
+import com.ember.duality.boss.ArbiterAttackEngine;
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.combatfeel.ParryRules;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.network.BalanceBreakEffectPacket;
 import com.ember.duality.registry.DualityConfig;
@@ -32,7 +34,6 @@ public final class BalanceManager {
     private static final UUID PERFECT_SPEED_ID = UUID.fromString("b2c3d4e5-f6a7-8901-bcde-f12345678901");
     private static final UUID PERFECT_ATK_SPEED_ID = UUID.fromString("c3d4e5f6-a7b8-9012-cdef-123456789012");
     private static final UUID PERFECT_DMG_ID = UUID.fromString("d4e5f6a7-b8c9-0123-defa-234567890123");
-    private static final UUID OVERLOAD_DMG_ID = UUID.fromString("e5f6a7b8-c9d0-1234-efab-345678901234");
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
@@ -58,14 +59,25 @@ public final class BalanceManager {
             long lastDamage = data.getLastDamageTime();
             boolean inCombat = (now - lastCombat) < 100 || (now - lastDamage) < 100;
 
-            // State-dependent drift: ONLY during combat, pulled toward player's state
+            // State-dependent drift: ONLY during combat, pulled toward player's state.
+            // Inside the Threshold the Arbiter's presence destabilizes the Relic (doc 09 §7.1):
+            // drift runs 1.5× normal. Under Balance Inversion the pull direction reverses —
+            // Holy drifts toward Dark and Unholy toward Light — until the inversion ends. Both
+            // are per-tick queries against the live fight, so leaving the arena or ending the
+            // encounter restores honest drift with nothing to clean up. The multiplier rides
+            // perSecond rather than the step, so the interval quantization is the drift loop's
+            // own pre-existing behavior (3.0/s config realizes 20/7 ticks; 1.5× realizes 20/4).
             BalanceZone zone = data.getBalanceZone();
             if (inCombat && zone != BalanceZone.PERFECT_BALANCE && data.getActiveState() != null) {
-                double perSecond = DualityConfig.balanceDecayPerSecond.get();
+                double perSecond = DualityConfig.balanceDecayPerSecond.get()
+                        * ArbiterAttackEngine.arenaDriftMultiplierFor(player);
                 int interval = Math.max(1, (int) Math.round(20.0 / perSecond));
                 if (player.tickCount % interval == 0) {
                     var st = data.getActiveState();
                     int targetDir = (st == DualityState.HOLY) ? 1 : -1;
+                    if (ArbiterAttackEngine.isInversionActive(player)) {
+                        targetDir = -targetDir;
+                    }
                     int curDir = Integer.compare(data.getBalance(), 0);
                     if (curDir != targetDir) {
                         data.addBalance(curDir * -1);
@@ -159,9 +171,7 @@ public final class BalanceManager {
 
             // Sync on threshold crossing
             if (crossedThreshold(oldBalance, data.getBalance())) {
-                long now = player.level().getGameTime();
-                boolean inCombat = true;
-                ModNetwork.syncBalance(player, data, inCombat);
+                ModNetwork.syncBalance(player, data, true);
             }
         });
     }
@@ -189,6 +199,11 @@ public final class BalanceManager {
     @SubscribeEvent
     public static void onPlayerHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // A fully negated hit — a perfect parry, a complete shield block — still fires this
+        // event with amount 0 on its way out of the hurt pipeline. Nothing landed, so the
+        // gauge must not move: the parry's own steadying pull is the reward, and a blocked
+        // hit pushing toward center on top of it pays twice for one block.
+        if (event.getAmount() <= 0) return;
 
         player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
             if (!data.hasRelicEquipped()) return;
@@ -210,6 +225,10 @@ public final class BalanceManager {
 
     // ---- Called from StateSwitchPacket ----
     public static void onStateSwitch(ServerPlayer player) {
+        // Posted for every switch, before the gauge moves: the Arbiter fight treats a switch as
+        // both a defensive verb (§7.2 state matching) and an inversion-breaker (D7), and those
+        // systems listen rather than poll.
+        MinecraftForge.EVENT_BUS.post(new BalanceStateEvents.StateSwitched(player));
         player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
             if (!data.hasRelicEquipped()) return;
             int delta = DualityConfig.balanceSwitchDelta.get();
@@ -217,6 +236,33 @@ public final class BalanceManager {
             else data.addBalance(-delta);
             long now = player.level().getGameTime();
             ModNetwork.syncBalance(player, data, (now - data.getLastCombatTime()) < 100);
+        });
+    }
+
+    // ---- Called from PerfectParryHandler ----
+
+    /**
+     * A perfect parry steadies the wielder (A2): the gauge is pulled toward center by the
+     * configured amount, stopping at center and never overshooting it.
+     *
+     * <p>The parry also refreshes the combat clock itself. A fully negated hit never reaches the
+     * hurt pipeline, so the damage hook that normally stamps {@code lastCombatTime} never fires for
+     * one — without this, parrying well would read as <em>leaving</em> combat, and the state drift
+     * and Perfect Balance timer would stall out mid-fight. The pull is the reward; the clock is
+     * what keeps the fight a fight.
+     */
+    public static void onPerfectParry(ServerPlayer player) {
+        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
+            if (!data.hasRelicEquipped()) return;
+
+            data.setLastCombatTime(player.level().getGameTime());
+
+            int newBalance = ParryRules.pullTowardCenter(
+                    data.getBalance(), DualityConfig.parryBalancePull.get());
+            if (newBalance == data.getBalance()) return;   // already centered (or pull disabled)
+            data.setBalance(newBalance);
+
+            ModNetwork.syncBalance(player, data, true);
         });
     }
 
@@ -308,25 +354,71 @@ public final class BalanceManager {
 
     private static final UUID DARK_OVERLOAD_HP_ID = UUID.fromString("f5e4d3c2-b1a0-9876-5432-109876543210");
 
+    /**
+     * Reconcile the player's attribute modifiers with their current balance zone.
+     *
+     * <p>Sprint 36: this used to call {@link #clearAllModifiers} and re-add unconditionally, every
+     * tick, for every relic-wearing player. Each removal and each addition marks the attribute
+     * dirty, so vanilla queued attribute-sync packets to the client roughly twenty times a second
+     * per player for modifiers whose values had not changed. MAX_HEALTH was the worst of the five:
+     * dropping and restoring the player's maximum health each tick churns the health bar's
+     * clamping path continuously.
+     *
+     * <p>It is now idempotent — a modifier already present with the right value is left completely
+     * untouched, and only a genuine zone change writes anything. This mirrors the pattern the
+     * element behaviors already use ({@code EarthBehavior.applyModifier} and friends), so there is
+     * one reconciliation idiom in the codebase rather than two.
+     */
     private static void applyBalanceModifiers(ServerPlayer player, BalanceZone zone) {
-        clearAllModifiers(player);
-        if (zone == BalanceZone.PERFECT_BALANCE) {
-            apply(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID,
-                    "Perfect balance speed", DualityConfig.perfectMoveSpeedBonus.get());
-            apply(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID,
-                    "Perfect balance atk speed", DualityConfig.perfectAtkSpeedBonus.get());
-            apply(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID,
-                    "Perfect balance dmg", DualityConfig.perfectDmgBonus.get());
+        boolean perfect = zone == BalanceZone.PERFECT_BALANCE;
+        boolean lightOverload = zone == BalanceZone.LIGHT_OVERLOAD;
+        boolean darkOverload = zone == BalanceZone.DARK_OVERLOAD;
+
+        reconcile(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID,
+                "Perfect balance speed",
+                perfect ? DualityConfig.perfectMoveSpeedBonus.get() : null);
+        reconcile(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID,
+                "Perfect balance atk speed",
+                perfect ? DualityConfig.perfectAtkSpeedBonus.get() : null);
+        reconcile(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID,
+                "Perfect balance dmg",
+                perfect ? DualityConfig.perfectDmgBonus.get() : null);
+
+        // Both overload zones carry the same speed penalty under the same UUID.
+        reconcile(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
+                (lightOverload ? "Light" : "Dark") + " overload speed penalty",
+                (lightOverload || darkOverload) ? -DualityConfig.overloadSpeedPenalty.get() : null);
+
+        reconcile(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID,
+                "Dark overload health penalty",
+                darkOverload ? -4.0 : null); // -2 hearts max HP penalty
+    }
+
+    /**
+     * Bring a single modifier to the desired state, writing only when something actually differs.
+     *
+     * @param value the amount the modifier should hold, or null if it should not be present at all
+     */
+    private static void reconcile(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,
+                                  UUID id, String name, Double value) {
+        var inst = player.getAttribute(attr);
+        if (inst == null) return;
+
+        AttributeModifier existing = inst.getModifier(id);
+
+        if (value == null) {
+            if (existing != null) inst.removeModifier(id);
+            return;
         }
-        if (zone == BalanceZone.LIGHT_OVERLOAD) {
-            apply(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
-                    "Light overload speed penalty", -DualityConfig.overloadSpeedPenalty.get());
-        } else if (zone == BalanceZone.DARK_OVERLOAD) {
-            apply(player, Attributes.MOVEMENT_SPEED, OVERLOAD_SPEED_ID,
-                    "Dark overload speed penalty", -DualityConfig.overloadSpeedPenalty.get());
-            apply(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID,
-                    "Dark overload health penalty", -4.0); // -2 hearts max HP penalty
+        if (existing != null && Double.compare(existing.getAmount(), value) == 0) {
+            return; // already correct — the common case, and the whole point of this method
         }
+        if (existing != null) inst.removeModifier(id);
+
+        AttributeModifier.Operation op = (attr == Attributes.MAX_HEALTH)
+                ? AttributeModifier.Operation.ADDITION
+                : AttributeModifier.Operation.MULTIPLY_BASE;
+        inst.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
     private static void clearAllModifiers(ServerPlayer player) {
@@ -334,19 +426,7 @@ public final class BalanceManager {
         remove(player, Attributes.MOVEMENT_SPEED, PERFECT_SPEED_ID);
         remove(player, Attributes.ATTACK_SPEED, PERFECT_ATK_SPEED_ID);
         remove(player, Attributes.ATTACK_DAMAGE, PERFECT_DMG_ID);
-        remove(player, Attributes.ATTACK_DAMAGE, OVERLOAD_DMG_ID);
         remove(player, Attributes.MAX_HEALTH, DARK_OVERLOAD_HP_ID);
-    }
-
-    private static void apply(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr,
-                              UUID id, String name, double value) {
-        var inst = player.getAttribute(attr);
-        if (inst == null) return;
-        inst.removeModifier(id);
-        AttributeModifier.Operation op = (attr == Attributes.MAX_HEALTH)
-                ? AttributeModifier.Operation.ADDITION
-                : AttributeModifier.Operation.MULTIPLY_BASE;
-        inst.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
     private static void remove(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr, UUID id) {

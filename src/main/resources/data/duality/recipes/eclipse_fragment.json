@@ -1,9 +1,19 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    { "item": "duality:light_piece" },
-    { "item": "duality:dark_piece" },
-    { "item": "duality:artifact_core" }
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " V ",
+    "LAD",
+    " K "
   ],
-  "result": { "item": "duality:eclipse_fragment", "count": 1 }
+  "key": {
+    "V": { "item": "duality:divine_core" },
+    "K": { "item": "duality:corrupted_core" },
+    "L": { "item": "duality:light_piece" },
+    "D": { "item": "duality:dark_piece" },
+    "A": { "item": "duality:artifact_core" }
+  },
+  "result": {
+    "item": "duality:eclipse_fragment",
+    "count": 1
+  }
 }

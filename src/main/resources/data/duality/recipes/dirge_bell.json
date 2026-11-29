@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "BFD",
+    " C "
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "B": { "item": "minecraft:bone" },
+    "F": { "item": "duality:relic_fragment" },
+    "D": { "item": "duality:dark_piece" }
+  },
+  "result": { "item": "duality:dirge_bell", "count": 1 }
+}

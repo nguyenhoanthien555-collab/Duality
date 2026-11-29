@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "CKC",
+    " C "
+  ],
+  "key": {
+    "H": {
+      "item": "minecraft:charcoal"
+    },
+    "K": {
+      "item": "minecraft:coal"
+    },
+    "C": {
+      "item": "minecraft:clay_ball"
+    }
+  },
+  "result": {
+    "item": "duality:ashen_cinder",
+    "count": 1
+  }
+}

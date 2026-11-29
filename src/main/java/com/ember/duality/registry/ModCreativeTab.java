@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -15,6 +16,28 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Single Creative Tab for Duality.
  * Displays every single registered item exactly once in clear progression categories.
+ *
+ * <p>Ordering is deliberate rather than registration order: sections run from the primordial relic and
+ * legendary weapons down through materials, boss drops, Curios artifacts and relics, then the three
+ * elemental ladders (charm tiers, sigils, rituals), then the armour ladder, and finally the guide book.
+ * Charm tiers and armour pieces are both iterated — {@linkplain ModItems#allCharmVariants()} and
+ * {@linkplain ModItems#allArmorPieces()} — so a new rung cannot be added to either ladder and left out of
+ * the tab.
+ *
+ * <p><strong>Nothing registered is hidden.</strong> Every {@code ModItems} entry appears here exactly
+ * once — the Arbiter's remains trio while {@code arbiter.enabled} is false being the one deliberate
+ * exception (the encounter is parked, so its one-per-world items are unobtainable with it). The single
+ * entry that is <em>not</em> a {@code ModItems} item is the Patchouli guide stack in
+ * section 8: it is built by hand with the {@code patchouli:book} tag, and guarded against
+ * {@link Items#AIR} because Patchouli is declared {@code mandatory=false} — without the guard the whole
+ * tab would fail to populate whenever the mod is absent.
+ *
+ * <p>Section 8 is the book's only listing anywhere in the creative menu. It used to appear a second time
+ * in {@code minecraft:tools_and_utilities}, because {@code book.json} declared a {@code creative_tab} and
+ * Patchouli places the book itself when it finds one. Two stacks of the same book in two tabs reads as a
+ * duplicate item rather than as two mods being polite, so the declaration is gone and Patchouli no longer
+ * injects it — the field is optional, and dropping it costs the book nothing: it is still granted on first
+ * join, and still listed here.
  */
 public class ModCreativeTab {
 
@@ -34,7 +57,34 @@ public class ModCreativeTab {
                         output.accept(ModItems.LIGHT_PIECE.get());
                         output.accept(ModItems.DARK_PIECE.get());
                         output.accept(ModItems.GREATER_ESSENCE.get());
-                        output.accept(ModItems.VIAL_OF_TWILIGHT.get());
+
+                        // 1b. The eleven craftable Light / Darkness / Balance weapons, in the same
+                        // alignment-then-tier order ModItems declares them in.
+                        output.accept(ModItems.ASTRAL_FANG.get());
+                        output.accept(ModItems.STORMCHAIN.get());
+                        output.accept(ModItems.LEVIATHAN_FANG.get());
+                        output.accept(ModItems.THUNDERHEART.get());
+                        output.accept(ModItems.UMBRAL_EDGE.get());
+                        output.accept(ModItems.SOULREAPER.get());
+                        output.accept(ModItems.ABYSSAL_CLEAVER.get());
+                        output.accept(ModItems.GODSLAYERS_PRIDE.get());
+                        output.accept(ModItems.EVERGUARD.get());
+                        output.accept(ModItems.BLOODFIRE_REAVER.get());
+                        output.accept(ModItems.VOIDFORGED_AEGIS.get());
+
+                        // 1c. The nine Primordial Trident Aspects — one item class, one shared
+                        // model, registered in Aspect order with Water (the reference Aspect) first.
+                        for (RegistryObject<Item> trident : ModItems.tridents()) {
+                            output.accept(trident.get());
+                        }
+
+                        // 1d. The Secret Saber — hidden by default. The saber is found through its
+                        // own acquisition hook, not browsed; this gated slot exists so the item is
+                        // reachable in creative when the owner flips saber.creative_tab_visible, and
+                        // so the tab-completeness contract can see the registration.
+                        if (DualityConfig.saberEnabled() && DualityConfig.saberCreativeTabVisible.get()) {
+                            output.accept(ModItems.SECRET_SABER.get());
+                        }
 
                         // 2. Base & Legendary Crafting Materials
                         output.accept(ModItems.ARTIFACT_CORE.get());
@@ -63,8 +113,35 @@ public class ModCreativeTab {
                         output.accept(ModItems.WITHERED_HEART.get());
                         output.accept(ModItems.DRAGON_SOUL.get());
                         output.accept(ModItems.ECHO_CORE.get());
+                        // ...and the Arbiter's remains — the one-per-world trio above all others
+                        // (doc 09 §13.1). Listed after the farmable uniques: rarer than rare.
+                        // Parked with the encounter: while arbiter.enabled is off the items are
+                        // unobtainable, so they leave the tab with the fight that mints them.
+                        if (DualityConfig.arbiterEnabled.get()) {
+                            output.accept(ModItems.ARBITERS_FRAGMENT.get());
+                            output.accept(ModItems.MEMORY_OF_THE_FIRST.get());
+                            output.accept(ModItems.TRANSCENDENT_ESSENCE.get());
+                        }
+                        // The hidden hunters' signature materials (C1) — repeatable duel proof,
+                        // farmed by meeting the ambush again, not by rarity rolls.
+                        output.accept(ModItems.DAWNBLADE_SIGIL.get());
+                        output.accept(ModItems.DUSK_FLETCHING.get());
 
-                        // 4. Curios Slot Artifacts (25 Items)
+                        // 4a. Starter Artifacts — the COMMON/UNCOMMON/RARE rung of each side, listed
+                        // first because they are where an unaligned player actually begins.
+                        output.accept(ModItems.DAWN_EMBER.get());
+                        output.accept(ModItems.PILGRIMS_CHARM.get());
+                        output.accept(ModItems.RELIQUARY_CANDLE.get());
+                        output.accept(ModItems.ASHEN_CINDER.get());
+                        output.accept(ModItems.GRAVE_TOKEN.get());
+                        output.accept(ModItems.GRAVEWAKE_CENSER.get());
+                        output.accept(ModItems.TWIN_COIN.get());
+                        output.accept(ModItems.EQUINOX_COMPASS.get());
+                        output.accept(ModItems.CONCORD_SEAL.get());
+                        output.accept(ModItems.SUNBEAD_ROSARY.get());
+                        output.accept(ModItems.SEXTONS_FILE.get());
+
+                        // 4b. Curios Slot Artifacts (28 Items)
                         output.accept(ModItems.SHADOW_FRAGMENT.get());
                         output.accept(ModItems.HOLY_EMBLEM.get());
                         output.accept(ModItems.WARDEN_HEART.get());
@@ -94,7 +171,14 @@ public class ModCreativeTab {
                         output.accept(ModItems.LIGHTNING_ORB.get());
                         output.accept(ModItems.FROST_CRYSTAL.get());
 
-                        // 5. Curios Slot Relics (22 Items)
+                        // 5. Curios Slot Relics (28 Items) — the low-tier rung first, then the EPIC+
+                        // ladder, in the same side-then-rarity order the starter artifacts use.
+                        output.accept(ModItems.KINDLED_WICK.get());
+                        output.accept(ModItems.MORNING_CENSER.get());
+                        output.accept(ModItems.UMBRA_MOTE.get());
+                        output.accept(ModItems.DIRGE_BELL.get());
+                        output.accept(ModItems.LEVEL_STONE.get());
+                        output.accept(ModItems.WAYFARERS_KNOT.get());
                         output.accept(ModItems.DARKNESS_CORE.get());
                         output.accept(ModItems.NETHER_SOUL.get());
                         output.accept(ModItems.DRAGON_ESSENCE.get());
@@ -117,8 +201,42 @@ public class ModCreativeTab {
                         output.accept(ModItems.RELIC_OF_SHADOWS.get());
                         output.accept(ModItems.RELIC_OF_HARMONY.get());
                         output.accept(ModItems.RELIC_OF_VOID.get());
+                        output.accept(ModItems.COLOSSUS.get());
 
-                        // 6. Duality Manual (Patchouli Guide Book)
+                        // 6. Element Charms — all nine ladders, BASIC through MASTERWORK (G / H Curios slots)
+                        // Iterated rather than listed: the nine *_CHARM constants are only the BASIC rung,
+                        // so naming them here left thirty-six registered tiers out of the tab entirely.
+                        ModItems.allCharmVariants().forEach(charm -> output.accept(charm.get()));
+
+                        // 6b. Element Sigils (the tier above a Basic Charm — same Curios slots)
+                        output.accept(ModItems.INFERNAL_SIGIL.get());
+                        output.accept(ModItems.TIDAL_SIGIL.get());
+                        output.accept(ModItems.VERDANT_SIGIL.get());
+                        output.accept(ModItems.STORM_SIGIL.get());
+                        output.accept(ModItems.FROST_SIGIL.get());
+                        output.accept(ModItems.SEISMIC_SIGIL.get());
+                        output.accept(ModItems.TEMPEST_SIGIL.get());
+                        output.accept(ModItems.SOLAR_SIGIL.get());
+                        output.accept(ModItems.ABYSSAL_SIGIL.get());
+
+                        // 6c. Element Rituals (the tier above a Sigil — same Curios slots)
+                        output.accept(ModItems.INFERNAL_RITUAL.get());
+                        output.accept(ModItems.TIDAL_RITUAL.get());
+                        output.accept(ModItems.VERDANT_RITUAL.get());
+                        output.accept(ModItems.STORM_RITUAL.get());
+                        output.accept(ModItems.FROST_RITUAL.get());
+                        output.accept(ModItems.SEISMIC_RITUAL.get());
+                        output.accept(ModItems.TEMPEST_RITUAL.get());
+                        output.accept(ModItems.SOLAR_RITUAL.get());
+                        output.accept(ModItems.ABYSSAL_RITUAL.get());
+
+                        // 7. Duality Armour — eleven tiers × four pieces, in ladder order.
+                        // Iterated for the same reason the Charm ladders are: the family is derived from
+                        // DualityArmorTier, and a hand-written list of forty-four pieces here could only
+                        // fall behind it.
+                        ModItems.allArmorPieces().forEach(piece -> output.accept(piece.get()));
+
+                        // 8. Duality Manual (Patchouli Guide Book)
                         var patchouliBook = BuiltInRegistries.ITEM.get(
                                 new ResourceLocation("patchouli", "guide_book"));
                         if (patchouliBook != Items.AIR) {

@@ -1,0 +1,45 @@
+{
+  "id": "duality:verdant_sigil",
+  "display_name": "Verdant Sigil",
+  "description": "Inscribes a growing sigil and rushes a thicket of barbed growth through the ground ahead, poisoning what it catches and leaving the longest Nature aura of any charm.",
+  "element_id": "duality:nature",
+  "cooldown_ticks": 40,
+  "cast_time_ticks": 13,
+  "mana_cost": 28.0,
+  "stamina_cost": 0.0,
+  "range": 11.0,
+  "radius": 0.0,
+  "base_damage": 15.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:block.vine.break",
+  "particle_id": "minecraft:spore_blossom_air",
+  "target": "CONE",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 15.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:poison",
+      "duration": 120,
+      "intensity": 0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:nature",
+      "duration": 300,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:spore_blossom_air",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "nature", "sigil", "cone", "debuff"]
+}

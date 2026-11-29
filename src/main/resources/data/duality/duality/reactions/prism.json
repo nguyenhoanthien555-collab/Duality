@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:ice",
+  "secondaryElement": "duality:light",
+  "priority": 140,
+  "cooldownTicks": 40,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "prism"
+}

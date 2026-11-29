@@ -98,7 +98,14 @@ public final class ElementSkillCommands {
                 .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0, 100))
                         .executes(ctx -> setEnergy(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "amount")))));
 
-        var dualityCmd = Commands.literal("duality").then(skillRoot).then(manaRoot).then(energyRoot);
+        // Sprint 36: the root carries a permission gate matching its siblings in DebugCommands and
+        // ElementCommands. Brigadier merges same-named roots by keeping the first-registered node's
+        // requirement, so an ungated root here could become the surviving one and drop the gate for
+        // every /duality subtree that relied on it. The three subtrees below are gated individually
+        // too, which is what makes the merge order irrelevant.
+        var dualityCmd = Commands.literal("duality")
+                .requires(src -> src.hasPermission(2))
+                .then(skillRoot).then(manaRoot).then(energyRoot);
         dispatcher.register(dualityCmd);
     }
 

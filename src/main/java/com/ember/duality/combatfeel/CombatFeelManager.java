@@ -4,7 +4,6 @@ import com.ember.duality.Duality;
 import com.ember.duality.boss.BossEvents;
 import com.ember.duality.combat.CombatEvents;
 import com.ember.duality.encounter.EncounterEvents;
-import com.ember.duality.loot.LootEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -165,19 +164,6 @@ public final class CombatFeelManager {
     public static void onEncounterStarted(EncounterEvents.Started event) {
         // Reset any lingering combat feel from previous encounters
         stopCategory(CombatFeelCategory.WEAPON_TRAIL, "encounter_start");
-    }
-
-    /** Loot granted → kill impact feel. */
-    @SubscribeEvent
-    public static void onLootGranted(LootEvents.LootGranted event) {
-        CombatFeelProfile killImpact = CombatFeelRegistry.findByCategoryAndTag(
-                CombatFeelCategory.KILL_IMPACT, "default");
-        if (killImpact != null) {
-            CombatFeelContext ctx = CombatFeelContext.builder()
-                    .putMetadata("loot_id", event.getLootResult().getDefinition().getLootId().toString())
-                    .build();
-            play(killImpact, ctx);
-        }
     }
 
     // ===== CLEANUP =====

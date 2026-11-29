@@ -14,7 +14,6 @@
     "duality:abyssal_crown",
     "duality:saint_halo",
     "duality:warrior_oath",
-    "duality:vial_of_twilight",
     "duality:sunfire_emblem",
     "duality:void_heart",
     "duality:celestial_charm",
@@ -29,6 +28,17 @@
     "duality:titan_core",
     "duality:phantom_mirror",
     "duality:lightning_orb",
-    "duality:frost_crystal"
+    "duality:frost_crystal",
+    "duality:dawn_ember",
+    "duality:pilgrims_charm",
+    "duality:reliquary_candle",
+    "duality:ashen_cinder",
+    "duality:grave_token",
+    "duality:gravewake_censer",
+    "duality:twin_coin",
+    "duality:equinox_compass",
+    "duality:concord_seal",
+    "duality:sunbead_rosary",
+    "duality:sextons_file"
   ]
 }

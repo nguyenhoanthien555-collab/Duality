@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "GAG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "duality:reinforced_iron_helmet"
+    }
+  },
+  "result": {
+    "item": "duality:reinforced_diamond_helmet",
+    "count": 1
+  }
+}

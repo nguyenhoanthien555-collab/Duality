@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:darkness",
+  "secondaryElement": "duality:wind",
+  "priority": 150,
+  "cooldownTicks": 40,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "umbral_maw"
+}

@@ -49,10 +49,48 @@ public final class DialogueDB {
         EQUIP_ECLIPSE_BLADE,
         KILL_STREAK,
         DIMENSION_RETURN,
-        SILENCE
+        SILENCE,
+        BALANCE_SUBTLE_WARNING,
+        BALANCE_EXTREME_100,
+        BALANCE_EXTREME_SUSTAINED,
+        BALANCE_RECOVERY,
+        BALANCE_EQUILIBRIUM,
+
+        // === RELIC MEMORY REVELATIONS (C2 — doc 03 §7/§8/§10.2) ===
+        // Authored beats in the ARBITER set's tradition, not ambient commentary: each fires at
+        // one authored moment — an affinity threshold the wielder has earned (40/60/80, the
+        // Four Ages' mid-band), the world's first Nether visit by a wielder, or the world's
+        // first boss victory of each caliber. Fired only by RelicMemoryWhisper, which owns the
+        // Law of Silence: quiet moments only, spaced by a per-player cooldown, MEDIUM priority
+        // so a memory never displaces a boss, death or first-time line.
+        RELIC_MEMORY_AFFINITY_40,
+        RELIC_MEMORY_AFFINITY_60,
+        RELIC_MEMORY_AFFINITY_80,
+        RELIC_MEMORY_NETHER,
+        RELIC_MEMORY_BOSS_EASY,
+        RELIC_MEMORY_BOSS_HARD,
+        RELIC_MEMORY_BOSS_EXTREME,
+
+        // === THE ARBITER ENCOUNTER (doc 09 §9.1, verbatim) ===
+        // These are scripted beats, not pools: each is a single line that fires at one authored
+        // moment of the encounter — the Relic witnessing, exactly once per moment, never randomly.
+        // Fired by ArbiterBossHandler; the phase lines go with B3's transitions, death and
+        // aftermath with B4's final moment and remembrance.
+        ARBITER_APPROACH,
+        ARBITER_SIGHT,
+        ARBITER_PHASE_AWAKENING,
+        ARBITER_PHASE_RECKONING,
+        ARBITER_PHASE_SHATTERING,
+        ARBITER_BREAK,
+        ARBITER_DEATH,
+        ARBITER_AFTERMATH,
+        // Doc 09 §13.3's return-visit reflection — B4's remembrance beat, rarer than the fight's
+        // own lines: it fires only when a wielder stands in the Anchor's glow long after.
+        ARBITER_REMEMBRANCE
     }
 
     private static final Map<Trigger, List<String>> LINES = new HashMap<>();
+    private static final Map<Trigger, java.util.Deque<String>> RECENT_LINES = new HashMap<>();
 
     static {
         // === FIRST CONTACT ===
@@ -227,17 +265,56 @@ public final class DialogueDB {
             "You are burning too bright.",
             "Pull back.",
             "Even Light can destroy.",
-            "You are tipping.",
-            "Blinding."
+            "Solar radiance threatens to consume the shadow.",
+            "Blinding purity leaves no room for truth.",
+            "The brilliance is growing harsh.",
+            "Glaring light obscures what lies in shadow."
         ));
         LINES.put(Trigger.OVERLOAD_DARK, List.of(
             "The Darkness consumes.",
-            "You are drowning.",
-            "Too deep.",
-            "The void watches back.",
-            "You are losing yourself.",
+            "You are drowning in the abyss.",
+            "Too deep; the void watches back.",
+            "You are losing yourself to the shadow.",
             "Pull back from the edge.",
-            "Consuming."
+            "The dark grows hungry.",
+            "Shadows lengthen beyond your control.",
+            "Cold abyss pulls at your footing."
+        ));
+        LINES.put(Trigger.BALANCE_SUBTLE_WARNING, List.of(
+            "The scales begin to tilt.",
+            "A quiet shift in the flow.",
+            "The weight is altering.",
+            "I feel the harmony bending.",
+            "A faint imbalance takes root."
+        ));
+        LINES.put(Trigger.BALANCE_EXTREME_100, List.of(
+            "You have pushed the scales to their absolute boundary.",
+            "The fulcrum has locked at the precipice.",
+            "Total polarization... a dangerous peak.",
+            "At the razor's edge of total imbalance.",
+            "The duality strain reaches its limit."
+        ));
+        LINES.put(Trigger.BALANCE_EXTREME_SUSTAINED, List.of(
+            "You linger at the extreme... do you intend to stay?",
+            "The prolonged weight presses upon us both.",
+            "Sustained imbalance wears thin the fabric of control.",
+            "You walk a long, lonely path on one side.",
+            "How long will you remain in the deep?"
+        ));
+        LINES.put(Trigger.BALANCE_RECOVERY, List.of(
+            "The scales begin to settle.",
+            "Returning toward the center.",
+            "Harmony stirs once more.",
+            "A step back toward truth.",
+            "The tension eases as balance returns.",
+            "Equilibrium reclaims its ground."
+        ));
+        LINES.put(Trigger.BALANCE_EQUILIBRIUM, List.of(
+            "Equilibrium. Clear and still.",
+            "Neither Light nor Dark claims dominion.",
+            "The fulcrum is silent.",
+            "A pristine center.",
+            "In the middle, all forces rest."
         ));
 
         // === EQUINOX SLASH ===
@@ -421,15 +498,116 @@ public final class DialogueDB {
             "Almost... nothing.",
             "Did you feel that?"
         ));
+
+        // === RELIC MEMORY REVELATIONS (C2 — doc 03 §7 memory, §8 Four Ages, §10.2) ===
+        // The Relic remembering past wielders and its own history — 17 lines, curated small so
+        // each stays earned (the Law of Silence). The affinity beats climb the Four Ages: at 40
+        // the first admission there were others; at 60 specific names surface; at 80 its own
+        // history, and the one foreshadow it will not explain (doc 03 §10.2: mystery is more
+        // powerful than lore — the line lands fully only after the Threshold).
+        LINES.put(Trigger.RELIC_MEMORY_AFFINITY_40, List.of(
+            "I have had wielders before you. Few lasted this long.",
+            "You carry me the way one of them did, centuries ago. I had almost forgotten that weight.",
+            "There were others who listened, once. I do not speak of them yet."
+        ));
+        LINES.put(Trigger.RELIC_MEMORY_AFFINITY_60, List.of(
+            "A farmer carried me through a war she never fought. I think of her more than the kings.",
+            "The last one who heard me this clearly chose exile over a crown. The wisest of them all.",
+            "I remember their names. All of them. Yours is beginning to write itself among them."
+        ));
+        LINES.put(Trigger.RELIC_MEMORY_AFFINITY_80, List.of(
+            "I was not forged, wielder. I remember being otherwise. The rest I will tell you at the end.",
+            "Before the first Balance was broken, I only watched. I never spoke. You taught me to speak again.",
+            "The one who made me is still waiting. I will say no more about that."
+        ));
+        // The world-persistent moments below are the RELIC's memories, not the wielder's: the
+        // first of their kind in this world, whoever the wielder was.
+        LINES.put(Trigger.RELIC_MEMORY_NETHER, List.of(
+            "I remember when this place was young. The fire was new, and proud of it.",
+            "I have crossed this threshold more times than there have been kingdoms to name it."
+        ));
+        LINES.put(Trigger.RELIC_MEMORY_BOSS_EASY, List.of(
+            "Another chapter begins. My wielders' first victories were always their shortest stories.",
+            "One of them felled a beast like this and wept after. You did not. Both answers were correct."
+        ));
+        LINES.put(Trigger.RELIC_MEMORY_BOSS_HARD, List.of(
+            "I have watched wielders bleed for victories like this one. It was always worth it.",
+            "This is the kind of night my old wielders would not speak of until morning."
+        ));
+        LINES.put(Trigger.RELIC_MEMORY_BOSS_EXTREME, List.of(
+            "Only one before you ever won a fight like that. I will not tell you how their story ended.",
+            "You fought that the way the first ones fought. They are gone now. The fighting is yours."
+        ));
+
+        // === THE ARBITER ENCOUNTER (doc 09 §9.1 — the Relic's exact words, one line per moment) ===
+        // The Relic is a witness here, not a guide (doc 09 §11.2): quieter than anywhere else in
+        // the game, and every line it says is grief-tinged. Each trigger holds exactly the
+        // document's line — a scripted beat must never roll a substitute.
+        LINES.put(Trigger.ARBITER_APPROACH, List.of(
+            "This is where it happened."
+        ));
+        LINES.put(Trigger.ARBITER_SIGHT, List.of(
+            "I remember."
+        ));
+        LINES.put(Trigger.ARBITER_PHASE_AWAKENING, List.of(
+            "It remembers."
+        ));
+        LINES.put(Trigger.ARBITER_PHASE_RECKONING, List.of(
+            "It was not always like this."
+        ));
+        LINES.put(Trigger.ARBITER_PHASE_SHATTERING, List.of(
+            "...Now."
+        ));
+        LINES.put(Trigger.ARBITER_BREAK, List.of(
+            "The two become one."
+        ));
+        LINES.put(Trigger.ARBITER_DEATH, List.of(
+            "It is done."
+        ));
+        LINES.put(Trigger.ARBITER_AFTERMATH, List.of(
+            "It is free. We are free."
+        ));
+        // Doc 09 §13.3's exact words — the Relic's reflection at the remembrance site, long after
+        // the victory. A single scripted line like every other Arbiter beat, never a substitute.
+        LINES.put(Trigger.ARBITER_REMEMBRANCE, List.of(
+            "It is at peace now. So am I."
+        ));
     }
 
     public static String getRandom(Trigger trigger) {
         List<String> lines = LINES.get(trigger);
         if (lines == null || lines.isEmpty()) return null;
-        return lines.get((int) (Math.random() * lines.size()));
+
+        java.util.Deque<String> recent = RECENT_LINES.computeIfAbsent(trigger, k -> new java.util.ArrayDeque<>());
+
+        // Filter out recently spoken lines for this trigger
+        List<String> available = lines.stream()
+                .filter(l -> !recent.contains(l))
+                .toList();
+
+        // Fallback to all lines if all lines have been recently played
+        List<String> pool = available.isEmpty() ? lines : available;
+        String selected = pool.get((int) (Math.random() * pool.size()));
+
+        // Add to history (max capacity 4)
+        recent.addLast(selected);
+        if (recent.size() > 4) {
+            recent.removeFirst();
+        }
+
+        return selected;
     }
 
     public static boolean hasTrigger(Trigger trigger) {
         return LINES.containsKey(trigger);
+    }
+
+    /**
+     * The curated lines for a trigger. For callers (and the in-server verification suites) that
+     * must recognize an exact spoken line rather than count packets — the voice layer plays many
+     * triggers, so identity is only knowable against the trigger's own pool.
+     */
+    public static List<String> linesFor(Trigger trigger) {
+        return LINES.getOrDefault(trigger, List.of());
     }
 }

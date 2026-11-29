@@ -19,6 +19,12 @@ public final class ElementRegistry {
     private static final Map<ResourceLocation, ElementDefinition> REGISTRY = new LinkedHashMap<>();
     private static boolean frozen = false;
 
+    /** Custom property key carrying an element's Light/Dark/Neutral alignment (Design Bible 17 section 2). */
+    public static final String ALIGNMENT_KEY = "alignment";
+    public static final String ALIGNMENT_LIGHT = "light";
+    public static final String ALIGNMENT_DARK = "dark";
+    public static final String ALIGNMENT_NEUTRAL = "neutral";
+
     private ElementRegistry() {}
 
     public static synchronized void register(ElementDefinition definition) {
@@ -38,6 +44,16 @@ public final class ElementRegistry {
 
     public static boolean contains(ResourceLocation id) {
         return id != null && REGISTRY.containsKey(id);
+    }
+
+    /**
+     * Returns the Light/Dark/Neutral alignment of an element.
+     * Unknown elements and elements registered without an alignment property fall back to neutral.
+     */
+    public static String getAlignment(@Nullable ResourceLocation id) {
+        ElementDefinition def = id != null ? REGISTRY.get(id) : null;
+        String alignment = def != null ? def.getProperty(ALIGNMENT_KEY) : null;
+        return alignment != null ? alignment : ALIGNMENT_NEUTRAL;
     }
 
     public static Collection<ElementDefinition> getAll() {
@@ -63,6 +79,9 @@ public final class ElementRegistry {
             com.ember.duality.element.tick.ElementBehaviorRegistry.registerBuiltInBehaviors();
             freeze();
             com.ember.duality.element.reaction.BuiltInReactionRegistrar.registerAll();
+            com.ember.duality.element.reaction.chain.BuiltInChainRegistrar.registerAll();
+            com.ember.duality.element.reaction.chain.ChainReactionRegistry.freeze();
+            com.ember.duality.element.skill.circle.BuiltInSpellCircles.registerAll();
             com.ember.duality.compat.ElementCompatManager.init();
         });
     }
@@ -78,121 +97,130 @@ public final class ElementRegistry {
         ResourceLocation tagDivine = new ResourceLocation(Duality.MOD_ID, "divine");
         ResourceLocation tagCorrupt = new ResourceLocation(Duality.MOD_ID, "corrupt");
 
-        // Fire
+        // Fire (5s = 100t)
         register(ElementDefinition.builder(ElementIds.FIRE)
                 .displayNameKey("element.duality.fire")
                 .color(0xFFFF4500)
-                .defaultDuration(200)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
                 .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(10)
                 .addTag(tagOffensive)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
-        // Water
+        // Water (7s = 140t)
         register(ElementDefinition.builder(ElementIds.WATER)
                 .displayNameKey("element.duality.water")
                 .color(0xFF1E90FF)
-                .defaultDuration(200)
+                .defaultDuration(140)
                 .maxStacks(5)
                 .maxIntensity(10)
                 .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(5)
                 .addTag(tagElemental)
                 .addTag(tagUtility)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Lightning
+        // Lightning (4s = 80t)
         register(ElementDefinition.builder(ElementIds.LIGHTNING)
                 .displayNameKey("element.duality.lightning")
                 .color(0xFFFFD700)
-                .defaultDuration(160)
+                .defaultDuration(80)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(12)
                 .addTag(tagOffensive)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Ice
+        // Ice (5s = 100t)
         register(ElementDefinition.builder(ElementIds.ICE)
                 .displayNameKey("element.duality.ice")
                 .color(0xFF00FFFF)
-                .defaultDuration(240)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.STACK)
+                .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(8)
                 .addTag(tagStatus)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
-        // Earth
+        // Earth (5s = 100t)
         register(ElementDefinition.builder(ElementIds.EARTH)
                 .displayNameKey("element.duality.earth")
                 .color(0xFF8B4513)
-                .defaultDuration(300)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
                 .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(6)
                 .addTag(tagElemental)
                 .addTag(tagStatus)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Wind
+        // Wind (3s = 60t)
         register(ElementDefinition.builder(ElementIds.WIND)
                 .displayNameKey("element.duality.wind")
                 .color(0xFF87CEEB)
-                .defaultDuration(180)
+                .defaultDuration(60)
                 .maxStacks(5)
                 .maxIntensity(10)
                 .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(4)
                 .addTag(tagUtility)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_NEUTRAL)
                 .build());
 
-        // Nature
+        // Nature (5s = 100t)
         register(ElementDefinition.builder(ElementIds.NATURE)
                 .displayNameKey("element.duality.nature")
                 .color(0xFF3CB371)
-                .defaultDuration(240)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
                 .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(3)
                 .addTag(tagSupport)
                 .addTag(tagElemental)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Light
+        // Light (5s = 100t)
         register(ElementDefinition.builder(ElementIds.LIGHT)
                 .displayNameKey("element.duality.light")
                 .color(0xFFFFF8DC)
-                .defaultDuration(200)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(15)
                 .addTag(tagDivine)
                 .addTag(tagSupport)
+                .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Darkness
+        // Darkness (5s = 100t)
         register(ElementDefinition.builder(ElementIds.DARKNESS)
                 .displayNameKey("element.duality.darkness")
                 .color(0xFF4B0082)
-                .defaultDuration(200)
+                .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.INTENSIFY)
+                .stackingBehavior(StackingBehavior.REFRESH)
                 .priority(15)
                 .addTag(tagCorrupt)
                 .addTag(tagOffensive)
+                .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
     }
 }

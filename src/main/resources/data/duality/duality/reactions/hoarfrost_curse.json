@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:darkness",
+  "secondaryElement": "duality:ice",
+  "priority": 140,
+  "cooldownTicks": 40,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "hoarfrost_curse"
+}

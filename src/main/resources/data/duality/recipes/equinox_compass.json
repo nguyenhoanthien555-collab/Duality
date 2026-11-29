@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "ACA",
+    " D "
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "minecraft:compass"
+    }
+  },
+  "result": {
+    "item": "duality:equinox_compass",
+    "count": 1
+  }
+}

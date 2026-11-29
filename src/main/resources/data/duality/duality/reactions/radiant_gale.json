@@ -1,0 +1,10 @@
+{
+  "primaryElement": "duality:light",
+  "secondaryElement": "duality:wind",
+  "priority": 145,
+  "cooldownTicks": 40,
+  "allowReverseOrder": true,
+  "removePrimary": true,
+  "removeSecondary": true,
+  "executorType": "radiant_gale"
+}

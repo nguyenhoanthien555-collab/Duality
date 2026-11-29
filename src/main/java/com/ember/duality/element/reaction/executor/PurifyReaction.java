@@ -10,8 +10,9 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 
 /**
- * Built-in executor for Purify reaction (Light + Water).
- * Cleanses negative afflictions and deals holy damage to Undead targets.
+ * Built-in executor for Purify reaction (Light + Fire).
+ * Emits 3.5 base direct reaction damage, applied as resistance-scaled magic damage.
+ * Both Light and Fire are consumed; the executor does not cleanse status effects.
  */
 public final class PurifyReaction implements ReactionExecutor {
 
@@ -24,17 +25,17 @@ public final class PurifyReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("purify", true);
 
-        float dmg = context.entity() != null && context.entity().isInvertedHealAndHarm() ? 12.0f : 5.0f;
+        float dmg = 3.5f;
+
         List<ReactionEffect> effects = List.of(
                 ReactionEffects.damage(dmg),
-                ReactionEffects.heal(4.0f),
                 ReactionEffects.metadata("purify", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
                 true,  // consume Light
-                true,  // consume Water
+                true,  // consume Fire
                 false, // cancel incoming
                 true,  // state changed
                 tag,

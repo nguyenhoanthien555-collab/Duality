@@ -1,8 +1,8 @@
 {
   "primaryElement": "duality:light",
-  "secondaryElement": "duality:water",
+  "secondaryElement": "duality:fire",
   "priority": 165,
-  "cooldownTicks": 0,
+  "cooldownTicks": 30,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

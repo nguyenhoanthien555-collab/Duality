@@ -17,7 +17,14 @@ public final class CombatFeedbackManager {
     public enum PopupType {
         DAMAGE,
         CRITICAL,
-        REACTION
+        REACTION,
+        /**
+         * A kill that a mechanic decided rather than damage: Soulreaper's execute.
+         *
+         * <p>Appended, never inserted. {@link S2CCombatPopupPacket} puts this enum on the wire as an ordinal, so
+         * adding a constant anywhere but the end would silently renumber the three above it.
+         */
+        EXECUTE
     }
 
     public static void applyHitStop(@Nonnull LivingEntity target, int ticks) {

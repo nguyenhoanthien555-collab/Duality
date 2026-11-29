@@ -63,11 +63,20 @@ public final class EliteManager {
                 entity.getUUID(), profile.getEliteId(), profile.getDisplayName());
     }
 
-    /** Remove elite status from an entity. */
+    /**
+     * Remove elite status from an entity and drop all runtime state keyed to it.
+     *
+     * <p>Sprint 36: this cleared {@link #abilityCooldowns} but left the entity's entry in
+     * {@code CombatManager.entityCombat}, which {@link #initCombatAI} created on attach. That map
+     * is keyed by entity UUID and is ticked every server tick, so every elite that ever spawned
+     * kept an AI state machine running — and its {@code CombatMemory} — for the rest of the
+     * server's uptime, long after the mob was gone.
+     */
     public static void detach(LivingEntity entity) {
         entity.getPersistentData().remove(TAG_ELITE_ID);
         entity.getPersistentData().remove(TAG_ELITE_ROLLED);
         abilityCooldowns.remove(entity.getUUID());
+        CombatManager.shutdownEntity(entity.getUUID());
     }
 
     /** Re-apply combat AI on chunk reload (stat modifiers persist via NBT). */
@@ -96,9 +105,29 @@ public final class EliteManager {
         return found;
     }
 
-    /** Returns all active elites in memory (entities with the NBT tag). */
+    /**
+     * Returns all elites currently loaded in the level.
+     *
+     * <p>Sprint 36: this used to build an {@code AABB} spanning {@code Integer.MIN_VALUE} to
+     * {@code Integer.MAX_VALUE} on every axis and hand it to {@code getEntitiesOfClass}. Vanilla
+     * turns that box into a section-by-section sweep, so the call asked the entity storage to walk
+     * an effectively unbounded coordinate range — and {@code EliteAbilityEngine} runs it once per
+     * second per loaded level. It also risks overflow inside the AABB maths, since those bounds are
+     * widened before use.
+     *
+     * <p>{@code ServerLevel.getAllEntities()} iterates exactly the entities the level actually has
+     * loaded, which is what this method always meant. The fallback keeps the old behaviour for a
+     * non-server level, where {@code getAllEntities} is not available — no caller passes one today,
+     * but the signature accepts {@code Level}, so the branch must exist.
+     */
     public static List<LivingEntity> getActiveElites(net.minecraft.world.level.Level level) {
         List<LivingEntity> result = new ArrayList<>();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            for (net.minecraft.world.entity.Entity e : serverLevel.getAllEntities()) {
+                if (e instanceof LivingEntity le && isElite(le)) result.add(le);
+            }
+            return result;
+        }
         for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(
                         Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE,
@@ -123,7 +152,20 @@ public final class EliteManager {
                     : AttributeModifier.Operation.MULTIPLY_BASE;
             inst.addPermanentModifier(new AttributeModifier(id, "Elite " + mod.attribute(), mod.value(), op));
         }
-        if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
+        // Fill the new health bar, the way MobRarityApplier does after its own multipliers.
+        //
+        // A MULTIPLY_BASE max_health modifier raises the ceiling without touching current health, and
+        // the elite roll runs immediately after the rarity roll has already healed the mob to its
+        // pre-elite maximum. A Rare zombie promoted to Ancient Revenant therefore left this method
+        // holding 30 health against a 100 ceiling (base 20, rarity +0.5, elite +3.5): visibly wounded
+        // on spawn, and no tougher than the plain Rare zombie it was a moment earlier, so the entire
+        // authored health multiplier bought nothing. The clamp this replaces only covered the opposite
+        // case, which a positive multiplier cannot produce.
+        //
+        // Safe against mid-fight top-ups: both callers promote at spawn — the roll in MobRarityEvents,
+        // and WardenDepths' champion promotion, which is guarded by isElite() and a finalize stamp —
+        // and chunk reload goes through reapply(), which re-inits combat AI without re-running this.
+        entity.setHealth(entity.getMaxHealth());
     }
 
     private static net.minecraft.world.entity.ai.attributes.Attribute resolveAttribute(String name) {
@@ -192,12 +234,46 @@ public final class EliteManager {
         abilityCooldowns.computeIfAbsent(entityId, k -> new HashMap<>())
                 .put(abilityId, gameTime + cooldownTicks);
     }
-    /** Fallback: approximate game ticks from system time (for contexts without Level access). */
+
+    /**
+     * The server's game time, for callers that hold only an entity UUID.
+     *
+     * <p>These two overloads used to read {@code System.currentTimeMillis() / 50} instead, and that is
+     * a different clock, not an approximation of the same one. {@link #abilityCooldowns} stores deadlines
+     * written by the {@code LivingEntity} overloads as {@code level.getGameTime() + cooldownTicks} —
+     * ticks since the world was created, in the low millions for a mature save — while epoch
+     * milliseconds over 50 is on the order of 3.5 × 10^10. The two writers share one map keyed by
+     * {@code (entity UUID, ability id)}, and {@code CombatManager} gates exactly the abilities
+     * {@code EliteAbilityEngine} does, so the mixing was guaranteed rather than incidental:
+     *
+     * <ul>
+     *   <li>a deadline written in wall-clock is always far in the future to a game-time reader, so
+     *       {@code EliteAbilityEngine} saw the ability as permanently on cooldown and stopped firing it;
+     *   <li>a deadline written in game time is always in the past to a wall-clock reader, so
+     *       {@code CombatManager} saw it as permanently ready and re-proposed it every decision.
+     * </ul>
+     *
+     * <p>Game time is also the clock the cooldown values are authored against — {@code cooldownTicks} on
+     * {@code AbilityRef} — and it pauses when the server pauses, which wall-clock does not.
+     *
+     * <p>Returns 0 with no server, where nothing can be on cooldown anyway: a null-safe read that keeps
+     * these overloads usable from a headless test.
+     */
+    private static long serverGameTime() {
+        net.minecraft.server.MinecraftServer server =
+                net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return 0L;
+        // Every dimension shares one game time: DerivedLevelData delegates getGameTime to the overworld's
+        // level data, so the overworld's value is the server's value and not merely one level's.
+        return server.overworld().getGameTime();
+    }
+
+    /** Convenience overloads for contexts without Level access; they read the server's game time. */
     public static boolean isAbilityReady(UUID entityId, String abilityId, int cooldownTicks) {
-        return isAbilityReady(entityId, abilityId, System.currentTimeMillis() / 50);
+        return isAbilityReady(entityId, abilityId, serverGameTime());
     }
     public static void useAbility(UUID entityId, String abilityId, int cooldownTicks) {
-        useAbility(entityId, abilityId, System.currentTimeMillis() / 50, cooldownTicks);
+        useAbility(entityId, abilityId, serverGameTime(), cooldownTicks);
     }
 
     // ===== DEATH HANDLER =====
@@ -213,5 +289,29 @@ public final class EliteManager {
             MinecraftForge.EVENT_BUS.post(new EliteEvents.EliteDefeated(entity, profile));
         }
         detach(entity);
+    }
+
+    /**
+     * Release runtime state when an elite leaves the level without dying.
+     *
+     * <p>Death is not the only way an elite stops existing: it can despawn on distance, be removed
+     * by a command, or simply have its chunk unloaded. None of those fire
+     * {@link LivingDeathEvent}, so before Sprint 36 the ability cooldowns and the per-entity combat
+     * AI state machine for every such mob stayed in memory permanently — a slow leak that also
+     * added a ticking AI entry per departed elite.
+     *
+     * <p>This deliberately does <strong>not</strong> touch the NBT tags. The elite identity is meant
+     * to persist with the entity; {@code MobRarityEvents} calls {@link #reapply} when it joins a
+     * level again, which rebuilds exactly the state released here. Dropping the runtime maps is the
+     * mirror image of that, and {@link #detach} remains the only path that revokes elite status.
+     */
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (!(event.getEntity() instanceof LivingEntity entity)) return;
+        if (!isElite(entity)) return;
+
+        abilityCooldowns.remove(entity.getUUID());
+        CombatManager.shutdownEntity(entity.getUUID());
     }
 }

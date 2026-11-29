@@ -1,0 +1,9 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "duality:item/stormchain"
+  },
+  "overrides": [
+    { "predicate": { "duality:overload": 1 }, "model": "duality:item/stormchain_overload" }
+  ]
+}

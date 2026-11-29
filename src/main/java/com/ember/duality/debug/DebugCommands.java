@@ -3,6 +3,7 @@ package com.ember.duality.debug;
 import com.ember.duality.Duality;
 import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.alignment.PlayerAlignmentData;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import com.ember.duality.worldevent.WorldEventManager;
 import com.ember.duality.worldevent.WorldEventProfile;
 import com.ember.duality.worldevent.WorldEventRegistry;
@@ -15,10 +16,16 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -52,7 +59,14 @@ public final class DebugCommands {
         var duality = Commands.literal("duality")
                 .requires(src -> src.hasPermission(2));
 
-        var debug = Commands.literal("debug");
+        // Sprint 36: each subtree carries its own permission gate rather than relying on the root's.
+        // Three classes register a root "duality" literal, and Brigadier's CommandNode.addChild
+        // merges same-named nodes by keeping the FIRST registered node's requirement — only the
+        // command is overwritten. Registration order across FORGE-bus subscribers is not specified,
+        // so a root-only gate here was silently conditional on which class happened to register
+        // first. These are op-only debug tools; they must not depend on that.
+        var debug = Commands.literal("debug")
+                .requires(src -> src.hasPermission(2));
 
         var forcewave = Commands.literal("forcewave")
                 .then(Commands.argument("mobType", StringArgumentType.word())
@@ -68,17 +82,28 @@ public final class DebugCommands {
                                 ctx.getSource(),
                                 StringArgumentType.getString(ctx, "eventTypeId"))));
 
+        // 2026-09-15 body-facing fix verification: traces the rotation contract of nearby Warden
+        // Dragons to the log (tag WD_FACING) — state, aim yaw, body yaw, head yaw and the deltas —
+        // every 5 ticks for 30 seconds. The owner's report was the model showing its flank/tail
+        // during attacks; the fix rotates yBodyRot onto the aim yaw during the windup, and this
+        // trace is the readable proof that body, head and impact yaw agree through a committed clip.
+        var dragonfacing = Commands.literal("dragonfacing")
+                .executes(ctx -> traceDragonFacing(ctx.getSource()));
+
         debug.then(forcewave);
         debug.then(forceperiodic);
+        debug.then(dragonfacing);
         duality.then(debug);
 
         // /duality alignment — show alignment state
         var alignment = Commands.literal("alignment")
+                .requires(src -> src.hasPermission(2))
                 .executes(ctx -> showAlignment(ctx.getSource()));
         duality.then(alignment);
 
         // /duality event — world event management
-        var eventCmd = Commands.literal("event");
+        var eventCmd = Commands.literal("event")
+                .requires(src -> src.hasPermission(2));
 
         var eventList = Commands.literal("list")
                 .executes(ctx -> listEvents(ctx.getSource()));
@@ -99,6 +124,19 @@ public final class DebugCommands {
         eventCmd.then(eventStart);
         eventCmd.then(eventStop);
         duality.then(eventCmd);
+
+        // /duality test combatfeel <preset>
+        var testCmd = Commands.literal("test")
+                .requires(src -> src.hasPermission(2));
+
+        var testCombatFeel = Commands.literal("combatfeel")
+                .then(Commands.argument("preset", StringArgumentType.word())
+                        .executes(ctx -> testCombatFeel(
+                                ctx.getSource(),
+                                StringArgumentType.getString(ctx, "preset"))));
+
+        testCmd.then(testCombatFeel);
+        duality.then(testCmd);
 
         d.register(duality);
     }
@@ -193,6 +231,86 @@ public final class DebugCommands {
                 + " (ID: " + eventId + ") at " + center.toShortString()
                 + " — this fired WITHOUT any reactive trigger (presence/encounter/threat)."), true);
         return 1;
+    }
+
+    // ===== DRAGON FACING TRACE =====
+    //
+    // Dragon UUID -> game time the trace started. Every 5 ticks, one WD_FACING log line per traced
+    // dragon; a trace retires itself after TRACE_LENGTH_TICKS or when the dragon dies. Static state
+    // is fine: this is a temporary, op-only, single-user verification instrument.
+
+    private static final int TRACE_LENGTH_TICKS = 600;
+    private static final Map<UUID, Long> FACING_TRACES = new HashMap<>();
+
+    /**
+     * /duality debug dragonfacing — start a 30-second rotation trace on every Warden Dragon within
+     * 64 blocks of the executing player. Output goes to the log, not chat, so a headless driver can
+     * read it.
+     */
+    private static int traceDragonFacing(CommandSourceStack src) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("This command must be run by a player."));
+            return 0;
+        }
+
+        int found = 0;
+        for (WardenDragonEntity dragon : player.level().getEntitiesOfClass(WardenDragonEntity.class,
+                player.getBoundingBox().inflate(64.0))) {
+            FACING_TRACES.put(dragon.getUUID(), player.level().getGameTime());
+            found++;
+        }
+        if (found == 0) {
+            src.sendFailure(Component.literal(
+                    "No Warden Dragon within 64 blocks — summon one, then run the trace."));
+            return 0;
+        }
+        final int traced = found;
+        src.sendSuccess(() -> Component.literal("Tracing " + traced
+                + " Warden Dragon(s) for " + (TRACE_LENGTH_TICKS / 20) + "s — watch the log for WD_FACING."),
+                true);
+        return 1;
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || FACING_TRACES.isEmpty()) {
+            return;
+        }
+        long now = event.getServer().overworld().getGameTime();
+        if (now % 5 != 0) {
+            return;
+        }
+        Iterator<Map.Entry<UUID, Long>> it = FACING_TRACES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Long> trace = it.next();
+            if (now - trace.getValue() >= TRACE_LENGTH_TICKS) {
+                it.remove();
+                continue;
+            }
+            WardenDragonEntity dragon = (WardenDragonEntity) event.getServer().overworld()
+                    .getEntity(trace.getKey());
+            if (dragon == null || !dragon.isAlive()) {
+                it.remove();
+                continue;
+            }
+            LivingEntity target = dragon.getTarget();
+            float aimYaw = target == null ? dragon.getYRot()
+                    : (float) (Math.toDegrees(Math.atan2(
+                            target.getZ() - dragon.getZ(), target.getX() - dragon.getX())) - 90.0);
+            Duality.LOGGER.info("WD_FACING t={} state={} interruptible={} yRot={} yBodyRot={} "
+                            + "yHeadRot={} aimYaw={} bodyDelta={} headDelta={} target={} dist={}",
+                    now - trace.getValue(),
+                    dragon.getCombat().state(),
+                    dragon.getCombat().isInterruptible(),
+                    String.format("%.1f", dragon.getYRot()),
+                    String.format("%.1f", dragon.yBodyRot),
+                    String.format("%.1f", dragon.yHeadRot),
+                    String.format("%.1f", aimYaw),
+                    String.format("%.1f", Mth.degreesDifference(dragon.yBodyRot, aimYaw)),
+                    String.format("%.1f", Mth.degreesDifference(dragon.yHeadRot, aimYaw)),
+                    target == null ? "none" : target.getName().getString(),
+                    target == null ? -1.0 : String.format("%.1f", dragon.distanceTo(target)));
+        }
     }
 
     // ===== WORLD EVENT COMMANDS =====
@@ -374,6 +492,52 @@ public final class DebugCommands {
                 .append(Component.literal("Path: ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(data.getCurrentPath().name()).withStyle(ChatFormatting.YELLOW)),
                 false);
+        return 1;
+    }
+
+    private static int testCombatFeel(CommandSourceStack src, String preset) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+
+        net.minecraft.world.entity.LivingEntity target = player;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+        for (double d = 0.5; d < 8.0; d += 0.5) {
+            net.minecraft.world.phys.Vec3 pos = eye.add(look.scale(d));
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(pos.x - 0.5, pos.y - 0.5, pos.z - 0.5, pos.x + 0.5, pos.y + 0.5, pos.z + 0.5);
+            var hits = player.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != player && e.isAlive());
+            if (!hits.isEmpty()) {
+                target = hits.get(0);
+                break;
+            }
+        }
+
+        final net.minecraft.world.entity.LivingEntity finalTarget = target;
+        switch (preset.toLowerCase()) {
+            case "hit", "flinch" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "flinch", 3, 0.3f);
+            }
+            case "stagger" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "stagger", 4, 0.4f);
+            }
+            case "knock", "knock_reaction" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "knock_reaction", 5, 0.5f);
+            }
+            case "trail" -> {
+                com.ember.duality.client.combatfeel.WeaponTrailRenderer.triggerDirect(player, net.minecraft.core.particles.ParticleTypes.CRIT, 4);
+            }
+            case "execution" -> {
+                com.ember.duality.client.combatfeel.EnemyReactionRenderer.triggerDirect(finalTarget, "execution_pose", 6, 0.6f);
+            }
+            default -> {
+                src.sendFailure(Component.literal("Unknown preset: " + preset + ". Options: hit, flinch, stagger, knock, trail, execution"));
+                return 0;
+            }
+        }
+
+        src.sendSuccess(() -> Component.literal("Triggered combatfeel preset '" + preset + "' on " + finalTarget.getDisplayName().getString()), true);
         return 1;
     }
 }

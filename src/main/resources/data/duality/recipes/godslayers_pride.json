@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LFD",
+    "KAV",
+    "UNU"
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "F": {
+      "item": "duality:eclipse_fragment"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "K": {
+      "item": "duality:corrupted_core"
+    },
+    "A": {
+      "item": "duality:artifact_core"
+    },
+    "V": {
+      "item": "duality:divine_core"
+    },
+    "U": {
+      "item": "duality:duality_fragment"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "duality:godslayers_pride",
+    "count": 1
+  }
+}

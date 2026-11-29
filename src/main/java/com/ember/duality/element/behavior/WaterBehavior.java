@@ -19,6 +19,9 @@ public final class WaterBehavior implements ElementBehavior {
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
+        if (entity != null) {
+            entity.clearFire();
+        }
         if (affliction != null && affliction.getMetadata() != null) {
             affliction.getMetadata().putBoolean(WET_KEY, true);
         }

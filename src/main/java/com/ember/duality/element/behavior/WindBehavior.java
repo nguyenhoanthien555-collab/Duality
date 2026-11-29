@@ -1,7 +1,6 @@
 package com.ember.duality.element.behavior;
 
 import com.ember.duality.element.ElementAffliction;
-import com.ember.duality.element.ElementConfig;
 import com.ember.duality.element.ElementEvents;
 import com.ember.duality.element.tick.ElementBehavior;
 import com.ember.duality.element.tick.ElementTickContext;
@@ -10,12 +9,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.UUID;
 
 /**
- * Built-in behavior for Wind element: applies movement speed bonus modifier using a stable UUID.
- * Zero-allocation in tick loop when modifier is already attached.
+ * Built-in behavior for Wind element: a short-lived catalyst aura that applies a modest movement
+ * slow to hostiles. Its elemental interaction is resolved centrally by the Firestorm reaction.
+ * Zero-allocation in tick loop when transient modifier is attached.
  */
 public final class WindBehavior implements ElementBehavior {
 
@@ -26,12 +27,12 @@ public final class WindBehavior implements ElementBehavior {
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
-        applyModifier(entity);
+        applyModifier(entity, ElementBehavior.intensityOf(affliction));
     }
 
     @Override
     public TickResult onTick(ElementTickContext context) {
-        applyModifier(context.entity());
+        applyModifier(context.entity(), context.affliction().getIntensity());
         return TickResult.PASS;
     }
 
@@ -40,19 +41,19 @@ public final class WindBehavior implements ElementBehavior {
         removeModifier(entity);
     }
 
-    private void applyModifier(LivingEntity entity) {
-        if (entity == null || entity.level().isClientSide()) return;
+    private void applyModifier(LivingEntity entity, int intensity) {
+        if (entity == null || entity.level().isClientSide() || entity instanceof Player) return;
         AttributeInstance attr = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        double targetBonus = ElementConfig.windSpeedBonus != null ? ElementConfig.windSpeedBonus.get() : 0.20;
+        double targetSlow = ElementBehavior.scaleByIntensity(-0.10, intensity); // -10% catalyst slow at intensity 1
         AttributeModifier existing = attr.getModifier(WIND_SPEED_MODIFIER_UUID);
 
         if (existing == null) {
-            attr.addTransientModifier(new AttributeModifier(WIND_SPEED_MODIFIER_UUID, "Duality Wind Speed", targetBonus, AttributeModifier.Operation.MULTIPLY_BASE));
-        } else if (Double.compare(existing.getAmount(), targetBonus) != 0) {
+            attr.addTransientModifier(new AttributeModifier(WIND_SPEED_MODIFIER_UUID, "Duality Wind Slow", targetSlow, AttributeModifier.Operation.MULTIPLY_BASE));
+        } else if (Double.compare(existing.getAmount(), targetSlow) != 0) {
             attr.removeModifier(WIND_SPEED_MODIFIER_UUID);
-            attr.addTransientModifier(new AttributeModifier(WIND_SPEED_MODIFIER_UUID, "Duality Wind Speed", targetBonus, AttributeModifier.Operation.MULTIPLY_BASE));
+            attr.addTransientModifier(new AttributeModifier(WIND_SPEED_MODIFIER_UUID, "Duality Wind Slow", targetSlow, AttributeModifier.Operation.MULTIPLY_BASE));
         }
     }
 

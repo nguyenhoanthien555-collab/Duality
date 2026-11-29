@@ -1,0 +1,45 @@
+{
+  "id": "duality:frost_sigil",
+  "display_name": "Frost Sigil",
+  "description": "Inscribes a crystalline sigil and drives a lance of hoarfrost down a narrow line, leaving what it pierces badly slowed and deeply frozen.",
+  "element_id": "duality:ice",
+  "cooldown_ticks": 70,
+  "cast_time_ticks": 15,
+  "mana_cost": 42.0,
+  "stamina_cost": 0.0,
+  "range": 20.0,
+  "radius": 0.0,
+  "base_damage": 20.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:block.amethyst_cluster.break",
+  "particle_id": "minecraft:snowflake",
+  "target": "LINE",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 20.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 100,
+      "intensity": 2
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:ice",
+      "duration": 260,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:snowflake",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "ice", "sigil", "line", "crowd_control"]
+}

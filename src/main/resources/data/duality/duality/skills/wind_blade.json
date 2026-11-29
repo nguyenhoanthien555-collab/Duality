@@ -1,0 +1,42 @@
+{
+  "id": "duality:wind_blade",
+  "display_name": "Wind Blade",
+  "description": "Fires a sharp blade of compressed air, piercing through enemies and applying Wind affliction.",
+  "element_id": "duality:wind",
+  "cooldown_ticks": 40,
+  "cast_time_ticks": 0,
+  "mana_cost": 25.0,
+  "stamina_cost": 0.0,
+  "range": 20.0,
+  "radius": 1.0,
+  "base_damage": 10.0,
+  "is_projectile": true,
+  "is_instant": true,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_wind_blade",
+  "sound_id": "minecraft:entity.player.attack.sweep",
+  "particle_id": "minecraft:cloud",
+  "target": "PROJECTILE",
+  "effects": [
+    {
+      "type": "SPAWN_PROJECTILE",
+      "element": "duality:wind_blade"
+    },
+    {
+      "type": "DAMAGE",
+      "value": 10.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:wind",
+      "duration": 120,
+      "intensity": 1
+    }
+  ],
+  "tags": [
+    "offense",
+    "wind",
+    "piercing"
+  ]
+}

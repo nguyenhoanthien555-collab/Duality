@@ -1,0 +1,48 @@
+{
+  "name": "The Warden Depths",
+  "icon": "minecraft:sculk",
+  "category": "duality:world",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Where It Is",
+      "text": "The $(l)Warden Depths$() is this mod's own structure, and it generates in $(o)every overworld biome$() — no rare biome to hunt down.$(br2)It is rare: roughly one per 128-by-128 chunk cell, so plan on a few thousand blocks between neighbours. Expect to pass several while exploring, and to remember where each one is.$(br2)It breaks the surface, so you find it by walking, not by digging."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Five Floors Down",
+      "text": "The dungeon is a descent, and every floor is a difficulty step:$(br2)$(li)$(l)Entrance$() — no combat$(li)$(l)Early$() — up to two combat rooms$(li)$(l)Mid$() — up to three$(li)$(l)Deep$() — up to three, harder waves$(li)$(l)Boss$() — the Warden complex$(br2)Consecutive floors sit $(o)18$() blocks apart and are joined by ramped descent corridors, so the boss floor lies $(o)72$() blocks below the entrance."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One Chest Per Room That Earns It",
+      "text": "Chests appear only in rooms that hold content — combat rooms, the boss room, the abyssal arena, the warden complex, the crypt hall, the surface east wing and the basement hall. Corridors and empty rooms have none.$(br2)Which table a chest draws from is set by its $(l)floor$(), not its room type, so the same combat room pays differently at depth.$(br2)Its position and loot seed come from the room's own corner, so a room straddling two chunks is never paid twice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Entrance & Early Floors",
+      "text": "Three draws from a mostly vanilla pool — bones, rotten flesh, string, iron, amethyst — with an $(l)Artifact Core$() at about one weight in seven and a $(6)Light Piece$() or $(5)Dark Piece$() each at about one weight in eight.$(br2)Then a second pool that $(o)always$() yields exactly one of:$(br2)$(li)$(o)Relic Fragment$() — 3 in 7$(li)$(o)Corrupted Essence$() — 2 in 7$(li)$(o)Blessed Essence$() — 2 in 7$(br2)So even the shallowest chest here is worth opening: one Duality material is guaranteed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Mid Floor",
+      "text": "Three draws from gold, lapis, echo shards, Artifact Cores and Relic Fragments, with a $(6)Light Piece$() or $(5)Dark Piece$() each at about one weight in nine — then $(o)two$() guaranteed pools.$(br2)One of: $(o)Radiant Crystal$(), $(o)Sacred Alloy$(), $(o)Ancient Mechanism$() or $(o)Celestial String$().$(br2)And one of: $(o)Ancient Memory$(), $(o)Elemental Core$() or $(o)Vial of Twilight$().$(br2)That second pool is why this floor matters — all three are artifacts, and the Vial is a Stage 3 Eclipse Blade ingredient."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Deep Floor",
+      "text": "Two draws from Relic Fragments, $(o)Ancient Mechanism$(), $(o)Celestial String$(), $(o)Divine Core$(), $(o)Corrupted Core$(), $(o)Duality Fragment$() and one-or-two $(6)Light Pieces$() or $(5)Dark Pieces$() at about one weight in nine each.$(br2)Then one guaranteed artifact from: $(5)Shadow Fragment$(), $(5)Abyssal Memory$(), $(d)Eclipse Fragment$() or $(6)Holy Emblem$().$(br2)Then one guaranteed core from: $(o)Darkness Core$(), $(o)Void Crystal$() or $(o)Nether Soul$().$(br2)The Divine and Corrupted Cores are the Stage 2 forge ingredients, and this is the shallowest place they appear."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Boss Chest",
+      "text": "Four pools, three of them guaranteed.$(br2)$(li)A $(l)Warden Heart$(), always$(li)Two draws from Relic Fragments, $(o)Echo Core$(), $(o)Divine Core$(), $(o)Corrupted Core$(), $(o)Duality Fragment$()$(li)One Epic artifact: $(o)Abyssal Crown$(), $(o)Saint's Broken Halo$() or $(o)Warrior's Last Oath$(), a third each$(li)One of $(o)Void Crystal$(), $(o)Celestial Core$() or $(o)Origin Fragment$()$(br2)Those three Epics are otherwise a $(o)3%$() roll in one vanilla structure apiece."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Why So Much Is Guaranteed",
+      "text": "A pool that rolls once and holds no empty slot always produces exactly one entry — the weights only decide $(o)which$(). Most Depths pools are built that way on purpose.$(br2)So the question is never whether a Depths chest pays out, only what it pays. The gate is the dungeon itself: finding one, and surviving four floors of sculk to reach the chest that matters.$(br2)The Warden Heart also drops at $(o)5%$() from a real Warden."
+    }
+  ]
+}

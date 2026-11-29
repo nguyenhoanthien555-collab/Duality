@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "G G"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "duality:reinforced_iron_boots"
+    }
+  },
+  "result": {
+    "item": "duality:reinforced_diamond_boots",
+    "count": 1
+  }
+}

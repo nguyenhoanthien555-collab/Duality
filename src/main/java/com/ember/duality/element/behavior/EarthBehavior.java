@@ -21,17 +21,18 @@ public final class EarthBehavior implements ElementBehavior {
 
     public static final EarthBehavior INSTANCE = new EarthBehavior();
     public static final UUID EARTH_KNOCKBACK_MODIFIER_UUID = UUID.fromString("b2c5890a-11e4-4d22-92ab-63e843f55099");
+    public static final UUID EARTH_ATTACK_SPEED_MODIFIER_UUID = UUID.fromString("c3d6901b-22f5-5e33-a3bc-74f954066100");
 
     private EarthBehavior() {}
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
-        applyModifier(entity);
+        applyModifier(entity, ElementBehavior.intensityOf(affliction));
     }
 
     @Override
     public TickResult onTick(ElementTickContext context) {
-        applyModifier(context.entity());
+        applyModifier(context.entity(), context.affliction().getIntensity());
         return TickResult.PASS;
     }
 
@@ -40,27 +41,48 @@ public final class EarthBehavior implements ElementBehavior {
         removeModifier(entity);
     }
 
-    private void applyModifier(LivingEntity entity) {
+    private void applyModifier(LivingEntity entity, int intensity) {
         if (entity == null || entity.level().isClientSide()) return;
-        AttributeInstance attr = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        if (attr == null) return;
+        AttributeInstance kbAttr = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            // Left flat on purpose. This one is granted TO the afflicted entity, so scaling it with
+            // intensity would make a Masterwork Earth charm harder to fight than a Basic one.
+            double targetValue = ElementConfig.earthKnockbackResistance != null ? ElementConfig.earthKnockbackResistance.get() : 0.30;
+            AttributeModifier existing = kbAttr.getModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
 
-        double targetValue = ElementConfig.earthKnockbackResistance != null ? ElementConfig.earthKnockbackResistance.get() : 0.30;
-        AttributeModifier existing = attr.getModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
+            if (existing == null) {
+                kbAttr.addTransientModifier(new AttributeModifier(EARTH_KNOCKBACK_MODIFIER_UUID, "Duality Earth Knockback Resistance", targetValue, AttributeModifier.Operation.ADDITION));
+            } else if (Double.compare(existing.getAmount(), targetValue) != 0) {
+                kbAttr.removeModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
+                kbAttr.addTransientModifier(new AttributeModifier(EARTH_KNOCKBACK_MODIFIER_UUID, "Duality Earth Knockback Resistance", targetValue, AttributeModifier.Operation.ADDITION));
+            }
+        }
 
-        if (existing == null) {
-            attr.addTransientModifier(new AttributeModifier(EARTH_KNOCKBACK_MODIFIER_UUID, "Duality Earth Knockback Resistance", targetValue, AttributeModifier.Operation.ADDITION));
-        } else if (Double.compare(existing.getAmount(), targetValue) != 0) {
-            attr.removeModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
-            attr.addTransientModifier(new AttributeModifier(EARTH_KNOCKBACK_MODIFIER_UUID, "Duality Earth Knockback Resistance", targetValue, AttributeModifier.Operation.ADDITION));
+        AttributeInstance atkSpdAttr = entity.getAttribute(Attributes.ATTACK_SPEED);
+        if (atkSpdAttr != null) {
+            double atkSlow = ElementBehavior.scaleByIntensity(-0.15, intensity); // -15% attack speed at intensity 1
+            AttributeModifier existingAtk = atkSpdAttr.getModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID);
+            if (existingAtk == null) {
+                atkSpdAttr.addTransientModifier(new AttributeModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID, "Duality Earth Heavy Stagger", atkSlow, AttributeModifier.Operation.MULTIPLY_BASE));
+            } else if (Double.compare(existingAtk.getAmount(), atkSlow) != 0) {
+                // The knockback branch above always reconciled a changed amount; this one never did.
+                // Harmless while the value was a hardcoded constant, wrong the moment it varies by rung:
+                // re-applying Earth at a higher intensity would have kept the first cast's stagger.
+                atkSpdAttr.removeModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID);
+                atkSpdAttr.addTransientModifier(new AttributeModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID, "Duality Earth Heavy Stagger", atkSlow, AttributeModifier.Operation.MULTIPLY_BASE));
+            }
         }
     }
 
     private void removeModifier(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide()) return;
-        AttributeInstance attr = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        if (attr != null && attr.getModifier(EARTH_KNOCKBACK_MODIFIER_UUID) != null) {
-            attr.removeModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
+        AttributeInstance kbAttr = entity.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null && kbAttr.getModifier(EARTH_KNOCKBACK_MODIFIER_UUID) != null) {
+            kbAttr.removeModifier(EARTH_KNOCKBACK_MODIFIER_UUID);
+        }
+        AttributeInstance atkSpdAttr = entity.getAttribute(Attributes.ATTACK_SPEED);
+        if (atkSpdAttr != null && atkSpdAttr.getModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID) != null) {
+            atkSpdAttr.removeModifier(EARTH_ATTACK_SPEED_MODIFIER_UUID);
         }
     }
 }

@@ -11,8 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 
 /**
- * Built-in executor for Collapse reaction (Light + Darkness).
- * Consumes both Light and Darkness afflictions and produces heavy damage, knockback, and collapse metadata.
+ * Built-in executor for Collapse reaction (Darkness + Earth).
+ * Deals 12.0 burst reaction damage with knockback. Both Darkness and Earth are consumed.
  */
 public final class CollapseReaction implements ReactionExecutor {
 
@@ -25,7 +25,7 @@ public final class CollapseReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("collapse", true);
 
-        float dmg = ElementConfig.collapseDamage != null ? ElementConfig.collapseDamage.get().floatValue() : 8.0f;
+        float dmg = ElementConfig.collapseDamage != null ? ElementConfig.collapseDamage.get().floatValue() : 6.0f;
         double kb = ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5;
 
         List<ReactionEffect> effects = List.of(
@@ -36,8 +36,8 @@ public final class CollapseReaction implements ReactionExecutor {
 
         return ReactionResult.of(
                 true,  // triggered
-                true,  // consume primary (Light)
-                true,  // consume secondary (Darkness)
+                true,  // consume Darkness
+                true,  // consume Earth
                 false, // cancel incoming
                 true,  // state changed
                 tag,

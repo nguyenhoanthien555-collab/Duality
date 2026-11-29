@@ -24,6 +24,49 @@ public final class ElementAPI {
     // ─── CORE MUTATION METHODS ───
 
     /**
+     * Applies one {@link ElementApplication}, the generic request shape every producer of elemental state
+     * speaks in — spells, environmental exposure, monster abilities, potions, other mods.
+     *
+     * <p>This is the entry point to prefer over the positional {@link #addElement} overloads below. Both
+     * land in the same {@link ElementManager} call, so there is exactly one pipeline either way; the
+     * difference is that a five-argument call site cannot say which {@code int} is the duration and which
+     * is the intensity, and has silently transposed them before.
+     *
+     * @return true when the element landed, false when it was rejected — an unregistered element, a
+     *         cancelling listener, a {@code REJECT} stacking rule, or insufficient priority at capacity
+     */
+    public static boolean apply(ElementApplication application) {
+        if (application == null || !application.isResolvable()) {
+            return false;
+        }
+        return ElementManager.applyElement(
+                application.target(),
+                application.element(),
+                application.durationTicks(),
+                application.intensity(),
+                application.source());
+    }
+
+    /**
+     * Applies the target element of every request in a batch, returning how many landed.
+     *
+     * <p>Each is applied independently: one rejection does not abandon the rest, because a batch is a
+     * list of unrelated conditions (a mob standing in lava in the rain) rather than a transaction.
+     */
+    public static int applyAll(Collection<ElementApplication> applications) {
+        if (applications == null || applications.isEmpty()) {
+            return 0;
+        }
+        int applied = 0;
+        for (ElementApplication application : applications) {
+            if (apply(application)) {
+                applied++;
+            }
+        }
+        return applied;
+    }
+
+    /**
      * Applies an elemental affliction to the target living entity.
      * Server-side only.
      */
@@ -179,6 +222,9 @@ public final class ElementAPI {
      */
     public static boolean hasElement(LivingEntity entity, ResourceLocation elementId) {
         if (entity == null || elementId == null) return false;
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return ClientElementCache.hasElement(entity.getUUID(), elementId);
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         return storage != null && storage.hasAffliction(elementId);
     }
@@ -188,6 +234,9 @@ public final class ElementAPI {
      */
     public static boolean hasAnyElement(LivingEntity entity) {
         if (entity == null) return false;
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return !ClientElementCache.getElements(entity.getUUID()).isEmpty();
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         return storage != null && !storage.isEmpty();
     }
@@ -220,6 +269,9 @@ public final class ElementAPI {
     @Nullable
     public static AfflictionSnapshot getElement(LivingEntity entity, ResourceLocation elementId) {
         if (entity == null || elementId == null) return null;
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return ClientElementCache.getElement(entity.getUUID(), elementId);
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         if (storage == null) return null;
         ElementAffliction affliction = storage.getAffliction(elementId);
@@ -232,6 +284,9 @@ public final class ElementAPI {
     @Nonnull
     public static List<AfflictionSnapshot> getElements(LivingEntity entity) {
         if (entity == null) return Collections.emptyList();
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return ClientElementCache.getElements(entity.getUUID());
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         if (storage == null || storage.isEmpty()) return Collections.emptyList();
 
@@ -248,6 +303,18 @@ public final class ElementAPI {
     @Nonnull
     public static List<AfflictionSnapshot> getByTag(LivingEntity entity, ResourceLocation tag) {
         if (entity == null || tag == null) return Collections.emptyList();
+        if (entity.level() != null && entity.level().isClientSide()) {
+            List<AfflictionSnapshot> active = ClientElementCache.getElements(entity.getUUID());
+            if (active.isEmpty()) return Collections.emptyList();
+            List<AfflictionSnapshot> matching = new ArrayList<>();
+            for (AfflictionSnapshot a : active) {
+                ElementDefinition def = ElementRegistry.get(a.elementId());
+                if (def != null && def.getTags().contains(tag)) {
+                    matching.add(a);
+                }
+            }
+            return Collections.unmodifiableList(matching);
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         return storage != null ? storage.getElementsByTag(tag) : Collections.emptyList();
     }
@@ -262,6 +329,9 @@ public final class ElementAPI {
 
     public static boolean hasAnyElementWithTag(LivingEntity entity, ResourceLocation tag) {
         if (entity == null || tag == null) return false;
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return !getByTag(entity, tag).isEmpty();
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         return storage != null && storage.hasAnyElementWithTag(tag);
     }
@@ -293,6 +363,9 @@ public final class ElementAPI {
      */
     public static int getElementCount(LivingEntity entity) {
         if (entity == null) return 0;
+        if (entity.level() != null && entity.level().isClientSide()) {
+            return ClientElementCache.getElements(entity.getUUID()).size();
+        }
         ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         return storage != null ? storage.size() : 0;
     }

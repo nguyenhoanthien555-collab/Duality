@@ -92,6 +92,9 @@ public final class PresenceManager {
     @SubscribeEvent
     public static void onThreatAssigned(ThreatEvents.Assigned event) {
         LivingEntity entity = event.getEntity();
+        if (entity.level().isClientSide() || !(entity.level() instanceof net.minecraft.server.level.ServerLevel)) return;
+        if (entityPresence.containsKey(entity.getUUID())) return;
+
         PresenceLevel level = PresenceLevel.fromThreatTier(event.getThreatTier());
         if (level == PresenceLevel.CALM) return; // Common/Uncommon don't create presence
 
@@ -141,6 +144,29 @@ public final class PresenceManager {
     /** When the source entity dies, end its presence. */
     @SubscribeEvent
     public static void onEntityDeath(LivingDeathEvent event) {
+        UUID presenceId = entityPresence.get(event.getEntity().getUUID());
+        if (presenceId != null) {
+            end(presenceId);
+        }
+    }
+
+    /**
+     * End an entity-sourced presence when its source leaves the level without dying.
+     *
+     * <p>Sprint 36: {@link #onEntityDeath} was the only entity-driven teardown, so a presence
+     * created by {@link #onThreatAssigned} survived every non-death exit — despawn on distance,
+     * {@code /kill}, or chunk unload. The context stayed in {@link #active} and
+     * {@link #entityPresence} for the rest of the server's uptime, and because presence drives
+     * ambience and Combat Intelligence weighting, the world kept reacting to a mob that was no
+     * longer there.
+     *
+     * <p>Same defect class as the elite runtime-state leak fixed in {@code EliteManager}, and
+     * resolved the same way. Routing through {@link #end} rather than removing directly keeps the
+     * {@code PresenceEvents.Ended} contract intact for subscribers.
+     */
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
         UUID presenceId = entityPresence.get(event.getEntity().getUUID());
         if (presenceId != null) {
             end(presenceId);

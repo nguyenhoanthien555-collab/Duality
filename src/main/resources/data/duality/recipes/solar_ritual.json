@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "duality:solar_sigil" },
+    { "item": "duality:soul_infused_leather" },
+    { "item": "duality:abyssal_forge_core" }
+  ],
+  "result": { "item": "duality:solar_ritual", "count": 1 }
+}

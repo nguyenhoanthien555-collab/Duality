@@ -23,8 +23,17 @@ import java.util.UUID;
 
 public class TheCallOfGodItem extends Item implements ICurioItem {
 
-    private static final Component EQUIP_MESSAGE = Component.literal("You are no longer the same")
-            .withStyle(ChatFormatting.BOLD, ChatFormatting.WHITE);
+    // The tooltip is formatted from these rather than restating them, so a change to the relic's
+    // attributes cannot leave the tooltip quietly describing the old numbers.
+    private static final double LUCK_BONUS = 2.0;
+    private static final double REACH_BONUS = 1.0;
+    private static final double KNOCKBACK_RESISTANCE = 0.20;
+    private static final double SPEED_BONUS = 0.10;
+    private static final double ATTACK_SPEED_BONUS = 0.15;
+
+    private static final Component EQUIP_MESSAGE =
+            Component.translatable("item.duality.the_call_of_god.equip_message")
+                    .withStyle(ChatFormatting.BOLD, ChatFormatting.WHITE);
 
     public TheCallOfGodItem() {
         super(new Item.Properties()
@@ -112,7 +121,8 @@ public class TheCallOfGodItem extends Item implements ICurioItem {
                     .orElse(false);
             if (alreadyEquipped) {
                 player.displayClientMessage(
-                        Component.literal("You can only wield one Call of God.").withStyle(ChatFormatting.RED), true);
+                        Component.translatable("item.duality.the_call_of_god.already_equipped")
+                                .withStyle(ChatFormatting.RED), true);
                 return false;
             }
         }
@@ -122,30 +132,55 @@ public class TheCallOfGodItem extends Item implements ICurioItem {
     @Override
     public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(SlotContext slotContext, UUID uuid, ItemStack stack) {
         com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> modifiers = com.google.common.collect.HashMultimap.create();
-        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.LUCK, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod Luck", 2.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
-        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod KB Resist", 0.20, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
-        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod Speed", 0.10, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
-        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod AtkSpeed", 0.15, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
+        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.LUCK, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod Luck", LUCK_BONUS, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod KB Resist", KNOCKBACK_RESISTANCE, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod Speed", SPEED_BONUS, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
+        modifiers.put(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod AtkSpeed", ATTACK_SPEED_BONUS, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
         if (net.minecraftforge.common.ForgeMod.BLOCK_REACH.get() != null) {
-            modifiers.put(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod BlockReach", 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+            modifiers.put(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod BlockReach", REACH_BONUS, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
         }
         if (net.minecraftforge.common.ForgeMod.ENTITY_REACH.get() != null) {
-            modifiers.put(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod EntityReach", 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+            modifiers.put(net.minecraftforge.common.ForgeMod.ENTITY_REACH.get(), new net.minecraft.world.entity.ai.attributes.AttributeModifier(uuid, "TheCallOfGod EntityReach", REACH_BONUS, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
         }
         return modifiers;
     }
 
+    /** Trims a modifier value to the shortest form that still reads as a number, e.g. 2.0 -> "2". */
+    private static String amount(double value) {
+        return value == Math.rint(value)
+                ? String.valueOf((long) value)
+                : String.format(java.util.Locale.ROOT, "%.2f", value);
+    }
+
+    private static String percent(double multiplier) {
+        return String.valueOf(Math.round(multiplier * 100.0));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
-        tooltip.add(Component.literal("The Call of God").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        // No name line here: Minecraft already draws the item's name directly above this text, so adding
+        // it again showed "The Call of God" twice on every hover.
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.lore")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.origin")
+                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("\"The ancient entity speaks to those who dare listen.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.passives")
+                .withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.passives.utility",
+                        amount(LUCK_BONUS), amount(REACH_BONUS))
+                .withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.passives.combat",
+                        // A flat addition on a 0..1 attribute, so it is stated as a flat value. Calling
+                        // it "+20%" read as a relative buff, which is not what ADDITION does.
+                        amount(KNOCKBACK_RESISTANCE), percent(SPEED_BONUS), percent(ATTACK_SPEED_BONUS))
+                .withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Divine Passives:").withStyle(ChatFormatting.YELLOW));
-        tooltip.add(Component.literal("  +2.0 Luck | +1.0 Block & Entity Reach").withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.literal("  +20% Knockback Resist | +10% Speed | +15% Attack Speed").withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Curios Relic: ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal("Binds permanently on equip.").withStyle(ChatFormatting.DARK_RED)));
-        tooltip.add(Component.literal("Unlocks the Duality Balance & Relic Whispers.").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.slot")
+                .withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(Component.translatable("item.duality.the_call_of_god.binds")
+                        .withStyle(ChatFormatting.DARK_RED)));
+        tooltip.add(Component.translatable("item.duality.the_call_of_god.unlocks")
+                .withStyle(ChatFormatting.GRAY));
     }
 }

@@ -5,6 +5,9 @@ package com.ember.duality.content;
  */
 public class ContentException extends RuntimeException {
 
+    /** In-process exceptions are never serialized; the id only pins the class shape. */
+    private static final long serialVersionUID = 1L;
+
     private final String sourceId;
     private final String entryId;
     private final ContentErrorType errorType;

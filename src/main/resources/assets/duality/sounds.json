@@ -2,114 +2,1123 @@
   "state_switch": {
     "subtitle": "subtitles.duality.state_switch",
     "sounds": [
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.6, "pitch": 1.5 },
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.6, "pitch": 0.5 }
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      }
     ]
   },
   "balance_break": {
     "subtitle": "subtitles.duality.balance_break",
     "sounds": [
-      { "name": "minecraft:block/end_portal/spawn", "volume": 0.8, "pitch": 1.0 },
-      { "name": "minecraft:block/bell/resonate", "volume": 0.6, "pitch": 1.5 }
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
     ]
   },
   "equinox_slash": {
     "subtitle": "subtitles.duality.equinox_slash",
     "sounds": [
-      { "name": "minecraft:entity/ender_dragon/growl", "volume": 1.0, "pitch": 0.6 },
-      { "name": "minecraft:block/bell/resonate", "volume": 0.5, "pitch": 2.0 }
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 2.0
+      }
     ]
   },
   "overload_pulse": {
     "subtitle": "subtitles.duality.overload_pulse",
     "sounds": [
-      { "name": "minecraft:block/note_block/bass", "volume": 0.4, "pitch": 0.3 },
-      { "name": "minecraft:block/note_block/basedrum", "volume": 0.3, "pitch": 0.4 }
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.3
+      },
+      {
+        "name": "minecraft:block.note_block.basedrum",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.4
+      }
     ]
   },
   "perfect_balance_ambient": {
     "subtitle": "subtitles.duality.perfect_balance",
     "sounds": [
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.12, "pitch": 2.0 }
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.12,
+        "pitch": 2.0
+      }
     ]
   },
-
+  "relic_whisper": {
+    "subtitle": "subtitles.duality.relic_whisper",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "volume": 0.14,
+        "pitch": 0.35
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.1,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "eclipse_detonate_holy": {
+    "subtitle": "subtitles.duality.eclipse_detonate_holy",
+    "sounds": [
+      {
+        "name": "minecraft:entity.firework_rocket.blast",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "eclipse_detonate_unholy": {
+    "subtitle": "subtitles.duality.eclipse_detonate_unholy",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.wither.death",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:block.soul_soil.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "eclipse_detonate_balance": {
+    "subtitle": "subtitles.duality.eclipse_detonate_balance",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.8
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "aethernox_draw": {
+    "subtitle": "subtitles.duality.aethernox_draw",
+    "sounds": [
+      {
+        "name": "minecraft:item.crossbow.loading_start",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "aethernox_charge_ready": {
+    "subtitle": "subtitles.duality.aethernox_charge_ready",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.9
+      },
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.22,
+        "pitch": 2.0
+      }
+    ]
+  },
+  "aethernox_holy_release": {
+    "subtitle": "subtitles.duality.aethernox_holy_release",
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:entity.firework_rocket.launch",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "aethernox_unholy_release": {
+    "subtitle": "subtitles.duality.aethernox_unholy_release",
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block.soul_soil.break",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "aethernox_balance_release": {
+    "subtitle": "subtitles.duality.aethernox_balance_release",
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.45,
+        "pitch": 0.7
+      }
+    ]
+  },
   "relic_voice_first": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_first", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.08, "pitch": 0.3 }
+      {
+        "name": "duality:relic/voice_first",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.3
+      }
     ]
   },
   "relic_voice_curious": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_curious", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bell", "volume": 0.08, "pitch": 0.6 }
+      {
+        "name": "duality:relic/voice_curious",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.6
+      }
     ]
   },
   "relic_voice_ancient": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_ancient", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bass", "volume": 0.06, "pitch": 0.2 },
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.04, "pitch": 0.25 }
+      {
+        "name": "duality:relic/voice_ancient",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event",
+        "volume": 0.06,
+        "pitch": 0.2
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.04,
+        "pitch": 0.25
+      }
     ]
   },
   "relic_voice_warm": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_warm", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/harp", "volume": 0.08, "pitch": 0.7 }
+      {
+        "name": "duality:relic/voice_warm",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.7
+      }
     ]
   },
   "relic_voice_dark": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_dark", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bass", "volume": 0.08, "pitch": 0.2 },
-      { "name": "minecraft:block/note_block/basedrum", "volume": 0.05, "pitch": 0.15 }
+      {
+        "name": "duality:relic/voice_dark",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.2
+      },
+      {
+        "name": "minecraft:block.note_block.basedrum",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 0.15
+      }
     ]
   },
   "relic_voice_light": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_light", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/chime", "volume": 0.08, "pitch": 1.2 },
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.05, "pitch": 1.5 }
+      {
+        "name": "duality:relic/voice_light",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 1.5
+      }
     ]
   },
   "relic_voice_break": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_break", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/end_portal/spawn", "volume": 0.08, "pitch": 0.4 },
-      { "name": "minecraft:block/bell/resonate", "volume": 0.05, "pitch": 0.5 }
+      {
+        "name": "duality:relic/voice_break",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 0.5
+      }
     ]
   },
   "relic_voice_death": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_death", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bass", "volume": 0.06, "pitch": 0.15 },
-      { "name": "minecraft:block/note_block/harp", "volume": 0.04, "pitch": 0.2 }
+      {
+        "name": "duality:relic/voice_death",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event",
+        "volume": 0.06,
+        "pitch": 0.15
+      },
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "volume": 0.04,
+        "pitch": 0.2
+      }
     ]
   },
   "relic_voice_victory": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_victory", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bell", "volume": 0.08, "pitch": 0.8 },
-      { "name": "minecraft:block/amethyst_block/chime", "volume": 0.05, "pitch": 1.0 }
+      {
+        "name": "duality:relic/voice_victory",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 1.0
+      }
     ]
   },
   "relic_voice_overload": {
     "subtitle": "subtitles.duality.relic_voice",
     "sounds": [
-      { "name": "duality:relic/voice_overload", "volume": 0.5, "pitch": 1.0 },
-      { "name": "minecraft:block/note_block/bass", "volume": 0.1, "pitch": 0.2 },
-      { "name": "minecraft:block/note_block/basedrum", "volume": 0.08, "pitch": 0.15 },
-      { "name": "minecraft:block/note_block/harp", "volume": 0.05, "pitch": 0.1 }
+      {
+        "name": "duality:relic/voice_overload",
+        "volume": 0.5,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event",
+        "volume": 0.1,
+        "pitch": 0.2
+      },
+      {
+        "name": "minecraft:block.note_block.basedrum",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.15
+      },
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 0.1
+      }
+    ]
+  },
+  "eclipse_ward": {
+    "subtitle": "subtitles.duality.eclipse_ward",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:item.totem.use",
+        "type": "event",
+        "volume": 0.45,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "leviathan_pierce": {
+    "subtitle": "subtitles.duality.leviathan_pierce",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:block.conduit.activate",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:entity.guardian.attack",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "stormchain_discharge": {
+    "subtitle": "subtitles.duality.stormchain_discharge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.9
+      },
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "thunderheart_surge": {
+    "subtitle": "subtitles.duality.thunderheart_surge",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.9
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 2.0
+      }
+    ]
+  },
+  "umbral_vanish": {
+    "subtitle": "subtitles.duality.umbral_vanish",
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:block.soul_soil.break",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "soulreaper_execute": {
+    "subtitle": "subtitles.duality.soulreaper_execute",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.wither.hurt",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.bone_block.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "abyssal_carve": {
+    "subtitle": "subtitles.duality.abyssal_carve",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.netherrack.break",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "godslayer_ascend": {
+    "subtitle": "subtitles.duality.godslayer_ascend",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "voidforged_bulwark": {
+    "subtitle": "subtitles.duality.voidforged_bulwark",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "everguard_brace": {
+    "subtitle": "subtitles.duality.everguard_brace",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "bloodfire_phantom": {
+    "subtitle": "subtitles.duality.bloodfire_phantom",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "trident_command": {
+    "subtitle": "subtitles.duality.trident_command",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.activate",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "trident_attack": {
+    "subtitle": "subtitles.duality.trident_attack",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.05
+      },
+      {
+        "name": "minecraft:item.trident.riptide_3",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "trident_detach": {
+    "subtitle": "subtitles.duality.trident_detach",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 0.75,
+        "pitch": 1.15
+      },
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "trident_impact": {
+    "subtitle": "subtitles.duality.trident_impact",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.15
+      },
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.95
+      }
+    ]
+  },
+  "trident_return": {
+    "subtitle": "subtitles.duality.trident_return",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.15
+      },
+      {
+        "name": "minecraft:item.trident.riptide_2",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "trident_reassemble": {
+    "subtitle": "subtitles.duality.trident_reassemble",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.thunder",
+        "type": "event",
+        "volume": 0.2,
+        "pitch": 1.9
+      },
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.6
+      },
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "reaction_fire": {
+    "subtitle": "subtitles.duality.reaction_fire",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.shoot",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "reaction_ice": {
+    "subtitle": "subtitles.duality.reaction_ice",
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.break",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block.glass.place",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.4
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "reaction_lightning": {
+    "subtitle": "subtitles.duality.reaction_lightning",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.9
+      }
+    ]
+  },
+  "reaction_earth": {
+    "subtitle": "subtitles.duality.reaction_earth",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.sand.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "reaction_wind": {
+    "subtitle": "subtitles.duality.reaction_wind",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.swoop",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "reaction_nature": {
+    "subtitle": "subtitles.duality.reaction_nature",
+    "sounds": [
+      {
+        "name": "minecraft:item.bone_meal.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.composter.fill",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "reaction_light": {
+    "subtitle": "subtitles.duality.reaction_light",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "reaction_darkness": {
+    "subtitle": "subtitles.duality.reaction_darkness",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "volume": 0.75,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.portal.ambient",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "reaction_signature": {
+    "subtitle": "subtitles.duality.reaction_signature",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "hazard_bloom_core": {
+    "subtitle": "subtitles.duality.hazard_bloom_core",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:item.bone_meal.use",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "hazard_storm_cell": {
+    "subtitle": "subtitles.duality.hazard_storm_cell",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:entity.lightning_bolt.thunder",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "hazard_magma_puddle": {
+    "subtitle": "subtitles.duality.hazard_magma_puddle",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "hazard_vapor_cloud": {
+    "subtitle": "subtitles.duality.hazard_vapor_cloud",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.75,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:item.bucket.empty",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.95
+      }
+    ]
+  },
+  "hazard_frost_spore": {
+    "subtitle": "subtitles.duality.hazard_frost_spore",
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.break",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.95
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "hazard_spore_battery": {
+    "subtitle": "subtitles.duality.hazard_spore_battery",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.composter.fill",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.9
+      }
     ]
   }
 }

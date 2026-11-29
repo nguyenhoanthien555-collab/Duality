@@ -1,0 +1,43 @@
+{
+  "name": "Common Questions",
+  "icon": "minecraft:book",
+  "category": "duality:faq",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nothing Happens When I Press The Keys",
+      "text": "$(l)Switch State$() and $(l)Equinox Slash$() both check for a relic first. With no relic equipped in a Curios slot they send nothing at all — no message, no failure sound.$(br2)Start with $(l)The Call of God$(). Equip it, then hold the switch key for a full $(o)second$(); it is a hold, not a press.$(br2)The two Charm keys are separate and need no relic — only a Charm in the matching slot."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Counts As Overload?",
+      "text": "$(l)90$(), not 100. Balance runs from $(o)-100$() to $(o)+100$(), and the overload zones begin at $(6)+90$() and $(5)-90$() — so you are in overload for the last tenth of the gauge at either end.$(br2)You do not need to pin the gauge to feel it, and you can drop out of overload without noticing if you are watching for a round number.$(br2)See $(l)The Balance Gauge$() for what each zone does."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "My Elite Kill Dropped Nothing",
+      "text": "Two likely reasons, and the first surprises people.$(br2)$(li)$(4)A Rare mob without Looting drops nothing at all.$() Its chance band starts at zero and only Looting lifts it — up to $(o)45%$() at Looting III.$(li)A $(l)player$() must land the killing blow. Fall damage, fire, cacti and mob-on-mob kills all pay vanilla loot only.$(br2)Epic and above do drop without Looting. Rare does not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "My Charm Refused To Cast",
+      "text": "It is $(9)mana$(), almost always. Charms cost nothing else — no stamina, no durability, no consuming the Charm — so mana and the cooldown are the only two things that can stop a cast.$(br2)The tooltip shows both, already adjusted for the Charm's tier. A $(6)Masterwork$() Charm genuinely costs less than the Basic one quotes.$(br2)Cast a second skill within $(o)2 seconds$() of the first for $(4)x1.5$() damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Can I Get Both Eclipse Branches?",
+      "text": "No. Stage 2 is exclusive: $(6)Ascendant$() or $(5)Descendant$(), on the blade you already own, keeping its durability and enchantments.$(br2)Stage 3 does not hand you the other branch either — $(l)Eclipse Absolute$() carries over whichever gift you took and adds its own.$(br2)To hold both you need two blades, and that means a second Eclipse Smithing Template from a dungeon or ancient city."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where Is Everything?",
+      "text": "$(li)$(l)Curios slots$() — $(k:curios.open.desc)$(li)$(l)Living Codex$() — $(k:duality.open_codex)$(li)$(l)Charm slot 1$() — $(k:duality.charm_slot_1)$(li)$(l)Charm slot 2$() — $(k:duality.charm_slot_2)$(li)$(l)Switch State$() — hold $(k:duality.switch_state)$(li)$(l)Equinox Slash$() — $(k:duality.equinox_slash)$(br2)All of them rebind under Options, Controls, in the $(o)Duality$() and $(o)Duality Skills$() groups."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Is This Book The Whole Mod?",
+      "text": "Close, but the numbers here are the ones that were true when the book was written, and the mod's own tooltips are generated from the live values.$(br2)Where the two ever disagree, $(l)trust the tooltip$(). Charm mana, cooldowns and durations in particular are computed from your Charm's actual tier rather than read from a table.$(br2)Everything in this book was checked against the code, not against an older draft of the book."
+    }
+  ]
+}

@@ -25,6 +25,17 @@ public final class ElementSkillBrain {
 
     private ElementSkillBrain() {}
 
+    /**
+     * Drops every trace of a caster from the brain's static tables. Wired into the same
+     * death / leave-level cleanup as {@code ElementAiManager.forget}: entities churn constantly,
+     * and a decision cache or expiry row left behind by a despawned mob is a row nobody will
+     * ever read or remove again.
+     */
+    public static void forget(@Nonnull UUID uuid) {
+        DECISION_CACHE.remove(uuid);
+        CACHE_EXPIRATIONS.remove(uuid);
+    }
+
     @Nullable
     public static ElementSkillDecision evaluateAndSelect(
             @Nonnull LivingEntity caster,

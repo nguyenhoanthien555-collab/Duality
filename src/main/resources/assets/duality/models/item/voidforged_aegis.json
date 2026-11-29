@@ -1,0 +1,65 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "duality:item/voidforged_aegis"
+  },
+  "comment": [
+    "Vanilla item/shield's translations cannot be copied onto this model, and not because of the render path --",
+    "ItemRenderer.render applies translate(-0.5,-0.5,-0.5) on line 113, above the custom-renderer branch on 114,",
+    "so builtin/entity items receive it exactly as quad models do. The difference is the mesh. ShieldModel's plate",
+    "is addBox(-6,-11,-2, 12,22,1) drawn through BEWLR's scale(1,-1,-1), which leaves its centre at",
+    "(-0.5,-0.5,-0.40625) in the frame the display transform hands over. An item/generated sprite fills the whole",
+    "0..1 cube in x and y, so after the same half-block shift its centre is at (0,0,0) -- about four fifths of a",
+    "block away. Vanilla's numbers are written to place a mesh that sits off-centre by that much, so reusing them",
+    "hangs this plate roughly a block out from the arm, which is the shield floating beside the body in third",
+    "person.",
+    "",
+    "Third person is therefore vanilla's placement solved for a centred sprite: the plate centre is put where",
+    "ShieldModel's plate centre lands from item/shield's [10,6,-4]. That works out to [3.5,-2,4].",
+    "",
+    "Both hands take the identical value, and that is a consequence, not a shortcut. apply negates translation.x",
+    "and nothing else, so for a mesh centred on the display-frame origin one authored triple already renders as an",
+    "exact mirror. item/shield needs [10,6,-4] against [10,6,12] only to compensate for its own off-centre plate",
+    "under that negation -- solving both of vanilla's hands independently lands on [3.5,-2,4] twice, to four",
+    "decimal places, which is the check that the mesh offset above is the real one. The 14.72 this file used to",
+    "carry was vanilla's 16 scaled by the item scale; the offset it was imitating is a frame correction and does",
+    "not scale, but for a centred sprite it should not be here at all.",
+    "",
+    "First person is measured, not derived. The plate was captured beside a real vanilla shield in the same slot,",
+    "camera and frame size, and moved by the pixel delta, aligning inner and top edges rather than centres:",
+    "vanilla's plate is 15 x 27.5 units against this one's 18.4 square, so centre-matching would leave a plate",
+    "nine units shorter floating clear of the bottom of the frame instead of rising out of it. Edge alignment is",
+    "also what the visible complaint was about -- the main-hand plate sat over the crosshair, because tx of -9.27",
+    "almost exactly cancelled applyItemArmTransform's +0.56 and left the plate at x = -0.019."
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, 90, 0],
+      "translation": [3.5, -2, 4],
+      "scale": [0.92, 0.92, 0.92]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, 0],
+      "translation": [3.5, -2, 4],
+      "scale": [0.92, 0.92, 0.92]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 180, 5],
+      "translation": [1.83, -4.0, -3.9],
+      "scale": [1.15, 1.15, 1.15]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 180, 5],
+      "translation": [-1.18, -3.93, -3.9],
+      "scale": [1.15, 1.15, 1.15]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "blocking": 1
+      },
+      "model": "duality:item/voidforged_aegis_blocking"
+    }
+  ]
+}

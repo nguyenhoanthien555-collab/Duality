@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "CFL",
+    " C "
+  ],
+  "key": {
+    "T": { "item": "minecraft:torch" },
+    "C": { "item": "minecraft:clay_ball" },
+    "F": { "item": "duality:relic_fragment" },
+    "L": { "item": "duality:light_piece" }
+  },
+  "result": { "item": "duality:kindled_wick", "count": 1 }
+}

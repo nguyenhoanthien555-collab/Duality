@@ -1,6 +1,6 @@
 {
   "name": "Mob Rarity System",
-  "description": "Elite enemies and their rewards.",
+  "description": "Rarity tiers, their stats, and the loot they carry.",
   "icon": "minecraft:wither_skeleton_skull",
-  "sortnum": 3
+  "sortnum": 5
 }

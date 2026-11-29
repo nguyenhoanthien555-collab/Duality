@@ -52,8 +52,20 @@ public class EclipseEvent extends DualityWorldEvent {
 
     @Override
     protected void onEnd(ServerLevel level) {
+        // Sprint 36: Eclipse was the only one of the four world events that recorded nothing on
+        // conclusion. Blood Moon, Holy Rain and Corruption Storm each write a consequence flag and
+        // a chronicle entry, which is what WorldMemoryData reads back to shape later world state.
+        // Without these the Eclipse left no trace after it ended and could not be reasoned about
+        // by anything downstream, and its chronicle read as an event that began but never finished.
+        long gameTime = level.getGameTime();
+        WorldMemoryData worldMemory = WorldMemoryData.get(level);
+        worldMemory.recordEvent("eclipse_consequence_shadowed");
+        worldMemory.addChronicleEntry("The Sun Returns", "The eclipse passed, and light reclaimed the sky.", gameTime);
+
         for (ServerPlayer player : level.players()) {
             player.sendSystemMessage(Component.literal("§fLight returns to the realm. The Eclipse has concluded."));
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                    new S2CDiscoveryNotificationPacket("EVENT CONCLUDED", "The Sun Reclaims the Sky", 0x555555));
         }
     }
 }

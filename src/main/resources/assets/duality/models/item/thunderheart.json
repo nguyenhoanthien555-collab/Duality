@@ -1,0 +1,9 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "duality:item/thunderheart"
+  },
+  "overrides": [
+    { "predicate": { "duality:energized": 1 }, "model": "duality:item/thunderheart_armed" }
+  ]
+}

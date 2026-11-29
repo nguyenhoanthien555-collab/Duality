@@ -1,0 +1,43 @@
+{
+  "id": "duality:tidal_sigil",
+  "display_name": "Tidal Sigil",
+  "description": "Inscribes a flowing sigil and drives a pressurised column of water straight ahead, shoving everything caught in the line and soaking it in a heavy Water aura.",
+  "element_id": "duality:water",
+  "cooldown_ticks": 40,
+  "cast_time_ticks": 12,
+  "mana_cost": 26.0,
+  "stamina_cost": 0.0,
+  "range": 18.0,
+  "radius": 0.0,
+  "base_damage": 19.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:entity.guardian.attack",
+  "particle_id": "minecraft:bubble_pop",
+  "target": "LINE",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 19.0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 0.6
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:water",
+      "duration": 260,
+      "intensity": 2
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:bubble_pop",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "water", "sigil", "line"]
+}

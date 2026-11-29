@@ -21,8 +21,13 @@ public final class ElementStorage {
         return afflictions.get(elementId);
     }
 
-    public Collection<ElementAffliction> getAllAfflictions() {
-        return Collections.unmodifiableCollection(afflictions.values());
+    /**
+     * Returns a snapshot list of active afflictions.
+     * Snapshot prevents ConcurrentModificationException during iteration if elemental state mutates.
+     * The returned list is a fresh ArrayList - it IS the snapshot, callers iterate it directly.
+     */
+    public List<ElementAffliction> getAllAfflictions() {
+        return new ArrayList<>(afflictions.values());
     }
 
     public boolean hasAffliction(ResourceLocation elementId) {
@@ -57,7 +62,7 @@ public final class ElementStorage {
     public List<AfflictionSnapshot> getElementsByTag(ResourceLocation tag) {
         if (tag == null || afflictions.isEmpty()) return Collections.emptyList();
         List<AfflictionSnapshot> result = new ArrayList<>();
-        for (ElementAffliction affliction : afflictions.values()) {
+        for (ElementAffliction affliction : new ArrayList<>(afflictions.values())) {
             ElementDefinition def = ElementRegistry.get(affliction.getElementId());
             if (def != null && def.hasTag(tag)) {
                 result.add(affliction.createSnapshot());
@@ -71,7 +76,7 @@ public final class ElementStorage {
      */
     public boolean hasAnyElementWithTag(ResourceLocation tag) {
         if (tag == null || afflictions.isEmpty()) return false;
-        for (ElementAffliction affliction : afflictions.values()) {
+        for (ElementAffliction affliction : new ArrayList<>(afflictions.values())) {
             ElementDefinition def = ElementRegistry.get(affliction.getElementId());
             if (def != null && def.hasTag(tag)) {
                 return true;

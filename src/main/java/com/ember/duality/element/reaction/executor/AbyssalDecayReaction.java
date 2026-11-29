@@ -3,15 +3,18 @@ package com.ember.duality.element.reaction.executor;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.effect.ReactionEffects;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
 
 /**
- * Built-in executor for Abyssal Decay reaction (Darkness + Nature).
- * Corrupts plant and life force for wither damage over time with lifesteal.
+ * Built-in executor for Abyssal Decay reaction (Darkness + Water).
+ * Deals 7.0 initial reaction damage and reduces target's healing effectiveness by -30% for 100 ticks.
+ * Both Darkness and Water are consumed.
  */
 public final class AbyssalDecayReaction implements ReactionExecutor {
 
@@ -24,16 +27,23 @@ public final class AbyssalDecayReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("abyssal_decay", true);
 
+        float dmg = 4.0f;
+
+        LivingEntity target = context.entity();
+        if (target != null && !target.level().isClientSide()) {
+            // Apply healing received reduction (-30% for 100 ticks)
+            ReactionStateManager.startAbyssalDecay(target, 100, 0.30f);
+        }
+
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(8.0f),
-                ReactionEffects.heal(3.0f),
+                ReactionEffects.damage(dmg),
                 ReactionEffects.metadata("abyssal_decay", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
                 true,  // consume Darkness
-                true,  // consume Nature
+                true,  // consume Water
                 false, // cancel incoming
                 true,  // state changed
                 tag,

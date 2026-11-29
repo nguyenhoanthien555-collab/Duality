@@ -11,8 +11,8 @@
   "homingStrength": 0.0,
   "movementType": "LINEAR",
   "trailParticle": "minecraft:snowflake",
-  "impactParticle": "minecraft:snowflake",
-  "travelSound": "minecraft:block.glass.break",
+  "impactParticle": "minecraft:cloud",
+  "travelSound": "minecraft:block.snow.step",
   "impactSound": "minecraft:block.glass.break",
   "renderType": "SPRITE",
   "tags": ["ice", "piercing"]

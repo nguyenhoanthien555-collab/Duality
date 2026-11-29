@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "duality:masterwork_wind_charm" },
+    { "item": "duality:titanium_plate" },
+    { "item": "duality:prismatic_gem" },
+    { "item": "duality:prismatic_gem" }
+  ],
+  "result": { "item": "duality:tempest_sigil", "count": 1 }
+}

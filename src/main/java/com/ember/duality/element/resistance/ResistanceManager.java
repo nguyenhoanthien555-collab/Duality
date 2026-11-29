@@ -112,7 +112,12 @@ public final class ResistanceManager {
 
     /**
      * Calculates the layered resistance multiplier for an entity and target ID.
-     * Layered Multiplier = genericDamageMultiplier * reactionMultiplier * resistanceMultiplier * vulnerabilityMultiplier.
+     * Layered Multiplier = genericDamageMultiplier * reactionMultiplier * resistanceMultiplier * vulnerabilityMultiplier * equipmentMultiplier.
+     *
+     * <p>The equipment layer is what gives artifact curses ("-10% Light Resistance") real mechanical
+     * weight. It is applied here rather than at each damage site because this method is the single
+     * funnel every elemental damage path already goes through, so no future damage path can miss it.
+     * Non-players contribute nothing and pay only an {@code instanceof}.
      */
     public static float calculateMultiplier(LivingEntity entity, ResourceLocation id) {
         if (entity == null || id == null) return 1.0f;
@@ -126,7 +131,16 @@ public final class ResistanceManager {
             float resMult = profile.getResistance(id);
             float vulnMult = profile.getVulnerability(id);
 
-            float rawMultiplier = genericMult * reactionMult * resMult * vulnMult;
+            // A negative modifier is lost resistance, so it raises the multiplier: -0.10 yields 1.1.
+            double equipmentModifier =
+                    com.ember.duality.equipment.EquipmentEffectEngine.resistanceModifier(entity, id);
+            float equipmentMult = (float) Math.max(0.0, 1.0 - equipmentModifier);
+
+            // Wind-generated resistance reduction (e.g. 0.40f reduction raises multiplier by +40%)
+            float windReduction = WindResistanceManager.getReduction(entity, id, entity.level() != null ? entity.level().getGameTime() : 0L);
+            float windMult = 1.0f + windReduction;
+
+            float rawMultiplier = genericMult * reactionMult * resMult * vulnMult * equipmentMult * windMult;
             float clamped = Math.min(10.0f, Math.max(0.0f, rawMultiplier));
 
             long dur = System.nanoTime() - startNanos;

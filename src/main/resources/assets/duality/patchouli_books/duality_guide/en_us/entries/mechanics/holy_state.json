@@ -6,22 +6,27 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(6)Holy$() is the state of $(o)protection, healing, and light$().$(br2)While in Holy state, you passively support yourself and nearby allies.$(br2)Corruption slowly decays over time ($(2)-1 per 2 seconds$()).$(br2)The $(6)Balance Gauge$() drifts toward $(6)Light$() — attacks shift it faster ($(c)+12 per hit$()).$(br2)Three key abilities define the Holy path."
+      "text": "$(6)Holy$() is the state of $(o)protection, healing and light$().$(br2)You passively support yourself and nearby players, and $(5)Corruption$() drains away at $(l)-1$() every $(o)2 seconds$() — faster with light items equipped.$(br2)The $(6)Balance Gauge$() drifts toward $(6)Light$() while you hold this state, and each of your hits nudges it $(c)1$() further.$(br2)Three abilities define the path, and all three scale with what you wear."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Light Items Matter",
+      "text": "Holy is the state that reads your equipment. Each equipped $(6)light$() item adds:$(br2)$(li)$(c)+5%$() attack damage, on top of a flat $(c)+10%$()$(li)$(c)+1$() extra corruption cleansed per tick of decay$(li)$(c)+0.5 HP$() to each pulse of Sacred Ground$(li)$(c)+1 block$() to Sacred Ground's ally radius$(br2)Unlike the dark items on the other side, none of them cost you health. Holy asks nothing back."
     },
     {
       "type": "patchouli:text",
       "title": "Divine Smite",
-      "text": "$(6)Every 3rd hit$() on the $(o)same target$() triggers a holy explosion:$(li)$(c)4 magic damage$() (10 vs undead)$(li)10-tick internal cooldown$(li)Tracked by 3 yellow dots in HUD$(br2)The dots fill up as you land consecutive hits. When all 3 glow, your next hit smites."
+      "text": "$(6)Every 3rd hit$() on the $(o)same target$() triggers a holy explosion:$(li)$(c)4$() magic damage — $(c)10$() against undead$(li)Bell, conduit and chime over a ring of light$(li)Tracked by 3 yellow dots on your HUD$(br2)A $(o)10 tick$() cooldown sits between smites and it is shared across every target, so spreading hits around a crowd will not fire two at once."
     },
     {
       "type": "patchouli:text",
       "title": "Sacred Ground",
-      "text": "$(6)Stand still for 2 seconds$() to create a $(o)healing zone$() around you.$(br2)Effects:$(li)Heals you $(c)1 HP/sec$()$(li)Heals allies within 3.5 blocks$(li)Bell sound and golden particles at activation$(br2)Move to cancel. The zone stays active as long as you remain still."
+      "text": "$(6)Stand still for 2 seconds$() to open a healing zone. A bell and a beacon mark the moment it takes hold.$(br2)$(li)Heals you $(c)1 HP$() per second, $(c)+0.5$() per light item$(li)Heals nearby players $(c)1 HP$() per second$(li)Ally radius $(o)3.5 blocks$(), $(c)+1$() per light item$(br2)Any horizontal movement cancels it and the two-second count starts over. Turning in place is free."
     },
     {
       "type": "patchouli:text",
       "title": "Divine Presence",
-      "text": "$(6)Passive aura$() — you and all allies within $(o)8 blocks$() constantly receive $(c)Regeneration I$().$(br2)This applies to:$(li)Other players$(li)Tamed wolves and pets$(li)Any allied living entity$(br2)Refreshed every 30 ticks — essentially permanent regen for your party."
+      "text": "$(6)Passive aura$() — you and every $(o)player$() within $(o)8 blocks$() are kept under $(c)Regeneration I$(), refreshed every $(o)3 seconds$().$(br2)It costs nothing, needs no standing still, and runs the whole time you are Holy.$(br2)$(4)It reaches players only.$() Tamed wolves, horses and iron golems are not included — the aura tests for players, so a pet standing in it receives nothing."
     }
   ]
 }

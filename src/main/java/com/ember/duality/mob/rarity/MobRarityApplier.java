@@ -47,7 +47,24 @@ public final class MobRarityApplier {
         if (instance == null) return;
         instance.removeModifier(id);
         if (Math.abs(multiplier) > 0.001) {
-            instance.addPermanentModifier(new AttributeModifier(id, name, multiplier, AttributeModifier.Operation.MULTIPLY_BASE));
+            instance.addPermanentModifier(new AttributeModifier(id, name, multiplier, operationFor(attr)));
         }
+    }
+
+    /**
+     * KNOCKBACK_RESISTANCE is additive; everything else here is multiplicative.
+     *
+     * <p>MULTIPLY_BASE resolves to {@code base + additions} times the amount, and a mob's base knockback
+     * resistance is 0 for every vanilla type that is not already immune — so {@code getKbResist() - 1.0}
+     * was multiplying nothing. Godlike advertised 1.50 and moved a zombie's resistance from 0.0 to 0.0;
+     * the only mobs it could ever have affected were Wardens, Withers and iron golems, whose base is
+     * already 1.0 and therefore already capped. The attribute is a 0-1 scalar and ADDITION is what
+     * vanilla armour uses for it, which is the same conclusion {@code ResonanceBonuses.addAttr} reached
+     * for the identical bug on the player side.
+     */
+    private static AttributeModifier.Operation operationFor(net.minecraft.world.entity.ai.attributes.Attribute attr) {
+        return attr == Attributes.KNOCKBACK_RESISTANCE
+                ? AttributeModifier.Operation.ADDITION
+                : AttributeModifier.Operation.MULTIPLY_BASE;
     }
 }

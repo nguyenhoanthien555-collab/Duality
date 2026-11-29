@@ -1,6 +1,7 @@
 package com.ember.duality.client.vfx;
 
 import com.ember.duality.Duality;
+import com.ember.duality.client.ClientWorldEventState;
 import com.ember.duality.vfx.VFXContext;
 import com.ember.duality.vfx.VFXProfile;
 import net.minecraft.client.Minecraft;
@@ -20,9 +21,6 @@ import java.util.Map;
  * Handles WORLD category. Uses Forge viewport events to modify fog
  * and rendering parameters. Effects are temporary and decay over
  * their configured duration.
- *
- * Preset strings like "storm_coming", "divine_light", "deep_dark"
- * map to fog color/density tuples.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class WorldEffectRenderer {
@@ -41,111 +39,85 @@ public final class WorldEffectRenderer {
                 new WorldState(profile, context, params, System.currentTimeMillis()));
     }
 
+    // ===== LIVING WORLD EVENT PRESENTATION =====
+
+    private static WorldParams activeEventParams() {
+        String eventId = ClientWorldEventState.getActiveEvent();
+        if (eventId == null) return null;
+        return switch (eventId) {
+            case "blood_moon" -> new WorldParams(0.5f, 0.05f, 0.05f, 0.35f);
+            case "eclipse" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.7f);
+            case "holy_rain" -> new WorldParams(1f, 0.95f, 0.7f, 0.4f);
+            case "corruption_storm" -> new WorldParams(0.3f, 0.05f, 0.3f, 0.55f);
+            default -> null;
+        };
+    }
+
+    /** Screen tint colour for the active world event, or 0 when none applies. */
+    public static int activeEventTint() {
+        String eventId = ClientWorldEventState.getActiveEvent();
+        if (eventId == null) return 0;
+        return switch (eventId) {
+            case "blood_moon" -> 0x12CC0000;       // subtle crimson edge vignette (~7% opacity)
+            case "eclipse" -> 0x25000010;          // soft dark tint (~14% opacity)
+            case "holy_rain" -> 0x15FFE070;        // soft gold (~8% opacity)
+            case "corruption_storm" -> 0x18AA00FF; // soft abyssal violet (~9% opacity)
+            default -> 0;
+        };
+    }
+
     // ===== FOG RENDERING =====
 
     @SubscribeEvent
     public static void onRenderFog(ViewportEvent.RenderFog event) {
-        if (effects.isEmpty()) return;
+        WorldParams eventParams = activeEventParams();
+        if (effects.isEmpty() && eventParams == null) return;
 
-        long now = System.currentTimeMillis();
-
-        for (WorldState ws : effects.values()) {
-            int durationMs = ws.profile.getDurationTicks() * 50;
-            long elapsed = now - ws.startedAt;
-            if (elapsed > durationMs) continue;
-
-            float progress = (float) elapsed / durationMs;
-            float intensity = fadeCurve(progress) * ws.params.fogDensity;
-
-            // Blend fog density
-            float currentStart = event.getNearPlaneDistance();
-            float currentEnd = event.getFarPlaneDistance();
-            float newEnd = currentEnd * (1f - intensity * 0.7f);
-            if (newEnd > event.getFarPlaneDistance() * 0.1f) {
-                // Push fog closer based on intensity
+        if (eventParams != null) {
+            float newEnd = event.getFarPlaneDistance() * (1f - eventParams.fogDensity * 0.5f);
+            if (newEnd > event.getFarPlaneDistance() * 0.2f) {
                 event.setFarPlaneDistance(newEnd);
             }
         }
     }
 
     @SubscribeEvent
-    public static void onRenderFogColor(ViewportEvent.ComputeFogColor event) {
-        if (effects.isEmpty()) return;
+    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        WorldParams eventParams = activeEventParams();
+        if (effects.isEmpty() && eventParams == null) return;
 
-        long now = System.currentTimeMillis();
-
-        float totalR = event.getRed();
-        float totalG = event.getGreen();
-        float totalB = event.getBlue();
-        float totalWeight = 1f;
-
-        for (WorldState ws : effects.values()) {
-            int durationMs = ws.profile.getDurationTicks() * 50;
-            long elapsed = now - ws.startedAt;
-            if (elapsed > durationMs) continue;
-
-            float progress = (float) elapsed / durationMs;
-            float intensity = fadeCurve(progress) * ws.params.fogDensity;
-            float weight = intensity * 0.5f;
-
-            totalR = (totalR * totalWeight + ws.params.fogR * weight) / (totalWeight + weight);
-            totalG = (totalG * totalWeight + ws.params.fogG * weight) / (totalWeight + weight);
-            totalB = (totalB * totalWeight + ws.params.fogB * weight) / (totalWeight + weight);
-            totalWeight += weight;
+        if (eventParams != null) {
+            float blend = 0.45f;
+            event.setRed(event.getRed() * (1f - blend) + eventParams.r * blend);
+            event.setGreen(event.getGreen() * (1f - blend) + eventParams.g * blend);
+            event.setBlue(event.getBlue() * (1f - blend) + eventParams.b * blend);
         }
-
-        event.setRed(Math.min(1f, totalR));
-        event.setGreen(Math.min(1f, totalG));
-        event.setBlue(Math.min(1f, totalB));
     }
-
-    // ===== TICK (cleanup) =====
-
-    @SubscribeEvent
-    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
-        long now = System.currentTimeMillis();
-        effects.values().removeIf(ws -> {
-            int durationMs = ws.profile.getDurationTicks() * 50;
-            return now - ws.startedAt > durationMs;
-        });
-    }
-
-    // ===== RESOLUTION =====
 
     private static WorldParams resolveParams(String preset) {
-        if (preset == null) return new WorldParams(0.5f, 0.5f, 0.5f, 0.3f);
+        if (preset == null) return new WorldParams(0.5f, 0.5f, 0.5f, 0.2f);
         return switch (preset) {
             case "storm_coming" -> new WorldParams(0.2f, 0.2f, 0.3f, 0.6f);
-            case "divine_light", "holy_world" -> new WorldParams(1f, 0.95f, 0.7f, 0.4f);
-            case "deep_dark", "dark_world" -> new WorldParams(0.05f, 0.02f, 0.1f, 0.8f);
-            case "blood_moon" -> new WorldParams(0.6f, 0.05f, 0.05f, 0.5f);
-            case "corruption_spread" -> new WorldParams(0.3f, 0.05f, 0.3f, 0.5f);
-            case "echo_storm" -> new WorldParams(0.1f, 0.2f, 0.4f, 0.5f);
-            case "reality_collapse" -> new WorldParams(0.5f, 0.5f, 0.5f, 0.9f);
-            default -> new WorldParams(0.5f, 0.5f, 0.5f, 0.3f);
+            case "divine_light" -> new WorldParams(1.0f, 0.9f, 0.6f, 0.3f);
+            case "deep_dark" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.8f);
+            case "blood_haze" -> new WorldParams(0.6f, 0.05f, 0.05f, 0.35f);
+            default -> new WorldParams(0.5f, 0.5f, 0.5f, 0.2f);
         };
     }
 
-    // ===== EASING =====
+    private record WorldParams(float r, float g, float b, float fogDensity) {}
 
-    private static float fadeCurve(float t) {
-        if (t < 0.1f) return t / 0.1f;
-        if (t > 0.8f) return 1f - (t - 0.8f) / 0.2f;
-        return 1f;
-    }
-
-    // ===== INNER TYPES =====
-
-    private record WorldParams(float fogR, float fogG, float fogB, float fogDensity) {}
-
-    private static class WorldState {
+    private static final class WorldState {
         final VFXProfile profile;
         final VFXContext context;
         final WorldParams params;
         final long startedAt;
-        WorldState(VFXProfile p, VFXContext c, WorldParams params, long st) {
-            this.profile = p; this.context = c; this.params = params; this.startedAt = st;
+
+        WorldState(VFXProfile p, VFXContext c, WorldParams params, long startedAt) {
+            this.profile = p;
+            this.context = c;
+            this.params = params;
+            this.startedAt = startedAt;
         }
     }
 }

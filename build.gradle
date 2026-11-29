@@ -8,6 +8,19 @@ plugins {
 version = mod_version
 group = mod_group_id
 
+// Shipped runtime. The sole override is intentionally named and constrained to the
+// historical version used for the Curios persistence A/B GameTest.
+def defaultCuriosVersion = '5.4.7+1.20.1'
+def curiosDiagnosticVersion = providers.gradleProperty(
+        'dualityCuriosDiagnosticVersion').getOrNull()
+if (curiosDiagnosticVersion != null
+        && curiosDiagnosticVersion != '5.4.2+1.20.1') {
+    throw new GradleException('dualityCuriosDiagnosticVersion only accepts 5.4.2+1.20.1')
+}
+def curiosVersion = curiosDiagnosticVersion ?: defaultCuriosVersion
+def curiosVersionRange = curiosDiagnosticVersion == null
+        ? '[5.4.7,)' : '[5.4.2,5.4.3)'
+
 base {
     archivesName = mod_id
 }
@@ -84,6 +97,19 @@ minecraft {
         client {
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
+            if (project.hasProperty('duality_quickPlay')) {
+                args '--quickPlaySingleplayer', project.property('duality_quickPlay')
+            }
+            ['duality.wardenDragon.g1Diagnostics',
+             'duality.wardenDragon.animationPreview',
+             'duality.wardenDragon.performance',
+             'duality.wardenDragon.performanceExpectedEntities',
+             'duality.wardenDragon.rendererMode'].each { name ->
+                def value = System.getProperty(name)
+                if (value != null) {
+                    jvmArg "-D${name}=${value}"
+                }
+            }
         }
 
         server {
@@ -91,11 +117,27 @@ minecraft {
             args '--nogui'
         }
 
+        // A client for singleplayer verification passes, in the current tree, while the owner's
+        // live `runServer` keeps `run/` locked - same reason the gameTestServer needs its own
+        // directory: a second process sharing `run/` dies at boot on the held-open config files.
+        // The integrated server inside this client is the freshly compiled mod, so gameplay
+        // checks run against the current code, not whatever jar the live server booted with.
+        clientSolo {
+            parent runs.client
+            workingDirectory project.file('run-client')
+        }
+
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
+        //
+        // Its own working directory, separate from `run/`: the headless gametest server is meant to run
+        // alongside a live dev client/server without touching it - Windows holds the config files open
+        // in `run/`, so a shared directory turns into a boot crash ("being used by another process") and
+        // the gametest world would otherwise reuse whatever world `run/server.properties` names.
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+            workingDirectory project.file('run-gametest')
         }
 
         data {
@@ -112,8 +154,23 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // Local file-maven repo vendoring Player Animator so fg.deobf can remap it for the dev runtime
+    // offline (flatDir cannot serve fg.deobf's mapped variant; files(...) is not deobfuscated at all).
+    // The jar came from Modrinth (project gedNE4y2, version xe2EVE6q); maven.kosmx.dev is unreachable here.
+    maven {
+        url "file://${project.projectDir}/mavenLocalLibs"
+        metadataSources {
+            mavenPom()
+            artifact()
+        }
+    }
     maven {
         url "https://maven.theillusivec4.top/"
+    }
+    // GeckoLib. Not on Maven Central; Cloudsmith is the author's published channel.
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
     }
 }
 
@@ -125,9 +182,25 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Curios
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1:api")
-    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1")
+    // Curios 5.4.2 readTag validates saved stacks with CuriosApi.isStackValid directly.
+    // 5.4.7 instead asks the destination DynamicStackHandler.isItemValid, retaining slot
+    // tags, equip events, item canEquip, and base-handler validation. Keep API/runtime
+    // identical; -PdualityCuriosDiagnosticVersion=5.4.2+1.20.1 is A/B evidence only.
+    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curiosVersion}:api")
+    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curiosVersion}")
+
+    // GeckoLib 4.x -- keyframe animation for the Warden Dragon. Pinned exactly, not a range:
+    // the renderer reads the model and animation JSON, and a minor bump has changed the accepted
+    // geo format_version list before now.
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.8.4")
+
+    // kosmx Player Animator (player-animation-lib-forge 1.0.2-rc1+1.20) — plays keyframe body animations
+    // on the player. Resolved from the local flatDir (libs/), fetched from Modrinth (project gedNE4y2,
+    // version xe2EVE6q), so the build stays offline — maven.kosmx.dev is unreachable from here. flatDir
+    // (not files(...)) lets fg.deobf remap the lib's Minecraft references for the dev runtime.
+    implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1")
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -141,6 +214,7 @@ tasks.named('processResources', ProcessResources).configure {
             loader_version_range: loader_version_range,
             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors: mod_authors, mod_description: mod_description,
+            curios_version_range: curiosVersionRange,
     ]
     inputs.properties replaceProperties
 
@@ -188,4 +262,11 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    // Full G1 sidecars are intentionally fidelity-first and Gson validates the
+    // canonical packed arrays before constructing the immutable runtime mesh.
+    maxHeapSize = '2G'
 }

@@ -75,4 +75,22 @@ public final class ClientPacketHandler {
             }
         }
     }
+
+    /**
+     * Applies a server alignment sync.
+     *
+     * <p>The stance is recomputed on this side from the Light and Dark ledger totals the packet already
+     * carries, rather than added to the packet as a fourth field. {@code AlignmentStance.of} reads nothing
+     * but those two numbers, so the client's answer is identical to the server's by construction — and no
+     * protocol change was needed to make the inventory overlay and the tooltips stance-aware.
+     */
+    public static void handleSyncAlignment(com.ember.duality.network.SyncAlignmentPacket packet) {
+        com.ember.duality.alignment.PlayerAlignmentData data = com.ember.duality.alignment.AlignmentManager.get(packet.getPlayerId());
+        com.ember.duality.alignment.AlignmentStance stance = com.ember.duality.alignment.AlignmentStance.of(
+                packet.getLightScore(), packet.getDarkScore());
+        data.setScores(packet.getLightScore(), packet.getDarkScore(), packet.getBalanceScore(),
+                packet.getEffectiveDiff(), stance);
+        data.setItemCounts(packet.getLightItems(), packet.getDarkItems(), packet.getBalanceItems());
+        com.ember.duality.alignment.AlignmentManager.setClientStance(packet.getPlayerId(), stance);
+    }
 }

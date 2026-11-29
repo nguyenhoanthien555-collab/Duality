@@ -72,6 +72,15 @@ public final class RendererManager {
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         Duality.LOGGER.debug("RendererManager: client logging out");
         if (event.getPlayer() != null) BalanceClientData.clear(event.getPlayer().getUUID());
+        // Not keyed by player, so it cannot be cleared per player -- and it has to be cleared, because the
+        // server only sends these counters when they change. A board left standing at the moment of
+        // disconnect would otherwise still be in the next world's tooltips.
+        com.ember.duality.client.hud.LegendaryStacksClientData.reset();
+        // Same reasoning, keyed by entity id: the server only syncs marks when they change, so a
+        // mark left standing at disconnect would survive into the next world, where a recycled
+        // entity id could read as marked. (A dimension change is NOT cleared — entity ids stay
+        // session-unique, and the marks are still true of entities left behind in the old dim.)
+        com.ember.duality.client.hud.BladeMarksClientData.clear();
         shutdownRenderers();
     }
 

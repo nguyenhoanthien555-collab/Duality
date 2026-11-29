@@ -2,14 +2,57 @@
   "name": "Eclipse Blade",
   "category": "duality:items",
   "icon": "duality:eclipse_blade",
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The Eclipse Blade is a legendary weapon forged by combining a Netherite Sword with Greater Essence using the Eclipse Smithing Template."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)It hits for $(o)9$() where the sword it was made from hits for $(o)8$(), and swings a little faster besides — $(o)Epic$(), and fireproof. But the stat line is not where the fight is won. The blade wins by $(l)marking$() a target and then collapsing those marks.$(br2)It works on its own. Equip $(l)The Call of God$() and three passives wake up as well."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Eclipse Fragment",
+      "recipe": "duality:eclipse_fragment",
+      "text": "One $(l)Artifact Core$() in the middle, one $(l)Light Piece$() and one $(l)Dark Piece$() flanking it, one $(l)Divine Core$() above and one $(l)Corrupted Core$() below. The shape is fixed: sun over moon, light against dark.$(br2)Both of those cores cost an Artifact Core of their own, so the fragment is three deep. It also turns up whole in $(o)2%$() of End City treasure — findable, but not something to farm. The forge is the route you can plan.$(br2)The $(l)Eclipse Smithing Template$() is not crafted. It appears in $(o)3%$() of dungeon chests and $(o)3%$() of ancient city chests, and nowhere else."
     },
     {
       "type": "patchouli:text",
-      "text": "Attacks build Corruption Marks and Divine Smite hits. Right-click detonates 5 Holy marks to summon a 25-block Holy Beam shockwave."
+      "title": "Eclipse Marks",
+      "text": "Every hit lands a mark on that target, up to $(o)five$(). Which mark you get is a roll:$(br)$(li)$(6)Holy$() state — $(o)75%$() chance of $(6)☀$()$(li)$(5)Unholy$() state — $(o)75%$() chance of $(5)☾$()$(li)No relic equipped — an even $(o)50/50$()$(br2)Marks sit on the $(l)target$(), not on you, and fade $(o)15 seconds$() after the last hit. Stop swinging and they lapse.$(br2)At five, the target is already suffering: three or more ☀ apply $(l)Weakness$(), three or more ☾ apply $(l)Slowness$(), both deeper at four or five."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eclipse Detonation",
+      "text": "$(l)Right-click$() a fully marked target within $(o)8 blocks$(), in line of sight — the blade will not detonate through a wall. Cooldown is $(o)1.5 seconds$(); with fewer than five marks it simply tells you so.$(br2)Base burst is $(o)12$(). All five marks on one side makes it $(o)double$(), for $(o)24$().$(br2)The target takes the full blast; other hostiles nearby take half."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shaping The Blast",
+      "text": "The mark split picks the shape.$(br2)$(li)More $(6)☀$() and the blast $(l)widens$() — up to $(o)4 blocks$() — and Weakness runs longer.$(li)More $(5)☾$() and it $(l)tightens$() to $(o)2 blocks$(), but Slowness stacks once per ☾ that landed.$(br2)Players, pets, villagers and allies are $(l)never$() touched, whatever the shape, and every kill credits $(l)you$() — so detonating into a crowd is safe and still counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Second Forge",
+      "text": "Stage 2 is a $(l)fork$(), and it is $(o)exclusive$() — the blade you upgrade is the blade you keep, with its durability, enchantments and name intact, so choose once.$(br2)$(6)Ascendant Eclipse$() — $(o)Divine Core$(), $(o)Celestial Ingot$(), $(o)Dragon Soul$().$(br)$(li)$(o)+15%$() chance of ☀$(li)Holy blasts widen a further block$(li)A mostly-☀ detonation $(l)heals you$(), and half as much to allies nearby"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Descendant Eclipse",
+      "text": "$(5)Descendant Eclipse$() — $(o)Corrupted Core$(), $(o)Void Shard$(), $(o)Withered Heart$().$(br)$(li)$(o)+15%$() chance of ☾$(li)Slowness one stack deeper$(li)Detonations $(l)drain life back$() — 15% of what they dealt$(br2)The two branches are mirror images with one real difference: Ascendant's healing reaches your allies, Descendant's only reaches you. Fight in company or fight alone."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eclipse Absolute",
+      "text": "Either branch converges here: $(o)Abyssal Forge Core$(), $(o)two Prismatic Gems$() and a $(o)Vial of Twilight$(). Whichever gift you took $(l)carries over$() — Absolute does not grant the other one.$(br2)$(li)Marks last $(o)30 seconds$()$(li)Cooldown drops to $(o)1 second$()$(li)The forge bias is $(l)dropped on purpose$()$(br2)That last line is the reward, not a loss. See overleaf."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Equilibrium Collapse",
+      "text": "Five marks can never split evenly, so $(o)3/2$() is as close to a true eclipse as the blade gets — and only Absolute can read it, as the $(d)Equilibrium Collapse$():$(br2)$(li)$(o)x1.75$() damage$(li)A $(o)4.5 block$() blast — wider than any Holy one$(li)$(l)Both$() curses at their deepest, at once$(br2)A blade still forcing one side could never roll it. That is why Stage 3 gives the tilt back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Relic Passives",
+      "text": "These three need $(l)The Call of God$() equipped and an active state.$(br2)$(li)$(o)Corrupted Edge$() — melee only. In $(5)Unholy$(), damage climbs to $(o)+50%$() at 100 corruption. In $(6)Holy$(), it $(4)falls$() to $(o)-25%$() at the same corruption.$(li)$(o)Soul Harvest$() — a $(6)Holy$() kill cleanses $(o)15$() corruption; an $(5)Unholy$() kill heals $(o)2 hearts$() and adds $(o)5$().$(li)$(o)Eclipse Presence$() — a $(o)6 block$() aura. $(6)Holy$() grants allies Haste; $(5)Unholy$() slows enemies. One or the other, never both.$(br2)Corrupted Edge is the edge alone. The detonation is not melee and does not scale with it."
     }
   ]
 }

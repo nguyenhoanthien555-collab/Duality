@@ -26,12 +26,12 @@ public final class IceBehavior implements ElementBehavior {
 
     @Override
     public void onApplied(LivingEntity entity, ElementAffliction affliction) {
-        applyModifier(entity);
+        applyModifier(entity, ElementBehavior.intensityOf(affliction));
     }
 
     @Override
     public TickResult onTick(ElementTickContext context) {
-        applyModifier(context.entity());
+        applyModifier(context.entity(), context.affliction().getIntensity());
         return TickResult.PASS;
     }
 
@@ -40,12 +40,13 @@ public final class IceBehavior implements ElementBehavior {
         removeModifier(entity);
     }
 
-    private void applyModifier(LivingEntity entity) {
+    private void applyModifier(LivingEntity entity, int intensity) {
         if (entity == null || entity.level().isClientSide()) return;
         AttributeInstance attr = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
 
-        double targetSlow = ElementConfig.iceSlowAmount != null ? ElementConfig.iceSlowAmount.get() : -0.20;
+        double configured = ElementConfig.iceSlowAmount != null ? ElementConfig.iceSlowAmount.get() : -0.25;
+        double targetSlow = ElementBehavior.scaleByIntensity(configured, intensity);
         AttributeModifier existing = attr.getModifier(ICE_SLOW_MODIFIER_UUID);
 
         if (existing == null) {

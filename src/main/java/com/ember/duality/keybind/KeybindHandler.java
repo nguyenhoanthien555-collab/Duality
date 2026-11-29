@@ -5,6 +5,7 @@ import com.ember.duality.capability.DualityCapability;
 import com.ember.duality.network.EquinoxSlashPacket;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.network.StateSwitchPacket;
+import com.ember.duality.network.ThresholdRitualPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -16,6 +17,9 @@ public final class KeybindHandler {
 
     private static int tabHoldTicks = 0;
     private static boolean tabFired = false;
+
+    private static int ritualHoldTicks = 0;
+    private static boolean ritualFired = false;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -53,6 +57,27 @@ public final class KeybindHandler {
                     ModNetwork.CHANNEL.sendToServer(new EquinoxSlashPacket());
                 }
             });
+        }
+
+        // The Threshold ritual - hold for one second, the same deliberate gesture as the state
+        // switch: manifesting the Arbiter's arena is a world-shaping act, not a misclick. The
+        // packet re-checks the Relic server-side; this gate only saves the round trip.
+        boolean ritualDown = ModKeybinds.THRESHOLD_RITUAL.isDown();
+        if (ritualDown) {
+            if (!ritualFired) {
+                ritualHoldTicks++;
+                if (ritualHoldTicks >= 20) {
+                    ritualFired = true;
+                    mc.player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
+                        if (data.hasRelicEquipped()) {
+                            ModNetwork.CHANNEL.sendToServer(new ThresholdRitualPacket());
+                        }
+                    });
+                }
+            }
+        } else {
+            ritualHoldTicks = 0;
+            ritualFired = false;
         }
 
         // Open Living Codex GUI

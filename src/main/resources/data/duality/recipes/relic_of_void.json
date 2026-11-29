@@ -1,15 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " V ",
-    "VRV",
-    " V "
+    " E ",
+    "VFV",
+    " E "
   ],
   "key": {
+    "E": {
+      "item": "duality:echo_core"
+    },
     "V": {
       "item": "duality:void_crystal"
     },
-    "R": {
+    "F": {
       "item": "duality:relic_fragment"
     }
   },

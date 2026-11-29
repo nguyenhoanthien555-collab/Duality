@@ -12,7 +12,14 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "2"; // Increment on packet structure changes
+    // Bumped from 8 when the Threshold ritual packet was appended (the Arbiter's manifestation
+    // gesture, client-authorised like the other hold inputs). It took the next free ID and shifted
+    // nothing, but a client on 8 has no ID 26 and must be refused at handshake.
+    // Bumped from 12 when the Secret Saber's three packets (the S2C slash, the C2S swing request and
+    // the S2C plunge-impact — old IDs 27/28/29) were removed along with the saber's custom combat: it
+    // is now a plain vanilla sword and sends nothing. They were the last three IDs, so removal shifted
+    // nothing below them, but a client on 12 still expects IDs 27-29 and must be refused at handshake.
+    private static final String PROTOCOL_VERSION = "13"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -62,6 +69,29 @@ public final class ModNetwork {
                 com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::encode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::decode, com.ember.duality.element.skill.controller.S2CPlayerSkillStatePacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.skill.network.C2SCastSkillPacket.class,
                 com.ember.duality.element.skill.network.C2SCastSkillPacket::encode, com.ember.duality.element.skill.network.C2SCastSkillPacket::decode, com.ember.duality.element.skill.network.C2SCastSkillPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellCastVFXPacket.class,
+                com.ember.duality.element.network.S2CSpellCastVFXPacket::encode, com.ember.duality.element.network.S2CSpellCastVFXPacket::decode, com.ember.duality.element.network.S2CSpellCastVFXPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellImpactVFXPacket.class,
+                com.ember.duality.element.network.S2CSpellImpactVFXPacket::encode, com.ember.duality.element.network.S2CSpellImpactVFXPacket::decode, com.ember.duality.element.network.S2CSpellImpactVFXPacket::handle);
+        CHANNEL.registerMessage(packetId++, S2CWorldEventStatePacket.class,
+                S2CWorldEventStatePacket::encode, S2CWorldEventStatePacket::decode, S2CWorldEventStatePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.S2CSpellCirclePacket.class,
+                com.ember.duality.element.network.S2CSpellCirclePacket::encode, com.ember.duality.element.network.S2CSpellCirclePacket::decode, com.ember.duality.element.network.S2CSpellCirclePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ElementalMonsterSnapshotPacket.class,
+                com.ember.duality.element.network.ElementalMonsterSnapshotPacket::encode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::decode, com.ember.duality.element.network.ElementalMonsterSnapshotPacket::handle);
+        CHANNEL.registerMessage(packetId++, SyncAlignmentPacket.class,
+                SyncAlignmentPacket::encode, SyncAlignmentPacket::decode, SyncAlignmentPacket::handle);
+        CHANNEL.registerMessage(packetId++, S2CLegendaryStacksPacket.class,
+                S2CLegendaryStacksPacket::encode, S2CLegendaryStacksPacket::decode, S2CLegendaryStacksPacket::handle);
+        CHANNEL.registerMessage(packetId++, ThresholdRitualPacket.class,
+                ThresholdRitualPacket::encode, ThresholdRitualPacket::decode, ThresholdRitualPacket::handle);
+    }
+
+    public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new SyncAlignmentPacket(player.getUUID(), data.getLightScore(), data.getDarkScore(), data.getBalanceScore(),
+                        data.getEffectiveDiff(), data.getLightItems(), data.getDarkItems(), data.getBalanceItems(),
+                        dominance, data.getCurrentPath()));
     }
 
     public static void syncDualityData(ServerPlayer player) {
@@ -89,5 +119,33 @@ public final class ModNetwork {
     public static void sendNotification(ServerPlayer player, String title, String subtitle, int color) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new S2CDiscoveryNotificationPacket(title, subtitle, color));
+    }
+
+    /**
+     * Tell one player which Living World event is active, so their client can render the
+     * environmental presentation (fog, sky tint, weather). Pass null to clear.
+     *
+     * <p>World event effects are entirely client-rendered, but the events themselves run
+     * server-side and their Forge events never cross the dist boundary. Without this packet the
+     * client has no way to know an event is running, which is why sky, fog and tint never appeared.
+     */
+    public static void syncWorldEventState(ServerPlayer player, String eventId) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new S2CWorldEventStatePacket(eventId));
+    }
+
+    /**
+     * Tell one player the legendary stack counters they are carrying, so their item tooltips can show the
+     * current number rather than only the rule that produces it.
+     *
+     * <p>Those boards live on {@code player.getPersistentData()}, which is server state and never synced, so
+     * without this the Aegis, Everguard and Bloodfire tooltips have no way to read the count they describe.
+     *
+     * @see com.ember.duality.item.LegendaryStackSync for the change check that decides when this is called
+     */
+    public static void syncLegendaryStacks(ServerPlayer player, int astral, int ward, int brace,
+                                           int seething, int phantom) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new S2CLegendaryStacksPacket(astral, ward, brace, seething, phantom));
     }
 }

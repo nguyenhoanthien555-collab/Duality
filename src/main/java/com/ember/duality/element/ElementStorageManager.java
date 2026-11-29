@@ -32,8 +32,6 @@ public final class ElementStorageManager {
     private static final Set<UUID> ACTIVE_ENTITIES = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Set<UUID> DIRTY_ENTITIES = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
-    private static int syncTickCounter = 0;
-
     private ElementStorageManager() {}
 
     public static ElementStorage getOrCreate(UUID uuid) {
@@ -100,30 +98,6 @@ public final class ElementStorageManager {
             }
             }
         }
-
-        // 2. Flush dirty entity synchronization every syncRate ticks
-        syncTickCounter++;
-        int syncRate = ElementConfig.syncRateTicks != null ? ElementConfig.syncRateTicks.get() : 10;
-        if (syncTickCounter >= syncRate) {
-            syncTickCounter = 0;
-            if (!DIRTY_ENTITIES.isEmpty()) {
-                Iterator<UUID> dirtyIterator = DIRTY_ENTITIES.iterator();
-                while (dirtyIterator.hasNext()) {
-                    UUID uuid = dirtyIterator.next();
-                    LivingEntity entity = ENTITIES.get(uuid);
-                    ElementStorage storage = STORAGES.get(uuid);
-
-                    if (entity != null && entity.isAlive() && storage != null) {
-                        CompoundTag nbtData = ElementPersistence.save(storage);
-                        ModNetwork.CHANNEL.send(
-                                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity),
-                                new SyncElementPacket(uuid, nbtData)
-                        );
-                    }
-                    dirtyIterator.remove();
-                }
-            }
-        }
     }
 
     @SubscribeEvent
@@ -175,51 +149,6 @@ public final class ElementStorageManager {
                     markActive(uuid);
                     markDirty(uuid);
                 }
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onStartTracking(PlayerEvent.StartTracking event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof LivingEntity target) {
-            UUID targetUuid = target.getUUID();
-            ElementStorage storage = STORAGES.get(targetUuid);
-            if (storage != null && !storage.isEmpty()) {
-                CompoundTag nbtData = ElementPersistence.save(storage);
-                ModNetwork.CHANNEL.send(
-                        PacketDistributor.PLAYER.with(() -> player),
-                        new SyncElementPacket(targetUuid, nbtData)
-                );
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            UUID uuid = player.getUUID();
-            ElementStorage storage = STORAGES.get(uuid);
-            if (storage != null && !storage.isEmpty()) {
-                CompoundTag nbtData = ElementPersistence.save(storage);
-                ModNetwork.CHANNEL.send(
-                        PacketDistributor.PLAYER.with(() -> player),
-                        new SyncElementPacket(uuid, nbtData)
-                );
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            UUID uuid = player.getUUID();
-            ElementStorage storage = STORAGES.get(uuid);
-            if (storage != null && !storage.isEmpty()) {
-                CompoundTag nbtData = ElementPersistence.save(storage);
-                ModNetwork.CHANNEL.send(
-                        PacketDistributor.PLAYER.with(() -> player),
-                        new SyncElementPacket(uuid, nbtData)
-                );
             }
         }
     }

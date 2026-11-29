@@ -1,0 +1,39 @@
+{
+  "id": "duality:abyssal_sigil",
+  "display_name": "Abyssal Sigil",
+  "description": "Inscribes a devouring sigil on the ground and opens it, steeping a wide mark in Darkness deep enough that anything already soaked begins to decay.",
+  "element_id": "duality:darkness",
+  "cooldown_ticks": 90,
+  "cast_time_ticks": 18,
+  "mana_cost": 56.0,
+  "stamina_cost": 0.0,
+  "range": 16.0,
+  "radius": 6.5,
+  "base_damage": 25.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_sigil",
+  "sound_id": "minecraft:block.sculk_catalyst.bloom",
+  "particle_id": "minecraft:sculk_soul",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 25.0
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:darkness",
+      "duration": 320,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:sculk_soul",
+      "count": 20
+    }
+  ],
+  "tags": ["offense", "darkness", "sigil", "aoe"]
+}

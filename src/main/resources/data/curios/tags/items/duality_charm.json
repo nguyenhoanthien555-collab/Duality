@@ -2,6 +2,15 @@
   "replace": false,
   "values": [
     "duality:warden_heart",
-    "duality:abyssal_memory"
+    "duality:abyssal_memory",
+    "duality:pilgrims_charm",
+    "duality:ashen_cinder",
+    "duality:twin_coin",
+    "duality:kindled_wick",
+    "duality:morning_censer",
+    "duality:umbra_mote",
+    "duality:dirge_bell",
+    "duality:level_stone",
+    "duality:wayfarers_knot"
   ]
 }

@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": false,
   "animation_id": "duality:cast_dash",
-  "sound_id": "minecraft:entity.lightning_bolt.thunder",
+  "sound_id": "minecraft:item.trident.riptide_1",
   "particle_id": "minecraft:electric_spark",
   "target": "AREA",
   "effects": [

@@ -16,12 +16,20 @@
   "interruptible": false,
   "animation_id": "duality:cast_shield",
   "sound_id": "minecraft:item.bucket.fill",
-  "particle_id": "minecraft:bubble_pop",
+  "particle_id": "minecraft:splash",
   "target": "SELF",
   "effects": [
     {
-      "type": "HEAL",
-      "value": 10.0
+      "type": "STATUS",
+      "status": "minecraft:absorption",
+      "duration": 300,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:regeneration",
+      "duration": 200,
+      "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",
@@ -31,7 +39,7 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:bubble",
+      "particle": "minecraft:splash",
       "count": 20
     }
   ],

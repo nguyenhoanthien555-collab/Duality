@@ -1,15 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " S ",
-    "SRS",
-    " S "
+    " N ",
+    "BFB",
+    " N "
   ],
   "key": {
-    "S": {
+    "N": {
+      "item": "minecraft:nether_brick"
+    },
+    "B": {
       "item": "duality:shadow_band"
     },
-    "R": {
+    "F": {
       "item": "duality:relic_fragment"
     }
   },

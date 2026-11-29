@@ -1,0 +1,32 @@
+{
+  "name": "Elemental Reactions",
+  "category": "duality:mechanics",
+  "icon": "duality:elemental_core",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The world's monsters carry $(l)elements$(). A creature of fire burns on its hits and trails its colour; a creature of ice slows what it touches — and their auras can $(o)afflict$() you with their element, not just their damage.$(br2)An affliction is a state, not a one-off: it sits on you, and what it does next depends on what else is on you. That is where reactions come from."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two Elements, One Answer",
+      "text": "When $(o)two different$() elements meet on the same target, they answer as one named reaction — and every pair of the nine elements has one. $(l)Thirty-six$() in all:$(br2)$(li)$(4)Fire$() + $(l)Water$() — $(o)Steam$()$(li)$(l)Water$() + $(2)Nature$() — $(o)Bloom$()$(li)$(6)Earth$() + $(4)Fire$() — $(o)Magma$()$(li)$(e)Lightning$() + $(a)Wind$() — $(o)Storm Cell$()$(li)$(b)Ice$() + $(2)Nature$() — $(o)Frost Spore$()$(br2)The consuming pairs are gone after the reaction fires — a reaction spends both afflictions, so a build can't stack two reactions at once on one target."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Hazards",
+      "text": "Several reactions leave a $(l)hazard$() standing on the ground:$(br2)$(li)$(o)Magma$() — a burning pool; standing in it is a choice you made$(li)$(o)Steam$() — a vapor cloud that keeps pulsing$(li)$(o)Storm Cell$() — a charged column$(li)$(o)Frost Spore$() — a spreading cold$(li)$(o)Bloom$() — a seed. It starts small, grows with its charge, and $(o)pops$()$(li)$(o)Spore Battery$() — a priming core that discharges$(br2)Hazards never touch their author. The reaction's owner walks their own fire."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading The Ground",
+      "text": "Every hazard draws its own reach — a thin ring on the floor at exactly the radius where it hurts, and nothing else. $(o)Inside the ring is a decision; outside it is safety$().$(br2)The burst seed follows the same promise: the small glowing seed $(o)is$() the telegraph, and the hairline ring around it is where the pop ends. Nothing widens, nothing floods the screen — you can always see where to run.$(br2)Element charms (see $(o)Progression$()) add their element to your weapon's skill; intensity from a charm makes the same aura land harder. The reaction itself is always the $(l)pair$() — yours and theirs."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Full Table",
+      "text": "Every pair, for the curious:$(br2)$(4)Fire$(): steam$(l)/water$(), burning$(l)/nature$(), firestorm$(l)/wind$(), melt$(l)/ice$(), overcharge$(l)/lightning$(), ashen_blight$(l)/darkness$(), purify$(l)/light$(), magma$(l)/earth$()$(br2)$(l)Water$(): bloom$(l)/nature$(), squall$(l)/wind$(), frozen$(l)/ice$(), electro_charged$(l)/lightning$(), abyssal_decay$(l)/darkness$(), cleanse$(l)/light$(), mudslide$(l)/earth$()$(br2)$(2)Nature$(): pollen_burst$(l)/wind$(), frost_spore$(l)/ice$(), galvanic_growth$(l)/lightning$(), blight$(l)/darkness$(), verdance$(l)/light$(), overgrowth$(l)/earth$()$(br2)$(a)Wind$(): rime_gale$(l)/ice$(), storm_cell$(l)/lightning$(), umbral_maw$(l)/darkness$(), radiant_gale$(l)/light$(), sandstorm$(l)/earth$()$(br2)$(b)Ice$(): superconductor$(l)/lightning$(), hoarfrost_curse$(l)/darkness$(), prism$(l)/light$(), shatter$(l)/earth$()$(br2)$(e)Lightning$(): void_current$(l)/darkness$(), aurora$(l)/light$(), magnetize$(l)/earth$()$(br2)$(d)Darkness$(): eclipse$(l)/light$(), collapse$(l)/earth$()$(br2)$(6)Light$(): sanctum$(l)/earth$()"
+    }
+  ]
+}

@@ -29,7 +29,10 @@ public final class HealEffect implements SkillEffect {
     public boolean execute(@Nonnull ElementSkillContext context, @Nonnull ElementSkill skill, @Nonnull LivingEntity target) {
         if (target == null || !target.isAlive() || target.level().isClientSide()) return false;
 
-        float amount = healAmount > 0.0f ? healAmount : (float) skill.getBaseDamage();
+        // Scaled by the same authority as DamageEffect: a Light Charm whose skill heals rather than hurts
+        // must climb its ladder too, or the upgrade is worthless on exactly the elements that support.
+        float amount = (float) context.scaledPower(
+                healAmount > 0.0f ? healAmount : (float) skill.getBaseDamage());
         if (amount > 0.0f) {
             target.heal(amount);
         }

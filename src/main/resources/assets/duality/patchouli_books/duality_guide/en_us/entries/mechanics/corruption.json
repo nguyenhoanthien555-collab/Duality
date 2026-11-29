@@ -6,12 +6,27 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(5)Corruption$() is your primary resource — and your greatest risk.$(br2)It ranges from $(2)0 to 100$() and is displayed as a percentage below your state icon.$(br2)$(li)Builds in Unholy: +5 per 5 seconds$(li)Decays in Holy: -1 per 2 seconds$(li)Gain from Corruption Mark: +5 per burst"
+      "text": "$(5)Corruption$() is the Unholy resource, and the only one that builds itself. It runs $(o)0$() to $(o)100$() and is clamped hard at both ends.$(br2)It grows only while you are $(5)Unholy$() $(o)and$() in combat: $(l)+3$() every $(o)3 seconds$(), plus $(l)1$() more per equipped dark item.$(br2)Combat means you dealt or took damage within the last $(o)5 seconds$(). Stop fighting and it stops climbing."
     },
     {
       "type": "patchouli:text",
-      "title": "Risk vs Reward",
-      "text": "High Corruption gives you:$(li)More damage (up to +25%)$(li)Visual corruption aura (≥50%)$(br2)But costs you:$(li)$(4)Reduced healing$() (up to -50% at 100)$(li)Dangerous when combined with combat damage$(br2)$(6)Strategy$(): Build corruption in Unholy, then switch to Holy to cleanse while still benefiting from Divine Smite and healing passives."
+      "title": "Shedding It",
+      "text": "Three ways down, and they do not all work in the same state.$(br2)$(li)$(5)Unholy$(), out of combat — $(l)-1$() every $(o)2 seconds$()$(li)$(6)Holy$() — $(l)-1$() every $(o)2 seconds$(), and $(l)1$() faster per equipped light item$(li)$(6)Holy$() kill while holding the $(l)Eclipse Blade$() — $(l)-15$() at once$(br2)That last one is $(o)Soul Harvest$(), and it is by far the fastest cleanse in the mod."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What It Buys",
+      "text": "Corruption feeds your Unholy attack damage — but not from zero. You always get $(o)half$() the ceiling, and corruption carries you to the rest.$(br2)The ceiling is $(l)+10%$() plus $(l)6%$() for each equipped dark item.$(br2)$(li)Bare — $(c)+5%$() at 0 corruption, $(c)+10%$() at 100$(li)Four dark items — $(c)+17%$() rising to $(c)+34%$()$(br2)From $(o)50$() corruption up, every hit also heals you $(c)15%$() of the damage dealt."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Burst",
+      "text": "Reaching $(l)100$() arms a $(4)Corruption Burst$(). Your next Unholy hit deals $(4)double damage$() — and empties the meter to $(o)0$() in the same instant.$(br2)It is a spend, not a state. The burst costs you the whole meter, so your damage bonus falls back to its floor and life steal switches off until you climb past 50 again.$(br2)You will hear it: a sonic boom over a dragon's growl."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What It Costs",
+      "text": "$(4)Corruption suppresses all healing.$() Each point costs you half a percent, so $(o)100$() corruption halves every heal you receive — potions, food, Regeneration, even your own life steal.$(br2)This applies $(l)in both states$(). Switching to $(6)Holy$() does not lift it; only cleansing does. That is why the meter is worth watching after you leave Unholy.$(br2)Visible corruption stages begin at $(o)25$(), $(o)50$() and $(o)75$()."
     }
   ]
 }

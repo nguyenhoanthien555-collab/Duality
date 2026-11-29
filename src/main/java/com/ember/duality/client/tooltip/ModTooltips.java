@@ -1,23 +1,45 @@
 package com.ember.duality.client.tooltip;
 
 import com.ember.duality.Duality;
+import com.ember.duality.alignment.Affinity;
 import com.ember.duality.alignment.AlignmentManager;
+import com.ember.duality.alignment.AlignmentStance;
+import com.ember.duality.alignment.EquipRejection;
+import com.ember.duality.alignment.PlayerAlignmentData;
+import com.ember.duality.equipment.EquipmentProfile;
+import com.ember.duality.equipment.EquipmentProfileLookup;
+import com.ember.duality.item.ElementCharmItem;
 import com.ember.duality.item.TheCallOfGodItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
-import java.util.Map;
 
+/**
+ * Client-side tooltip additions that the items themselves cannot make.
+ *
+ * <p>Item identity — rarity, alignment, origin, effects, curse, lore — is rendered by the items
+ * themselves from their profiles. Two things are left over, and they are all this class does: how the
+ * viewing player's own alignment interacts with the item they are looking at, which depends on client
+ * state no item can see, and the authored {@code .desc} line of a plain crafting material, which has
+ * no item class of its own to render it.
+ *
+ * <p>It previously owned a hardcoded table of ~22 items and called {@code tip.clear()}, which both
+ * duplicated profile data and blanked the tooltip of every item the table did not cover. That table
+ * is gone; its authored provenance strings now live on the profiles.
+ */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class ModTooltips {
+
+    private ModTooltips() {
+    }
 
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
@@ -25,9 +47,11 @@ public final class ModTooltips {
         List<Component> tip = event.getToolTip();
 
         if (item instanceof TheCallOfGodItem) {
-            tip.clear();
-            tip.add(Component.literal("The Call of God").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
-            tip.add(lore("An unknown relic. Two forces exist within."));
+            // No lore line here. The relic renders its own from item.duality.the_call_of_god.lore, and
+            // this one used to be appended underneath it: the tooltip carried two different flavour
+            // texts, the second calling the relic "unknown" directly below its stated origin and
+            // passives. The abilities block stays, because it is player-state dependent — those six
+            // behaviours are gated on hasRelicEquipped(), which is exactly what this item sets.
             if (Screen.hasShiftDown()) buildAbilities(tip);
             else tip.add(Component.literal("Hold Shift for abilities").withStyle(ChatFormatting.YELLOW));
             return;
@@ -35,104 +59,113 @@ public final class ModTooltips {
 
         var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
         if (key == null || !key.getNamespace().equals(Duality.MOD_ID)) return;
-        ItemInfo info = ITEMS.get(key.getPath());
-        if (info == null) return;
+        EquipmentProfile profile = EquipmentProfileLookup.find(key);
+        if (profile == null) {
+            appendMaterialDescription(item, tip);
+            return;
+        }
 
-        tip.clear();
-        tip.add(Component.literal(info.name).withStyle(info.rarityColor, ChatFormatting.BOLD));
-        if (info.lore != null) tip.add(lore(info.lore));
-        tip.add(Component.empty());
-        tip.add(stat("Rarity: ", info.rarity, info.rarityColor));
-        tip.add(stat("Origin: ", info.origin, ChatFormatting.GRAY));
-        if (info.alignment != null) tip.add(stat("Alignment: ", info.alignment, ChatFormatting.WHITE));
-        tip.add(Component.empty());
-        if (info.ability != null) tip.add(ability(info.ability));
-        if (info.curse != null) tip.add(curse(info.curse));
-        tip.add(Component.empty());
-        tip.add(Component.literal("Equip in Curios slot").withStyle(ChatFormatting.DARK_GRAY));
+        appendAlignmentAdvice(tip, profile);
+    }
 
-        // Dynamic alignment info
+    /**
+     * Renders the authored {@code .desc} line for a crafting material.
+     *
+     * <p>Twenty materials had a written {@code .desc} in the language file that nothing ever read: they
+     * are plain {@link net.minecraft.world.item.Item} registrations, so no {@code appendHoverText} of
+     * theirs emitted it and they had no {@link EquipmentProfile} for {@code EquipmentTooltip} to find.
+     * The text said what each material is for — which boss drops it, which recipe wants it — and none
+     * of it reached the player.
+     *
+     * <p>Items that already render their own description are excluded rather than de-duplicated:
+     * {@link ElementCharmItem} does so for every Charm, Sigil and Ritual focus, and appending here as
+     * well would print the same sentence twice.
+     */
+    private static void appendMaterialDescription(net.minecraft.world.item.Item item, List<Component> tip) {
+        if (item instanceof ElementCharmItem) {
+            return;
+        }
+        String descKey = item.getDescriptionId() + ".desc";
+        if (!Language.getInstance().has(descKey)) {
+            return;
+        }
+        tip.add(Component.translatable(descKey).withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
+     * Whether the viewing player can currently equip this item, and if not, by how much they fall short.
+     *
+     * <p>The refusal is asked for as an {@link EquipRejection} and rendered from its figures, so a player
+     * reads <i>Dark requirement: 8 / Current Dark: 6 / Missing: 2 (Rare)</i> rather than a bare "cannot
+     * equip". The block also names the wearer's own total in the item's ledger, because the shortfall is
+     * only actionable next to the number it is short of.
+     *
+     * <p>Every line is a lang key. The stance word and the refusal sentence come from
+     * {@link com.ember.duality.alignment.AlignmentStance#langKey()} and {@link EquipRejection#message()}
+     * respectively, so this class holds no player-facing English.
+     */
+    private static void appendAlignmentAdvice(List<Component> tip, EquipmentProfile profile) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && info.alignment != null && !info.alignment.equals("Neutral")) {
-            var dom = AlignmentManager.getDominance(mc.player.getUUID());
-            var data = AlignmentManager.get(mc.player.getUUID());
-            int effDiff = data.getEffectiveDiff();
-            String itemAlign = info.alignment.toLowerCase();
+        if (mc.player == null || profile == null || profile.affinity() == Affinity.NEUTRAL) {
+            return;
+        }
+        java.util.UUID pid = mc.player.getUUID();
+        AlignmentStance stance = AlignmentManager.getStance(pid);
+        PlayerAlignmentData data = AlignmentManager.get(pid);
 
-            tip.add(Component.empty());
-            tip.add(Component.literal("── Your Alignment ──").withStyle(ChatFormatting.DARK_GRAY));
-            tip.add(Component.literal("Dominance: ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(dom.name()).withStyle(
-                        dom == AlignmentManager.Dominance.LIGHT ? ChatFormatting.GOLD :
-                        dom == AlignmentManager.Dominance.DARK ? ChatFormatting.DARK_PURPLE :
-                        ChatFormatting.WHITE)));
-            tip.add(Component.literal("Eff. Diff: ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(String.valueOf(effDiff)).withStyle(ChatFormatting.WHITE)));
+        tip.add(Component.empty());
+        tip.add(Component.translatable("tooltip.duality.alignment.header")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.translatable("tooltip.duality.alignment.stance",
+                        Component.translatable(stance.langKey()).withStyle(stanceColour(stance)))
+                .withStyle(ChatFormatting.GRAY));
 
-            boolean blocked = (dom == AlignmentManager.Dominance.LIGHT && itemAlign.equals("dark"))
-                           || (dom == AlignmentManager.Dominance.DARK && itemAlign.equals("light"));
-            if (blocked) {
-                tip.add(Component.literal("✗ Blocked by dominance").withStyle(ChatFormatting.RED));
-            } else if (itemAlign.equals("balanced")) {
-                tip.add(Component.literal("✓ Always equippable (Balance)").withStyle(ChatFormatting.GREEN));
-            } else {
-                tip.add(Component.literal("✓ Can equip").withStyle(ChatFormatting.GREEN));
+        // The wearer's own total in the ledger this item is priced against — Light gear against the Light
+        // ledger, and so on. Shown whether or not the item is refused, because it is the figure a player
+        // watches while they work toward the next rung.
+        tip.add(Component.translatable("tooltip.duality.alignment.your_score",
+                        Component.translatable(affinityKey(profile.affinity())),
+                        AlignmentManager.ledgerScore(data, profile.affinity()))
+                .withStyle(ChatFormatting.GRAY));
+
+        // The refusal, with its numbers. checkEquip resolves stance before shortfall, so a wearer committed
+        // to the wrong pole is told that rather than being sent to grind a ledger that would not help.
+        EquipRejection rejection = AlignmentManager.checkEquip(pid, profile);
+        if (rejection != null) {
+            tip.add(Component.literal("✗ ").withStyle(ChatFormatting.RED).append(rejection.message()));
+            if (rejection.kind() == EquipRejection.Kind.SHORTFALL) {
+                tip.add(Component.translatable("tooltip.duality.alignment.missing", rejection.missing())
+                        .withStyle(ChatFormatting.RED));
             }
+        } else {
+            tip.add(Component.translatable("tooltip.duality.alignment.can_equip")
+                    .withStyle(ChatFormatting.GREEN));
+        }
+
+        // Equipped is not the same as active. The gate above is consulted once, when the item is put on;
+        // the stance is re-evaluated every poll, so an item that was perfectly equippable can be inert now.
+        // Only shown when it actually is — which for a Balance item is never, and for a pole item includes
+        // the contested case, where both poles are worn and neither pays.
+        if (profile.affinity().isSuppressedBy(stance)) {
+            tip.add(Component.translatable("tooltip.duality.alignment.incompatible")
+                    .withStyle(ChatFormatting.RED));
         }
     }
 
-    private record ItemInfo(String name, String lore, String rarity, String origin, String alignment,
-                            String ability, String curse, ChatFormatting rarityColor) {}
+    /** Design Bible 13: Gold for Light, Purple for Dark, White for Balance. Contested reads as red. */
+    private static ChatFormatting stanceColour(AlignmentStance stance) {
+        return switch (stance) {
+            case LIGHT -> ChatFormatting.GOLD;
+            case DARK -> ChatFormatting.DARK_PURPLE;
+            case BALANCE -> ChatFormatting.WHITE;
+            case CONTESTED -> ChatFormatting.RED;
+        };
+    }
 
-    private static MutableComponent lore(String s) { return Component.literal(s).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC); }
-    private static MutableComponent stat(String label, String value, ChatFormatting c) { return Component.literal(label).withStyle(ChatFormatting.GRAY).append(Component.literal(value).withStyle(c)); }
-    private static MutableComponent ability(String s) { return Component.literal(s).withStyle(ChatFormatting.GREEN); }
-    private static MutableComponent curse(String s) { return Component.literal(s).withStyle(ChatFormatting.RED); }
-
-    private static final Map<String, ItemInfo> ITEMS = Map.ofEntries(
-        Map.entry("golden_gospel", new ItemInfo("The Golden Gospel", "A holy book radiating divine light.", "Rare", "Crafted", "Light",
-            "+10% Light Damage, +10% Defense, +8% Speed", "-15% Dark Resistance", ChatFormatting.GOLD)),
-        Map.entry("the_isolation", new ItemInfo("The Isolation", "A forbidden grimoire bound in shadow.", "Rare", "Crafted", "Dark",
-            "+12% Darkness Damage, Knockback Resist", "-15% Light Resistance", ChatFormatting.DARK_PURPLE)),
-        Map.entry("duality_codex", new ItemInfo("Duality Codex", "Light and darkness bound as one.", "Epic", "Crafted", "Balanced",
-            "+10% Light Damage, +10% Dark Damage, +10% Defense", null, ChatFormatting.AQUA)),
-        Map.entry("shadow_fragment", new ItemInfo("Shadow Fragment", "A shard of pure shadow essence.", "Rare", "Crafted", "Dark",
-            "+10% Darkness Damage, +8% Speed", "-10% Light Resistance", ChatFormatting.DARK_PURPLE)),
-        Map.entry("holy_emblem", new ItemInfo("Holy Emblem", "An emblem blessed with sacred light.", "Rare", "Crafted", "Light",
-            "+10% Light Damage, +10% Defense", "-10% Dark Resistance", ChatFormatting.GOLD)),
-        Map.entry("warden_heart", new ItemInfo("Warden Heart", "The still-beating heart of the Warden.", "Epic", "Boss: Warden", "Dark",
-            "+12% Darkness Damage, +4 Max Health", null, ChatFormatting.DARK_PURPLE)),
-        Map.entry("elemental_core", new ItemInfo("Elemental Core", "A core humming with balanced energy.", "Rare", "Crafted", "Neutral",
-            "+8% Damage, +10% Defense, Knockback Resist", "-5% Light Res, -5% Dark Res", ChatFormatting.BLUE)),
-        Map.entry("ancient_memory", new ItemInfo("Ancient Memory", "A fragment from a bygone era.", "Uncommon", "Dungeon Loot", "Neutral",
-            "+15% Experience Gain", null, ChatFormatting.GREEN)),
-        Map.entry("eclipse_fragment", new ItemInfo("Eclipse Fragment", "Half sun, half moon — eternal twilight.", "Epic", "End City", "Balanced",
-            "+10% Light Damage, +10% Dark Damage", null, ChatFormatting.AQUA)),
-        Map.entry("abyssal_memory", new ItemInfo("Abyssal Memory", "Ancient crystal humming with void energy.", "Rare", "Bastion", "Dark",
-            "+10% Darkness Damage, Knockback Resist", null, ChatFormatting.DARK_PURPLE)),
-        Map.entry("abyssal_crown", new ItemInfo("Abyssal Crown", "A crown of forgotten kings of the deep.", "Epic", "Dungeon Boss", "Dark",
-            "+12% Dark Damage, +4 Max Health, +2 Armor Toughness", "-10% Healing", ChatFormatting.DARK_PURPLE)),
-        Map.entry("saint_halo", new ItemInfo("Saint's Broken Halo", "A shattered halo holding divine power.", "Epic", "Dungeon Boss", "Light",
-            "+12% Light Damage, +15% Defense, +8% Speed", "Damage reduces Light power", ChatFormatting.GOLD)),
-        Map.entry("warrior_oath", new ItemInfo("Warrior's Last Oath", "The final vow of a warrior.", "Epic", "Dungeon Boss", "Neutral",
-            "+15% Defense, +4 Max Health, Knockback Resist", "Cannot retreat below 30% HP", ChatFormatting.RED)),
-        Map.entry("darkness_core", new ItemInfo("Darkness Core", "The Warden's essence.", "Legendary", "Boss: Warden", "Dark",
-            "+15% Darkness Damage", null, ChatFormatting.DARK_PURPLE)),
-        Map.entry("nether_soul", new ItemInfo("Nether Soul", "The Wither's soul.", "Legendary", "Boss: Wither", "Dark",
-            "+12% Darkness Damage", null, ChatFormatting.RED)),
-        Map.entry("dragon_essence", new ItemInfo("Dragon Essence", "The last dragon's essence.", "Mythic", "Boss: Ender Dragon", "Balanced",
-            "+18% Universal Damage", null, ChatFormatting.LIGHT_PURPLE)),
-        Map.entry("void_crystal", new ItemInfo("Void Crystal", "Grants void immunity.", "Epic", "Dungeon Loot", "Dark",
-            "+10% Damage, Void Immunity", null, ChatFormatting.DARK_BLUE)),
-        Map.entry("duality_fragment", new ItemInfo("Duality Fragment", "Harmonizes light and darkness.", "Mythic", "End City", "Balanced",
-            "+12% Balanced Damage", null, ChatFormatting.AQUA)),
-        Map.entry("celestial_core", new ItemInfo("Celestial Core", "Massively amplifies holy power.", "Legendary", "Ancient City", "Light",
-            "+15% Light Damage", null, ChatFormatting.GOLD)),
-        Map.entry("origin_fragment", new ItemInfo("Origin Fragment", "The first shard. Perfect sync.", "Mythic", "Ancient City", "Balanced",
-            "+15% Universal Damage", null, ChatFormatting.AQUA)),
-        Map.entry("artifact_core", new ItemInfo("Artifact Core", "Used to craft Duality artifacts.", "Common", "Crafted", null, null, null, ChatFormatting.GRAY)),
-        Map.entry("relic_fragment", new ItemInfo("Relic Fragment", "Used to craft legendary relics.", "Epic", "Dungeon Loot", null, null, null, ChatFormatting.GRAY))
-    );
+    /** The lang key naming an affinity, shared with {@link EquipRejection}. */
+    private static String affinityKey(Affinity affinity) {
+        return "alignment.duality.affinity." + affinity.token();
+    }
 
     private static void buildAbilities(List<Component> tip) {
         tip.add(Component.empty());

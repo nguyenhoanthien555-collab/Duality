@@ -1,0 +1,64 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:warden_heart"
+        }
+      ]
+    },
+    {
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:relic_fragment",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:echo_core",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:divine_core",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:corrupted_core",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:duality_fragment",
+          "weight": 4,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.5 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:abyssal_crown", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:void_heart", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:warrior_oath", "weight": 3 }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.2 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:void_crystal", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:relic_of_abyss", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:origin_fragment", "weight": 1 }
+      ]
+    }
+  ]
+}

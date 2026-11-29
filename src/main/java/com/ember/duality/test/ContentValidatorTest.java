@@ -25,7 +25,6 @@ public final class ContentValidatorTest {
         failures += testMissingDisplayName();
         failures += testInvalidEnum();
         failures += testMissingId();
-        failures += testValidLootJson();
         failures += testValidSoundJson();
         failures += testInvalidPriority();
         failures += testContentExceptionMessage();
@@ -61,15 +60,6 @@ public final class ContentValidatorTest {
     private static int testMissingId() {
         List<ContentException> errors = ContentValidator.validate("test", "", new JsonObject(), ContentSource.ContentType.BOSS);
         return assertNotEmpty(errors, "testMissingId");
-    }
-
-    private static int testValidLootJson() {
-        JsonObject json = new JsonObject();
-        json.addProperty("displayName", "Fragment");
-        json.addProperty("tier", "MYTHIC");
-        json.addProperty("type", "ITEM");
-        List<ContentException> errors = ContentValidator.validate("test", "duality:loot", json, ContentSource.ContentType.LOOT);
-        return assertEmpty(errors, "testValidLootJson");
     }
 
     private static int testValidSoundJson() {

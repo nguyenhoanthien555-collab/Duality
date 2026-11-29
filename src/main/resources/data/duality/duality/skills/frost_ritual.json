@@ -1,0 +1,68 @@
+{
+  "id": "duality:frost_ritual",
+  "display_name": "Frost Ritual",
+  "description": "Cold set into the ground rather than thrown. Modest damage for the tier, bought back with the harshest hold in the set: everything caught inside is slowed hard and kept that way while the rime lasts.",
+  "element_id": "duality:ice",
+  "cooldown_ticks": 320,
+  "cast_time_ticks": 70,
+  "mana_cost": 74.0,
+  "stamina_cost": 0.0,
+  "range": 14.0,
+  "radius": 9.0,
+  "base_damage": 28.0,
+  "is_projectile": false,
+  "is_instant": false,
+  "friendly_fire": false,
+  "interruptible": true,
+  "animation_id": "duality:cast_ritual",
+  "sound_id": "minecraft:block.amethyst_block.break",
+  "particle_id": "minecraft:snowflake",
+  "target": "AREA",
+  "effects": [
+    {
+      "type": "DAMAGE",
+      "value": 28.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 200,
+      "intensity": 3
+    },
+    {
+      "type": "APPLY_ELEMENT",
+      "element": "duality:ice",
+      "duration": 380,
+      "intensity": 3
+    },
+    {
+      "type": "PARTICLE",
+      "particle": "minecraft:snowflake",
+      "count": 30
+    }
+  ],
+  "field": {
+    "duration_ticks": 160,
+    "interval_ticks": 20,
+    "radius": 7.5,
+    "effects": [
+      {
+        "type": "DAMAGE",
+        "value": 5.0
+      },
+      {
+        "type": "STATUS",
+        "status": "minecraft:slowness",
+        "duration": 120,
+        "intensity": 2
+      },
+      {
+        "type": "APPLY_ELEMENT",
+        "element": "duality:ice",
+        "duration": 120,
+        "intensity": 2
+      }
+    ]
+  },
+  "tags": ["offense", "ice", "ritual", "area", "field", "control"]
+}

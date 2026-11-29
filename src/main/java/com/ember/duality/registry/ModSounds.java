@@ -20,9 +20,79 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> PERFECT_BALANCE_AMBIENT = register("perfect_balance_ambient");
     public static final RegistryObject<SoundEvent> RELIC_WHISPER = register("relic_whisper");
 
+    // Eclipse Blade detonation — one event per detonation profile, so the three shapes are audibly
+    // distinct. All three are composed from vanilla sound files in sounds.json; no custom .ogg exists.
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_HOLY = register("eclipse_detonate_holy");
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_UNHOLY = register("eclipse_detonate_unholy");
+    public static final RegistryObject<SoundEvent> ECLIPSE_DETONATE_BALANCE = register("eclipse_detonate_balance");
+
+    // Eclipse armour — the full set's Eclipse Ward burst. Its own event rather than a reused detonation
+    // sound: the ward is a defensive moment and needs to be distinguishable from the blade going off.
+    public static final RegistryObject<SoundEvent> ECLIPSE_WARD = register("eclipse_ward");
+
+    // Aethernox Bow — draw, release, and the three charged-skill discharges.
+    public static final RegistryObject<SoundEvent> AETHERNOX_DRAW = register("aethernox_draw");
+    public static final RegistryObject<SoundEvent> AETHERNOX_CHARGE_READY = register("aethernox_charge_ready");
+    public static final RegistryObject<SoundEvent> AETHERNOX_HOLY_RELEASE = register("aethernox_holy_release");
+    public static final RegistryObject<SoundEvent> AETHERNOX_UNHOLY_RELEASE = register("aethernox_unholy_release");
+    public static final RegistryObject<SoundEvent> AETHERNOX_BALANCE_RELEASE = register("aethernox_balance_release");
+
+    // The eleven craftable weapons of the Light/Darkness/Balance line. One event per proc that a player has
+    // to be able to hear happen, all composed from vanilla sound files in sounds.json — the mod ships no
+    // .ogg of its own, and the integrity suite asserts none of these reference a duality: namespace file.
+    public static final RegistryObject<SoundEvent> LEVIATHAN_PIERCE = register("leviathan_pierce");
+    public static final RegistryObject<SoundEvent> STORMCHAIN_DISCHARGE = register("stormchain_discharge");
+    public static final RegistryObject<SoundEvent> THUNDERHEART_SURGE = register("thunderheart_surge");
+    public static final RegistryObject<SoundEvent> UMBRAL_VANISH = register("umbral_vanish");
+    public static final RegistryObject<SoundEvent> SOULREAPER_EXECUTE = register("soulreaper_execute");
+    public static final RegistryObject<SoundEvent> ABYSSAL_CARVE = register("abyssal_carve");
+    public static final RegistryObject<SoundEvent> GODSLAYER_ASCEND = register("godslayer_ascend");
+    public static final RegistryObject<SoundEvent> VOIDFORGED_BULWARK = register("voidforged_bulwark");
+    public static final RegistryObject<SoundEvent> EVERGUARD_BRACE = register("everguard_brace");
+    public static final RegistryObject<SoundEvent> BLOODFIRE_PHANTOM = register("bloodfire_phantom");
+
+    // Primordial Trident — one event per beat of the strike arc (the weapon waking as it is charged,
+    // the strike-launch, the mechanical detach of the head, impact, homecoming, the reassembly
+    // flourish at the hand), all composed from vanilla sound files in sounds.json, no custom .ogg
+    // (the integrity suite covers these too). The events are shared across all nine Aspects — the
+    // "one weapon platform" has one mechanical voice; the per-Aspect character is carried by the VFX.
+    public static final RegistryObject<SoundEvent> TRIDENT_COMMAND = register("trident_command");
+    public static final RegistryObject<SoundEvent> TRIDENT_ATTACK = register("trident_attack");
+    public static final RegistryObject<SoundEvent> TRIDENT_DETACH = register("trident_detach");
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPACT = register("trident_impact");
+    public static final RegistryObject<SoundEvent> TRIDENT_RETURN = register("trident_return");
+    public static final RegistryObject<SoundEvent> TRIDENT_REASSEMBLE = register("trident_reassemble");
+
+    // Elemental reactions — one layered event per reaction FAMILY, not per reaction. Families share
+    // a base cue (2-3 vanilla sounds, volume/pitch-spread, the established state_switch pattern) and
+    // the 36 reactions each resolve to their family through ClientElementCache's map, so the matrix
+    // stays audible without 36 hand-tuned events. The families follow each reaction's verb element —
+    // the element whose character the reaction expresses — not merely the pair it was built from:
+    // fire reactions roar regardless of what fed the fire, ice reactions crack and chime whether
+    // the cold came with darkness or nature. reaction_signature is the one solo entry: light +
+    // darkness colliding is the matrix's marquee pair and earns its own layered cue.
+    public static final RegistryObject<SoundEvent> REACTION_FIRE = register("reaction_fire");
+    public static final RegistryObject<SoundEvent> REACTION_ICE = register("reaction_ice");
+    public static final RegistryObject<SoundEvent> REACTION_LIGHTNING = register("reaction_lightning");
+    public static final RegistryObject<SoundEvent> REACTION_EARTH = register("reaction_earth");
+    public static final RegistryObject<SoundEvent> REACTION_WIND = register("reaction_wind");
+    public static final RegistryObject<SoundEvent> REACTION_NATURE = register("reaction_nature");
+    public static final RegistryObject<SoundEvent> REACTION_LIGHT = register("reaction_light");
+    public static final RegistryObject<SoundEvent> REACTION_DARKNESS = register("reaction_darkness");
+    public static final RegistryObject<SoundEvent> REACTION_SIGNATURE = register("reaction_signature");
+
+    // The six reaction hazard entities — each gets a distinct burst cue so a player who hears a
+    // discharge knows whether it was the storm cell's zap or the spore battery's pop. Like every
+    // other entry here, these are composed from vanilla sound files in sounds.json; no custom .ogg.
+    public static final RegistryObject<SoundEvent> HAZARD_BLOOM_CORE = register("hazard_bloom_core");
+    public static final RegistryObject<SoundEvent> HAZARD_STORM_CELL = register("hazard_storm_cell");
+    public static final RegistryObject<SoundEvent> HAZARD_MAGMA_PUDDLE = register("hazard_magma_puddle");
+    public static final RegistryObject<SoundEvent> HAZARD_VAPOR_CLOUD = register("hazard_vapor_cloud");
+    public static final RegistryObject<SoundEvent> HAZARD_FROST_SPORE = register("hazard_frost_spore");
+    public static final RegistryObject<SoundEvent> HAZARD_SPORE_BATTERY = register("hazard_spore_battery");
+
     // Voice sounds — replace .ogg files with real voice acting
-    public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");
-    public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");
+    public static final RegistryObject<SoundEvent> RELIC_VOICE_FIRST = register("relic_voice_first");    public static final RegistryObject<SoundEvent> RELIC_VOICE_CURIOUS = register("relic_voice_curious");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_ANCIENT = register("relic_voice_ancient");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_WARM = register("relic_voice_warm");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_DARK = register("relic_voice_dark");

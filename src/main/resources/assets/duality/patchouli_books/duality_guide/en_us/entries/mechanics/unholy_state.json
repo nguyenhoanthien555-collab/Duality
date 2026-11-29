@@ -6,22 +6,27 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(5)Unholy$() is the state of $(o)aggression, corruption, and darkness$().$(br2)You deal more damage and move faster, but corruption builds over time.$(br2)Corruption builds at $(5)+5 per 5 seconds$().$(br2)The $(5)Balance Gauge$() drifts toward $(5)Dark$() — attacks shift it faster ($(c)-12 per hit$()).$(br2)High corruption = more damage, but $(4)reduced healing$(). Manage this trade-off."
+      "text": "$(5)Unholy$() is the state of $(o)aggression, corruption and darkness$().$(br2)You hit harder and move faster, and $(5)Corruption$() accumulates while you fight — $(l)+3$() every $(o)3 seconds$() in combat. See $(l)Corruption$() for the full ledger.$(br2)The $(5)Balance Gauge$() drifts $(5)Dark$() while you are in this state, and each of your hits nudges it $(c)1$() further that way.$(br2)High corruption means more damage and $(4)weaker healing$()."
     },
     {
       "type": "patchouli:text",
       "title": "Corrupted Power",
-      "text": "$(5)Damage scales with corruption$():$(li)$(c)+10%$() base bonus$(li)Up to $(c)+25%$() at max corruption (100%)$(br2)At max corruption, you deal 25% more damage with every attack.$(br2)But healing is reduced by up to $(4)50%$() — the darker you become, the harder it is to recover."
+      "text": "Your damage bonus has a ceiling of $(l)+10%$(), raised $(l)6%$() by every equipped dark item. Corruption decides how much of that ceiling you actually get — $(o)half$() of it at 0, all of it at 100.$(br2)$(li)Bare — $(c)+5%$() to $(c)+10%$()$(li)Four dark items — $(c)+17%$() to $(c)+34%$()$(br2)$(4)Dark items cost you flesh.$() Each one removes $(c)1 heart$() of maximum health for as long as you stay Unholy."
     },
     {
       "type": "patchouli:text",
       "title": "Shadow Veil",
-      "text": "$(5)Permanent speed boost$() in Unholy state:$(li)$(c)+20%$() movement speed always$(li)$(c)+30%$() in darkness (light ≤ 7)$(br2)Perfect for exploration, chasing enemies, or escaping dangerous situations.$(br2)Stacks with other speed effects."
+      "text": "$(5)Permanent speed boost$() in Unholy state:$(li)$(c)+20%$() movement speed always$(li)$(c)+30%$() in darkness (light level $(o)7$() or below)$(br2)Perfect for exploration, running enemies down, or leaving a fight you have decided against.$(br2)It stacks with other speed effects, and it is checked against the light at your feet — stepping into a lit room drops you back to 20%."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Life Steal",
+      "text": "At $(l)50$() corruption and above, every hit you land heals you for $(c)15%$() of the damage dealt, with a floor of half a heart.$(br2)It needs no item and no button — it switches itself on when the meter crosses 50 and off again when it drops below.$(br2)Between this and $(o)Soul Eater$(), a corrupted Unholy player in a crowd can outheal a Holy one standing still. Losing the meter to a Burst costs you both."
     },
     {
       "type": "patchouli:text",
       "title": "Corruption Mark & Soul Eater",
-      "text": "$(5)Corruption Mark$():$(li)$(c)15% chance$() per hit to mark a target$(li)3 marks = $(c)AoE burst$() (6 magic damage + Weakness)$(li)Adds +5 corruption to you$(br2)$(5)Soul Eater$():$(li)Killing an enemy heals $(c)2 hearts$()$(li)Grants Speed II + Strength I (3s)"
+      "text": "$(5)Corruption Mark$():$(li)$(c)15% chance$() per hit to mark a target$(li)3 marks on one enemy detonate for $(c)6$() magic damage in a $(o)3.5 block$() radius, plus Weakness$(li)The blast adds $(c)+5$() corruption to you$(br2)$(5)Soul Eater$() — any kill in Unholy:$(li)Heals $(c)2 hearts$()$(li)Speed II and Strength I for $(o)4 seconds$()$(li)Regeneration I for $(o)2 seconds$()"
     }
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "LSL",
+    " E "
+  ],
+  "key": {
+    "R": {
+      "item": "duality:radiant_crystal"
+    },
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "S": {
+      "item": "duality:solar_essence"
+    },
+    "E": {
+      "item": "duality:greater_essence"
+    }
+  },
+  "result": {
+    "item": "duality:astral_fang",
+    "count": 1
+  }
+}

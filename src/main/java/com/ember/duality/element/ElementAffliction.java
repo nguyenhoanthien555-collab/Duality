@@ -98,6 +98,20 @@ public final class ElementAffliction {
         this.intensity = Math.min(Math.max(1, intensity), maxAllowed);
     }
 
+    /**
+     * What this affliction's intensity becomes when a source re-applies at {@code requested}: the
+     * stronger of the two, under the element's ceiling. A pure query, so the value can be shown to the
+     * cancellable pre-application event before anything mutates.
+     *
+     * <p>The stronger rather than simply the newer, because re-application is not re-creation. A weak
+     * source arriving second — an ambient environmental tick, a Basic charm, a stray monster spell —
+     * must not strip an aura a player paid a Charm rung for. Intensity therefore only ever rises for as
+     * long as the affliction lives, and decay is the only thing that brings it down.
+     */
+    public int escalatedIntensity(int requested, int maxAllowed) {
+        return Math.min(Math.max(this.intensity, Math.max(1, requested)), maxAllowed);
+    }
+
     public void addStacks(int count, int maxAllowed) {
         this.stackCount = Math.min(Math.max(1, this.stackCount + count), maxAllowed);
     }

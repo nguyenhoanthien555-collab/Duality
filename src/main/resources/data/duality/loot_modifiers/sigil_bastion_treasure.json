@@ -1,0 +1,18 @@
+{
+  "type": "duality:add_one_of",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/bastion_treasure" }
+  ],
+  "chance": 0.002,
+  "items": [
+    "duality:infernal_sigil",
+    "duality:tidal_sigil",
+    "duality:verdant_sigil",
+    "duality:storm_sigil",
+    "duality:frost_sigil",
+    "duality:seismic_sigil",
+    "duality:tempest_sigil",
+    "duality:solar_sigil",
+    "duality:abyssal_sigil"
+  ]
+}

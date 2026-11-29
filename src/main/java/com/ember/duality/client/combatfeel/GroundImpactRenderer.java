@@ -11,11 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Random;
 
 /**
- * Renders ground impact bursts — dust, stone shards, elemental
- * effects radiating from a point of impact.
- *
- * Supports styles: dust, stone, holy, dark, lava, snow.
- * Radius and particle count are profile-configurable.
+ * Restrained ground impact burst renderer (2-3 particles max).
  */
 public final class GroundImpactRenderer {
 
@@ -23,27 +19,21 @@ public final class GroundImpactRenderer {
 
     private GroundImpactRenderer() {}
 
-    /** Emit a ground impact burst. */
+    /** Emit a small ground impact burst. */
     public static void burst(CombatFeelProfile profile, CombatFeelContext context) {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
 
         Vec3 pos = getCenter(context);
         ParticleOptions particle = resolveStyle(profile.getPreset());
-        double radius = profile.getRadius();
-        float strength = profile.getStrength();
-        int count = (int) (20 * strength * (radius / 3.0));
-        count = Math.min(count, 120);
+        int count = 2;
 
-        // Ring burst outward
         for (int i = 0; i < count; i++) {
             double angle = RNG.nextDouble() * Math.PI * 2;
-            double dist = RNG.nextDouble() * radius;
+            double dist = RNG.nextDouble() * 0.5;
             double x = pos.x + Math.cos(angle) * dist;
             double z = pos.z + Math.sin(angle) * dist;
-            double vx = Math.cos(angle) * 0.15 * (dist / radius);
-            double vz = Math.sin(angle) * 0.15 * (dist / radius);
-            level.addParticle(particle, x, pos.y + 0.05, z, vx, 0.05 + RNG.nextDouble() * 0.15, vz);
+            level.addParticle(particle, x, pos.y + 0.05, z, 0, 0.02, 0);
         }
     }
 
@@ -57,12 +47,8 @@ public final class GroundImpactRenderer {
     private static ParticleOptions resolveStyle(String preset) {
         if (preset == null) return ParticleTypes.CLOUD;
         return switch (preset) {
-            case "dust" -> ParticleTypes.CLOUD;
             case "stone" -> ParticleTypes.WHITE_ASH;
             case "holy" -> ParticleTypes.END_ROD;
-            case "dark" -> ParticleTypes.SOUL;
-            case "lava" -> ParticleTypes.LAVA;
-            case "snow" -> ParticleTypes.SNOWFLAKE;
             default -> ParticleTypes.CLOUD;
         };
     }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CFD",
+    " C "
+  ],
+  "key": {
+    "C": { "item": "minecraft:coal" },
+    "F": { "item": "duality:relic_fragment" },
+    "D": { "item": "duality:dark_piece" }
+  },
+  "result": { "item": "duality:umbra_mote", "count": 1 }
+}

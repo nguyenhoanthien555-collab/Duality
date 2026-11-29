@@ -43,12 +43,24 @@ public final class BossBarRenderer {
     private static final float FLASH_DECAY = 0.08f;
     private static final int PHASE_DISPLAY_TICKS = 40;
 
+    /**
+     * The ordinary vanilla Warden is bridged into the Boss Framework by WardenBossHandler so it
+     * keeps its Echo Core drop, codex unlock and boss music — but it was never meant to carry an
+     * on-screen health bar. Suppress its bar here only. The Warden Dragon boss draws its own native
+     * {@link net.minecraft.server.level.ServerBossEvent} on the entity and never routes through this
+     * renderer, so it is unaffected.
+     */
+    private static final ResourceLocation VANILLA_WARDEN_BOSS_ID = new ResourceLocation("duality", "warden");
+
     private BossBarRenderer() {}
 
     // ===== UPDATE =====
 
     /** Update the current boss context from dispatch. */
     public static void update(BossContext context, String action) {
+        if (VANILLA_WARDEN_BOSS_ID.equals(context.getProfile().getBossId())) {
+            return;
+        }
         switch (action) {
             case "spawned", "phase_changed", "enraged" -> {
                 if (currentBoss == null || !currentBoss.getBossUuid().equals(context.getBossUuid())) {
@@ -87,7 +99,7 @@ public final class BossBarRenderer {
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay().id() != VanillaGuiOverlay.HOTBAR.id()) return;
+        if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
         if (currentBoss == null) return;
 
         Minecraft mc = Minecraft.getInstance();
