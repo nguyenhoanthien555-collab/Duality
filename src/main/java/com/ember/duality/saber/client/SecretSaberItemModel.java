@@ -1,34 +1,38 @@
 package com.ember.duality.saber.client;
 
-import com.ember.duality.Duality;
 import com.ember.duality.saber.SecretSaberItem;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * The held saber's model — one rig, one animation set, resolved by explicit paths in the
- * {@code duality} namespace the way {@code WardenDragonRollbackModel} resolves the dragon.
+ * Shared sculpted {@code poly_mesh} model for both Zero Saber variants (Z Saber &amp; ZX Saber)
+ * under the isolated {@code duality_saber} namespace.
  *
- * <p>The two tiers are a material difference, not a rig difference: GREEN and BLACK share this geo
- * and this animation set (the brief demands identical movesets), so the model answers with the one
- * geometry and the base texture; the tier's texture choice happens in
- * {@link SecretSaberItemRenderer}, which is the only place in the render path that can see the
- * ItemStack being rendered.
- *
- * <p>Explicit {@link ResourceLocation}s instead of {@code DefaultedEntityGeoModel} so the asset
- * test can pin the exact paths the code resolves, and so nothing about the render depends on
- * GeckoLib's default-path conventions.
+ * <p>No slash or bob animations exist: the weapon renders statically and swings cleanly with
+ * vanilla arm motion only. The six 256x256 textures split hilt, fullbright core blade, and
+ * additive plasma aura cleanly per tier.
  */
 public final class SecretSaberItemModel extends GeoModel<SecretSaberItem> {
 
-    static final ResourceLocation GEO = ResourceLocation.fromNamespaceAndPath(Duality.MOD_ID,
-            "geo/entity/secret_saber.geo.json");
-    static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(Duality.MOD_ID,
-            "animations/entity/secret_saber.animation.json");
-    static final ResourceLocation TEXTURE_GREEN = ResourceLocation.fromNamespaceAndPath(Duality.MOD_ID,
-            "textures/entity/secret_saber.png");
-    static final ResourceLocation TEXTURE_BLACK = ResourceLocation.fromNamespaceAndPath(Duality.MOD_ID,
-            "textures/entity/secret_saber_black.png");
+    static final ResourceLocation GEO = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "geo/entity/secret_saber.geo.json");
+    static final ResourceLocation ANIMATION = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "animations/entity/secret_saber.animation.json");
+
+    static final ResourceLocation HILT_GREEN = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/z_saber_hilt.png");
+    static final ResourceLocation HILT_BLACK = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/zx_saber_hilt.png");
+
+    static final ResourceLocation BLADE_GREEN = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/z_saber_blade.png");
+    static final ResourceLocation BLADE_BLACK = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/zx_saber_blade.png");
+
+    static final ResourceLocation AURA_GREEN = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/z_saber_aura.png");
+    static final ResourceLocation AURA_BLACK = ResourceLocation.fromNamespaceAndPath(
+            SaberGeoModelFactory.NAMESPACE, "textures/entity/zx_saber_aura.png");
 
     @Override
     public ResourceLocation getModelResource(SecretSaberItem animatable) {
@@ -40,12 +44,8 @@ public final class SecretSaberItemModel extends GeoModel<SecretSaberItem> {
         return ANIMATION;
     }
 
-    /**
-     * The base GREEN texture. The tier-aware override lives in the renderer; this default is what
-     * a stack-less render (if any code path ever produces one) falls back to.
-     */
     @Override
     public ResourceLocation getTextureResource(SecretSaberItem animatable) {
-        return TEXTURE_GREEN;
+        return HILT_GREEN;
     }
 }

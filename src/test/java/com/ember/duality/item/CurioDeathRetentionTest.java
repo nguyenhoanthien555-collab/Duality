@@ -194,6 +194,6 @@ class CurioDeathRetentionTest {
     }
 
     private static String read(String path) throws IOException {
-        return new String(Files.readAllBytes(Path.of(path)), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(Path.of(path)), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }

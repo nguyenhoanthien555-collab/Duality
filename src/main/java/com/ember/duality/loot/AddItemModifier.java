@@ -65,6 +65,10 @@ public class AddItemModifier extends LootModifier {
     @Override
     protected @NotNull ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         boolean isRelic = this.item == com.ember.duality.registry.ModItems.THE_CALL_OF_GOD.get();
+        if (this.item == com.ember.duality.registry.ModItems.SECRET_SABER.get()
+                && !com.ember.duality.registry.DualityConfig.saberEnabled()) {
+            return generatedLoot;
+        }
         float rolled = isRelic ? configuredRelicChance(context.getQueriedLootTableId(), this.chance) : this.chance;
 
         if (context.getRandom().nextFloat() < rolled) {

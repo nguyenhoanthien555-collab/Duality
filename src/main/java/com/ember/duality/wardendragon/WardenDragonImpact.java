@@ -9,8 +9,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -83,7 +85,7 @@ public final class WardenDragonImpact {
 
         double bbWidth = dragon.getBbWidth();
         Vec3 origin = volumeOrigin(dragon, attack);
-        Vec3 axis = attack.isRadial() ? null : WardenDragonHitVolume.axis(attack, dragon.getYRot());
+        Vec3 axis = attack.isRadial() ? null : WardenDragonHitVolume.axis(attack, dragon.yBodyRot);
         double reachScale = marker == WardenDragonMarker.SECONDARY_IMPACT
                 ? attack.secondaryReachScale() : 1.0;
         double innerReach = reachScale > 1.0 ? attack.horizontalReach(bbWidth) : 0.0;
@@ -97,7 +99,12 @@ public final class WardenDragonImpact {
                 LivingEntity::getBoundingBox, reachScale, innerReach);
 
         boolean secondary = marker == WardenDragonMarker.SECONDARY_IMPACT;
+        boolean checkOcclusion = attack.emitsFromMouth();
+        int hit = 0;
         for (LivingEntity victim : victims) {
+            if (checkOcclusion && isOccluded(level, dragon, origin, victim.getEyePosition())) {
+                continue;
+            }
             spend(dragon, attack, victim, origin, secondary);
             effect(attack, marker, dragon, victim, origin);
             // The authored elemental moment of a marker attack is its second marker - "AoE @I,
@@ -105,8 +112,9 @@ public final class WardenDragonImpact {
             if (secondary) {
                 afflict(dragon, attack, victim);
             }
+            hit++;
         }
-        return victims.size();
+        return hit;
     }
 
     /**
@@ -127,7 +135,7 @@ public final class WardenDragonImpact {
 
         double bbWidth = dragon.getBbWidth();
         Vec3 origin = volumeOrigin(dragon, attack);
-        Vec3 axis = attack.isRadial() ? null : WardenDragonHitVolume.axis(attack, dragon.getYRot());
+        Vec3 axis = attack.isRadial() ? null : WardenDragonHitVolume.axis(attack, dragon.yBodyRot);
 
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class,
                 WardenDragonHitVolume.gatheringBox(attack, origin, bbWidth));
@@ -135,7 +143,12 @@ public final class WardenDragonImpact {
                 candidate -> candidate.isAlive() && !candidate.isSpectator() && !candidate.isAlliedTo(dragon),
                 LivingEntity::getBoundingBox);
 
+        boolean checkOcclusion = attack.emitsFromMouth();
+        int hit = 0;
         for (LivingEntity victim : victims) {
+            if (checkOcclusion && isOccluded(level, dragon, origin, victim.getEyePosition())) {
+                continue;
+            }
             int saved = victim.invulnerableTime;
             victim.invulnerableTime = 0;
             victim.hurt(dragon.level().damageSources().sonicBoom(dragon), attack.sustainDamage());
@@ -143,8 +156,9 @@ public final class WardenDragonImpact {
             // The stream's element rides every pulse, which is the authored semantics of the breath:
             // standing in the lane is what builds the aura, and stepping out is what ends it.
             afflict(dragon, attack, victim);
+            hit++;
         }
-        return victims.size();
+        return hit;
     }
 
     /**
@@ -160,7 +174,7 @@ public final class WardenDragonImpact {
     static Vec3 volumeOrigin(WardenDragonEntity dragon, WardenDragonAttack attack) {
         if (attack.emitsFromMouth()) {
             return WardenDragonHitVolume.mouthOrigin(
-                    dragon.position(), dragon.getBbHeight(), dragon.getYRot());
+                    dragon.position(), dragon.getBbHeight(), dragon.yBodyRot);
         }
         if (!attack.isAnchoredVolume()) {
             return WardenDragonHitVolume.origin(attack, dragon.position(), dragon.getBbHeight());
@@ -226,22 +240,22 @@ public final class WardenDragonImpact {
     private static void spend(WardenDragonEntity dragon, WardenDragonAttack attack, LivingEntity victim,
                               Vec3 origin, boolean secondary) {
         if (!secondary) {
-            deal(dragon, attack, victim, origin);
+            deal(dragon, attack, victim, origin, false);
             return;
         }
         int saved = victim.invulnerableTime;
         victim.invulnerableTime = 0;
-        deal(dragon, attack, victim, origin);
+        deal(dragon, attack, victim, origin, true);
         victim.invulnerableTime = saved;
     }
 
     private static void deal(WardenDragonEntity dragon, WardenDragonAttack attack, LivingEntity victim,
-                             Vec3 origin) {
+                             Vec3 origin, boolean secondary) {
         switch (attack.damageKind()) {
             // The ATTACK_DAMAGE attribute and ATTACK_KNOCKBACK, spent by vanilla's own melee path so that
             // enchantments, mob effects, shields and kill credit all behave the way they do for any mob.
             case MELEE -> dragon.doHurtTarget(victim);
-            case SONIC -> sonic(dragon, victim, origin);
+            case SONIC -> sonic(dragon, victim, origin, secondary);
         }
     }
 
@@ -309,21 +323,36 @@ public final class WardenDragonImpact {
     }
 
     /**
-     * Vanilla's sonic boom, reproduced: flat damage of a type armour does not reduce, then a push scaled
-     * down by the target's knockback resistance.
-     *
-     * <p>The push is measured from the volume's own origin rather than from the dragon's eyes, so the
-     * direction a victim is thrown matches the shape that selected it instead of being a second, slightly
-     * different idea of where the roar came from. Pushed whether or not the damage landed, which is what
-     * {@code SonicBoom.tick} does.
+     * Sonic boom impact with reduced primary knockback and a softer secondary shockwave to prevent
+     * the Phase I knockback treadmill.
      */
-    private static void sonic(WardenDragonEntity dragon, LivingEntity victim, Vec3 origin) {
-        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), WardenDragonAttack.SONIC_DAMAGE);
+    private static void sonic(WardenDragonEntity dragon, LivingEntity victim, Vec3 origin,
+                              boolean secondary) {
+        float damage = secondary
+                ? WardenDragonAttack.SONIC_SECONDARY_DAMAGE
+                : WardenDragonAttack.SONIC_DAMAGE;
+        double pushH = secondary
+                ? WardenDragonAttack.SONIC_SECONDARY_PUSH_HORIZONTAL
+                : WardenDragonAttack.SONIC_PUSH_HORIZONTAL;
+        double pushV = secondary
+                ? WardenDragonAttack.SONIC_SECONDARY_PUSH_VERTICAL
+                : WardenDragonAttack.SONIC_PUSH_VERTICAL;
+
+        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), damage);
 
         double resisted = 1.0 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-        Vec3 push = victim.getEyePosition().subtract(origin).normalize();
-        victim.push(push.x * WardenDragonAttack.SONIC_PUSH_HORIZONTAL * resisted,
-                push.y * WardenDragonAttack.SONIC_PUSH_VERTICAL * resisted,
-                push.z * WardenDragonAttack.SONIC_PUSH_HORIZONTAL * resisted);
+        Vec3 delta = victim.getEyePosition().subtract(origin);
+        if (delta.lengthSqr() < 1.0e-4) {
+            return;
+        }
+        Vec3 push = delta.normalize();
+        victim.push(push.x * pushH * resisted, push.y * pushV * resisted, push.z * pushH * resisted);
+    }
+
+    /** Line-of-sight collider raycast so thick arena piers block sonic and breath streams. */
+    private static boolean isOccluded(Level level, WardenDragonEntity dragon, Vec3 from, Vec3 to) {
+        HitResult result = level.clip(new ClipContext(from, to,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dragon));
+        return result.getType() == HitResult.Type.BLOCK;
     }
 }

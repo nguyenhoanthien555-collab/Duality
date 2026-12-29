@@ -81,6 +81,8 @@ public final class RendererManager {
         // entity id could read as marked. (A dimension change is NOT cleared — entity ids stay
         // session-unique, and the marks are still true of entities left behind in the old dim.)
         com.ember.duality.client.hud.BladeMarksClientData.clear();
+        com.ember.duality.worldgen.client.WardenDepthsVfxRenderer.clear();
+        com.ember.duality.saber.client.SaberHitVfxRenderer.clear();
         shutdownRenderers();
     }
 

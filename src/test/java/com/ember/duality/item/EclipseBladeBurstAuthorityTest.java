@@ -344,7 +344,7 @@ class EclipseBladeBurstAuthorityTest {
      * would break the body extraction.
      */
     private static String code() throws IOException {
-        String source = Files.readString(BLADE);
+        String source = Files.readString(BLADE).replace("\r\n", "\n");
         char[] out = source.toCharArray();
         int i = 0;
         while (i < out.length) {

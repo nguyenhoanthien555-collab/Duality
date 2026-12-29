@@ -89,6 +89,7 @@ public final class CpuLinearBlendSkinner {
                     + mesh.boneCount() * 16 + " floats (was "
                     + destination.length + ")");
         }
+        scratch.ensureCapacity(mesh);
         for (int bone = 0; bone < mesh.boneCount(); bone++) {
             Matrix4fc current = Objects.requireNonNull(currentBoneMatrices[bone],
                     "currentBoneMatrices[" + bone + "]");
@@ -106,7 +107,7 @@ public final class CpuLinearBlendSkinner {
                         + " contains non-finite data");
             }
             requireAffine(skin, "Skin matrix for bone " + bone);
-            float determinant = new Matrix3f().set(skin).determinant();
+            float determinant = scratch.normalMatrices[bone].set(skin).determinant();
             if (!Float.isFinite(determinant) || determinant == 0.0f) {
                 throw new IllegalArgumentException("Skin matrix for bone " + bone
                         + " is singular");

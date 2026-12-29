@@ -36,31 +36,30 @@ out vec2 texCoord0;
 out vec4 normal;
 
 void main() {
-    // Bind-pose linear-blend skinning - the exact operation CpuLinearBlendSkinner
-    // runs per influence: positions blend the raw skin matrices, normals blend
-    // each influence's inverse transpose and are normalized only after the
-    // weighted sum. Influence slots past the vertex's count carry weight 0.0,
-    // so their padded bone-0 matrices contribute nothing.
+    // Bind-pose linear-blend skinning optimized for rigid bone transforms: skip
+    // zero-weight padding influences (> 0.0001) and transform normals directly
+    // by mat3(uSkinMatrices[idx]) without 8x inverse(mat3) per vertex.
     vec4 bindPosition = vec4(Position, 1.0);
-    vec4 skinnedPosition =
-        (uSkinMatrices[int(SkinBonesLo.x)] * bindPosition) * SkinWeightsLo.x +
-        (uSkinMatrices[int(SkinBonesLo.y)] * bindPosition) * SkinWeightsLo.y +
-        (uSkinMatrices[int(SkinBonesLo.z)] * bindPosition) * SkinWeightsLo.z +
-        (uSkinMatrices[int(SkinBonesLo.w)] * bindPosition) * SkinWeightsLo.w +
-        (uSkinMatrices[int(SkinBonesHi.x)] * bindPosition) * SkinWeightsHi.x +
-        (uSkinMatrices[int(SkinBonesHi.y)] * bindPosition) * SkinWeightsHi.y +
-        (uSkinMatrices[int(SkinBonesHi.z)] * bindPosition) * SkinWeightsHi.z +
-        (uSkinMatrices[int(SkinBonesHi.w)] * bindPosition) * SkinWeightsHi.w;
-    vec3 skinnedNormal =
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesLo.x)]))) * Normal) * SkinWeightsLo.x +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesLo.y)]))) * Normal) * SkinWeightsLo.y +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesLo.z)]))) * Normal) * SkinWeightsLo.z +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesLo.w)]))) * Normal) * SkinWeightsLo.w +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesHi.x)]))) * Normal) * SkinWeightsHi.x +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesHi.y)]))) * Normal) * SkinWeightsHi.y +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesHi.z)]))) * Normal) * SkinWeightsHi.z +
-        (transpose(inverse(mat3(uSkinMatrices[int(SkinBonesHi.w)]))) * Normal) * SkinWeightsHi.w;
-    skinnedNormal = normalize(skinnedNormal);
+    vec4 skinnedPosition = vec4(0.0);
+    vec3 skinnedNormal = vec3(0.0);
+    float bones[8] = float[8](
+        SkinBonesLo.x, SkinBonesLo.y, SkinBonesLo.z, SkinBonesLo.w,
+        SkinBonesHi.x, SkinBonesHi.y, SkinBonesHi.z, SkinBonesHi.w
+    );
+    float weights[8] = float[8](
+        SkinWeightsLo.x, SkinWeightsLo.y, SkinWeightsLo.z, SkinWeightsLo.w,
+        SkinWeightsHi.x, SkinWeightsHi.y, SkinWeightsHi.z, SkinWeightsHi.w
+    );
+    for (int i = 0; i < 8; i++) {
+        float w = weights[i];
+        if (w > 0.0001) {
+            mat4 skin = uSkinMatrices[int(bones[i])];
+            skinnedPosition += (skin * bindPosition) * w;
+            skinnedNormal += (mat3(skin) * Normal) * w;
+        }
+    }
+    float normalLen = length(skinnedNormal);
+    skinnedNormal = normalLen > 1.0e-6 ? skinnedNormal / normalLen : Normal;
 
     // The pose arrives as ModelViewMat, exactly the matrix the CPU path bakes
     // into every vertex, so viewPosition and viewNormal match the CPU-emitted

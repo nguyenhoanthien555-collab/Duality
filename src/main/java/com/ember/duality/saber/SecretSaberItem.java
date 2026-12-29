@@ -1,89 +1,125 @@
 package com.ember.duality.saber;
 
+import com.ember.duality.registry.DualityConfig;
+import com.ember.duality.registry.ModSounds;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 /**
- * The Secret Saber — a compact hilt that projects a long, clean energy blade: GREEN in the base
- * form (Z Saber), BLACK once upgraded (ZX Saber; power, never Darkness). It is an independent secret
- * weapon, deliberately outside every family the mod already has: not a tenth Primordial Trident
- * Aspect, not a faction weapon, not an elemental focus. Its element and alignment are intentionally
- * unresolved — the tooltip says {@code ???} and nothing in this class ever calls {@code ElementAPI},
- * so the saber generates no afflictions and no reaction, by construction rather than by discipline.
+ * The Secret Saber — a sculpted cyber-katana projecting a dual-layer energy blade:
+ * <b>Z Saber</b> ({@link SaberTier#GREEN}: emerald plasma, 9.0 dmg, 2.4 spd, 15% armor bypass) and
+ * <b>ZX Saber</b> ({@link SaberTier#BLACK}: obsidian-black core with white-violet edge, 13.0 dmg,
+ * 2.6 spd, 15% armor bypass + 20% crit damage).
  *
- * <p><b>Combat.</b> A plain vanilla Netherite-tier sword: left-click connects for honest melee
- * damage with no extra rider and no custom swing engine, so the saber is exactly as elemental as an
- * iron sword. Right-click does nothing.
- *
- * <p><b>Presentation.</b> The held weapon is a GeckoLib mesh (hilt + projected blade) that loops a
- * single IDLE clip; the projected blade is emissive, drawn by an auto-glowing layer keyed to a
- * {@code _glowmask} companion texture. The only things that differ between the two variants are the
- * blade colour, the display name and the rarity — all a function of the stack's {@link SaberTier}.
+ * <p>Deliberately outside every elemental and alignment system: no {@code ElementAPI}, no
+ * afflictions, no reactions. Presentation uses a static sculpted {@code poly_mesh} rig with clean
+ * vanilla arm swings only — zero sword-mesh slash clips and zero {@code getOrAssignId} NBT spam.
  */
 public class SecretSaberItem extends SwordItem implements GeoItem {
 
-    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("IDLE");
+    private static final Multimap<Attribute, AttributeModifier> Z_MODIFIERS = buildModifiers(SaberTier.GREEN);
+    private static final Multimap<Attribute, AttributeModifier> ZX_MODIFIERS = buildModifiers(SaberTier.BLACK);
+    private static final Map<LivingEntity, Long> LAST_SWING_SOUND_TICK = new WeakHashMap<>();
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public SecretSaberItem(Properties properties) {
-        // Netherite tier, fast: -1.6F attack speed mod puts the saber at the quick end of the sword
-        // family. Plain vanilla melee — no bonus line and no swing engine; the SaberTier is cosmetic
-        // only (name, rarity, blade colour).
-        super(Tiers.NETHERITE, 3, -1.6F, properties.stacksTo(1).fireResistant());
+        super(Tiers.NETHERITE, 4, (float) SaberTier.GREEN.attackSpeedModifier(),
+                properties.stacksTo(1).fireResistant());
     }
 
-    // ------------------------------------------------------------------
-    // Identity
-    // ------------------------------------------------------------------
+    private static Multimap<Attribute, AttributeModifier> buildModifiers(SaberTier tier) {
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                tier.attackDamageModifier(), AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                tier.attackSpeedModifier(), AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
 
-    /**
-     * The classification mystery, rendered. Element and alignment are shown as question marks — not
-     * because they are hidden by progression, but because the weapon genuinely has neither. Two
-     * lines, no more: a huge tooltip explaining the mystery would be an explanation, and the mystery
-     * is the identity.
-     */
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot == EquipmentSlot.MAINHAND) {
+            return SaberTier.of(stack) == SaberTier.BLACK ? ZX_MODIFIERS : Z_MODIFIERS;
+        }
+        return super.getAttributeModifiers(slot, stack);
+    }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        Level level = entity.level();
+        if (!level.isClientSide && DualityConfig.saberEnabled()) {
+            long now = level.getGameTime();
+            Long last = LAST_SWING_SOUND_TICK.get(entity);
+            if (last == null || now - last >= 5L) {
+                LAST_SWING_SOUND_TICK.put(entity, now);
+                SaberTier tier = SaberTier.of(stack);
+                float pitch = 0.94F + level.random.nextFloat() * 0.12F;
+                level.playSound(null, entity.getX(), entity.getY() + entity.getBbHeight() * 0.6D,
+                        entity.getZ(),
+                        tier == SaberTier.BLACK
+                                ? ModSounds.SABER_SWING_ZX.get()
+                                : ModSounds.SABER_SWING_Z.get(),
+                        SoundSource.PLAYERS, 0.55F, pitch);
+            }
+        }
+        return false;
+    }
+
+    static void clearSwingCooldown(LivingEntity entity) {
+        LAST_SWING_SOUND_TICK.remove(entity);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
                                 TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        SaberTier tier = SaberTier.of(stack);
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Element: ")
+        tooltip.add(Component.translatable("tooltip.duality.secret_saber.element")
                 .withStyle(ChatFormatting.GRAY)
-                .append(Component.literal("???").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)));
-        tooltip.add(Component.literal("Alignment: ")
+                .append(Component.literal("???").withStyle(
+                        tier == SaberTier.BLACK ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN,
+                        ChatFormatting.BOLD)));
+        tooltip.add(Component.translatable("tooltip.duality.secret_saber.alignment")
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("????").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.BOLD)));
+        tooltip.add(Component.translatable(tier == SaberTier.BLACK
+                        ? "tooltip.duality.secret_saber.passive.zx"
+                        : "tooltip.duality.secret_saber.passive.z")
+                .withStyle(tier == SaberTier.BLACK ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GREEN));
         tooltip.add(Component.translatable("tooltip.duality.secret_saber.lore")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 
-    /**
-     * The display name, by tier: the base blade is the <b>Z Saber</b>, the upgraded blade the
-     * <b>ZX Saber</b>. Overridden because both variants share one registered item id, so the name is
-     * a function of the stack's {@link SaberTier} rather than of the registration — the same reason
-     * {@link #getRarity(ItemStack)} below is stack-derived.
-     */
     @Override
     public Component getName(ItemStack stack) {
         return Component.translatable(SaberTier.of(stack) == SaberTier.BLACK
@@ -91,24 +127,14 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
                 : "item.duality.secret_saber");
     }
 
-    /**
-     * The saber's rarity, by tier: RARE as found, and the black upgrade reads as the EPIC
-     * one-step-above it is. Overridden because {@code SwordItem} resolves rarity from the
-     * properties the stack was registered with, and a stack that upgrades in place must be able
-     * to grow past its registration.
-     */
     @Override
     public Rarity getRarity(ItemStack stack) {
         return SaberTier.of(stack) == SaberTier.BLACK ? Rarity.EPIC : Rarity.RARE;
     }
 
-    // ------------------------------------------------------------------
-    // GeckoLib: the held weapon is the real mesh — a single looping idle
-    // ------------------------------------------------------------------
-
     @Override
-    public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
             private final BlockEntityWithoutLevelRenderer renderer =
                     new com.ember.duality.saber.client.SecretSaberItemRenderer();
 
@@ -119,33 +145,9 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
         });
     }
 
-    /**
-     * The per-stack GeckoLib id, assigned once on the server. The renderer keys each held saber's
-     * animation manager to this id, and the slash trigger resolves the same id on every client —
-     * without it, distinct saber stacks would share one manager 0 and two wielders' swings would
-     * fight over a single controller state.
-     */
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
-                              int slot, boolean selected) {
-        if (level instanceof ServerLevel serverLevel) {
-            GeoItem.getOrAssignId(stack, serverLevel);
-        }
-    }
-
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // No swing engine — the held mesh just loops its rest pose. One controller, named "main"
-        // (the id the renderer resolves), running the idle predicate.
-        AnimationController<SecretSaberItem> main =
-                new AnimationController<>(this, "main", 0, this::idleAnimation);
-        controllers.add(main);
-    }
-
-    /** The rest state: whatever the controller is not busy doing, the saber idles. */
-    protected PlayState idleAnimation(AnimationState<SecretSaberItem> state) {
-        state.setAndContinue(ANIM_IDLE);
-        return PlayState.CONTINUE;
+        // Intentionally empty: static sculpted cyber-katana rig uses clean vanilla arm swings only.
     }
 
     @Override

@@ -1,15 +1,21 @@
 package com.ember.duality.worldgen;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Server-authoritative record of every Warden Depths encounter: what it holds, how far through it is,
@@ -42,6 +48,18 @@ public class WardenDepthsData extends SavedData {
     private static final String TAG_TOTAL = "Total";
     private static final String TAG_KILLED = "Killed";
     private static final String TAG_REWARDED = "Rewarded";
+    private static final String TAG_MOB_IDS = "MobIds";
+    private static final String TAG_RESPAWN_ATTEMPTS = "RespawnAttempts";
+
+    private static final String TAG_ACTIVE_BOSSES = "ActiveBosses";
+    private static final String TAG_BOSS_UUID = "BossUuid";
+    private static final String TAG_BOSS_LAST_POS = "BossLastPos";
+
+    private static final String TAG_PLAYER_PLACED = "PlayerPlaced";
+    private static final String TAG_POSITIONS = "Positions";
+
+    /** Hard cap per dungeon on tracked player-placed block positions. */
+    public static final int MAX_PLAYER_PLACED_PER_DUNGEON = 4096;
 
     /**
      * The retired layout, still read so a save from before the encounter record keeps its cleared rooms.
@@ -63,6 +81,10 @@ public class WardenDepthsData extends SavedData {
     private final Set<Long> gatesOpened = new HashSet<>();
     /** Dungeon origins whose world event has already fired. A dungeon is only ever discovered once. */
     private final Set<Long> awakened = new HashSet<>();
+    /** Arena origins with a currently persisted live/unloaded boss record. */
+    private final Map<Long, BossRecord> activeBosses = new HashMap<>();
+    /** Dungeon origins -> packed block positions placed by players inside that dungeon. */
+    private final Map<Long, Set<Long>> playerPlacedBlocks = new HashMap<>();
     /** Game time of the most recent awakening, for the cooldown between them. */
     private long lastAwakening = NEVER;
 
@@ -87,9 +109,22 @@ public class WardenDepthsData extends SavedData {
         ListTag encounterTags = tag.getList(TAG_ENCOUNTERS, Tag.TAG_COMPOUND);
         for (int i = 0; i < encounterTags.size(); i++) {
             CompoundTag entry = encounterTags.getCompound(i);
-            Encounter encounter = new Encounter(entry.getLong(TAG_DUNGEON), entry.getInt(TAG_TOTAL));
-            encounter.killed = entry.getInt(TAG_KILLED);
+            int total = Math.max(0, entry.getInt(TAG_TOTAL));
+            int killed = Math.max(0, entry.getInt(TAG_KILLED));
+            if (total > 0 && killed > total) {
+                killed = total;
+            }
+            Encounter encounter = new Encounter(entry.getLong(TAG_DUNGEON), total);
+            encounter.killed = killed;
             encounter.rewarded = entry.getBoolean(TAG_REWARDED);
+            encounter.respawnAttempts = Math.max(0, entry.getInt(TAG_RESPAWN_ATTEMPTS));
+            ListTag mobTags = entry.getList(TAG_MOB_IDS, Tag.TAG_STRING);
+            for (int m = 0; m < mobTags.size(); m++) {
+                UUID parsed = safeParseUuid(mobTags.getString(m));
+                if (parsed != null && !encounter.mobIds.contains(parsed)) {
+                    encounter.mobIds.add(parsed);
+                }
+            }
             data.encounters.put(entry.getLong(TAG_KEY), encounter);
         }
 
@@ -116,7 +151,45 @@ public class WardenDepthsData extends SavedData {
             data.lastAwakening = tag.getLong(TAG_LAST_AWAKENING);
         }
 
+        ListTag bossTags = tag.getList(TAG_ACTIVE_BOSSES, Tag.TAG_COMPOUND);
+        for (int i = 0; i < bossTags.size(); i++) {
+            CompoundTag entry = bossTags.getCompound(i);
+            UUID uuid = safeParseUuid(entry.getString(TAG_BOSS_UUID));
+            if (uuid != null) {
+                data.activeBosses.put(entry.getLong(TAG_KEY),
+                        new BossRecord(uuid, entry.getLong(TAG_BOSS_LAST_POS)));
+            }
+        }
+
+        ListTag placedTags = tag.getList(TAG_PLAYER_PLACED, Tag.TAG_COMPOUND);
+        for (int i = 0; i < placedTags.size(); i++) {
+            CompoundTag entry = placedTags.getCompound(i);
+            long dungeonKey = entry.getLong(TAG_DUNGEON);
+            long[] positions = entry.getLongArray(TAG_POSITIONS);
+            if (positions.length > 0) {
+                Set<Long> set = new HashSet<>(Math.min(positions.length, MAX_PLAYER_PLACED_PER_DUNGEON));
+                for (long packed : positions) {
+                    if (set.size() >= MAX_PLAYER_PLACED_PER_DUNGEON) {
+                        break;
+                    }
+                    set.add(packed);
+                }
+                data.playerPlacedBlocks.put(dungeonKey, set);
+            }
+        }
+
         return data;
+    }
+
+    private static UUID safeParseUuid(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     @Override
@@ -129,6 +202,14 @@ public class WardenDepthsData extends SavedData {
             entry.putInt(TAG_TOTAL, encounter.total);
             entry.putInt(TAG_KILLED, encounter.killed);
             entry.putBoolean(TAG_REWARDED, encounter.rewarded);
+            entry.putInt(TAG_RESPAWN_ATTEMPTS, encounter.respawnAttempts);
+            if (!encounter.mobIds.isEmpty()) {
+                ListTag mobTags = new ListTag();
+                for (UUID mobId : encounter.mobIds) {
+                    mobTags.add(StringTag.valueOf(mobId.toString()));
+                }
+                entry.put(TAG_MOB_IDS, mobTags);
+            }
             encounterTags.add(entry);
         });
         tag.put(TAG_ENCOUNTERS, encounterTags);
@@ -136,6 +217,29 @@ public class WardenDepthsData extends SavedData {
         tag.putLongArray(TAG_GATES, this.gatesOpened.stream().mapToLong(Long::longValue).toArray());
         tag.putLongArray(TAG_AWAKENED, this.awakened.stream().mapToLong(Long::longValue).toArray());
         tag.putLong(TAG_LAST_AWAKENING, this.lastAwakening);
+
+        ListTag bossTags = new ListTag();
+        this.activeBosses.forEach((arenaKey, record) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putLong(TAG_KEY, arenaKey);
+            entry.putString(TAG_BOSS_UUID, record.uuid.toString());
+            entry.putLong(TAG_BOSS_LAST_POS, record.lastPos);
+            bossTags.add(entry);
+        });
+        tag.put(TAG_ACTIVE_BOSSES, bossTags);
+
+        ListTag placedTags = new ListTag();
+        this.playerPlacedBlocks.forEach((dungeonKey, positions) -> {
+            if (positions.isEmpty()) {
+                return;
+            }
+            CompoundTag entry = new CompoundTag();
+            entry.putLong(TAG_DUNGEON, dungeonKey);
+            entry.putLongArray(TAG_POSITIONS, positions.stream().mapToLong(Long::longValue).toArray());
+            placedTags.add(entry);
+        });
+        tag.put(TAG_PLAYER_PLACED, placedTags);
+
         return tag;
     }
 
@@ -150,13 +254,124 @@ public class WardenDepthsData extends SavedData {
      * @return true only when this call opened the encounter, so a caller can react once
      */
     public boolean beginEncounter(long key, long dungeon, int placed) {
+        return beginEncounter(key, dungeon, placed, List.of());
+    }
+
+    /**
+     * Opens an encounter with its actually placed mob count and the UUIDs of the spawned garrison mobs.
+     *
+     * @return true only when this call opened the encounter, so a caller can react once
+     */
+    public boolean beginEncounter(long key, long dungeon, int placed, List<UUID> mobIds) {
         // Nothing was placed, so there is nothing to clear: leave the encounter unopened rather than
         // recording a room that would read as finished the moment it was looked at.
         if (placed <= 0 || this.encounters.containsKey(key)) {
             return false;
         }
 
-        this.encounters.put(key, new Encounter(dungeon, placed));
+        Encounter encounter = new Encounter(dungeon, placed);
+        if (mobIds != null) {
+            for (UUID id : mobIds) {
+                if (id != null && !encounter.mobIds.contains(id)) {
+                    encounter.mobIds.add(id);
+                }
+            }
+        }
+        this.encounters.put(key, encounter);
+        setDirty();
+        return true;
+    }
+
+    /** Returns an immutable snapshot of active tracked mob UUIDs for {@code key}. */
+    public List<UUID> mobIdsOf(long key) {
+        Encounter encounter = this.encounters.get(key);
+        return encounter == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(encounter.mobIds));
+    }
+
+    /** Replaces the active tracked mob UUID list for {@code key}. */
+    public void replaceMobIds(long key, List<UUID> ids) {
+        Encounter encounter = this.encounters.get(key);
+        if (encounter == null) {
+            return;
+        }
+        encounter.mobIds.clear();
+        if (ids != null) {
+            for (UUID id : ids) {
+                if (id != null && !encounter.mobIds.contains(id)) {
+                    encounter.mobIds.add(id);
+                }
+            }
+        }
+        setDirty();
+    }
+
+    /** Updates tracked mob identity when a garrison mob converts (e.g. zombie -> drowned). */
+    public void replaceMobId(long key, UUID oldId, UUID newId) {
+        Encounter encounter = this.encounters.get(key);
+        if (encounter == null || newId == null) {
+            return;
+        }
+        boolean changed = false;
+        if (oldId != null) {
+            changed = encounter.mobIds.remove(oldId);
+        }
+        if (!encounter.mobIds.contains(newId)) {
+            encounter.mobIds.add(newId);
+            changed = true;
+        }
+        if (changed) {
+            setDirty();
+        }
+    }
+
+    /** How many missing-mob respawn retries have already been attempted for {@code key}. */
+    public int respawnAttempts(long key) {
+        Encounter encounter = this.encounters.get(key);
+        return encounter == null ? 0 : encounter.respawnAttempts;
+    }
+
+    /** Increments and persists the missing-mob respawn attempt counter for {@code key}. */
+    public int incrementRespawnAttempts(long key) {
+        Encounter encounter = this.encounters.get(key);
+        if (encounter == null) {
+            return 0;
+        }
+        encounter.respawnAttempts++;
+        setDirty();
+        return encounter.respawnAttempts;
+    }
+
+    /**
+     * Credits {@code count} vanished mobs as killed (clamped to {@code total}) so a room can never
+     * deadlock after a discard/despawn/capped retry.
+     *
+     * @return true only if this call transitioned the encounter to cleared
+     */
+    public boolean creditKills(long key, int count) {
+        Encounter encounter = this.encounters.get(key);
+        if (encounter == null || count <= 0 || encounter.total <= 0 || encounter.killed >= encounter.total) {
+            return false;
+        }
+        encounter.killed = Math.min(encounter.total, encounter.killed + count);
+        if (encounter.killed >= encounter.total) {
+            encounter.mobIds.clear();
+        }
+        setDirty();
+        return encounter.killed >= encounter.total;
+    }
+
+    /**
+     * Completes an active room immediately (e.g. under {@code Difficulty.PEACEFUL}), clearing tracked UUIDs.
+     *
+     * @return true only if this call transitioned the encounter to cleared
+     */
+    public boolean forceClear(long key) {
+        Encounter encounter = this.encounters.get(key);
+        if (encounter == null || encounter.total <= 0 || encounter.killed >= encounter.total) {
+            return false;
+        }
+        encounter.killed = encounter.total;
+        encounter.mobIds.clear();
         setDirty();
         return true;
     }
@@ -188,6 +403,14 @@ public class WardenDepthsData extends SavedData {
      * @return true only on the death that clears the encounter, so a caller can react once
      */
     public boolean recordKill(long key) {
+        return recordKill(key, null);
+    }
+
+    /**
+     * Records one of {@code key}'s mobs as dead, removes its UUID from tracking, and reports whether
+     * that emptied the encounter.
+     */
+    public boolean recordKill(long key, UUID mobId) {
         Encounter encounter = this.encounters.get(key);
 
         // No record means no authority over this room: it was never opened here, so it cannot be closed.
@@ -195,7 +418,13 @@ public class WardenDepthsData extends SavedData {
             return false;
         }
 
+        if (mobId != null) {
+            encounter.mobIds.remove(mobId);
+        }
         encounter.killed++;
+        if (encounter.killed >= encounter.total) {
+            encounter.mobIds.clear();
+        }
         setDirty();
         return encounter.killed >= encounter.total;
     }
@@ -270,12 +499,98 @@ public class WardenDepthsData extends SavedData {
      * @return true only on the first record, so a caller can react once
      */
     public boolean recordBossDefeat(long arena) {
+        this.activeBosses.remove(arena);
         if (!this.bossesDefeated.add(arena)) {
             return false;
         }
 
         setDirty();
         return true;
+    }
+
+    /** Persists the live boss UUID and its last known world position for chunk-unload duplicate protection. */
+    public void recordActiveBoss(long arena, UUID bossUuid, BlockPos pos) {
+        if (bossUuid == null || pos == null) {
+            return;
+        }
+        this.activeBosses.put(arena, new BossRecord(bossUuid, pos.asLong()));
+        setDirty();
+    }
+
+    /** Updates the last known position of a persisted arena boss when seen alive in a loaded chunk. */
+    public void updateActiveBossPos(long arena, BlockPos pos) {
+        BossRecord record = this.activeBosses.get(arena);
+        if (record == null || pos == null) {
+            return;
+        }
+        long packed = pos.asLong();
+        if (record.lastPos != packed) {
+            record.lastPos = packed;
+            setDirty();
+        }
+    }
+
+    /** Clears the persisted active boss record for {@code arena}. */
+    public void clearActiveBoss(long arena) {
+        if (this.activeBosses.remove(arena) != null) {
+            setDirty();
+        }
+    }
+
+    /** Returns the persisted active boss UUID for {@code arena}, or null. */
+    public UUID activeBossUuid(long arena) {
+        BossRecord record = this.activeBosses.get(arena);
+        return record == null ? null : record.uuid;
+    }
+
+    /** Returns the persisted last known world position of {@code arena}'s boss, or null. */
+    public BlockPos activeBossLastPos(long arena) {
+        BossRecord record = this.activeBosses.get(arena);
+        return record == null ? null : BlockPos.of(record.lastPos);
+    }
+
+    /** Records a player-placed block inside {@code dungeon}, capped at {@link #MAX_PLAYER_PLACED_PER_DUNGEON}. */
+    public boolean recordPlayerPlaced(long dungeon, BlockPos pos) {
+        if (pos == null) {
+            return false;
+        }
+        Set<Long> set = this.playerPlacedBlocks.computeIfAbsent(dungeon, unused -> new HashSet<>());
+        if (set.size() >= MAX_PLAYER_PLACED_PER_DUNGEON || !set.add(pos.asLong())) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    /** Whether {@code pos} was placed by a player inside {@code dungeon}. */
+    public boolean isPlayerPlaced(long dungeon, BlockPos pos) {
+        if (pos == null) {
+            return false;
+        }
+        Set<Long> set = this.playerPlacedBlocks.get(dungeon);
+        return set != null && set.contains(pos.asLong());
+    }
+
+    /** Removes {@code pos} from {@code dungeon}'s player-placed record when broken. */
+    public boolean removePlayerPlaced(long dungeon, BlockPos pos) {
+        if (pos == null) {
+            return false;
+        }
+        Set<Long> set = this.playerPlacedBlocks.get(dungeon);
+        if (set == null || !set.remove(pos.asLong())) {
+            return false;
+        }
+        if (set.isEmpty()) {
+            this.playerPlacedBlocks.remove(dungeon);
+        }
+        setDirty();
+        return true;
+    }
+
+    /** Number of tracked player-placed blocks inside {@code dungeon}. */
+    public int playerPlacedCount(long dungeon) {
+        Set<Long> set = this.playerPlacedBlocks.get(dungeon);
+        return set == null ? 0 : set.size();
     }
 
     /** Whether this arena's boss has been killed. A beaten arena stays beaten. */
@@ -392,12 +707,24 @@ public class WardenDepthsData extends SavedData {
         /** Mobs actually placed. 0 means the encounter exists only to carry a reward mark. */
         private final int total;
 
+        private final List<UUID> mobIds = new ArrayList<>();
+        private int respawnAttempts;
         private int killed;
         private boolean rewarded;
 
         Encounter(long dungeon, int total) {
             this.dungeon = dungeon;
             this.total = total;
+        }
+    }
+
+    private static final class BossRecord {
+        private final UUID uuid;
+        private long lastPos;
+
+        BossRecord(UUID uuid, long lastPos) {
+            this.uuid = uuid;
+            this.lastPos = lastPos;
         }
     }
 }

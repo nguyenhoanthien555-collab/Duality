@@ -1,5 +1,6 @@
 package com.ember.duality.saber;
 
+import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModRecipeSerializers;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -16,26 +17,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The Secret Saber's one upgrade: the green saber plus an echo shard and a netherite ingot forges
- * the same weapon with its black blade — power, not a new item.
+ * The Secret Saber's one upgrade: Z Saber + Echo Shard + Netherite Ingot -> ZX Saber.
  *
- * <p>A {@link CustomRecipe} for the same reason {@code LegendaryUpgradeRecipe} is one: the result
- * is the player's own stack restamped, which a JSON recipe cannot express. There is exactly one
- * rung and no branch — {@link SaberTier} is not a ladder — so this is deliberately the smallest
- * member of the house's special-recipe family.
- *
- * <p>The match is exact in both directions, the rung's law: a black saber plus the materials does
- * not craft (there is no rung above BLACK), and a spare ingredient fails the match rather than
- * riding along. The cost is chosen to be discovered, not hinted: nothing in any progression
- * screen mentions it, and a {@code CustomRecipe} never appears in the recipe book — the upgrade
- * exists to be found by experiment, which is the weapon's whole presentation.
+ * <p>Restamps the player's own stack ({@code copyWithCount(1)}) so enchantments, durability, and
+ * custom names carry over untouched. Exact match in both directions: only {@link SaberTier#GREEN}
+ * may upgrade, and extra ingredients fail the match.
  */
 public final class SaberUpgradeRecipe extends CustomRecipe {
 
-    /** The one rung's materials, keyed by item: an echo shard and a netherite ingot. */
-    private static Map<Item, Integer> cost() {
-        return Map.of(Items.ECHO_SHARD, 1, Items.NETHERITE_INGOT, 1);
-    }
+    private static final Map<Item, Integer> COST = Map.of(
+            Items.ECHO_SHARD, 1,
+            Items.NETHERITE_INGOT, 1);
 
     public SaberUpgradeRecipe(ResourceLocation id, CraftingBookCategory category) {
         super(id, category);
@@ -51,7 +43,6 @@ public final class SaberUpgradeRecipe extends CustomRecipe {
         return findUpgrade(container);
     }
 
-    /** Weapon plus two materials: three occupied slots is the smallest honest grid. */
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height >= 3;
@@ -63,6 +54,9 @@ public final class SaberUpgradeRecipe extends CustomRecipe {
     }
 
     private static ItemStack findUpgrade(CraftingContainer container) {
+        if (!DualityConfig.saberEnabled()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack weapon = ItemStack.EMPTY;
         Map<Item, Integer> materials = new HashMap<>();
 
@@ -70,7 +64,7 @@ public final class SaberUpgradeRecipe extends CustomRecipe {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty()) continue;
             if (stack.getItem() instanceof SecretSaberItem) {
-                if (!weapon.isEmpty()) return ItemStack.EMPTY; // two sabers is not a rung
+                if (!weapon.isEmpty()) return ItemStack.EMPTY;
                 weapon = stack;
             } else {
                 materials.merge(stack.getItem(), 1, Integer::sum);
@@ -78,12 +72,10 @@ public final class SaberUpgradeRecipe extends CustomRecipe {
         }
 
         if (weapon.isEmpty()) return ItemStack.EMPTY;
-        if (SaberTier.of(weapon) != SaberTier.GREEN) return ItemStack.EMPTY; // nothing above BLACK
-        if (!cost().equals(materials)) return ItemStack.EMPTY;
+        if (SaberTier.of(weapon) != SaberTier.GREEN) return ItemStack.EMPTY;
+        if (!COST.equals(materials)) return ItemStack.EMPTY;
 
-        // The player's own weapon, restamped: durability, enchantments and name all carried over,
-        // the same contract the legendary forge gives its rungs.
-        ItemStack upgraded = weapon.copy();
+        ItemStack upgraded = weapon.copyWithCount(1);
         SaberTier.BLACK.applyTo(upgraded);
         return upgraded;
     }

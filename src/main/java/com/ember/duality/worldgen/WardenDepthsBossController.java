@@ -10,16 +10,20 @@ import com.ember.duality.wardendragon.WardenDragonEntity;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
@@ -30,6 +34,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import com.ember.duality.registry.ModSounds;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -72,6 +78,9 @@ public final class WardenDepthsBossController {
     /** Mixed into the arena origin for the low half of its encounter id. */
     private static final long ENCOUNTER_MIX = 0x9E3779B97F4A7C15L;
 
+    /** Width of the Warden Dragon's updated hitbox for 3D spawn footprint validation. */
+    private static final double DRAGON_WIDTH = 7.5D;
+
     private WardenDepthsBossController() {
     }
 
@@ -103,21 +112,29 @@ public final class WardenDepthsBossController {
     }
 
     /**
-     * The boss arena containing {@code pos}, or null.
+     * The boss arena containing {@code pos}, or null. Iterates all structure starts in the section so
+     * shared-wall/corner shard boundaries never shadow the true owning room.
      */
     private static WardenDepthsPiece arenaAt(ServerLevel level, BlockPos pos) {
-        StructureStart start = level.structureManager()
-                .getStructureWithPieceAt(pos, ModStructures.WARDEN_DEPTHS_KEY);
-
-        if (start == null || !start.isValid()) {
+        Structure structure = level.registryAccess()
+                .registryOrThrow(Registries.STRUCTURE)
+                .get(ModStructures.WARDEN_DEPTHS_KEY);
+        if (structure == null) {
             return null;
         }
 
-        for (StructurePiece piece : start.getPieces()) {
-            if (piece instanceof WardenDepthsPiece room
-                    && (room.roomType() == WardenRoomType.FINAL_BOSS_CHAMBER || room.roomType() == WardenRoomType.CATHEDRAL)
-                    && room.getBoundingBox().isInside(pos)) {
-                return room;
+        List<StructureStart> starts = level.structureManager()
+                .startsForStructure(SectionPos.of(pos), structure);
+        for (StructureStart start : starts) {
+            if (start == null || !start.isValid()) {
+                continue;
+            }
+            for (StructurePiece piece : start.getPieces()) {
+                if (piece instanceof WardenDepthsPiece room
+                        && (room.roomType() == WardenRoomType.FINAL_BOSS_CHAMBER || room.roomType() == WardenRoomType.CATHEDRAL)
+                        && room.getBoundingBox().isInside(pos)) {
+                    return room;
+                }
             }
         }
 
@@ -166,10 +183,12 @@ public final class WardenDepthsBossController {
                         (arena.minZ() + arena.maxZ()) / 2)
                 : WardenDepthsPiece.finalBossSpawn(arena);
 
-        BlockPos spot = WardenDepthsPlacement.openSpot(level, arena, intended,
-                WardenDepthsPlacement.SEARCH_RADIUS,
-                surface ? WardenDepthsPlacement.BOSS_CLEARANCE
-                        : WardenDepthsPlacement.DRAGON_CLEARANCE);
+        BlockPos spot = surface
+                ? WardenDepthsPlacement.openSpot(level, arena, intended,
+                        WardenDepthsPlacement.SEARCH_RADIUS, WardenDepthsPlacement.BOSS_CLEARANCE)
+                : WardenDepthsPlacement.openSpot(level, arena, intended,
+                        WardenDepthsPlacement.SEARCH_RADIUS, WardenDepthsPlacement.DRAGON_CLEARANCE,
+                        DRAGON_WIDTH);
         if (spot == null) {
             // Nowhere within reach of the intended spot has the boss's headroom. Raising it anyway is
             // the lesser failure: an arena that never produces its boss cannot be finished at all.
@@ -177,10 +196,12 @@ public final class WardenDepthsBossController {
             spot = intended;
         }
 
-        if (surface) {
-            armCathedralWarden(level, key, spot);
-        } else {
-            armFinalChamberDragon(level, key, spot);
+        boolean raised = surface
+                ? armCathedralWarden(level, key, spot, store)
+                : armFinalChamberDragon(level, key, spot, store);
+        if (raised) {
+            level.playSound(null, spot, ModSounds.DEPTHS_ARENA_ENTER.get(), SoundSource.AMBIENT, 1.1F, 1.0F);
+            WardenDepthsVfxPacket.sendNear(level, WardenDepthsVfxPacket.Type.ARENA_ENTER, spot, surface ? 14 : 24);
         }
     }
 
@@ -192,10 +213,10 @@ public final class WardenDepthsBossController {
      * rerolling a Warden down to Epic — and apply is what actually moves its health, damage and speed.
      * Both before the boss enters the level, so its announcement and its stats describe the same entity.
      */
-    private static void armCathedralWarden(ServerLevel level, long key, BlockPos spot) {
+    private static boolean armCathedralWarden(ServerLevel level, long key, BlockPos spot, WardenDepthsData store) {
         Warden boss = EntityType.WARDEN.create(level);
         if (boss == null) {
-            return;
+            return false;
         }
 
         boss.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
@@ -206,32 +227,30 @@ public final class WardenDepthsBossController {
         MobRarityManager.setRarity(boss, MobRarity.LEGENDARY);
         MobRarityApplier.apply(boss, MobRarity.LEGENDARY);
 
-        level.addFreshEntity(boss);
+        if (!level.addFreshEntity(boss)) {
+            return false;
+        }
+        store.recordActiveBoss(key, boss.getUUID(), spot);
         Duality.LOGGER.debug("Warden Depths Legendary boss raised in arena {} at {}", key, spot);
+        return true;
     }
 
     /**
-     * Raises the chamber at the bottom of the dungeon: the Warden Dragon, once for the life of the
-     * dungeon, as the depths' Godlike boss.
+     * Raises the chamber at the bottom of the dungeon: the bespoke Warden Dragon encounter, once for
+     * the life of the dungeon.
      * <p>
-     * The tier is <em>recorded</em> here, not <em>applied</em>. {@code MobRarityManager.setRarity}
-     * writes the Godlike rank so everything downstream — the boss announcement, soul credit, threat
-     * gating and progression — treats the dragon as the Godlike encounter it is, and (as on the
-     * cathedral Warden) stops MobRarityEvents rerolling it down. What is deliberately <em>not</em>
-     * called is {@code MobRarityApplier.apply}: that overwrites health, damage and speed with a tier
-     * template, and the dragon's fight is authored in its own attributes — ten thousand health at the
-     * attribute level (vanilla's read clamp delivers its 1024 ceiling), four phases with their own
-     * thresholds, a marker-driven kit. Applying the ladder's stats would tune a bespoke encounter by
-     * deleting it, so the dragon keeps its authored numbers and only wears the rank.
+     * Deliberately does NOT call {@code MobRarityManager.setRarity} or {@code MobRarityApplier.apply}:
+     * the dragon is its own custom boss fight with authored stats, boss bar, and loot table, so rarity
+     * tagging would cause {@code godlike_arrival} reload spam, {@code [Godlike]} name hijacking, and
+     * triple rarity loot.
      * <p>
-     * It carries the arena stamp like the Warden does, which is the whole of what the once-per-dungeon
-     * rule needs: the stamp is what {@link #bossAlive} finds and what {@link #onBossDeath} resolves the
-     * arena from.
+     * It carries the arena stamp and persisted active UUID like the Warden does, preventing duplicate
+     * spawns across chunk unloads inside the 131x131 chamber.
      */
-    private static void armFinalChamberDragon(ServerLevel level, long key, BlockPos spot) {
+    private static boolean armFinalChamberDragon(ServerLevel level, long key, BlockPos spot, WardenDepthsData store) {
         WardenDragonEntity dragon = ModEntities.WARDEN_DRAGON.get().create(level);
         if (dragon == null) {
-            return;
+            return false;
         }
 
         dragon.moveTo(spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, 0.0F, 0.0F);
@@ -239,34 +258,38 @@ public final class WardenDepthsBossController {
         dragon.setPersistenceRequired();
         dragon.getPersistentData().putLong(TAG_ARENA, key);
 
-        // Wear the Godlike rank, but keep the authored fight: setRarity only, never MobRarityApplier.apply
-        // (which would overwrite the dragon's bespoke health/damage/speed with the tier template).
-        MobRarityManager.setRarity(dragon, MobRarity.GODLIKE);
-
-        level.addFreshEntity(dragon);
-        Duality.LOGGER.debug("Warden Dragon raised as the Godlike boss in the final chamber of dungeon arena {} at {}", key, spot);
+        if (!level.addFreshEntity(dragon)) {
+            return false;
+        }
+        store.recordActiveBoss(key, dragon.getUUID(), spot);
+        Duality.LOGGER.debug("Warden Dragon raised in the final chamber of dungeon arena {} at {}", key, spot);
+        return true;
     }
 
     /**
-     * Whether this arena's boss is already standing somewhere in the world.
-     * <p>
-     * Both boss types are looked for everywhere the stamp could be: a dungeon saved under the old
-     * build still owes its final chamber to a Warden, and a current one owes it to the dragon, and
-     * an arena cannot say in advance which of the two its stamp belongs to.
-     * <p>
-     * The arena itself is searched first, which is where a boss that has not been fought yet is and is the
-     * whole cost in the ordinary case. Only when the arena holds none of its own is the rest of the dungeon
-     * swept: a Warden is faster than a player and follows one out of the arena, and a boss that gave chase is
-     * still this arena's boss. Judging by the arena box alone, walking back in raised a second Godlike Warden
-     * carrying the same arena tag, and killing either one recorded the arena as beaten.
-     * <p>
-     * The sweep is bounded by the replanned dungeon and only reached before a boss exists, so it costs one
-     * layout replan per arena visit rather than one per tick. An arena whose replan does not contain it cannot
-     * say where the dungeon ends, so it falls back to the arena search — the same treatment
-     * {@link #openDescentGate} gives a piece that predates recorded anchors.
+     * Whether this arena's boss is already standing somewhere in the world (or saved in an unloaded chunk).
      */
     private static boolean bossAlive(ServerLevel level, WardenDepthsPiece piece, BoundingBox arena, long key) {
-        if (bossOfArenaStanding(level, AABB.of(arena), key)) {
+        WardenDepthsData store = WardenDepthsData.get(level);
+        UUID activeUuid = store.activeBossUuid(key);
+        if (activeUuid != null) {
+            Entity entity = level.getEntity(activeUuid);
+            if (entity != null && entity.isAlive()) {
+                store.updateActiveBossPos(key, entity.blockPosition());
+                return true;
+            }
+            BlockPos lastPos = store.activeBossLastPos(key);
+            if (entity == null && lastPos != null && !level.isPositionEntityTicking(lastPos)) {
+                // Chunk is unloaded: treat the persisted boss as alive so 131x131 simulation distance
+                // cannot spawn a duplicate Warden Dragon.
+                return true;
+            }
+            store.clearActiveBoss(key);
+        }
+
+        Mob found = bossOfArenaStanding(level, AABB.of(arena), key);
+        if (found != null) {
+            store.recordActiveBoss(key, found.getUUID(), found.blockPosition());
             return true;
         }
 
@@ -275,16 +298,23 @@ public final class WardenDepthsBossController {
             return false;
         }
 
-        return bossOfArenaStanding(level, AABB.of(layout.bounds()), key);
-    }
-
-    /** Whether a Warden or a Warden Dragon stamped with {@code arena} stands inside {@code area}. */
-    private static boolean bossOfArenaStanding(ServerLevel level, AABB area, long arena) {
-        if (!level.getEntities(EntityType.WARDEN, area, boss -> belongsTo(boss, arena)).isEmpty()) {
+        found = bossOfArenaStanding(level, AABB.of(layout.bounds()), key);
+        if (found != null) {
+            store.recordActiveBoss(key, found.getUUID(), found.blockPosition());
             return true;
         }
-        return !level.getEntities(ModEntities.WARDEN_DRAGON.get(), area, boss -> belongsTo(boss, arena))
-                .isEmpty();
+        return false;
+    }
+
+    /** Returns a Warden or Warden Dragon stamped with {@code arena} standing inside {@code area}, or null. */
+    private static Mob bossOfArenaStanding(ServerLevel level, AABB area, long arena) {
+        List<Warden> wardens = level.getEntities(EntityType.WARDEN, area, boss -> belongsTo(boss, arena));
+        if (!wardens.isEmpty()) {
+            return wardens.get(0);
+        }
+        List<WardenDragonEntity> dragons = level.getEntities(ModEntities.WARDEN_DRAGON.get(), area,
+                boss -> belongsTo(boss, arena));
+        return dragons.isEmpty() ? null : dragons.get(0);
     }
 
     /**
@@ -318,10 +348,11 @@ public final class WardenDepthsBossController {
         if (event.getLevel().isClientSide()) {
             return;
         }
-        if (!(event.getEntity() instanceof Warden boss)) {
+        if (!(event.getEntity() instanceof Warden) && !(event.getEntity() instanceof WardenDragonEntity)) {
             return;
         }
 
+        Mob boss = (Mob) event.getEntity();
         CompoundTag data = boss.getPersistentData();
         if (!data.contains(TAG_ARENA)) {
             return;
@@ -380,7 +411,8 @@ public final class WardenDepthsBossController {
         }
 
         long key = data.getLong(TAG_ARENA);
-        WardenDepthsPiece arena = arenaAt(level, BlockPos.of(key));
+        // Shift inward by (+1, +1, +1) from the arena's min corner so shared-wall shards never shadow it.
+        WardenDepthsPiece arena = arenaAt(level, BlockPos.of(key).offset(1, 1, 1));
         if (arena == null) {
             Duality.LOGGER.warn("Warden Depths arena {} was beaten but its structure start could not be found", key);
             return;
@@ -398,7 +430,7 @@ public final class WardenDepthsBossController {
             if (!store.recordBossDefeat(key)) {
                 return;
             }
-            announce(level, dungeon, "An ancient mechanism activates... A massive entrance opens below!");
+            announce(level, dungeon, "message.duality.warden_depths.descent_opened");
         } else {
             if (!store.recordBossDefeat(key)) {
                 return;
@@ -447,6 +479,10 @@ public final class WardenDepthsBossController {
             }
         }
 
+        BlockPos sealCentre = seal.getCenter();
+        level.playSound(null, sealCentre, ModSounds.DEPTHS_SEAL_SHATTER.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
+        WardenDepthsVfxPacket.sendNear(level, WardenDepthsVfxPacket.Type.SEAL_SHATTER, sealCentre, 10);
+
         return layout.bounds();
     }
 
@@ -468,18 +504,21 @@ public final class WardenDepthsBossController {
         BlockPos dais = WardenDepthsPiece.finalRewardPos(box);
         long lootSeed = WardenLootTables.rewardRandom(box).nextLong();
 
-        if (!WardenDepthsPlacement.placeChest(level, box, dais, WardenLootTables.BOSS, lootSeed)) {
+        BlockPos placed = WardenDepthsPlacement.placeChestAt(level, box, dais, WardenLootTables.BOSS, lootSeed);
+        if (placed == null) {
             Duality.LOGGER.warn("Warden Depths arena {} had nowhere to place its final reward", key);
             return;
         }
 
         store.recordReward(key);
-        announce(level, box, "The Depths yield their prize.");
+        level.playSound(null, placed, ModSounds.DEPTHS_ROOM_CLEAR.get(), SoundSource.BLOCKS, 1.1F, 0.9F);
+        WardenDepthsVfxPacket.sendNear(level, WardenDepthsVfxPacket.Type.ROOM_CLEAR_BEACON, placed, 4);
+        announce(level, box, "message.duality.warden_depths.final_reward");
     }
 
     /** Tells everyone inside {@code area} what just happened. */
-    private static void announce(ServerLevel level, BoundingBox area, String message) {
-        Component line = Component.literal(ChatFormatting.GOLD + message);
+    private static void announce(ServerLevel level, BoundingBox area, String translationKey) {
+        Component line = Component.translatable(translationKey).withStyle(ChatFormatting.GOLD);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, AABB.of(area))) {
             player.displayClientMessage(line, false);
         }

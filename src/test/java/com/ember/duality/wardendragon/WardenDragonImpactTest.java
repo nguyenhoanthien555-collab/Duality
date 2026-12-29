@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class WardenDragonImpactTest {
-    private static final double BB_WIDTH = 6.0;
+    private static final double BB_WIDTH = 7.5;
     private static final Vec3 ORIGIN = new Vec3(0.0, 64.0, 0.0);
     private static final Vec3 FORWARD = new Vec3(0.0, 0.0, 1.0);
 

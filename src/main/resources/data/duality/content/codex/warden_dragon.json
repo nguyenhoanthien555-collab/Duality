@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "id": "warden_dragon_bestiary",
+      "titleKey": "codex.warden_dragon.bestiary.title",
+      "descriptionKey": "codex.warden_dragon.bestiary.desc",
+      "category": "BESTIARY",
+      "priority": 9,
+      "properties": {
+        "lore": "Sealed beneath the deepest vaults of the Warden Depths, the Warden Dragon is no mere guardian — it is the living crucible that swallowed the city's ancient heart. Sculk, bone, carved stone, and stolen starlight fuse into a single breathing sovereign.",
+        "history": "When the cathedral wardens failed to contain the encroaching resonance, the builders sealed the lower descent behind monumental piers and left their greatest construct dormant in the final chamber.",
+        "weakness": "Thick arena piers intercept its mouth-emitted Sonic Roar and Elemental Breath streams. When it opens its Core Vent at close range, its outer armor gives way to a 3x vulnerability window — rewarding brave punish windows between shockwaves.",
+        "strategy": "Respect the ground telegraphs and expanding charge rings. Never stay directly behind it unless ready for tail sweeps and hind claws. During phase transition roars, conserve burst cooldowns while its roar armor holds.",
+        "trivia": "Its silhouette shifts smoothly across four escalating phases — Awakened, Wrath, Warden's Fury, and Enraged — unleashing World Break only in the final collapse below 15% health.",
+        "threat_analysis": "Threat Tier: GODLIKE. Primary damage: Melee sweeps, Sonic (armor-piercing), Darkness Elemental Breath. Recommended: Cover awareness, Core Vent punish timing, high burst control."
+      }
+    },
+    {
+      "id": "warden_dragon_chronicle_first_kill",
+      "titleKey": "codex.warden_dragon.chronicle.title",
+      "descriptionKey": "codex.warden_dragon.chronicle.desc",
+      "category": "CHRONICLE",
+      "priority": 10,
+      "properties": {
+        "memorial": "The Warden Dragon collapsed upright as its sculk core overloaded into light and silence. The deepest chamber of the Warden Depths finally breathes free."
+      }
+    }
+  ]
+}

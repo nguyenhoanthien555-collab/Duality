@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -61,6 +62,11 @@ public class WardenDepthsStructure extends Structure {
     /** Chunks from world origin a dungeon must be to generate, so no dungeon lands on top of spawn. */
     private static final int SPAWN_EXCLUSION_CHUNKS = 1000 / 16;
 
+    /** Southern spine sample offsets from {@code minZ} covering the corridor and 131x131 final chamber. */
+    private static final int[] SPINE_SAMPLE_OFFSETS_Z = {100, 200, 300, 390, 450};
+    /** Minimum solid rock/ground blocks required above the underground corridor and boss chamber roofs. */
+    private static final int MIN_OVERBURDEN = 4;
+
     /**
      * Height the ownership probe plans at.
      * <p>
@@ -103,6 +109,9 @@ public class WardenDepthsStructure extends Structure {
             }
 
             BlockPos anchor = findAnchor(context, dungeonChunk);
+            if (anchor == null) {
+                continue;
+            }
             WardenDepthsLayout layout = WardenDepthsGenerator.plan(layoutSeed, anchor);
 
             return Optional.of(new GenerationStub(anchor,
@@ -137,7 +146,7 @@ public class WardenDepthsStructure extends Structure {
         for (int i = 0; i < CASTLE_SAMPLES.length; i++) {
             samples[i] = context.chunkGenerator().getFirstOccupiedHeight(
                     minX + CASTLE_SAMPLES[i][0], minZ + CASTLE_SAMPLES[i][1],
-                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG,
+                    Heightmap.Types.OCEAN_FLOOR_WG,
                     context.heightAccessor(),
                     context.randomState()
             );
@@ -148,6 +157,34 @@ public class WardenDepthsStructure extends Structure {
         int minLegalY = WardenDepthTier.lowestLegalFloor(context.heightAccessor().getMinBuildHeight());
         int maxLegalY = WardenDepthTier.highestLegalFloor(context.heightAccessor().getMaxBuildHeight());
         int y = Math.max(minLegalY, Math.min(surfaceY, maxLegalY));
+
+        // Deterministic spine height check across all shards: reject sites where the corridor or
+        // final boss chamber roof would breach the terrain surface along the 452-block southern spine.
+        int corridorRoof = y - WardenDepthTier.SURFACE_DROP + WardenRoomType.CORRIDOR_SEGMENT.height() - 1;
+        int chamberRoof = y - WardenDepthTier.totalDescent() + WardenRoomType.FINAL_BOSS_CHAMBER.height() - 1;
+        int spineCentreX = minX + 22;
+        for (int dz : SPINE_SAMPLE_OFFSETS_Z) {
+            int sampleZ = minZ + dz;
+            int minRequired = (dz >= 350 ? chamberRoof : corridorRoof) + MIN_OVERBURDEN;
+            if (context.chunkGenerator().getFirstOccupiedHeight(
+                    spineCentreX, sampleZ,
+                    Heightmap.Types.OCEAN_FLOOR_WG,
+                    context.heightAccessor(),
+                    context.randomState()) < minRequired) {
+                return null;
+            }
+            if (dz >= 350) {
+                for (int dx : new int[]{-20, 64}) {
+                    if (context.chunkGenerator().getFirstOccupiedHeight(
+                            minX + dx, sampleZ,
+                            Heightmap.Types.OCEAN_FLOOR_WG,
+                            context.heightAccessor(),
+                            context.randomState()) < minRequired) {
+                        return null;
+                    }
+                }
+            }
+        }
 
         return new BlockPos(minX, y, minZ);
     }

@@ -35,7 +35,7 @@ class WeightedMeshTriangleEmissionTest {
     @Test
     @DisplayName("the render type is entity solid's own states in triangles mode")
     void renderTypeIsEntitySolidStatesInTrianglesMode() throws IOException {
-        String source = Files.readString(RENDER_TYPES);
+        String source = Files.readString(RENDER_TYPES).replace("\r\n", "\n");
         // Triangles mode: the identity sequential index buffer draws each consecutive triple as
         // one triangle, which is what lets the emitter stop closing every triangle into a quad.
         // Pinned as source because constructing a RenderType headlessly needs Minecraft's
@@ -119,10 +119,10 @@ class WeightedMeshTriangleEmissionTest {
         // pipeline used to call drawWithShader bare, so every draw was rejected with
         // GL_INVALID_OPERATION "Array object is not active" and the dragon rendered nothing
         // while the logs stayed silent (the 2026-09-13 invisible-dragon report).
-        String source = Files.readString(PIPELINE);
+        String source = Files.readString(PIPELINE).replace("\r\n", "\n");
         int bind = source.indexOf("vertexBuffer.bind();");
         int draw = source.indexOf("vertexBuffer.drawWithShader(");
-        int unbind = source.indexOf("vertexBuffer.unbind();");
+        int unbind = source.indexOf("VertexBuffer.unbind();", draw);
         assertTrue(bind >= 0 && draw > bind,
                 "the VAO must be bound before drawWithShader - the draw does not bind it");
         assertTrue(unbind > draw,

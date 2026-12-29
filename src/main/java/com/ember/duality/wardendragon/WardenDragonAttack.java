@@ -56,37 +56,39 @@ public enum WardenDragonAttack {
 
     /**
      * A left forelimb sweep. Longer and taller than the bite - the whole limb travels, so more of the
-     * vertical is dangerous - and biased to the side it swings from: the arc is the half-plane in front of
-     * the dragon, turned an eighth of a turn to its left. Opens the authored claw-claw-bite chain.
+     * vertical is dangerous - and biased to the side it swings from. On the det=-1 G1 mesh with the
+     * 180-degree facing turn, {@code DEF_Arm1_L} (-X) renders on the -X side when facing +Z, which is
+     * positive yaw offset ({@code directionFromRotation(0, +45)} = (-0.707, +0.707)). Opens the authored
+     * claw-claw-bite chain.
      */
-    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, -45.0f, 0.35, 3.0,
+    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, 45.0f, 0.35, 3.0,
             DamageKind.MELEE, Gap.MELEE),
 
     /** The right forelimb sweep: {@link #CLAW_L} mirrored, and the middle link of the claw chain. */
-    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, 45.0f, 0.35, 3.0,
+    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, -45.0f, 0.35, 3.0,
             DamageKind.MELEE, Gap.MELEE, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
-     * A hind claw at whatever is harassing the dragon's rear-left. Phase I teaches that the dragon's
-     * behind is not free: the hind claws and tail sweeps answer flankers without the dragon having to
-     * turn first. Chains into the right hind claw.
+     * A hind claw at whatever is harassing the dragon's rear {@code _L} flank (positive yaw offset on
+     * the rendered G1 mesh). Phase I teaches that the dragon's behind is not free: the hind claws and
+     * tail sweeps answer flankers without the dragon having to turn first. Chains into the right hind claw.
      */
-    HIND_CLAW_L("WD_HIND_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, -150.0f, 0.30, 2.5,
+    HIND_CLAW_L("WD_HIND_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, 150.0f, 0.30, 2.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
-    /** The rear-right hind claw. The second link of the rear answer. */
-    HIND_CLAW_R("WD_HIND_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, 150.0f, 0.30, 2.5,
+    /** The rear {@code _R} hind claw. The second link of the rear answer. */
+    HIND_CLAW_R("WD_HIND_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, -150.0f, 0.30, 2.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
-     * A tail sweep across the rear-left, twin impact by authorship. Longer than the hind claws because
-     * the tail travels further, and a half-plane rather than a cone because a sweep is wide by nature.
+     * A tail sweep across the rear {@code _L} side, twin impact by authorship. Longer than the hind claws
+     * because the tail travels further, and a half-plane rather than a cone because a sweep is wide by nature.
      */
-    TAIL_SWEEP_L("WD_TAIL_SWEEP_L", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, -120.0f, 0.30, 2.5,
+    TAIL_SWEEP_L("WD_TAIL_SWEEP_L", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, 120.0f, 0.30, 2.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
-    /** The rear-right tail sweep. */
-    TAIL_SWEEP_R("WD_TAIL_SWEEP_R", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, 120.0f, 0.30, 2.5,
+    /** The rear {@code _R} tail sweep. */
+    TAIL_SWEEP_R("WD_TAIL_SWEEP_R", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, -120.0f, 0.30, 2.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
@@ -158,7 +160,7 @@ public enum WardenDragonAttack {
      * - the brain never selects it directly - so a player only ever meets it after watching the rise. Twin
      * impact, launch on both, and a dash that closes from the rise toward the captured position.
      */
-    DIVE_IMPACT("WD_CHARGE_IMPACT", ReachBasis.ENTITY_CENTRE, 6.0, Arc.FULL_CIRCLE, 0.0f, 0.25, 3.0,
+    DIVE_IMPACT("WD_CHARGE_IMPACT", ReachBasis.EDGE_OFFSET, 5.5, Arc.FULL_CIRCLE, 0.0f, 0.25, 3.0,
             DamageKind.MELEE, Gap.DIVE, Kit.dive(WardenDragonBossPhase.WRATH, 1.3)),
 
     // ===== PHASE III - WARDEN'S FURY: arena control =====
@@ -307,12 +309,18 @@ public enum WardenDragonAttack {
     // paths is not the same hit, and 30 unarmoured-equivalent damage is three times the melee value
     // against anything wearing armour.
 
-    /** Vanilla sonic boom damage. */
+    /** Vanilla sonic boom damage (primary marker). */
     public static final float SONIC_DAMAGE = 10.0F;
-    /** Vanilla sonic boom horizontal push, before the target's knockback resistance is applied. */
-    public static final double SONIC_PUSH_HORIZONTAL = 2.5;
-    /** Vanilla sonic boom vertical push, before the target's knockback resistance is applied. */
+    /** Reduced secondary shockwave damage to break the Phase I sonic knockback treadmill. */
+    public static final float SONIC_SECONDARY_DAMAGE = 5.0F;
+    /** Primary sonic boom horizontal push, tuned down from vanilla 2.5 so players can close distance. */
+    public static final double SONIC_PUSH_HORIZONTAL = 1.2;
+    /** Secondary sonic shockwave horizontal push. */
+    public static final double SONIC_SECONDARY_PUSH_HORIZONTAL = 0.4;
+    /** Sonic boom vertical push, before the target's knockback resistance is applied. */
     public static final double SONIC_PUSH_VERTICAL = 0.5;
+    /** Secondary sonic shockwave vertical push. */
+    public static final double SONIC_SECONDARY_PUSH_VERTICAL = 0.25;
 
     // ===== DISPLACEMENT AND SNARE NUMBERS =====
     // The kit's movement effects, held here for the same reason SONIC_DAMAGE is: the actors
@@ -340,7 +348,7 @@ public enum WardenDragonAttack {
     // turns them into a world point so damage and every server VFX leave the same place.
 
     /** How far forward of the dragon's position a mouth-emitted skill originates, in blocks. */
-    public static final double MOUTH_FORWARD = 4.1;
+    public static final double MOUTH_FORWARD = 5.2;
     /** How far up the dragon's height the mouth sits, as a fraction of its height. */
     public static final double MOUTH_HEIGHT_FRACTION = 0.35;
 
@@ -352,6 +360,12 @@ public enum WardenDragonAttack {
          * bigger dragon unable to reach past its own snout.
          */
         BODY_SURFACE,
+        /**
+         * Explicit hitbox-edge offset (same {@code bbWidth * 0.5 + reach} expansion as
+         * {@link #BODY_SURFACE}), used by dive impacts so the landing shockwave extends cleanly past
+         * the registered 7.5x7.5 box edge.
+         */
+        EDGE_OFFSET,
         /** Out from the entity's position, ignoring its width. The sonic attacks, which copy vanilla. */
         ENTITY_CENTRE
     }
@@ -557,7 +571,7 @@ public enum WardenDragonAttack {
      * @param bbWidth the dragon's collision box width
      */
     public double horizontalReach(double bbWidth) {
-        return this.reachBasis == ReachBasis.BODY_SURFACE ? bbWidth * 0.5 + this.reach : this.reach;
+        return this.reachBasis == ReachBasis.ENTITY_CENTRE ? this.reach : bbWidth * 0.5 + this.reach;
     }
 
     /** The dot-product threshold the arc accepts, or {@link Arc#FULL_CIRCLE} for a radial attack. */
@@ -570,7 +584,7 @@ public enum WardenDragonAttack {
         return this.arcDot == Arc.FULL_CIRCLE;
     }
 
-    /** Degrees the arc's axis is turned from the dragon's facing. Negative is left. */
+    /** Degrees the arc's axis is turned from the dragon's body yaw (positive matches -X rendered side facing +Z). */
     public float axisOffsetDegrees() {
         return this.axisOffsetDegrees;
     }

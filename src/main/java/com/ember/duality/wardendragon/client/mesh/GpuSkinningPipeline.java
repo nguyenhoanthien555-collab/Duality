@@ -127,9 +127,12 @@ public final class GpuSkinningPipeline {
             // GL_INVALID_OPERATION "Array object is not active", and the dragon rendered
             // nothing (the 2026-09-13 invisible-dragon report).
             vertexBuffer.bind();
-            vertexBuffer.drawWithShader(pose.pose(),
-                    RenderSystem.getProjectionMatrix(), shader.shader);
-            vertexBuffer.unbind();
+            try {
+                vertexBuffer.drawWithShader(pose.pose(),
+                        RenderSystem.getProjectionMatrix(), shader.shader);
+            } finally {
+                VertexBuffer.unbind();
+            }
         } finally {
             renderType.clearRenderState();
             RenderSystem.setShaderColor(previousColor[0], previousColor[1],
@@ -165,7 +168,11 @@ public final class GpuSkinningPipeline {
         // client pointer 0 and segfaulted the NVIDIA driver (the 2026-09-13
         // hs_err crash at nglDrawElements).
         vertexBuffer.bind();
-        vertexBuffer.upload(builder.end());
+        try {
+            vertexBuffer.upload(builder.end());
+        } finally {
+            VertexBuffer.unbind();
+        }
         builtGeneration = snapshot.generation();
         builtVertexCount = mesh.vertexCount();
         Duality.LOGGER.info("WD_G1_GPU_SKINNING built static mesh generation "

@@ -398,6 +398,60 @@ public class WardenDepthsShardingTest {
         }
     }
 
+    /**
+     * C1 regression guard: adjacent rooms (including COURTYARD/CATHEDRAL and CORRIDOR_SEGMENT/east side rooms)
+     * share boundary corners across shards. Shifting {@code room.key()} inward by (+1, +1, +1) must always land
+     * strictly inside that room and inside NO other room in the dungeon.
+     */
+    @Test
+    public void inwardOffsetFromRoomKeyResolvesUnambiguouslyAcrossSharedCorners() {
+        boolean sawCourtyardCathedral = false;
+        boolean sawCorridorEastRoom = false;
+
+        for (int seed = 0; seed < SEEDS; seed++) {
+            WardenDepthsLayout layout = plan(seed);
+            List<WardenDepthsLayout.Room> rooms = layout.rooms();
+            WardenDepthsLayout.Room cathedral = layout.first(WardenRoomType.CATHEDRAL);
+            WardenDepthsLayout.Room courtyard = layout.first(WardenRoomType.COURTYARD);
+            assertNotNull(cathedral);
+            assertNotNull(courtyard);
+
+            // COURTYARD's south wall is CATHEDRAL's north wall — their shared corner hits CATHEDRAL's key().
+            BlockPos cathedralKey = BlockPos.of(cathedral.key());
+            if (courtyard.bounds().isInside(cathedralKey)) {
+                sawCourtyardCathedral = true;
+            }
+
+            for (WardenDepthsLayout.Room room : rooms) {
+                if (room.bounds().minX() == layout.first(WardenRoomType.CORRIDOR_SEGMENT).bounds().maxX()) {
+                    BlockPos eastKey = BlockPos.of(room.key());
+                    for (WardenDepthsLayout.Room seg : rooms) {
+                        if (seg.type() == WardenRoomType.CORRIDOR_SEGMENT && seg.bounds().isInside(eastKey)) {
+                            sawCorridorEastRoom = true;
+                        }
+                    }
+                }
+
+                BlockPos interior = BlockPos.of(room.key()).offset(1, 1, 1);
+                assertTrue(room.bounds().isInside(interior),
+                        room.type() + " inward probe " + interior + " must lie inside " + room.bounds());
+
+                int matches = 0;
+                for (WardenDepthsLayout.Room other : rooms) {
+                    if (other.bounds().isInside(interior)) {
+                        matches++;
+                    }
+                }
+                assertEquals(1, matches,
+                        room.type() + " on seed " + seed + " inward probe " + interior
+                                + " matched " + matches + " rooms instead of 1");
+            }
+        }
+
+        assertTrue(sawCourtyardCathedral, "expected COURTYARD/CATHEDRAL to share Cathedral's key corner");
+        assertTrue(sawCorridorEastRoom, "expected CORRIDOR_SEGMENT/east side room to share east room's key corner");
+    }
+
     /** The distinct shards a layout is divided into. */
     private static List<ChunkPos> shardsOf(WardenDepthsLayout layout) {
         List<ChunkPos> shards = new ArrayList<>();

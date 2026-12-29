@@ -2,10 +2,16 @@ package com.ember.duality.worldgen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -239,5 +245,115 @@ public class WardenDepthsProgressTest {
         assertEquals(WardenDepthsData.State.UNINITIALIZED, data.stateOf(ROOM_A), "it is still waiting to be armed");
         assertFalse(data.isCleared(ROOM_A), "and it cannot be mistaken for a room that has been fought through");
         assertTrue(data.beginEncounter(ROOM_A, DUNGEON, 6), "so the next player to walk in garrisons it properly");
+    }
+
+    @Test
+    void activeMobIdsAndRespawnAttemptsPersistAndReconcile() {
+        UUID mob1 = UUID.randomUUID();
+        UUID mob2 = UUID.randomUUID();
+        UUID mob3 = UUID.randomUUID();
+        WardenDepthsData data = new WardenDepthsData();
+
+        assertTrue(data.beginEncounter(ROOM_A, DUNGEON, 2, List.of(mob1, mob2)));
+        assertEquals(List.of(mob1, mob2), data.mobIdsOf(ROOM_A));
+
+        data.replaceMobId(ROOM_A, mob2, mob3);
+        assertEquals(List.of(mob1, mob3), data.mobIdsOf(ROOM_A));
+        assertEquals(1, data.incrementRespawnAttempts(ROOM_A));
+
+        WardenDepthsData reloaded = roundTrip(data);
+        assertEquals(List.of(mob1, mob3), reloaded.mobIdsOf(ROOM_A));
+        assertEquals(1, reloaded.respawnAttempts(ROOM_A));
+
+        assertFalse(reloaded.recordKill(ROOM_A, mob1));
+        assertEquals(List.of(mob3), reloaded.mobIdsOf(ROOM_A));
+        assertTrue(reloaded.creditKills(ROOM_A, 1));
+        assertTrue(reloaded.isCleared(ROOM_A));
+        assertTrue(reloaded.mobIdsOf(ROOM_A).isEmpty());
+    }
+
+    @Test
+    void forceClearCompletesActiveRoomForPeaceful() {
+        WardenDepthsData data = new WardenDepthsData();
+        data.beginEncounter(ROOM_B, DUNGEON, 4, List.of(UUID.randomUUID(), UUID.randomUUID()));
+
+        assertTrue(data.forceClear(ROOM_B));
+        assertEquals(4, data.killsRecorded(ROOM_B));
+        assertTrue(data.isCleared(ROOM_B));
+        assertTrue(data.mobIdsOf(ROOM_B).isEmpty());
+        assertFalse(data.forceClear(ROOM_B));
+    }
+
+    @Test
+    void corruptNegativeNbtValuesAreClampedWithoutThrowing() {
+        CompoundTag root = new CompoundTag();
+        ListTag encounters = new ListTag();
+        CompoundTag bad = new CompoundTag();
+        bad.putLong("Key", ROOM_A);
+        bad.putLong("Dungeon", DUNGEON);
+        bad.putInt("Total", -5);
+        bad.putInt("Killed", -3);
+        bad.putInt("RespawnAttempts", -2);
+        ListTag mobIds = new ListTag();
+        mobIds.add(StringTag.valueOf("not-a-uuid"));
+        mobIds.add(StringTag.valueOf(""));
+        bad.put("MobIds", mobIds);
+        encounters.add(bad);
+        root.put("Encounters", encounters);
+
+        ListTag bosses = new ListTag();
+        CompoundTag badBoss = new CompoundTag();
+        badBoss.putLong("Key", ARENA);
+        badBoss.putString("BossUuid", "corrupt");
+        bosses.add(badBoss);
+        root.put("ActiveBosses", bosses);
+
+        WardenDepthsData loaded = WardenDepthsData.load(root);
+        assertEquals(0, loaded.expectedTotal(ROOM_A));
+        assertEquals(0, loaded.killsRecorded(ROOM_A));
+        assertEquals(0, loaded.respawnAttempts(ROOM_A));
+        assertTrue(loaded.mobIdsOf(ROOM_A).isEmpty());
+        assertNull(loaded.activeBossUuid(ARENA));
+    }
+
+    @Test
+    void activeBossUuidAndLastPosSurviveReloadAndClearOnDefeat() {
+        UUID dragonId = UUID.randomUUID();
+        BlockPos pos = new BlockPos(-600, 10, -1520);
+        WardenDepthsData data = new WardenDepthsData();
+        data.recordActiveBoss(ARENA, dragonId, pos);
+
+        WardenDepthsData reloaded = roundTrip(data);
+        assertEquals(dragonId, reloaded.activeBossUuid(ARENA));
+        assertEquals(pos, reloaded.activeBossLastPos(ARENA));
+
+        BlockPos moved = pos.offset(24, 0, 12);
+        reloaded.updateActiveBossPos(ARENA, moved);
+        assertEquals(moved, roundTrip(reloaded).activeBossLastPos(ARENA));
+
+        assertTrue(reloaded.recordBossDefeat(ARENA));
+        assertNull(reloaded.activeBossUuid(ARENA));
+        assertNull(reloaded.activeBossLastPos(ARENA));
+    }
+
+    @Test
+    void playerPlacedBlocksPersistRemoveAndRespectCap() {
+        WardenDepthsData data = new WardenDepthsData();
+        BlockPos shulker = new BlockPos(-680, 30, -1790);
+
+        assertTrue(data.recordPlayerPlaced(DUNGEON, shulker));
+        assertFalse(data.recordPlayerPlaced(DUNGEON, shulker));
+        assertTrue(data.isPlayerPlaced(DUNGEON, shulker));
+
+        WardenDepthsData reloaded = roundTrip(data);
+        assertTrue(reloaded.isPlayerPlaced(DUNGEON, shulker));
+        assertTrue(reloaded.removePlayerPlaced(DUNGEON, shulker));
+        assertFalse(reloaded.isPlayerPlaced(DUNGEON, shulker));
+
+        for (int i = 0; i < WardenDepthsData.MAX_PLAYER_PLACED_PER_DUNGEON; i++) {
+            assertTrue(reloaded.recordPlayerPlaced(DUNGEON, new BlockPos(i, 40, 0)));
+        }
+        assertFalse(reloaded.recordPlayerPlaced(DUNGEON, new BlockPos(99999, 40, 0)));
+        assertEquals(WardenDepthsData.MAX_PLAYER_PLACED_PER_DUNGEON, reloaded.playerPlacedCount(DUNGEON));
     }
 }

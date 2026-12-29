@@ -166,14 +166,31 @@ public final class WardenDragonBrain {
                                      double bbWidth, int targetsInMeleeBand,
                                      double targetBearingDegrees, int age,
                                      Predicate<WardenDragonAttack> ready) {
+        return this.decide(phase, targetDistanceSqr, targetBearingDegrees,
+                targetDistanceSqr, targetBearingDegrees, bbWidth, targetsInMeleeBand, age, ready);
+    }
+
+    /**
+     * Full decision entry point separating body-origin geometry from mouth-origin geometry so
+     * {@link WardenDragonAttack#emitsFromMouth()} skills test reach and bearing from the snout
+     * point where damage and beams actually originate.
+     */
+    public WardenDragonAttack decide(WardenDragonBossPhase phase,
+                                     double targetDistanceSqr,
+                                     double targetBearingDegrees,
+                                     double mouthDistanceSqr,
+                                     double mouthBearingDegrees,
+                                     double bbWidth, int targetsInMeleeBand,
+                                     int age,
+                                     Predicate<WardenDragonAttack> ready) {
         // A two-clip sequence is in flight. The entity owns the second half's start; a second decision
         // here would be the dragon changing its mind about a dive it is already committed to.
         if (this.pendingFollowUpClip != null) {
             return null;
         }
 
-        WardenDragonAttack chained = chainedSuccessor(phase, targetDistanceSqr, bbWidth,
-                targetBearingDegrees, age, ready);
+        WardenDragonAttack chained = chainedSuccessor(phase, targetDistanceSqr, targetBearingDegrees,
+                mouthDistanceSqr, mouthBearingDegrees, bbWidth, age, ready);
         if (chained != null) {
             return chained;
         }
@@ -186,7 +203,8 @@ public final class WardenDragonBrain {
         // for company they do not have.
         if (phase.atLeast(WardenDragonBossPhase.WRATH) && targetsInMeleeBand >= CROWD_THRESHOLD) {
             WardenDragonAttack sweep = usable(WardenDragonAttack.PUNISHMENT_SWEEP, phase,
-                    targetDistanceSqr, bbWidth, targetBearingDegrees, ready)
+                    targetDistanceSqr, targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees,
+                    bbWidth, ready)
                             ? WardenDragonAttack.PUNISHMENT_SWEEP : null;
             if (sweep != null) {
                 return sweep;
@@ -197,7 +215,7 @@ public final class WardenDragonBrain {
         // flanker meets the tail before the dragon bothers to face them.
         if (Math.abs(targetBearingDegrees) >= REAR_BEARING_DEGREES) {
             WardenDragonAttack rear = firstUsable(REAR_ANSWERS, phase, targetDistanceSqr,
-                    bbWidth, targetBearingDegrees, ready);
+                    targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready);
             if (rear != null) {
                 return rear;
             }
@@ -216,8 +234,8 @@ public final class WardenDragonBrain {
                         || (pass == 0 && this.isInRecentMemory(candidate))) {
                     continue;
                 }
-                if (usable(candidate, phase, targetDistanceSqr, bbWidth, targetBearingDegrees,
-                        ready)) {
+                if (usable(candidate, phase, targetDistanceSqr, targetBearingDegrees,
+                        mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)) {
                     return candidate;
                 }
             }
@@ -227,8 +245,8 @@ public final class WardenDragonBrain {
         // standing still - but it is the fallback, not the rule, so the rotation still exercises the
         // whole kit.
         if (this.lastUsed != null
-                && usable(this.lastUsed, phase, targetDistanceSqr, bbWidth, targetBearingDegrees,
-                        ready)) {
+                && usable(this.lastUsed, phase, targetDistanceSqr, targetBearingDegrees,
+                        mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)) {
             return this.lastUsed;
         }
         return null;
@@ -291,6 +309,33 @@ public final class WardenDragonBrain {
         return this.nextDecisionAge;
     }
 
+    /** Immutable snapshot of the recent-attack ring (most recent first) for NBT persistence. */
+    public java.util.List<WardenDragonAttack> snapshotRecent() {
+        java.util.List<WardenDragonAttack> out = new java.util.ArrayList<>(this.recent.length);
+        for (WardenDragonAttack attack : this.recent) {
+            if (attack != null) {
+                out.add(attack);
+            }
+        }
+        return java.util.List.copyOf(out);
+    }
+
+    /** Restores persisted brain memory on NBT load. Follow-ups are deliberately never restored. */
+    public void restore(WardenDragonAttack savedLastUsed,
+                        java.util.List<WardenDragonAttack> savedRecent,
+                        int savedNextDecisionAge) {
+        this.lastUsed = savedLastUsed;
+        java.util.Arrays.fill(this.recent, null);
+        if (savedRecent != null) {
+            int limit = Math.min(this.recent.length, savedRecent.size());
+            for (int i = 0; i < limit; i++) {
+                this.recent[i] = savedRecent.get(i);
+            }
+        }
+        this.nextDecisionAge = Math.max(0, savedNextDecisionAge);
+        this.pendingFollowUpClip = null;
+    }
+
     /**
      * The chain partner, or null. A chain only exists while the cadence is still counting - once it
      * elapses, the rotation takes over and the partner loses its privilege - and only if the partner
@@ -298,22 +343,24 @@ public final class WardenDragonBrain {
      * target standing inside its arc.
      */
     private WardenDragonAttack chainedSuccessor(WardenDragonBossPhase phase, double targetDistanceSqr,
-                                                double bbWidth, double targetBearingDegrees,
+                                                double targetBearingDegrees, double mouthDistanceSqr,
+                                                double mouthBearingDegrees, double bbWidth,
                                                 int age, Predicate<WardenDragonAttack> ready) {
         if (this.lastUsed == null || age >= this.nextDecisionAge) {
             return null;
         }
         WardenDragonAttack partner = CHAIN_SUCCESSORS.get(this.lastUsed);
         return partner != null
-                && usable(partner, phase, targetDistanceSqr, bbWidth, targetBearingDegrees, ready)
+                && usable(partner, phase, targetDistanceSqr, targetBearingDegrees,
+                        mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)
                 ? partner : null;
     }
 
     /** The first usable attack of {@code pool}, walking from one past the last used. */
     private WardenDragonAttack firstUsable(WardenDragonAttack[] pool, WardenDragonBossPhase phase,
-                                           double targetDistanceSqr, double bbWidth,
-                                           double targetBearingDegrees,
-                                           Predicate<WardenDragonAttack> ready) {
+                                           double targetDistanceSqr, double targetBearingDegrees,
+                                           double mouthDistanceSqr, double mouthBearingDegrees,
+                                           double bbWidth, Predicate<WardenDragonAttack> ready) {
         int start = 0;
         if (this.lastUsed != null) {
             for (int i = 0; i < pool.length; i++) {
@@ -325,7 +372,8 @@ public final class WardenDragonBrain {
         }
         for (int i = 0; i < pool.length; i++) {
             WardenDragonAttack candidate = pool[(start + i) % pool.length];
-            if (usable(candidate, phase, targetDistanceSqr, bbWidth, targetBearingDegrees, ready)) {
+            if (usable(candidate, phase, targetDistanceSqr, targetBearingDegrees,
+                    mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)) {
                 return candidate;
             }
         }
@@ -335,26 +383,28 @@ public final class WardenDragonBrain {
     /**
      * Whether an attack may be chosen right now: legal in this phase, not a follow-up-only half, off
      * its per-clip cooldown, within its own selection reach, and - the honesty rule - aimed at a
-     * target standing inside its arc. An attack that cannot contain the target is not "less ideal",
-     * it is unusable; the dragon does not spend a two-second clip swinging at nothing.
+     * target standing inside its arc. Mouth-emitted attacks evaluate distance and bearing from the
+     * snout origin so selection agrees with impact and VFX.
      */
     private static boolean usable(WardenDragonAttack attack, WardenDragonBossPhase phase,
-                                  double targetDistanceSqr, double bbWidth,
-                                  double targetBearingDegrees,
-                                  Predicate<WardenDragonAttack> ready) {
+                                  double targetDistanceSqr, double targetBearingDegrees,
+                                  double mouthDistanceSqr, double mouthBearingDegrees,
+                                  double bbWidth, Predicate<WardenDragonAttack> ready) {
         if (FOLLOW_UP_ONLY.contains(attack) || !phase.atLeast(attack.minPhase())) {
             return false;
         }
         if (!ready.test(attack)) {
             return false;
         }
-        // A target with no direction from the dragon is inside every arc, exactly as the impact
+        double effectiveDistanceSqr = attack.emitsFromMouth() ? mouthDistanceSqr : targetDistanceSqr;
+        double effectiveBearing = attack.emitsFromMouth() ? mouthBearingDegrees : targetBearingDegrees;
+        // A target with no direction from the origin is inside every arc, exactly as the impact
         // volume treats it; everything else must fit the attack's own arc.
-        if (targetDistanceSqr > NO_DIRECTION_SQR && !arcCovers(attack, targetBearingDegrees)) {
+        if (effectiveDistanceSqr > NO_DIRECTION_SQR && !arcCovers(attack, effectiveBearing)) {
             return false;
         }
         double reach = attack.selectionReach(bbWidth);
-        return targetDistanceSqr <= reach * reach;
+        return effectiveDistanceSqr <= reach * reach;
     }
 
     /**

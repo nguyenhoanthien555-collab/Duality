@@ -5,51 +5,92 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Secret Saber's variant tier, carried on the stack as a single string tag — the same shape as
- * {@link com.ember.duality.item.LegendaryStage}: the green saber as found, the black saber as upgraded,
- * and an untagged stack reading as the base variant so stacks saved before the tier existed are
- * unaffected.
+ * The Zero Saber's variant tier, carried on the stack as a single string tag:
+ * {@link #GREEN} (Z Saber) as found, {@link #BLACK} (ZX Saber) after upgrading.
  *
- * <p>Two variants, one weapon. The tier changes the <em>power</em> and the blade's colour identity —
- * green energy, then black energy — and nothing else: same hilt, same moveset, same animation
- * vocabulary, same hit windows, same combat role. It is deliberately not a ladder the way the Charm
- * rungs are; there is no rung above BLACK, because the upgrade is a single deliberate act rather than
- * progression currency.
- *
- * <p>The classification mystery is the identity: no element, no alignment. The tier does not carry an
- * element id and nothing in this package ever consults
- * {@code com.ember.duality.element.ElementAPI} — the saber is pure melee, outside the nine-element
- * economy on purpose, and the tooltip says so with question marks rather than a faction word.
+ * <p>Outside the nine-element and alignment systems by construction: no element id is stored and
+ * nothing in {@code com.ember.duality.saber} touches {@code ElementAPI} or {@code ReactionManager}.
  */
 public enum SaberTier {
 
-    /** The base form. The blade is GREEN — saturated, unmistakable, single-hued. */
-    GREEN("green"),
+    /** Base form: Z Saber — saturated emerald plasma with white-hot core. */
+    GREEN("green", 9.0D, -1.6D, 0.15F, 1.00F),
 
-    /** The upgraded form. The blade is BLACK — a near-black body edged in violet energy; power, not a new element. */
-    BLACK("black");
+    /** Upgraded form: ZX Saber — obsidian-black core edged in electric white-violet plasma. */
+    BLACK("black", 13.0D, -1.4D, 0.15F, 1.20F);
 
-    /** The stack tag key carrying the tier id. */
+    /** Stack NBT key carrying the serialized tier id. */
     public static final String TAG = "duality:saber_tier";
 
-    private final String id;
+    /** Vanilla player base attack damage subtracted from total displayed damage for AttributeModifier. */
+    public static final double PLAYER_BASE_ATTACK_DAMAGE = 1.0D;
 
-    SaberTier(String id) {
+    private final String id;
+    private final double totalAttackDamage;
+    private final double attackSpeedModifier;
+    private final float armorBypassFraction;
+    private final float critDamageMultiplier;
+
+    SaberTier(String id, double totalAttackDamage, double attackSpeedModifier,
+              float armorBypassFraction, float critDamageMultiplier) {
         this.id = id;
+        this.totalAttackDamage = totalAttackDamage;
+        this.attackSpeedModifier = attackSpeedModifier;
+        this.armorBypassFraction = armorBypassFraction;
+        this.critDamageMultiplier = critDamageMultiplier;
     }
 
-    /** The tier's serialized id, as stored in the stack tag. */
     public String id() {
         return this.id;
     }
 
-    /**
-     * The tier a stack carries, or {@link #GREEN} for a stack with no tag — the base form is the
-     * untagged default, so a stack saved before tiers existed comes back as the green saber it
-     * always visually was.
-     */
+    /** Total Attack Damage displayed in-game (includes vanilla player base 1.0). */
+    public double totalAttackDamage() {
+        return this.totalAttackDamage;
+    }
+
+    /** AttributeModifier ADDITION value for {@code Attributes.ATTACK_DAMAGE}. */
+    public double attackDamageModifier() {
+        return this.totalAttackDamage - PLAYER_BASE_ATTACK_DAMAGE;
+    }
+
+    /** AttributeModifier ADDITION value for {@code Attributes.ATTACK_SPEED} (base player = 4.0). */
+    public double attackSpeedModifier() {
+        return this.attackSpeedModifier;
+    }
+
+    /** Displayed Attack Speed (4.0 + modifier). */
+    public double totalAttackSpeed() {
+        return 4.0D + this.attackSpeedModifier;
+    }
+
+    /** Fraction of target armor mitigation bypassed as crisp physical bonus damage. */
+    public float armorBypassFraction() {
+        return this.armorBypassFraction;
+    }
+
+    /** Multiplier applied to vanilla critical hit damage (1.0x for Z, 1.2x for ZX). */
+    public float critDamageMultiplier() {
+        return this.critDamageMultiplier;
+    }
+
+    /** Relative melee strength vs base Z Saber (~1.44x for ZX). */
+    public float damageMultiplier() {
+        return (float) (this.totalAttackDamage / GREEN.totalAttackDamage);
+    }
+
+    /** Primary blade body color (0xRRGGBB) used by on-hit VFX. */
+    public int energyColor() {
+        return this == BLACK ? 0x0A0610 : 0x24F04C;
+    }
+
+    /** Outer plasma edge / flash accent color (0xRRGGBB) used by on-hit VFX. */
+    public int edgeColor() {
+        return this == BLACK ? 0xB84CFF : 0xDCFFE4;
+    }
+
     public static SaberTier of(@Nullable ItemStack stack) {
-        if (stack == null) {
+        if (stack == null || stack.isEmpty()) {
             return GREEN;
         }
         CompoundTag tag = stack.getTag();
@@ -59,11 +100,6 @@ public enum SaberTier {
         return fromId(tag.getString(TAG));
     }
 
-    /**
-     * Tolerant id parse — an unknown id (a corrupted or future save) reads as the base tier rather
-     * than throwing out of item deserialization. The house rule for every id read inside a load
-     * path, learned the hard way by the codex memory and the Arbiter gate.
-     */
     public static SaberTier fromId(@Nullable String id) {
         for (SaberTier tier : values()) {
             if (tier.id.equals(id)) {
@@ -73,46 +109,32 @@ public enum SaberTier {
         return GREEN;
     }
 
-    /** Writes this tier onto {@code stack}'s tag. */
+    public static SaberTier fromOrdinal(int ordinal) {
+        SaberTier[] values = values();
+        return ordinal >= 0 && ordinal < values.length ? values[ordinal] : GREEN;
+    }
+
     public void applyTo(ItemStack stack) {
         stack.getOrCreateTag().putString(TAG, this.id);
     }
 
     /**
-     * The variant's damage identity: a flat multiplier on the saber's melee line.
-     *
-     * <p>The upgrade is power, stated once, in one place. 1.5× keeps the black saber inside the
-     * weapon's own speed identity — stronger in the same way, never a different weapon.
+     * Pure physical armor-bypass bonus expressed in <em>pre-armor</em> damage units so that once
+     * vanilla armor runs, the target loses {@code bypassFraction} less damage to armor mitigation.
+     * Returns {@code 0} against unarmored targets, preserving honest physical scaling and vanilla
+     * kill credit without issuing a second {@code hurt()} call.
      */
-    public float damageMultiplier() {
-        return this == BLACK ? 1.5f : 1.0f;
-    }
-
-    /**
-     * The variant's energy colour as 0xRRGGBB, the single source both the blade tint and the slash
-     * trail read — the identity must be one number per tier so the blade and the trail it sheds can
-     * never disagree.
-     *
-     * <p>GREEN is a strongly saturated green, deliberately not cyan or turquoise. BLACK is a very
-     * dark core — a black energy blade reads by its near-black body against a bright world, and the
-     * trail's additive rendering lifts its edges. The violet that edges the black blade is painted on
-     * the texture's rim, not carried here: this number stays the near-black body and the trail it sheds.
-     */
-    public int energyColor() {
-        return this == BLACK ? 0x0A0A0F : 0x2FFF2F;
-    }
-
-    /**
-     * The combo beam / charged-slash energy colour as 0xRRGGBB — the source the beam projectile's render
-     * and the charge glow read.
-     *
-     * <p>Deliberately <em>not</em> {@link #energyColor()}: Z's beam is the same saturated green as its
-     * blade, but ZX's beam is a glowing <b>black-purple</b>, brighter and more saturated than the violet
-     * that edges the blade. The purple identity runs from the blade's rim through to the thrown energy,
-     * where the additive renderer lifts it into a full glow. One number per tier so the beam and the
-     * charge glow can never disagree.
-     */
-    public int beamColor() {
-        return this == BLACK ? 0x6A0DAD : 0x2FFF2F;
+    public static float computeArmorBypassBonusPreArmor(float incoming, float afterArmor,
+                                                        float armor, float bypassFraction) {
+        if (incoming <= 0.0F || armor <= 0.0F || bypassFraction <= 0.0F) {
+            return 0.0F;
+        }
+        float lost = Math.max(0.0F, incoming - afterArmor);
+        if (lost <= 0.0F) {
+            return 0.0F;
+        }
+        float retention = Math.max(0.20F, afterArmor / incoming);
+        float bonus = (bypassFraction * lost) / retention;
+        return Math.min(bonus, incoming * 0.60F);
     }
 }

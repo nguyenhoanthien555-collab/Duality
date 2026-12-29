@@ -19,7 +19,8 @@ public final class ModNetwork {
     // the S2C plunge-impact — old IDs 27/28/29) were removed along with the saber's custom combat: it
     // is now a plain vanilla sword and sends nothing. They were the last three IDs, so removal shifted
     // nothing below them, but a client on 12 still expects IDs 27-29 and must be refused at handshake.
-    private static final String PROTOCOL_VERSION = "13"; // Increment on packet structure changes
+    // Bumped from 13 when WardenDepthsVfxPacket (ID 27) and SaberHitVfxPacket (ID 28) were appended.
+    private static final String PROTOCOL_VERSION = "14"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -85,6 +86,14 @@ public final class ModNetwork {
                 S2CLegendaryStacksPacket::encode, S2CLegendaryStacksPacket::decode, S2CLegendaryStacksPacket::handle);
         CHANNEL.registerMessage(packetId++, ThresholdRitualPacket.class,
                 ThresholdRitualPacket::encode, ThresholdRitualPacket::decode, ThresholdRitualPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.worldgen.WardenDepthsVfxPacket.class,
+                com.ember.duality.worldgen.WardenDepthsVfxPacket::encode,
+                com.ember.duality.worldgen.WardenDepthsVfxPacket::decode,
+                com.ember.duality.worldgen.WardenDepthsVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.saber.SaberHitVfxPacket.class,
+                com.ember.duality.saber.SaberHitVfxPacket::encode,
+                com.ember.duality.saber.SaberHitVfxPacket::decode,
+                com.ember.duality.saber.SaberHitVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

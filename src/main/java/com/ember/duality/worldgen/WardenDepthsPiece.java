@@ -504,6 +504,11 @@ public class WardenDepthsPiece extends StructurePiece {
     /** East arcade line of the cathedral. */
     private static final int NAVE_EAST = 34;
 
+    /** Z range and top Y where WEST_WING / EAST_WING abut the cathedral's outer walls (x = 0 and x = maxX). */
+    private static final int WING_ABUT_MIN_Z = 10;
+    private static final int WING_ABUT_MAX_Z = 34;
+    private static final int WING_ABUT_MAX_Y = 19;
+
     /** Bay centres of the cathedral's arcades, in local {@code z}. Six bays, evenly pitched. */
     private static final int[] CATHEDRAL_BAYS = {5, 11, 17, 23, 29, 35};
 
@@ -553,11 +558,17 @@ public class WardenDepthsPiece extends StructurePiece {
         fill(level, chunkBounds, NAVE_EAST, aisleRoof + 1, 1, NAVE_EAST, aisleRoof + 1, inZ, STONE_BRICK_SLAB);
 
         // Windows: lancets in the aisles, clerestory lights above the aisle roofs, a rose over the door.
+        // Omit exterior cutouts along x = 0 and x = maxX where WEST_WING / EAST_WING abut (z = 10..34, y <= 19)
+        // so shard build order never decides whether the wing walls stay sealed.
         for (int bay : CATHEDRAL_BAYS) {
-            lancet(level, chunkBounds, 0, 5, bay, BROWN_GLASS, GRAY_GLASS);
-            lancet(level, chunkBounds, maxX, 5, bay, BROWN_GLASS, GRAY_GLASS);
-            fill(level, chunkBounds, 0, 18, bay - 1, 0, 23, bay + 1, GRAY_GLASS);
-            fill(level, chunkBounds, maxX, 18, bay - 1, maxX, 23, bay + 1, GRAY_GLASS);
+            boolean abutsWing = bay + 1 >= WING_ABUT_MIN_Z && bay - 1 <= WING_ABUT_MAX_Z;
+            if (!abutsWing) {
+                lancet(level, chunkBounds, 0, 5, bay, BROWN_GLASS, GRAY_GLASS);
+                lancet(level, chunkBounds, maxX, 5, bay, BROWN_GLASS, GRAY_GLASS);
+            }
+            int clerestorySill = abutsWing ? WING_ABUT_MAX_Y + 1 : 18;
+            fill(level, chunkBounds, 0, clerestorySill, bay - 1, 0, 23, bay + 1, GRAY_GLASS);
+            fill(level, chunkBounds, maxX, clerestorySill, bay - 1, maxX, 23, bay + 1, GRAY_GLASS);
         }
         roseWindow(level, chunkBounds, 22, 21, 0);
 
@@ -751,6 +762,15 @@ public class WardenDepthsPiece extends StructurePiece {
         fill(level, chunkBounds, 1, 7, 16, 21, 7, 16, SPRUCE_FENCE);
         fill(level, chunkBounds, 21, 7, 1, 21, 7, 8, SPRUCE_FENCE);
         fill(level, chunkBounds, 21, 7, 16, 21, 7, 18, SPRUCE_FENCE);
+
+        // Walkable bridge at y = 6 linking south gallery (z = 16) to north gallery (z = 8).
+        fill(level, chunkBounds, 17, 6, 9, 20, 6, 15, DARK_OAK_PLANKS);
+        fill(level, chunkBounds, 17, 6, 9, 17, 6, 15, STONE_BRICKS);
+        fill(level, chunkBounds, 20, 6, 9, 20, 6, 15, STONE_BRICKS);
+        fill(level, chunkBounds, 17, 7, 9, 17, 7, 15, SPRUCE_FENCE);
+        fill(level, chunkBounds, 20, 7, 9, 20, 7, 15, SPRUCE_FENCE);
+        clear(level, chunkBounds, 18, 7, 8, 19, 7, 8);
+        clear(level, chunkBounds, 18, 7, 16, 19, 7, 16);
 
         // The flight up, against the south wall: six treads climbing west onto the south gallery.
         for (int x = 27; x >= 22; x--) {
@@ -1067,7 +1087,14 @@ public class WardenDepthsPiece extends StructurePiece {
         for (int z = 3; z <= 12; z++) {
             spiralTread(level, chunkBounds, 2, z, step++, Direction.SOUTH);
         }
-        spiralTread(level, chunkBounds, 3, 12, step, Direction.EAST);
+
+        // Carve stairwell headroom opening in TOWER_DECK above steps 29-31 and the south-west landing,
+        // and place step 32 cleanly at (3, 13) so it never overwrites steps 30-31.
+        clear(level, chunkBounds, 1, TOWER_DECK, 10, 3, TOWER_DECK, 12);
+        clear(level, chunkBounds, 1, TOWER_DECK, 13, 2, TOWER_DECK, 13);
+        fill(level, chunkBounds, 1, 1, 13, 2, TOWER_DECK - 1, 13, STONE_BRICKS);
+        fill(level, chunkBounds, 3, 1, 13, 3, TOWER_DECK - 1, 13, STONE_BRICKS);
+        put(level, chunkBounds, 3, TOWER_DECK, 13, stair(Blocks.STONE_BRICK_STAIRS, Direction.EAST));
 
         // Battlements on the deck, and arrow slits up the three outer faces. The fourth face is shared with the
         // wing below the tower's twentieth course, so nothing is cut into it there.
@@ -1512,9 +1539,10 @@ public class WardenDepthsPiece extends StructurePiece {
         // Smelting bay. The crucible's pool is walled by its own kerb on all four sides and floored by the room's
         // own floor, so it has nowhere to flow: the one cell of lava in the dungeon cannot drain into a cave
         // under the room, and the kerb stands two blocks proud so nothing walks or paths into it either.
-        fill(level, chunkBounds, xAt(maxX, 2), 1, zc - 3, xAt(maxX, 6), 2, zc + 3, CHISELED_DEEPSLATE);
-        clear(level, chunkBounds, xAt(maxX, 3), 1, zc - 2, xAt(maxX, 5), 2, zc + 2);
-        fill(level, chunkBounds, xAt(maxX, 3), 1, zc - 2, xAt(maxX, 5), 1, zc + 2, LAVA);
+        // Smelting bay pushed deeper (depth 4..8) so the 5-wide doorway (depth 1..3) is completely clear.
+        fill(level, chunkBounds, xAt(maxX, 4), 1, zc - 3, xAt(maxX, 8), 2, zc + 3, CHISELED_DEEPSLATE);
+        clear(level, chunkBounds, xAt(maxX, 5), 1, zc - 2, xAt(maxX, 7), 2, zc + 2);
+        fill(level, chunkBounds, xAt(maxX, 5), 1, zc - 2, xAt(maxX, 7), 1, zc + 2, LAVA);
 
         Direction outward = this.doorways.contains(Direction.WEST) ? Direction.WEST : Direction.EAST;
         put(level, chunkBounds, xAt(maxX, 2), 1, zc - 5, turned(Blocks.BLAST_FURNACE, outward));
@@ -1635,7 +1663,9 @@ public class WardenDepthsPiece extends StructurePiece {
             put(level, chunkBounds, x, CAVERN_DECK_Y + 1, 3, IRON_BARS);
         }
 
-        // Where it broke. One jagged course past the end of the deck, and its masonry on the floor below.
+        // Where it broke. Rail across the broken bridge end (d = CAVERN_DECK_TO, z = 1..2) to close off the drop.
+        fill(level, chunkBounds, xAt(maxX, CAVERN_DECK_TO), CAVERN_DECK_Y + 1, 1,
+                xAt(maxX, CAVERN_DECK_TO), CAVERN_DECK_Y + 1, 2, IRON_BARS);
         put(level, chunkBounds, xAt(maxX, CAVERN_DECK_TO + 1), CAVERN_DECK_Y, 1, CRACKED_DEEPSLATE_BRICKS);
         fill(level, chunkBounds, xAt(maxX, CAVERN_DECK_TO + 1), 1, 1,
                 xAt(maxX, CAVERN_DECK_TO + 2), 1, 3, CRACKED_DEEPSLATE_BRICKS);
@@ -1859,8 +1889,12 @@ public class WardenDepthsPiece extends StructurePiece {
                 fill(level, chunkBounds, x, 1, 1, x, y - 1, 3, DEEPSLATE_BRICKS);
             }
             fill(level, chunkBounds, x, y, 1, x, y, 3, stair(Blocks.DEEPSLATE_BRICK_STAIRS, shallower));
-            fill(level, chunkBounds, x, 1, 4, x, y, 4, DEEPSLATE_BRICKS);
-            put(level, chunkBounds, x, y + 1, 4, IRON_BARS);
+            // Keep z = 4 open at the stair foot (d = 22..25) so Survival players can walk onto tread
+            // d = 25 (y = 1) and climb to the observation gallery without breaking blocks.
+            if (d < 22) {
+                fill(level, chunkBounds, x, 1, 4, x, y, 4, DEEPSLATE_BRICKS);
+                put(level, chunkBounds, x, y + 1, 4, IRON_BARS);
+            }
         }
 
         // Monoliths, of three different heights and on no grid. The room's masonry is all right angles and its
@@ -2133,7 +2167,8 @@ public class WardenDepthsPiece extends StructurePiece {
         // The ceremonial stair. One tread per row, each a cell lower than the last, so the flight steps half a
         // block at a time and is walkable in both directions; the bottom tread's cell is the floor's own
         // walking course, so it lands flush. Solid under each tread before the tread, never after.
-        for (int k = 1; k < ARENA_BALCONY_Y; k++) {
+        // The ceremonial stair starts at k = 0 flush with the balcony deck so there is no 1-block step drop.
+        for (int k = 0; k < ARENA_BALCONY_Y; k++) {
             int y = ARENA_BALCONY_Y - k;
             int z = ARENA_BALCONY_TO + k;
             if (y > 1) {
@@ -2141,13 +2176,15 @@ public class WardenDepthsPiece extends StructurePiece {
             }
             fill(level, chunkBounds, ARENA_STAIR_WEST, y, z, ARENA_STAIR_EAST, y, z,
                     stair(Blocks.DEEPSLATE_BRICK_STAIRS, Direction.NORTH));
-            for (int x : new int[]{westRail, eastRail}) {
-                fill(level, chunkBounds, x, 1, z, x, y, z, DEEPSLATE_BRICKS);
-                put(level, chunkBounds, x, y + 1, z, IRON_BARS);
-            }
-            if (k % 6 == 0) {
-                sconce(level, chunkBounds, westRail, y + 2, z, CHISELED_DEEPSLATE, SOUL_LANTERN);
-                sconce(level, chunkBounds, eastRail, y + 2, z, CHISELED_DEEPSLATE, SOUL_LANTERN);
+            if (k > 0) {
+                for (int x : new int[]{westRail, eastRail}) {
+                    fill(level, chunkBounds, x, 1, z, x, y, z, DEEPSLATE_BRICKS);
+                    put(level, chunkBounds, x, y + 1, z, IRON_BARS);
+                }
+                if (k % 6 == 0) {
+                    sconce(level, chunkBounds, westRail, y + 2, z, CHISELED_DEEPSLATE, SOUL_LANTERN);
+                    sconce(level, chunkBounds, eastRail, y + 2, z, CHISELED_DEEPSLATE, SOUL_LANTERN);
+                }
             }
         }
 

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  */
 class WardenDragonBrainTest {
 
-    private static final double BB_WIDTH = 6.0;
+    private static final double BB_WIDTH = 7.5;
 
     /** Everything off cooldown. */
     private static final Predicate<WardenDragonAttack> ALWAYS_READY = attack -> true;
@@ -372,6 +372,36 @@ class WardenDragonBrainTest {
         assertNull(decide(new WardenDragonBrain(), WardenDragonBossPhase.ENRAGED,
                 30.0 * 30.0, 100),
                 "Beyond every selection reach the dragon approaches rather than swings at air");
+    }
+
+    @Test
+    void mouthEmittedAttacksUseMouthDistanceAndBearing() {
+        WardenDragonBrain brain = new WardenDragonBrain();
+        Set<WardenDragonAttack> onlySonic = EnumSet.of(WardenDragonAttack.SONIC_ROAR);
+        // Body distance 20 is out of reach (15), but mouth distance 14 is in reach and straight ahead.
+        assertSame(WardenDragonAttack.SONIC_ROAR,
+                brain.decide(WardenDragonBossPhase.AWAKENED,
+                        20.0 * 20.0, 120.0,
+                        14.0 * 14.0, 0.0,
+                        BB_WIDTH, 0, 100, onlySonic::contains));
+        // Body is in reach and ahead, but mouth is past reach -> must reject.
+        assertNull(brain.decide(WardenDragonBossPhase.AWAKENED,
+                10.0 * 10.0, 0.0,
+                16.0 * 16.0, 0.0,
+                BB_WIDTH, 0, 100, onlySonic::contains));
+    }
+
+    @Test
+    void restorePersistsRecentMemoryAndClearsFollowUp() {
+        WardenDragonBrain brain = new WardenDragonBrain();
+        brain.onAttackBegan(WardenDragonAttack.DIVE_RISE, 10, WardenDragonBossPhase.WRATH);
+        brain.restore(WardenDragonAttack.CLAW_L,
+                java.util.List.of(WardenDragonAttack.CLAW_L, WardenDragonAttack.BITE), 200);
+        assertSame(WardenDragonAttack.CLAW_L, brain.lastUsed());
+        assertEquals(java.util.List.of(WardenDragonAttack.CLAW_L, WardenDragonAttack.BITE),
+                brain.snapshotRecent());
+        assertEquals(200, brain.nextDecisionAge());
+        assertNull(brain.pendingFollowUpClip());
     }
 
     private static int cadenceFor(WardenDragonBossPhase phase) {

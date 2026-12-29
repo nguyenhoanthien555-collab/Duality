@@ -1,5 +1,15 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-09-07
+## Last Updated: 2026-12-29
+
+---
+
+## WARDEN DEPTHS, WARDEN DRAGON & ZERO SABERS OVERHAUL (2026-12-29)
+
+See `docs/OVERHAUL_COMPLETION_REPORT.md` for full details, test totals, and screenshot links.
+- [x] **Warden Depths:** Fixed shared-corner shard lookups, mob-discard softlocks, 7 geometry bugs (`TOWER`, `WARDEN_COMPLEX`, `EAST_WING`, `CATHEDRAL`, `FINAL_BOSS_CHAMBER` stair, `FORGE`, `CAVERN`), player-placed block protection, continental biome tag + spine height sampling, boss UUID dedup, distinct vault loot, coded-geometry VFX (`WardenDepthsVfxPacket`/`Renderer`) + 4 custom `.ogg` SFX.
+- [x] **Warden Dragon:** Fixed 2× gravity traversal, chiral L/R mirror (+ rollback 180°/VFX), `7.5×7.5` hitbox/standoff/`mouthOrigin`/`yBodyRot`/dive sync, `FOLLOW_RANGE=110`, DoT stagger guard, armor/roar mitigation, Sonic Roar occlusion, full NBT persistence, upright death, separated from `MobRarityEvents`, Boss/Codex JSONs, GLSL rigid-bone fast path, VAO unbind, fast mesh reload (`<0.4s`), dead POCs removed, `WdRenderTypes.WD_GLOW` (`SRC_ALPHA, ONE`) VFX + 11 custom `.ogg` SFX.
+- [x] **Zero Sabers (Z / ZX):** Sculpted `poly_mesh` curved diamond katana (`duality_saber`, 1,214 tris, zero water-pipe shape, zero slash animations, no `getOrAssignId`), 256×256 dual-layer plasma textures (0 green on ZX), true additive aura (`SaberRenderTypes`, 0 `Sampler2` warnings), centered `-45°` `gui`/`fixed` & grounded `ground` transforms, real stats (Z `9.0`/`2.4`/`15% Bypass`, ZX `13.0`/`2.6`/`15% Bypass + 20% Crit`), `saberEnabled()` gating, camera-offset hit VFX + 6 custom `.ogg` SFX.
+- [x] **HUD & Tests:** `BalanceGaugeHudOverlay` shifts below boss bars; JUnit **260/1,990/0/19**; GameTest **29/29**; Round-2 live Minecraft visual re-verify **PASS** (`119 fps`, `11 ms`).
 
 ---
 

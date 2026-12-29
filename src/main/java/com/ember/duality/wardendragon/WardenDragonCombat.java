@@ -260,6 +260,34 @@ public final class WardenDragonCombat {
         return Math.max(0, this.readyAt.getOrDefault(clipName, 0) - this.age);
     }
 
+    /** Immutable snapshot of per-clip cooldown deadlines for NBT persistence. */
+    public Map<String, Integer> snapshotReadyAt() {
+        return Map.copyOf(this.readyAt);
+    }
+
+    /**
+     * Restores persisted clock, cooldowns and terminal death flag on NBT load. Only known
+     * non-looping clip deadlines still in the future are retained, and a dead dragon stays dead.
+     */
+    public void restoreState(int savedAge, Map<String, Integer> savedReadyAt, boolean dead) {
+        this.age = Math.max(0, savedAge);
+        this.readyAt.clear();
+        if (savedReadyAt != null) {
+            for (Map.Entry<String, Integer> entry : savedReadyAt.entrySet()) {
+                Clip known = WardenDragonTimings.of(entry.getKey());
+                int deadline = entry.getValue() == null ? 0 : entry.getValue();
+                if (known != null && !known.loop() && deadline > this.age) {
+                    this.readyAt.put(entry.getKey(), deadline);
+                }
+            }
+        }
+        if (dead) {
+            this.state = WardenDragonState.DEAD;
+            this.clip = null;
+            this.elapsed = 0;
+        }
+    }
+
     /** The 43-clip table refuses unknown names and cycling clips; both would break the release rule. */
     private Clip playableClip(String clipName) {
         Clip candidate = WardenDragonTimings.of(clipName);

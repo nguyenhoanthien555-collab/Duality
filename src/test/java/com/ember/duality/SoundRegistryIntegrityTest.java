@@ -70,7 +70,15 @@ class SoundRegistryIntegrityTest {
             "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
             "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature",
             "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
-            "hazard_frost_spore", "hazard_spore_battery"));
+            "hazard_frost_spore", "hazard_spore_battery",
+            // Bespoke custom .ogg SFX (Zero Sabers, Warden Dragon, Warden Depths).
+            "saber_ignite", "saber_swing_z", "saber_swing_zx",
+            "saber_hit_z", "saber_hit_zx", "saber_crit",
+            "warden_dragon_roar_phase", "warden_dragon_sonic_charge", "warden_dragon_sonic_blast",
+            "warden_dragon_breath", "warden_dragon_claw_swipe", "warden_dragon_heavy_slam",
+            "warden_dragon_world_break_charge", "warden_dragon_world_break_impact",
+            "warden_dragon_step_heavy", "warden_dragon_hurt", "warden_dragon_death",
+            "depths_awaken", "depths_seal_shatter", "depths_room_clear", "depths_arena_enter"));
 
     /** The mod's own sound files that are deliberately not shipped, documented in the relic README. */
     private static final Set<String> VOICE_PLACEHOLDERS = new LinkedHashSet<>(List.of(
@@ -170,7 +178,13 @@ class SoundRegistryIntegrityTest {
 
         assertTrue(unexpected.isEmpty(), "References to Duality sound files that are neither shipped nor "
                 + "listed as known placeholders: " + unexpected);
-        assertEquals(VOICE_PLACEHOLDERS, seen, "The set of unshipped voice placeholders changed. If a "
+        Set<String> unshippedSeen = new TreeSet<>(seen);
+        unshippedSeen.removeIf(name -> {
+            String resource = "assets/duality/sounds/"
+                    + name.substring("duality:".length()) + ".ogg";
+            return SoundRegistryIntegrityTest.class.getClassLoader().getResource(resource) != null;
+        });
+        assertEquals(VOICE_PLACEHOLDERS, unshippedSeen, "The set of unshipped voice placeholders changed. If a "
                 + "voice file was added, drop it from VOICE_PLACEHOLDERS; if one was added to "
                 + "sounds.json, document it in assets/duality/sounds/relic/README.txt first.");
     }

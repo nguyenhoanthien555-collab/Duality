@@ -102,6 +102,33 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> RELIC_VOICE_VICTORY = register("relic_voice_victory");
     public static final RegistryObject<SoundEvent> RELIC_VOICE_OVERLOAD = register("relic_voice_overload");
 
+    // Zero Sabers (Z / ZX) — custom mono 44.1 kHz Ogg Vorbis SFX
+    public static final RegistryObject<SoundEvent> SABER_IGNITE = register("saber_ignite");
+    public static final RegistryObject<SoundEvent> SABER_SWING_Z = register("saber_swing_z");
+    public static final RegistryObject<SoundEvent> SABER_SWING_ZX = register("saber_swing_zx");
+    public static final RegistryObject<SoundEvent> SABER_HIT_Z = register("saber_hit_z");
+    public static final RegistryObject<SoundEvent> SABER_HIT_ZX = register("saber_hit_zx");
+    public static final RegistryObject<SoundEvent> SABER_CRIT = register("saber_crit");
+
+    // Warden Dragon — custom mono 44.1 kHz Ogg Vorbis boss SFX
+    public static final RegistryObject<SoundEvent> WD_ROAR_PHASE = register("warden_dragon_roar_phase");
+    public static final RegistryObject<SoundEvent> WD_SONIC_CHARGE = register("warden_dragon_sonic_charge");
+    public static final RegistryObject<SoundEvent> WD_SONIC_BLAST = register("warden_dragon_sonic_blast");
+    public static final RegistryObject<SoundEvent> WD_BREATH = register("warden_dragon_breath");
+    public static final RegistryObject<SoundEvent> WD_CLAW_SWIPE = register("warden_dragon_claw_swipe");
+    public static final RegistryObject<SoundEvent> WD_HEAVY_SLAM = register("warden_dragon_heavy_slam");
+    public static final RegistryObject<SoundEvent> WD_WORLD_BREAK_CHARGE = register("warden_dragon_world_break_charge");
+    public static final RegistryObject<SoundEvent> WD_WORLD_BREAK_IMPACT = register("warden_dragon_world_break_impact");
+    public static final RegistryObject<SoundEvent> WD_STEP_HEAVY = register("warden_dragon_step_heavy");
+    public static final RegistryObject<SoundEvent> WD_HURT = register("warden_dragon_hurt");
+    public static final RegistryObject<SoundEvent> WD_DEATH = register("warden_dragon_death");
+
+    // Warden Depths — custom mono 44.1 kHz Ogg Vorbis dungeon SFX
+    public static final RegistryObject<SoundEvent> DEPTHS_AWAKEN = register("depths_awaken");
+    public static final RegistryObject<SoundEvent> DEPTHS_SEAL_SHATTER = register("depths_seal_shatter");
+    public static final RegistryObject<SoundEvent> DEPTHS_ROOM_CLEAR = register("depths_room_clear");
+    public static final RegistryObject<SoundEvent> DEPTHS_ARENA_ENTER = register("depths_arena_enter");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

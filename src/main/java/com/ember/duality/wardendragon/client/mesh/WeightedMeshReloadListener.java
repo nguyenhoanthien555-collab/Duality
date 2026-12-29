@@ -87,8 +87,10 @@ public final class WeightedMeshReloadListener
             timings.atlasBytes = atlasBytes.length;
             long parseStarted = now();
             String json = new String(meshBytes, StandardCharsets.UTF_8);
+            boolean verifyDigests = Boolean.getBoolean(
+                    WeightedMeshParser.VERIFY_DIGESTS_PROPERTY);
             WeightedMeshSnapshot snapshot = WeightedMeshParser.parse(json,
-                    geoBytes, atlasBytes, generation);
+                    geoBytes, atlasBytes, generation, verifyDigests);
             timings.parseNs = elapsed(parseStarted);
             timings.prepareNs = elapsed(prepareStarted);
             return Candidate.success(snapshot, timings.freeze());

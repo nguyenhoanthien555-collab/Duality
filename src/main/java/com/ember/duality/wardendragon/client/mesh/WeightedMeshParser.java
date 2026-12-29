@@ -26,10 +26,18 @@ public final class WeightedMeshParser {
     private static final List<String> FAMILIES = List.of("Stone", "Sculk", "Gold",
             "Crystal", "Horn", "Claw", "Spike", "Body", "Core");
 
+    public static final String VERIFY_DIGESTS_PROPERTY =
+            "duality.wardenDragon.verifyMeshDigests";
+
     private WeightedMeshParser() {}
 
     public static WeightedMeshSnapshot parse(String json, byte[] geoBytes,
             byte[] atlasBytes, long generation) {
+        return parse(json, geoBytes, atlasBytes, generation, true);
+    }
+
+    public static WeightedMeshSnapshot parse(String json, byte[] geoBytes,
+            byte[] atlasBytes, long generation, boolean verifyComponentDigests) {
         if (json == null || json.isBlank()) {
             throw invalid("companion JSON is empty");
         }
@@ -75,14 +83,16 @@ public final class WeightedMeshParser {
         int[] spans = integers(array(root, "influence_spans"), "influence_spans");
         NumberArrays influences = influences(array(root, "packed_influences"));
         int[] triangles = integers(array(root, "packed_triangles"), "packed_triangles");
-        validateComponentDigest(digests, "census", census);
-        validateComponentDigest(digests, "bones", bones);
-        validateComponentDigest(digests, "materials", materials);
-        validateComponentDigest(digests, "objects", objects);
-        validateComponentDigest(digests, "vertices", array(root, "packed_vertices"));
-        validateComponentDigest(digests, "influence_spans", array(root, "influence_spans"));
-        validateComponentDigest(digests, "influences", array(root, "packed_influences"));
-        validateComponentDigest(digests, "triangles", array(root, "packed_triangles"));
+        if (verifyComponentDigests) {
+            validateComponentDigest(digests, "census", census);
+            validateComponentDigest(digests, "bones", bones);
+            validateComponentDigest(digests, "materials", materials);
+            validateComponentDigest(digests, "objects", objects);
+            validateComponentDigest(digests, "vertices", array(root, "packed_vertices"));
+            validateComponentDigest(digests, "influence_spans", array(root, "influence_spans"));
+            validateComponentDigest(digests, "influences", array(root, "packed_influences"));
+            validateComponentDigest(digests, "triangles", array(root, "packed_triangles"));
+        }
         return assemble(root, stage, productionActivated, census, objects,
                 boneData, vertices, spans, influences, triangles, digests,
                 geoBytes, atlasBytes, generation);

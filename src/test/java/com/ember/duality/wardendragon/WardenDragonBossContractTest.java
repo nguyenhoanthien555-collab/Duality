@@ -59,15 +59,29 @@ class WardenDragonBossContractTest {
                 "the visual scale constant must live on the entity, beside the hitbox it agrees with");
 
         String scaleCall = "withScale(WardenDragonEntity.RENDER_SCALE, WardenDragonEntity.RENDER_SCALE)";
-        assertTrue(Files.readString(RENDERER).contains(scaleCall),
+        String primary = Files.readString(RENDERER);
+        String rollback = Files.readString(ROLLBACK_RENDERER);
+        assertTrue(primary.contains(scaleCall),
                 "the weighted-mesh renderer must draw at the entity's render scale");
-        assertTrue(Files.readString(ROLLBACK_RENDERER).contains(scaleCall),
+        assertTrue(rollback.contains(scaleCall),
                 "the rollback renderer must draw at the same scale - it is the benchmark, not a different dragon");
+        assertTrue(primary.contains("getDeathMaxRotation") && primary.contains("return 0.0F;"),
+                "primary renderer must keep dragon upright during death");
+        assertTrue(rollback.contains("getDeathMaxRotation") && rollback.contains("return 0.0F;"),
+                "rollback renderer must keep dragon upright during death");
+        assertTrue(primary.contains("Axis.YP.rotationDegrees(180.0F)"),
+                "primary renderer must apply the 180-degree facing turn");
+        assertTrue(rollback.contains("Axis.YP.rotationDegrees(180.0F)"),
+                "rollback renderer must apply the same 180-degree facing turn");
+        assertTrue(primary.contains("WardenDragonVfxRenderer.render("),
+                "primary renderer delegates telegraph + VFX overlay to shared renderer");
+        assertTrue(rollback.contains("WardenDragonVfxRenderer.render("),
+                "rollback renderer delegates telegraph + VFX overlay to shared renderer");
     }
 
     @Test
     void bossBarTracksVisibilityHealthNameAndDeath() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
         assertTrue(source.contains("new ServerBossEvent(this.getDisplayName()"));
         assertTrue(source.contains("this.bossEvent.addPlayer(player)"));
         assertTrue(source.contains("this.bossEvent.removePlayer(player)"));
@@ -78,7 +92,7 @@ class WardenDragonBossContractTest {
 
     @Test
     void phasesAreOneShotPersistentAndUseAuthoredRoars() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
         assertEquals(88,
                 WardenDragonTimings.of("WD_TERRITORIAL_ROAR").lengthTicks());
         assertEquals(112,
@@ -98,7 +112,7 @@ class WardenDragonBossContractTest {
 
     @Test
     void theFinalPhaseIsACoreVentCataclysmAtFifteenPercent() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
         assertEquals(124, WardenDragonTimings.of("WD_CORE_VENT").lengthTicks());
 
         assertTrue(source.contains("FINAL_PHASE_HEALTH_FRACTION = 0.15F"));
@@ -113,8 +127,8 @@ class WardenDragonBossContractTest {
         assertTrue(source.indexOf("bossPhase < PHASE_FINAL")
                 < source.indexOf("bossPhase < PHASE_ENRAGED"));
 
-        // The vent's price is a real vulnerability window, not a resistance mechanic.
-        assertTrue(source.contains("CORE_VENT_VULNERABILITY = 1.25F"));
+        // The vent's price is a true 3x vulnerability window relative to 0.30F mitigation.
+        assertTrue(source.contains("CORE_VENT_VULNERABILITY = 0.90F"));
         assertTrue(source.contains("amount *= CORE_VENT_VULNERABILITY"));
         assertTrue(source.contains("isCoreVentWindowOpen()"));
 
@@ -133,17 +147,21 @@ class WardenDragonBossContractTest {
      */
     @Test
     void incomingDamageIsMitigatedOutsideTheVentAndAmplifiedInsideIt() throws IOException {
-        String source = Files.readString(ENTITY);
-        assertTrue(source.contains("DAMAGE_TAKEN_MULTIPLIER = 0.6F"),
-                "the mitigation multiplier the health clamp assumed must exist");
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
+        assertTrue(source.contains("DAMAGE_TAKEN_MULTIPLIER = 0.30F"),
+                "the mitigation multiplier stretches the 1,024 clamp to ~3,413 effective HP");
+        assertTrue(source.contains("PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F"),
+                "phase transition roars apply 85% armor so players cannot melt through phases");
         assertTrue(source.contains("amount *= DAMAGE_TAKEN_MULTIPLIER"),
                 "damage taken outside the vent must be scaled by the mitigation multiplier");
-        // The vent's amplification is unchanged and mutually exclusive with the mitigation: one branch
-        // or the other, never both, so running into the vent is a real trade and not a discount.
+        assertTrue(source.contains("amount *= PHASE_TRANSITION_DAMAGE_MULTIPLIER"));
         assertTrue(source.contains("amount *= CORE_VENT_VULNERABILITY"));
-        assertTrue(source.indexOf("if (this.isCoreVentWindowOpen())")
+        assertTrue(source.indexOf("if (this.combat.state() == WardenDragonState.PHASE_TRANSITION)")
+                        < source.indexOf("else if (this.isCoreVentWindowOpen())"),
+                "phase-transition armor takes precedence over core vent and default mitigation");
+        assertTrue(source.indexOf("else if (this.isCoreVentWindowOpen())")
                         < source.indexOf("amount *= DAMAGE_TAKEN_MULTIPLIER"),
-                "the vent window is checked first, and only its else branch mitigates");
+                "the vent window is checked before the default mitigation branch");
     }
 
     /**
@@ -154,27 +172,29 @@ class WardenDragonBossContractTest {
      */
     @Test
     void aBigHitPlaysTheHeavyStaggerThroughItsOwnClipAndTrigger() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
+        assertTrue(source.contains("LIGHT_STAGGER_DAMAGE_FRACTION = 0.015F"),
+                "the light stagger threshold must filter out chip hits");
         assertTrue(source.contains("HEAVY_STAGGER_DAMAGE_FRACTION = 0.04F"),
                 "the light/heavy threshold must be a named constant");
+        assertTrue(source.contains("isDirectCombatDamage(source)"),
+                "environmental ticks and falls must never stagger the boss");
         assertTrue(source.contains("CLIP_HIT_HEAVY = \"WD_HIT_HEAVY\""),
                 "the heavy stagger clip must be named for its own use, not only as death's substitute");
         assertTrue(source.contains("TRIGGER_HIT_HEAVY = \"hit_heavy\""));
         assertTrue(source.contains(".triggerableAnim(TRIGGER_HIT_HEAVY, ANIM_HIT_HEAVY)"),
                 "the heavy stagger must be a registered one-shot or the client logs an unhandled trigger");
-        assertTrue(source.contains("amount >= this.getMaxHealth() * HEAVY_STAGGER_DAMAGE_FRACTION"));
+        assertTrue(source.contains("dealt >= this.getMaxHealth() * HEAVY_STAGGER_DAMAGE_FRACTION"));
+        assertTrue(source.contains("dealt >= this.getMaxHealth() * LIGHT_STAGGER_DAMAGE_FRACTION"));
         assertTrue(source.contains("this.combat.beginHitReaction(CLIP_HIT_HEAVY)"));
         assertTrue(source.contains("this.triggerAnim(CONTROLLER_MAIN, TRIGGER_HIT_HEAVY)"));
-        // Death still borrows the same authored clip, unchanged - the shared string is deliberate.
         assertTrue(source.contains("CLIP_DEATH = \"WD_HIT_HEAVY\""));
-        // The light path survives intact: it is still the reaction to an ordinary hit, and the disarm
-        // tests are anchored on its entry point.
         assertTrue(source.contains("this.combat.beginHitReaction(CLIP_HIT_LIGHT)"));
     }
 
     @Test
     void theBrainTheAnchorAndThePresentationAreWiredThroughTheEntity() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
         assertTrue(source.contains("private final WardenDragonBrain brain"));
         assertTrue(source.contains("public WardenDragonBrain combatBrain()"));
         assertTrue(source.contains("this.brain.onAttackBegan(attack, this.combat.age(), this.currentBossPhase())"));
@@ -189,17 +209,21 @@ class WardenDragonBossContractTest {
         assertTrue(source.contains("WardenDragonPresentation.onPhaseTransition(this, phase)"));
         assertTrue(source.contains("WardenDragonPresentation.onDeath(this)"));
 
-        // The death sound is vanilla's own at exactly one place; the presentation deliberately
-        // does not repeat it.
+        // Entity owns ambient, step, hurt and death custom sounds; presentation never repeats WD_DEATH.
+        assertTrue(source.contains("protected SoundEvent getAmbientSound()"));
+        assertTrue(source.contains("protected SoundEvent getHurtSound(DamageSource source)"));
+        assertTrue(source.contains("protected void playStepSound(BlockPos pos, BlockState state)"));
         assertTrue(source.contains("protected SoundEvent getDeathSound()"));
-        assertTrue(source.contains("return SoundEvents.WARDEN_DEATH;"));
+        assertTrue(source.contains("return ModSounds.WD_DEATH.get();"));
+        assertTrue(source.contains("return ModSounds.WD_HURT.get();"));
+        assertTrue(source.contains("ModSounds.WD_STEP_HEAVY.get()"));
         assertTrue(source.contains("protected float getSoundVolume()"));
-        assertFalse(Files.readString(PRESENTATION).contains("WARDEN_DEATH"));
+        assertFalse(Files.readString(PRESENTATION).contains("WD_DEATH"));
     }
 
     @Test
     void attackTriggersAreGeneratedFromTheKitAndNothingIsHandListed() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
         assertTrue(source.contains("for (WardenDragonAttack attack : WardenDragonAttack.values())"));
         assertTrue(source.contains("triggerFor(attack)"));
         assertTrue(source.contains("attack.name().toLowerCase(Locale.ROOT)"));
@@ -214,7 +238,7 @@ class WardenDragonBossContractTest {
 
     @Test
     void sustainedPulsesDashWindowsAndFollowUpsAreMarkerBounded() throws IOException {
-        String source = Files.readString(ENTITY);
+        String source = Files.readString(ENTITY).replace("\r\n", "\n");
 
         // The pulse fires only at authored positions: multiples of the interval inside the window the
         // impact and recovery markers drew, read pre-tick so a pulse and a marker on the same tick are
@@ -224,11 +248,13 @@ class WardenDragonBossContractTest {
         assertTrue(source.contains("(position - clip.impact()) % attack.sustainIntervalTicks() != 0"));
         assertTrue(source.contains("WardenDragonImpact.applySustained(this, attack);"));
 
-        // The dash is a constant-velocity window between the charge and impact markers, not an
-        // impulse that friction eats in two blocks.
+        // The dash is a constant-velocity (or dynamic DIVE_IMPACT) window between charge and impact,
+        // preserving vertical velocity so ledges obey 2x gravity.
         assertTrue(source.contains("this.tickDashMovement("));
         assertTrue(source.contains("position < clip.charge() || position >= clip.impact()"));
         assertTrue(source.contains("attack.dashSpeed()"));
+        assertTrue(source.contains("Mth.clamp(length / remainingDashTicks, 0.8D, 2.2D)"));
+        assertTrue(source.contains("this.getDeltaMovement().y"));
 
         // The second half of a two-clip skill starts the tick its wind-up released, and only then.
         assertTrue(source.contains("this.consumePendingFollowUp();"));
@@ -238,7 +264,7 @@ class WardenDragonBossContractTest {
     @Test
     void theGoalGathersOneBoundedQueryOnDecisionTicksOnly() throws IOException {
         String source = Files.readString(GOAL);
-        assertTrue(source.contains("private static final double MELEE_BAND_INFLATE = 9.0D;"));
+        assertTrue(source.contains("private static final double MELEE_BAND_INFLATE = 5.5D;"));
         assertTrue(source.contains("brain.mayDecideOrChain(combat.age()) && this.decideAndBegin("));
         assertTrue(source.contains("this.countMeleeBand()"));
         assertTrue(source.contains("dragon.captureImpactAnchor(target.position())"));

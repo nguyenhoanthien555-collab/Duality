@@ -1120,5 +1120,194 @@
         "pitch": 0.9
       }
     ]
+  },
+  "saber_ignite": {
+    "subtitle": "subtitles.duality.saber_ignite",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_ignite",
+        "volume": 0.75
+      }
+    ]
+  },
+  "saber_swing_z": {
+    "subtitle": "subtitles.duality.saber_swing_z",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_swing_z",
+        "volume": 0.85
+      }
+    ]
+  },
+  "saber_swing_zx": {
+    "subtitle": "subtitles.duality.saber_swing_zx",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_swing_zx",
+        "volume": 0.9
+      }
+    ]
+  },
+  "saber_hit_z": {
+    "subtitle": "subtitles.duality.saber_hit_z",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_hit_z",
+        "volume": 0.9
+      }
+    ]
+  },
+  "saber_hit_zx": {
+    "subtitle": "subtitles.duality.saber_hit_zx",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_hit_zx",
+        "volume": 0.95
+      }
+    ]
+  },
+  "saber_crit": {
+    "subtitle": "subtitles.duality.saber_crit",
+    "sounds": [
+      {
+        "name": "duality:saber/saber_crit",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_roar_phase": {
+    "subtitle": "subtitles.duality.warden_dragon_roar_phase",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/roar_phase",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_sonic_charge": {
+    "subtitle": "subtitles.duality.warden_dragon_sonic_charge",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/sonic_charge",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_sonic_blast": {
+    "subtitle": "subtitles.duality.warden_dragon_sonic_blast",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/sonic_blast",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_breath": {
+    "subtitle": "subtitles.duality.warden_dragon_breath",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/breath_loop",
+        "volume": 0.9
+      }
+    ]
+  },
+  "warden_dragon_claw_swipe": {
+    "subtitle": "subtitles.duality.warden_dragon_claw_swipe",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/claw_swipe",
+        "volume": 0.95
+      }
+    ]
+  },
+  "warden_dragon_heavy_slam": {
+    "subtitle": "subtitles.duality.warden_dragon_heavy_slam",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/heavy_slam",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_world_break_charge": {
+    "subtitle": "subtitles.duality.warden_dragon_world_break_charge",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/world_break_charge",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_world_break_impact": {
+    "subtitle": "subtitles.duality.warden_dragon_world_break_impact",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/world_break_impact",
+        "volume": 1.0
+      }
+    ]
+  },
+  "warden_dragon_step_heavy": {
+    "subtitle": "subtitles.duality.warden_dragon_step_heavy",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/step_heavy",
+        "volume": 0.85
+      }
+    ]
+  },
+  "warden_dragon_hurt": {
+    "subtitle": "subtitles.duality.warden_dragon_hurt",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/hurt_roar",
+        "volume": 0.95
+      }
+    ]
+  },
+  "warden_dragon_death": {
+    "subtitle": "subtitles.duality.warden_dragon_death",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/death_collapse",
+        "volume": 1.0
+      }
+    ]
+  },
+  "depths_awaken": {
+    "subtitle": "subtitles.duality.depths_awaken",
+    "sounds": [
+      {
+        "name": "duality:depths/depths_awaken",
+        "volume": 0.95
+      }
+    ]
+  },
+  "depths_seal_shatter": {
+    "subtitle": "subtitles.duality.depths_seal_shatter",
+    "sounds": [
+      {
+        "name": "duality:depths/seal_shatter",
+        "volume": 0.95
+      }
+    ]
+  },
+  "depths_room_clear": {
+    "subtitle": "subtitles.duality.depths_room_clear",
+    "sounds": [
+      {
+        "name": "duality:depths/room_clear",
+        "volume": 0.85
+      }
+    ]
+  },
+  "depths_arena_enter": {
+    "subtitle": "subtitles.duality.depths_arena_enter",
+    "sounds": [
+      {
+        "name": "duality:depths/arena_enter",
+        "volume": 0.95
+      }
+    ]
   }
 }

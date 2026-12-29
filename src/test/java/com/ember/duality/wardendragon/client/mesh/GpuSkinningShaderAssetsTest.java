@@ -140,11 +140,14 @@ class GpuSkinningShaderAssetsTest {
         assertEquals(Set.of("Position", "UV0", "Normal", "SkinBonesLo",
                 "SkinBonesHi", "SkinWeightsLo", "SkinWeightsHi"), inputs);
 
-        // The lines that make the GPU output match the CPU path, as tokens:
+        // The lines that make the GPU output match the CPU path (rigid-bone optimized fast path):
         assertTrue(vsh.contains("uniform mat4 uSkinMatrices[111];"));
         assertTrue(vsh.contains("uniform mat3 uPoseNormalMat;"));
-        assertTrue(vsh.contains("transpose(inverse(mat3(uSkinMatrices["));
-        assertTrue(vsh.contains("normalize(skinnedNormal)"));
+        assertTrue(vsh.contains("if (w > 0.0001)"));
+        assertTrue(vsh.contains("mat3(skin) * Normal"));
+        String vshCode = vsh.replaceAll("//[^\\r\\n]*", "");
+        assertFalse(vshCode.contains("inverse("), "8x per-vertex inverse(mat3) eliminated for rigid bones");
+        assertTrue(vsh.contains("normalLen > 1.0e-6"));
         assertTrue(vsh.contains("vec4 viewPosition = ModelViewMat * skinnedPosition;"));
         assertTrue(vsh.contains("gl_Position = ProjMat * viewPosition;"));
         assertTrue(vsh.contains("vec3 viewNormal = uPoseNormalMat * skinnedNormal;"));

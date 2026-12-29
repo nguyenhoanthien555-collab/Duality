@@ -350,8 +350,14 @@ class WardenDragonGeoModelTest {
 
     private static String sha256(Path path) throws IOException {
         try {
+            byte[] raw = Files.readAllBytes(path);
+            if (path.toString().endsWith(".json")) {
+                raw = new String(raw, StandardCharsets.UTF_8)
+                        .replace("\r\n", "\n")
+                        .getBytes(StandardCharsets.UTF_8);
+            }
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(Files.readAllBytes(path)));
+            return HexFormat.of().formatHex(digest.digest(raw));
         } catch (NoSuchAlgorithmException exception) {
             throw new AssertionError("SHA-256 is required by Java", exception);
         }

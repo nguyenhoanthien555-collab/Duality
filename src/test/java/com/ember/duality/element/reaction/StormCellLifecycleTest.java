@@ -365,7 +365,7 @@ class StormCellLifecycleTest {
 
     private static String read(Path path) throws IOException {
         assertTrue(Files.exists(path), "Missing source file: " + path);
-        return Files.readString(path, StandardCharsets.UTF_8);
+        return Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
     private static int count(String body, String regex) {

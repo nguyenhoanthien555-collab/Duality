@@ -12,6 +12,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 /**
  * Stocks a Warden Depths combat room with its garrison on the main server thread.
  * <p>
@@ -40,6 +44,8 @@ public final class WardenDepthsSpawner {
 
     /** How far from the room centre a mob may be placed, on each horizontal axis. */
     private static final int SCATTER = 6;
+    /** Wider horizontal scatter for the 45x45 Cathedral nave. */
+    private static final int CATHEDRAL_SCATTER = 14;
 
     /** Mixed into the room origin so adjacent rooms do not draw near-identical sequences. */
     private static final long SEED_MIX = 0x9E3779B97F4A7C15L;
@@ -70,20 +76,52 @@ public final class WardenDepthsSpawner {
             return;
         }
 
+        RandomSource random = RandomSource.create(roomKey * SEED_MIX + tier.threat());
+        int rolled = wave.rollCount(random);
+        int scatter = piece.roomType() == WardenRoomType.CATHEDRAL ? CATHEDRAL_SCATTER : SCATTER;
+        SpawnResult result = spawnWave(level, room, roomKey, tier, wave, random, rolled, scatter, 0);
+
+        if (data.beginEncounter(roomKey, piece.dungeonAnchor().asLong(), result.placedIds.size(), result.placedIds)) {
+            Duality.LOGGER.debug("Warden Depths room {} garrisoned with {} mobs ({} champions)",
+                    roomKey, result.placedIds.size(), result.champions);
+        }
+    }
+
+    /**
+     * Respawns missing garrison mobs during encounter reconciliation (capped at one retry per room).
+     */
+    static List<UUID> respawnMissing(ServerLevel level, WardenDepthsPiece piece, int missingCount) {
+        if (missingCount <= 0) {
+            return List.of();
+        }
+        BoundingBox room = piece.getBoundingBox();
+        WardenDepthTier tier = piece.tier();
+        WardenSpawnTable.Wave wave = WardenSpawnTable.forTier(tier);
+        if (wave.roster().isEmpty()) {
+            return List.of();
+        }
+        long roomKey = new BlockPos(room.minX(), room.minY(), room.minZ()).asLong();
+        RandomSource random = RandomSource.create(roomKey * SEED_MIX ^ level.getGameTime());
+        int scatter = piece.roomType() == WardenRoomType.CATHEDRAL ? CATHEDRAL_SCATTER : SCATTER;
+        SpawnResult result = spawnWave(level, room, roomKey, tier, wave, random, missingCount, scatter, wave.champions());
+        return result.placedIds;
+    }
+
+    private static SpawnResult spawnWave(ServerLevel level, BoundingBox room, long roomKey, WardenDepthTier tier,
+                                         WardenSpawnTable.Wave wave, RandomSource random,
+                                         int targetCount, int scatter, int initialChampions) {
         int centreX = (room.minX() + room.maxX()) / 2;
         int centreZ = (room.minZ() + room.maxZ()) / 2;
         int floorY = room.minY() + 1;
         BlockPos centre = new BlockPos(centreX, floorY, centreZ);
 
-        RandomSource random = RandomSource.create(roomKey * SEED_MIX + tier.threat());
-        int rolled = wave.rollCount(random);
-        int placed = 0;
-        int champions = 0;
+        List<UUID> placedIds = new ArrayList<>(targetCount);
+        int champions = initialChampions;
 
-        for (int i = 0; i < rolled; i++) {
+        for (int i = 0; i < targetCount; i++) {
             EntityType<? extends Mob> type = wave.pick(random);
-            int dx = random.nextIntBetweenInclusive(-SCATTER, SCATTER);
-            int dz = random.nextIntBetweenInclusive(-SCATTER, SCATTER);
+            int dx = random.nextIntBetweenInclusive(-scatter, scatter);
+            int dz = random.nextIntBetweenInclusive(-scatter, scatter);
             float yaw = random.nextFloat() * 360.0F;
             MobRarity rarity = rarityFor(tier, random.nextFloat());
 
@@ -112,24 +150,26 @@ public final class WardenDepthsSpawner {
             data0.putLong(TAG_ROOM, roomKey);
             data0.putInt(TAG_FORCED_RARITY, rarity.ordinal());
 
-            // Champions are the first mobs of a type that has an elite profile to become, rather than the
-            // first mobs of any type: a wither skeleton has no profile registered, so marking one as a
-            // champion promoted nothing and the room fielded fewer champions than its tier promises.
-            if (champions < wave.champions() && EliteRegistry.isRegistered(type)) {
+            // Champions are the first mobs of a type that has an elite profile to become, counted ONLY after
+            // addFreshEntity succeeds so a rejected spawn never consumes a champion slot.
+            boolean promoteChampion = champions < wave.champions() && EliteRegistry.isRegistered(type);
+            if (promoteChampion) {
                 data0.putBoolean(TAG_CHAMPION, true);
-                champions++;
             }
 
             if (!level.addFreshEntity(mob)) {
                 continue;
             }
-            placed++;
+            if (promoteChampion) {
+                champions++;
+            }
+            placedIds.add(mob.getUUID());
         }
 
-        if (data.beginEncounter(roomKey, piece.dungeonAnchor().asLong(), placed)) {
-            Duality.LOGGER.debug("Warden Depths room {} garrisoned with {} mobs ({} champions)",
-                    roomKey, placed, champions);
-        }
+        return new SpawnResult(placedIds, champions);
+    }
+
+    private record SpawnResult(List<UUID> placedIds, int champions) {
     }
 
     /**

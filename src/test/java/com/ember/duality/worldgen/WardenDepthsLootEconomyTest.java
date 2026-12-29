@@ -51,7 +51,7 @@ class WardenDepthsLootEconomyTest {
     }
 
     private static String source(String path) throws IOException {
-        return Files.readString(Path.of(path));
+        return Files.readString(Path.of(path)).replace("\r\n", "\n");
     }
 
     // ===== THE SPAWN RATE (item 8) =====
@@ -143,19 +143,19 @@ class WardenDepthsLootEconomyTest {
     }
 
     @Test
-    @DisplayName("The boss chest keeps its identity: no pieces, and its apex artifacts stay per-boss")
-    void theBossChestIsUnchanged() throws IOException {
+    @DisplayName("The boss vault chest is distinct from the Warden Dragon trophy drop and pays dark vault hoard")
+    void theBossChestIsDistinctVaultHoard() throws IOException {
         Set<String> names = allItems(json(TABLES + "/boss.json"));
         assertFalse(names.contains("duality:light_piece"),
-                "the boss chest pays apex items, not bulk currency");
+                "the boss chest pays vault hoard, not bulk currency");
         assertFalse(names.contains("duality:dark_piece"),
-                "the boss chest pays apex items, not bulk currency");
-        // The chase items that define the boss chest, still present. The Warden's cache was de-lit to
-        // match its dark alignment (bug 6): the LIGHT saint_halo and celestial_core gave way to void_heart
-        // and relic_of_abyss, mirroring warden_dragon.json — so void_heart, not saint_halo, is now pinned.
-        for (String apex : new String[]{"duality:warden_heart", "duality:abyssal_crown",
-                "duality:void_heart", "duality:warrior_oath", "duality:origin_fragment"}) {
-            assertTrue(names.contains(apex), "the boss chest must still pay " + apex);
+                "the boss chest pays vault hoard, not bulk currency");
+        assertFalse(names.contains("duality:warden_heart"),
+                "warden_heart is the Warden Dragon's trophy drop and must not be duplicated in the vault chest");
+        for (String vaultItem : new String[]{"duality:corrupted_essence", "duality:abyssal_memory",
+                "duality:ancient_memory", "minecraft:echo_shard", "minecraft:netherite_ingot",
+                "duality:relic_of_shadows", "duality:relic_of_void"}) {
+            assertTrue(names.contains(vaultItem), "the boss vault chest must include " + vaultItem);
         }
     }
 

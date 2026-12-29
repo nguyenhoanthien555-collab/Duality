@@ -32,7 +32,8 @@ import java.util.Set;
 public final class MobRarityEvents {
 
     private static final Set<Class<?>> BOSS_TYPES = Set.of(
-            EnderDragon.class, WitherBoss.class
+            EnderDragon.class, WitherBoss.class,
+            com.ember.duality.wardendragon.WardenDragonEntity.class
     );
 
     @SubscribeEvent(priority = EventPriority.LOW)

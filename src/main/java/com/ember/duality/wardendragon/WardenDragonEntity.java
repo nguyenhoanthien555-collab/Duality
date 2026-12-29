@@ -1,11 +1,20 @@
 package com.ember.duality.wardendragon;
 
+import com.ember.duality.registry.ModSounds;
 import com.ember.duality.wardendragon.WardenDragonTimings.Clip;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,12 +22,18 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -29,6 +44,8 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 import org.joml.Vector3f;
@@ -194,37 +211,45 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     static final float FINAL_PHASE_HEALTH_FRACTION = 0.15F;
     /**
-     * How much harder the dragon is hit while its own core vent window is open. This is the vent's
-     * price - the defensive skill that denies melee also invites the punishment.
+     * How much incoming damage the dragon takes while its own core vent window is open: 0.90F is a
+     * true 3x multiplier relative to {@link #DAMAGE_TAKEN_MULTIPLIER} (0.30F).
      */
-    static final float CORE_VENT_VULNERABILITY = 1.25F;
+    static final float CORE_VENT_VULNERABILITY = 0.90F;
     /**
-     * The share of incoming damage the dragon actually takes outside its vent window.
+     * The share of incoming damage the dragon takes outside its vent and phase-transition windows.
      *
-     * <p>This is the mitigation the {@link #createAttributes} health clamp always assumed but never had.
-     * Vanilla caps {@code MAX_HEALTH} at 1024, so the authored 10,000 is a ceiling of 1,024 in practice,
-     * and the doctrine there is explicit that a longer fight is bought "with damage mitigation, never a
-     * bigger number". Nothing implemented that mitigation until here: the kit reduced no incoming damage
-     * anywhere, so a Godlike final boss fought with endgame gear could fall before its own phases had a
-     * chance to unfold. A flat multiplier rather than a per-phase one, because {@link WardenDragonBossPhase}
-     * is deliberate that a phase escalates through cadence and reach and never through an attribute or a
-     * defensive number - mitigation belongs to the boss, not to the phase.
-     *
-     * <p>The vent is the one window this does not apply to: there the dragon trades mitigation for a
-     * {@link #CORE_VENT_VULNERABILITY} amplification, which is the whole decision the skill offers, so
-     * punishing the vent is worth roughly three times a hit landed at any other time. Starting value,
-     * tuned against the effective 1,024 pool and open to a live feel-pass.
+     * <p>Vanilla caps {@code MAX_HEALTH} at 1024, so the authored 10,000 yields a 1,024 ceiling at
+     * runtime. Multiplying incoming damage by 0.30F stretches that pool to ~3,413 effective HP (plus
+     * armor/toughness) without inflating attributes past vanilla limits.
      */
-    static final float DAMAGE_TAKEN_MULTIPLIER = 0.6F;
+    static final float DAMAGE_TAKEN_MULTIPLIER = 0.30F;
     /**
-     * The fraction of the dragon's max health a single hit must deal to stagger it heavily rather than
-     * lightly. Four percent of the effective 1,024 pool is about 41, which a charged saber blow or a
-     * strong skill clears and an ordinary swing does not - so the heavy flinch reads as "that hit was
-     * enormous" rather than firing on every hit. The one number the light/heavy split needs, named here
-     * rather than buried at the comparison.
+     * Phase-roar armor: 85% reduction during phase transition roars so players cannot melt through
+     * multiple phases during the 16.2s of uninterruptible roar transitions.
+     */
+    static final float PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F;
+    /**
+     * Minimum post-mitigation direct combat hit fraction required to play {@code WD_HIT_LIGHT}
+     * (1.5% of the effective 1,024 pool = ~15.4 HP). Environmental ticks and chip hits never stagger.
+     */
+    static final float LIGHT_STAGGER_DAMAGE_FRACTION = 0.015F;
+    /**
+     * Minimum post-mitigation direct combat hit fraction required to play {@code WD_HIT_HEAVY}
+     * (4.0% of the effective 1,024 pool = ~41.0 HP post-mitigation). At 0.30F outside the vent that
+     * corresponds to ~137 raw damage before armor, or ~45 raw damage while the core vent is open.
      */
     static final float HEAVY_STAGGER_DAMAGE_FRACTION = 0.04F;
+    public static final int VFX_NONE = 0;
+    public static final int VFX_ATTACK_IMPACT = 1;
+    public static final int VFX_PHASE_TRANSITION = 2;
+    public static final int VFX_DEATH = 3;
     private static final String TAG_BOSS_PHASE = "WardenDragonBossPhase";
+    private static final String TAG_COMBAT_AGE = "WardenDragonCombatAge";
+    private static final String TAG_COMBAT_DEAD = "WardenDragonCombatDead";
+    private static final String TAG_COOLDOWNS = "WardenDragonCooldowns";
+    private static final String TAG_BRAIN_LAST = "WardenDragonBrainLast";
+    private static final String TAG_BRAIN_RECENT = "WardenDragonBrainRecent";
+    private static final String TAG_BRAIN_NEXT_DECISION = "WardenDragonBrainNextDecisionAge";
     private static final int PHASE_BASE = 0;
     private static final int PHASE_HEAVY = 1;
     private static final int PHASE_ENRAGED = 2;
@@ -241,30 +266,18 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DEVELOPMENT_ANIMATION_LOOP =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
 
-    /**
-     * The attack whose telegraph window is open right now, as its ordinal plus one; 0 when the dragon
-     * is telegraphing nothing. The server is the only writer - it computes the window from the machine's
-     * own position against the clip's authored markers - and the client's overlay is a pure reader, so
-     * the warning the player sees and the damage the server deals cannot disagree about timing the way
-     * a client-side guess at the animation clock could.
-     *
-     * <p>Ordinal plus one, not the ordinal, so that 0 can mean "nothing" and a corrupt or future value
-     * still resolves to null through {@link #telegraphAttack()} rather than to an arbitrary attack.
-     */
     private static final EntityDataAccessor<Integer> TELEGRAPH_ATTACK =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
-
-    /**
-     * Where the telegraphing attack will land, for the anchored casts and the two-clip wind-ups whose
-     * damage arrives somewhere other than at the dragon. Published only alongside a telegraphing attack
-     * that actually uses an anchor, and emptied by the same disarm that drops the server-side anchor.
-     *
-     * <p>The slot is a bare {@link Vector3f} because that is what {@code EntityDataSerializers#VECTOR3}
-     * carries in 1.20.1 - the Optional-wrapped vector slots do not exist yet - so "no anchor" is the
-     * {@link #NO_ANCHOR} sentinel rather than an empty Optional.
-     */
+    private static final EntityDataAccessor<Float> TELEGRAPH_PROGRESS =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Vector3f> TELEGRAPH_ANCHOR =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> VFX_EVENT_TYPE =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> VFX_EVENT_ATTACK =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> VFX_EVENT_START_TICK =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
 
     /**
      * The "nothing is landing anywhere" sentinel. Negative-infinity x is not a coordinate a captured
@@ -328,12 +341,50 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 .add(Attributes.ATTACK_DAMAGE, 30.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 1.5D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D)
-                // Twice vanilla gravity. The body is huge and its fall speed is a physical property,
-                // not a phase power number: at base gravity a creature this size drifts down from a
-                // knock-up or a ledge like a feather, which reads as floaty. Doubling the pull lets it
-                // settle with the weight its silhouette promises without touching a single combat value.
-                .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D);
+                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
+                .add(Attributes.FOLLOW_RANGE, 110.0D)
+                // Twice vanilla gravity for colossal body weight, paired with jump/buoyancy/step overrides.
+                .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D)
+                .add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 1.5D);
+    }
+
+    @Override
+    protected float getJumpPower() {
+        // Clears >1.3 blocks at g=0.16 (vanilla 0.42F stalls below a 1-block ledge at 2x gravity).
+        return 0.62F;
+    }
+
+    @Override
+    protected void jumpInLiquid(TagKey<Fluid> fluidTag) {
+        // Matched to 2x gravity so the dragon does not sink permanently in water.
+        this.setDeltaMovement(this.getDeltaMovement().add(0.0D, 0.08D, 0.0D));
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return 3.2F;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        if (effect.getEffect() == MobEffects.POISON || effect.getEffect() == MobEffects.WITHER) {
+            return false;
+        }
+        if (effect.getEffect() == MobEffects.MOVEMENT_SLOWDOWN && effect.getAmplifier() <= 1) {
+            return false;
+        }
+        return super.canBeAffected(effect);
     }
 
     @Override
@@ -343,7 +394,11 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.define(BOSS_PHASE, PHASE_BASE);
         this.entityData.define(DEVELOPMENT_ANIMATION_LOOP, 0);
         this.entityData.define(TELEGRAPH_ATTACK, 0);
+        this.entityData.define(TELEGRAPH_PROGRESS, 0.0F);
         this.entityData.define(TELEGRAPH_ANCHOR, NO_ANCHOR);
+        this.entityData.define(VFX_EVENT_TYPE, VFX_NONE);
+        this.entityData.define(VFX_EVENT_ATTACK, 0);
+        this.entityData.define(VFX_EVENT_START_TICK, 0);
     }
 
     public boolean isHeavyStance() {
@@ -371,7 +426,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 32.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Override
@@ -425,15 +480,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * clips' own {@code IMPACT} - the moment the hit lands on the dragon - legitimately reads as one.
      */
     private void onMarkerInstruction(CustomInstructionKeyframeEvent<WardenDragonEntity> event) {
-        if (this.level().isClientSide) {
-            switch (event.getKeyframeData().getInstructions()) {
-                case "TELEGRAPH", "CHARGE" ->
-                        this.playSound(SoundEvents.WARDEN_SONIC_CHARGE, 5.0F, 0.6F);
-                case "IMPACT", "SECONDARY_IMPACT" ->
-                        this.playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 5.0F, 0.7F);
-                default -> { }
-            }
-        }
+        // Attack telegraph, impact and phase sounds are broadcast authoritatively by
+        // WardenDragonPresentation using ModSounds.WD_* so every cue plays exactly once.
     }
 
     /**
@@ -458,9 +506,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             return state.setAndContinue(dragon.isHeavyStance() ? ANIM_HEAVY_WALK : ANIM_WALK);
         }
 
-        // Standing still but rotating. Mth.degreesDifference gives the signed shortest arc, so this
-        // survives the 360-degree wrap that a raw subtraction turns into a full-speed spin.
-        float yawDelta = Mth.degreesDifference(dragon.yRotO, dragon.getYRot());
+        // Standing still but rotating. Single yaw authority: read yBodyRotO/yBodyRot.
+        float yawDelta = Mth.degreesDifference(dragon.yBodyRotO, dragon.yBodyRot);
         if (Math.abs(yawDelta) > TURN_YAW_THRESHOLD) {
             return state.setAndContinue(yawDelta < 0.0F ? ANIM_TURN_LEFT : ANIM_TURN_RIGHT);
         }
@@ -563,6 +610,11 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             if (attack != null) {
                 WardenDragonImpact.apply(this, attack, marker);
                 WardenDragonPresentation.onMarker(this, attack, marker);
+                if (marker == WardenDragonMarker.IMPACT
+                        || (marker == WardenDragonMarker.SECONDARY_IMPACT
+                        && attack.secondaryReachScale() > 1.0)) {
+                    this.publishVfxEvent(VFX_ATTACK_IMPACT, attack);
+                }
             }
         }
         this.consumePendingFollowUp();
@@ -609,14 +661,31 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 attack != null && this.isTelegraphWindowOpen(attack) ? attack : null;
         this.entityData.set(TELEGRAPH_ATTACK,
                 telegraphing == null ? 0 : telegraphing.ordinal() + 1);
+        this.entityData.set(TELEGRAPH_PROGRESS,
+                telegraphing == null ? 0.0F : this.telegraphWindowProgress(telegraphing));
         if (telegraphing == null
-                || !(telegraphing.isAnchoredVolume() || telegraphing.followUpClip() != null)) {
+                || !(telegraphing.isAnchoredVolume() || telegraphing.followUpClip() != null
+                || telegraphing == WardenDragonAttack.DIVE_IMPACT)) {
             this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
             return;
         }
         Vec3 anchor = this.impactAnchor;
         this.entityData.set(TELEGRAPH_ANCHOR, anchor == null ? NO_ANCHOR
                 : new Vector3f((float) anchor.x, (float) anchor.y, (float) anchor.z));
+    }
+
+    private float telegraphWindowProgress(WardenDragonAttack attack) {
+        Clip clip = attack.clip();
+        int open = clip.hasTelegraph() ? clip.telegraph() : 0;
+        int close = clip.hasImpact() ? clip.impact() : clip.lengthTicks();
+        int span = Math.max(1, close - open);
+        return Mth.clamp((this.combat.elapsed() - open) / (float) span, 0.0F, 1.0F);
+    }
+
+    private void publishVfxEvent(int type, @Nullable WardenDragonAttack attack) {
+        this.entityData.set(VFX_EVENT_TYPE, type);
+        this.entityData.set(VFX_EVENT_ATTACK, attack == null ? 0 : attack.ordinal() + 1);
+        this.entityData.set(VFX_EVENT_START_TICK, this.tickCount);
     }
 
     /** Whether the machine's pre-tick position sits inside the attack's authored warning window. */
@@ -683,8 +752,16 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             return;
         }
         double length = Math.sqrt(dx * dx + dz * dz);
-        this.setDeltaMovement(dx / length * attack.dashSpeed(), 0.0D,
-                dz / length * attack.dashSpeed());
+        double speed;
+        if (attack == WardenDragonAttack.DIVE_IMPACT) {
+            int remainingDashTicks = Math.max(1, clip.impact() - position);
+            speed = Math.min(length, Mth.clamp(length / remainingDashTicks, 0.8D, 2.2D));
+        } else {
+            speed = attack.dashSpeed();
+        }
+        // Preserve vertical velocity so stepping off ledges obeys 2x gravity instead of hovering flat.
+        this.setDeltaMovement(dx / length * speed, this.getDeltaMovement().y,
+                dz / length * speed);
     }
 
     /**
@@ -737,6 +814,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.clearImpactAnchor();
         this.entityData.set(BOSS_PHASE, syncId);
         this.bossEvent.setColor(phase.barColor());
+        this.publishVfxEvent(VFX_PHASE_TRANSITION, null);
         WardenDragonPresentation.onPhaseTransition(this, phase);
         this.triggerAnim(CONTROLLER_MAIN, triggerKey);
     }
@@ -750,6 +828,23 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(TAG_BOSS_PHASE, this.entityData.get(BOSS_PHASE));
+        tag.putInt(TAG_COMBAT_AGE, this.combat.age());
+        tag.putBoolean(TAG_COMBAT_DEAD, this.combat.state().isTerminal() || !this.isAlive());
+        CompoundTag cooldowns = new CompoundTag();
+        for (Map.Entry<String, Integer> entry : this.combat.snapshotReadyAt().entrySet()) {
+            cooldowns.putInt(entry.getKey(), entry.getValue());
+        }
+        tag.put(TAG_COOLDOWNS, cooldowns);
+        WardenDragonAttack last = this.brain.lastUsed();
+        if (last != null) {
+            tag.putString(TAG_BRAIN_LAST, last.name());
+        }
+        ListTag recentList = new ListTag();
+        for (WardenDragonAttack recent : this.brain.snapshotRecent()) {
+            recentList.add(StringTag.valueOf(recent.name()));
+        }
+        tag.put(TAG_BRAIN_RECENT, recentList);
+        tag.putInt(TAG_BRAIN_NEXT_DECISION, this.brain.nextDecisionAge());
     }
 
     @Override
@@ -761,6 +856,50 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.setHeavyStance(bossPhase >= PHASE_HEAVY);
         this.bossEvent.setName(this.getDisplayName());
         this.bossEvent.setColor(WardenDragonBossPhase.bySyncId(bossPhase).barColor());
+
+        int savedAge = tag.getInt(TAG_COMBAT_AGE);
+        boolean savedDead = tag.getBoolean(TAG_COMBAT_DEAD) || this.getHealth() <= 0.0F;
+        Map<String, Integer> cooldowns = new HashMap<>();
+        if (tag.contains(TAG_COOLDOWNS, Tag.TAG_COMPOUND)) {
+            CompoundTag cooldownTag = tag.getCompound(TAG_COOLDOWNS);
+            for (String key : cooldownTag.getAllKeys()) {
+                cooldowns.put(key, cooldownTag.getInt(key));
+            }
+        }
+        this.combat.restoreState(savedAge, cooldowns, savedDead);
+
+        WardenDragonAttack last = parseAttackName(tag.getString(TAG_BRAIN_LAST));
+        List<WardenDragonAttack> recent = new ArrayList<>();
+        if (tag.contains(TAG_BRAIN_RECENT, Tag.TAG_LIST)) {
+            ListTag recentList = tag.getList(TAG_BRAIN_RECENT, Tag.TAG_STRING);
+            for (int i = 0; i < recentList.size(); i++) {
+                WardenDragonAttack parsed = parseAttackName(recentList.getString(i));
+                if (parsed != null) {
+                    recent.add(parsed);
+                }
+            }
+        }
+        this.brain.restore(last, recent, tag.getInt(TAG_BRAIN_NEXT_DECISION));
+
+        if (savedDead) {
+            this.bossEvent.setProgress(0.0F);
+            this.bossEvent.removeAllPlayers();
+            this.entityData.set(TELEGRAPH_ATTACK, 0);
+            this.entityData.set(TELEGRAPH_PROGRESS, 0.0F);
+            this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
+        }
+    }
+
+    @Nullable
+    private static WardenDragonAttack parseAttackName(String name) {
+        if (name == null || name.isEmpty()) {
+            return null;
+        }
+        try {
+            return WardenDragonAttack.valueOf(name);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     /**
@@ -792,32 +931,32 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide) {
-            if (this.isCoreVentWindowOpen()) {
+            if (this.combat.state() == WardenDragonState.PHASE_TRANSITION) {
+                amount *= PHASE_TRANSITION_DAMAGE_MULTIPLIER;
+            } else if (this.isCoreVentWindowOpen()) {
                 amount *= CORE_VENT_VULNERABILITY;
             } else {
                 amount *= DAMAGE_TAKEN_MULTIPLIER;
             }
         }
+        float healthBefore = this.getHealth();
         boolean landed = super.hurt(source, amount);
         if (!landed || this.level().isClientSide || !this.isAlive()) {
             return landed;
         }
-        // Light or heavy is one choice of clip and trigger; the disarm and the machine rule are the
-        // same either way, so they are written once. A refused heavy hit does not retry as a light one -
-        // the same hit cannot be both, and the machine that refused the heavy clip would refuse the
-        // light one for the same reason.
-        boolean heavy = amount >= this.getMaxHealth() * HEAVY_STAGGER_DAMAGE_FRACTION;
+        if (!isDirectCombatDamage(source)) {
+            return landed;
+        }
+        float dealt = Math.max(0.0F, healthBefore - this.getHealth());
+        boolean heavy = dealt >= this.getMaxHealth() * HEAVY_STAGGER_DAMAGE_FRACTION;
+        boolean light = !heavy && dealt >= this.getMaxHealth() * LIGHT_STAGGER_DAMAGE_FRACTION;
+        if (!heavy && !light) {
+            return landed;
+        }
         boolean staggered = heavy
                 ? this.combat.beginHitReaction(CLIP_HIT_HEAVY)
                 : this.combat.beginHitReaction(CLIP_HIT_LIGHT);
         if (staggered) {
-            // The stagger replaced whatever the machine was playing - and when that was a wind-up
-            // still short of CHARGE, its armed second half and captured anchor just outlived their
-            // sequence. Left armed, the dive would fire the moment the stagger released into
-            // locomotion, at a position recorded before the stagger; the same disarm enterBossPhase
-            // and die already perform, because a replaced clip is another thing that ends a sequence
-            // early. The anchor is dropped too: its only readers are the dash and anchored volumes of
-            // the clip that captured it, which is no longer playing, and the next cast re-captures.
             this.brain.clearPendingFollowUp();
             this.clearImpactAnchor();
             if (heavy) {
@@ -827,6 +966,20 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             }
         }
         return landed;
+    }
+
+    /** Direct combat hits may stagger; environmental DoTs and falls never interrupt the boss. */
+    private static boolean isDirectCombatDamage(DamageSource source) {
+        if (source.is(DamageTypeTags.IS_FIRE)
+                || source.is(DamageTypeTags.IS_DROWNING)
+                || source.is(DamageTypeTags.IS_FALL)
+                || source.is(DamageTypes.CACTUS)
+                || source.is(DamageTypes.WITHER)
+                || source.is(DamageTypes.STARVE)
+                || source.is(DamageTypes.SWEET_BERRY_BUSH)) {
+            return false;
+        }
+        return !(source.is(DamageTypes.MAGIC) && source.getEntity() == null);
     }
 
     /**
@@ -860,16 +1013,45 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             this.bossEvent.removeAllPlayers();
             this.brain.clearPendingFollowUp();
             this.clearImpactAnchor();
+            this.publishVfxEvent(VFX_DEATH, null);
             WardenDragonPresentation.onDeath(this);
             this.triggerAnim(CONTROLLER_MAIN, TRIGGER_DEATH);
         }
         super.die(cause);
     }
 
-    /** The Warden's own death sound, at boss volume. The presentation class deliberately does not repeat it. */
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.WD_ROAR_PHASE.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 280;
+    }
+
+    @Override
+    public void playAmbientSound() {
+        SoundEvent sound = this.getAmbientSound();
+        if (sound != null) {
+            this.playSound(sound, 1.8F, 0.55F + this.random.nextFloat() * 0.1F);
+        }
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.WD_HURT.get();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        this.playSound(ModSounds.WD_STEP_HEAVY.get(), 1.8F, 0.8F + this.random.nextFloat() * 0.15F);
+    }
+
+    /** Custom death sound owned solely by the entity; presentation never repeats it. */
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WARDEN_DEATH;
+        return ModSounds.WD_DEATH.get();
     }
 
     /** Boss volume, matching the marker cues. Scales the sounds the entity itself owns. */
@@ -973,6 +1155,27 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * is an anchored cast or a two-clip wind-up - the publication rule - and empty for everything else,
      * so a stale anchor from an earlier capture can never reach the overlay.
      */
+    public float telegraphProgress() {
+        return Mth.clamp(this.entityData.get(TELEGRAPH_PROGRESS), 0.0F, 1.0F);
+    }
+
+    public int vfxEventType() {
+        return this.entityData.get(VFX_EVENT_TYPE);
+    }
+
+    @Nullable
+    public WardenDragonAttack vfxEventAttack() {
+        int published = this.entityData.get(VFX_EVENT_ATTACK);
+        if (published <= 0 || published > WardenDragonAttack.values().length) {
+            return null;
+        }
+        return WardenDragonAttack.values()[published - 1];
+    }
+
+    public int vfxEventStartTick() {
+        return this.entityData.get(VFX_EVENT_START_TICK);
+    }
+
     @Nullable
     public Vec3 telegraphAnchor() {
         Vector3f anchor = this.entityData.get(TELEGRAPH_ANCHOR);
@@ -985,16 +1188,11 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         return new Vec3(anchor.x, anchor.y, anchor.z);
     }
 
-    /**
-     * Drops the captured anchor and the telegraph it was publishing. The one disarm every early end of
-     * a sequence runs - a stagger that replaced a wind-up, a phase transition, death - so an anchor
-     * can never outlive the clip that captured it, and the overlay can never go on promising a zone
-     * the disarmed sequence is no longer going to deliver.
-     */
     private void clearImpactAnchor() {
         this.impactAnchor = null;
         this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
         this.entityData.set(TELEGRAPH_ATTACK, 0);
+        this.entityData.set(TELEGRAPH_PROGRESS, 0.0F);
     }
 
     /** A boss stays loaded. Overridden rather than left to {@code setPersistenceRequired} alone. */

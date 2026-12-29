@@ -15,11 +15,6 @@ import com.ember.duality.wardendragon.client.WardenDragonRollbackRenderer;
 import com.ember.duality.wardendragon.client.mesh.WardenDragonG1ModelFactory;
 import com.ember.duality.wardendragon.client.mesh.WardenDragonG1Skeleton;
 import com.ember.duality.wardendragon.client.mesh.WeightedMeshReloadListener;
-import com.ember.duality.wardendragon.g1.client.WardenDragonG1PreviewRenderer;
-import com.ember.duality.wardendragon.poc.client.RealMeshPocModelFactory;
-import com.ember.duality.wardendragon.poc.client.RealMeshPocRenderer;
-import com.ember.duality.wardendragon.poc2.client.RealMeshMultiPocModelFactory;
-import com.ember.duality.wardendragon.poc2.client.RealMeshMultiPocRenderer;
 import software.bernie.geckolib.loading.object.BakedModelFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -58,20 +53,6 @@ public final class ModClientEvents {
         }
         Duality.LOGGER.info("Selected Warden Dragon renderer mode={} namespace={}",
                 mode.propertyValue(), mode.namespace());
-        // The real-mesh POC (audit section 15): registering its custom
-        // BakedModelFactory for the isolated duality_poc namespace BEFORE
-        // the first resource load is what lets the POC's poly_mesh geometry
-        // bake through GeckoLib's own registry instead of the default cube
-        // path - the production duality namespace is untouched.
-        BakedModelFactory.register(RealMeshPocModelFactory.NAMESPACE, new RealMeshPocModelFactory());
-        event.registerEntityRenderer(ModEntities.REAL_MESH_POC.get(), RealMeshPocRenderer::new);
-        // The real-mesh COMPLEXITY POC (multi-mesh, multi-bone, materials,
-        // smooth normals, bilateral mirror): same pattern in its own
-        // duality_poc2 namespace, registered before first resource load.
-        BakedModelFactory.register(RealMeshMultiPocModelFactory.NAMESPACE, new RealMeshMultiPocModelFactory());
-        event.registerEntityRenderer(ModEntities.REAL_MESH_MULTI_POC.get(), RealMeshMultiPocRenderer::new);
-        event.registerEntityRenderer(ModEntities.WARDEN_DRAGON_G1_PREVIEW.get(),
-                WardenDragonG1PreviewRenderer::new);
         // The Primordial Trident strike: one renderer, one model, one animation set for all nine
         // Aspects — the aspect's texture is chosen per entity from synched state. The geo lives in
         // the isolated duality_trident namespace, so registering this custom BakedModelFactory
@@ -81,6 +62,9 @@ public final class ModClientEvents {
                 new com.ember.duality.trident.client.TridentGeoModelFactory());
         event.registerEntityRenderer(ModEntities.TRIDENT_STRIKE.get(),
                 com.ember.duality.trident.client.TridentStrikeRenderer::new);
+        // Zero Sabers (Z / ZX): sculpted poly_mesh in isolated duality_saber namespace.
+        BakedModelFactory.register(com.ember.duality.saber.client.SaberGeoModelFactory.NAMESPACE,
+                new com.ember.duality.saber.client.SaberGeoModelFactory());
         // The Arbiter's B2 proxy: no body to draw — name tag plus the handler's Light/Dark particle
         // column are its presence until the GeckoLib form exists (D3). Registered before the mod's
         // own log line below so renderer registration stays one block.

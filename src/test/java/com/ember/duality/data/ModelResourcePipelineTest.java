@@ -284,16 +284,13 @@ class ModelResourcePipelineTest {
         Path assets = Path.of("src", "main", "resources", "assets");
         assertTrue(Files.isDirectory(assets));
 
-        // The real-mesh POCs, the production G1 path and the Primordial
-        // Trident ship assets under their own duality_poc / duality_poc2 /
-        // duality_warden_dragon / duality_trident namespaces ON PURPOSE:
-        // GeckoLib resolves the bake factory by the model's namespace, so
-        // separate namespaces keep custom BakedModelFactories isolated from
-        // the legacy duality namespace. They are our own duality-prefixed
-        // namespaces, not foreign-namespace override fights; when one is
-        // removed, its allowlist entry goes with it.
-        Set<String> allowed = Set.of("duality", "duality_poc", "duality_poc2",
-                "duality_warden_dragon", "duality_trident");
+        // The production G1 Warden Dragon, Primordial Trident and Zero Sabers
+        // ship assets under their own duality_warden_dragon / duality_trident /
+        // duality_saber namespaces ON PURPOSE: GeckoLib resolves the bake
+        // factory by the model's namespace, so separate namespaces keep custom
+        // BakedModelFactories isolated from the legacy duality namespace.
+        Set<String> allowed = Set.of("duality", "duality_warden_dragon",
+                "duality_trident", "duality_saber");
 
         try (var namespaces = Files.list(assets)) {
             List<String> foreign = namespaces

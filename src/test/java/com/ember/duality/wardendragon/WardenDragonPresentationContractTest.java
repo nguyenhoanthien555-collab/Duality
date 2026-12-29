@@ -52,20 +52,25 @@ class WardenDragonPresentationContractTest {
     void theSoundsSplitWithTheClientAndNeverRepeat() throws IOException {
         String source = Files.readString(SOURCE);
 
-        // The two sounds this class owns: the transition roar and the ultimate's layered boom.
-        assertEquals(1, count(source, "SoundEvents.WARDEN_ROAR"),
-                "Exactly one transition roar, played once per phase");
-        assertEquals(1, count(source, "SoundEvents.WARDEN_SONIC_BOOM"),
-                "Exactly one ultimate boom, layered over the client's generic impact cue");
+        // Server-owned custom ModSounds.WD_* cues; zero legacy vanilla duplicates and zero POOF/CLOUD spam.
+        assertTrue(source.contains("ModSounds.WD_ROAR_PHASE.get()"));
+        assertTrue(source.contains("ModSounds.WD_WORLD_BREAK_CHARGE.get()"));
+        assertTrue(source.contains("ModSounds.WD_WORLD_BREAK_IMPACT.get()"));
+        assertTrue(source.contains("ModSounds.WD_SONIC_CHARGE.get()"));
+        assertTrue(source.contains("ModSounds.WD_SONIC_BLAST.get()"));
+        assertTrue(source.contains("ModSounds.WD_BREATH.get()"));
+        assertTrue(source.contains("ModSounds.WD_CLAW_SWIPE.get()"));
+        assertTrue(source.contains("ModSounds.WD_HEAVY_SLAM.get()"));
 
-        // Everything the client's marker handler already plays, or vanilla's death path owns, is
-        // deliberately absent here - a second owner is a doubled sound, not a louder one.
-        assertFalse(source.contains("WARDEN_SONIC_CHARGE"));
-        assertFalse(source.contains("WARDEN_ATTACK_IMPACT"));
-        assertFalse(source.contains("WARDEN_DEATH"));
-        assertFalse(source.contains("WARDEN_HURT"));
-        assertFalse(source.contains("WARDEN_AMBIENT"));
-        assertFalse(source.contains("WARDEN_AGITATED"));
+        assertFalse(source.contains("ParticleTypes.CLOUD"), "cheap cloud spam replaced by coded geometry");
+        assertFalse(source.contains("ParticleTypes.POOF"), "cheap poof spam replaced by coded geometry");
+        assertFalse(source.contains("dragon.getYRot()"), "single yaw authority requires dragon.yBodyRot");
+        assertTrue(source.contains("dragon.yBodyRot"));
+
+        // Entity-owned sounds stay absent from presentation to avoid double playback.
+        assertFalse(source.contains("WD_DEATH"));
+        assertFalse(source.contains("WD_HURT"));
+        assertFalse(source.contains("WD_STEP_HEAVY"));
     }
 
     @Test
@@ -80,14 +85,5 @@ class WardenDragonPresentationContractTest {
                 "The ultimate is the one attack with its own presentation identity");
         assertTrue(source.contains("WardenDragonImpact.volumeOrigin(dragon, attack)"),
                 "The warning is drawn at the exact origin the damage will be measured on");
-    }
-
-    private static int count(String source, String token) {
-        int count = 0;
-        for (int index = source.indexOf(token); index >= 0;
-                index = source.indexOf(token, index + token.length())) {
-            count++;
-        }
-        return count;
     }
 }

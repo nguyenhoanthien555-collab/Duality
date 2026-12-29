@@ -61,6 +61,17 @@ public final class WardenDepthsPlacement {
     }
 
     /**
+     * The nearest position to {@code preferred} inside {@code room} with a sturdy floor under its centre
+     * and full 3D horizontal + vertical clearance for an entity of width {@code entityWidth}.
+     */
+    static BlockPos openSpot(ServerLevel level, BoundingBox room, BlockPos preferred, int radius,
+                             int clearance, double entityWidth) {
+        int footprintRadius = Math.max(0, (int) Math.ceil(entityWidth / 2.0D));
+        return search(room, preferred, radius,
+                pos -> isFootprintOpen(level, room, pos, footprintRadius, clearance));
+    }
+
+    /**
      * Whether {@code pos} is somewhere something can stand: a floor below that bears weight, and
      * {@code clearance} blocks of air from {@code pos} upward.
      */
@@ -79,6 +90,33 @@ public final class WardenDepthsPlacement {
     }
 
     /**
+     * Checks a sturdy centre floor plus an unobstructed box {@code [-footprintRadius, +footprintRadius]}
+     * on X/Z and {@code [0, clearance)} on Y, all contained within the room interior.
+     */
+    static boolean isFootprintOpen(ServerLevel level, BoundingBox room, BlockPos pos,
+                                   int footprintRadius, int clearance) {
+        BlockState floor = level.getBlockState(pos.below());
+        if (!floor.isFaceSturdy(level, pos.below(), Direction.UP)) {
+            return false;
+        }
+
+        for (int dx = -footprintRadius; dx <= footprintRadius; dx++) {
+            for (int dz = -footprintRadius; dz <= footprintRadius; dz++) {
+                BlockPos col = pos.offset(dx, 0, dz);
+                if (!isInterior(room, col)) {
+                    return false;
+                }
+                for (int dy = 0; dy < clearance; dy++) {
+                    if (!level.getBlockState(col.above(dy)).isAir()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * Places a loot chest as near {@code preferred} as the room allows, and reports whether it went down.
      * <p>
      * The chest is only put somewhere a player can reach it and get it open: air over the lid, and at least
@@ -90,10 +128,19 @@ public final class WardenDepthsPlacement {
      */
     static boolean placeChest(ServerLevel level, BoundingBox room, BlockPos preferred,
                               ResourceLocation table, long lootSeed) {
+        return placeChestAt(level, room, preferred, table, lootSeed) != null;
+    }
+
+    /**
+     * Places a loot chest as near {@code preferred} as the room allows and returns its world position,
+     * or null if no reachable open position exists.
+     */
+    static BlockPos placeChestAt(ServerLevel level, BoundingBox room, BlockPos preferred,
+                                 ResourceLocation table, long lootSeed) {
         BlockPos spot = search(room, preferred, SEARCH_RADIUS,
                 pos -> isOpen(level, pos, MOB_CLEARANCE) && approachTo(level, pos) != null);
         if (spot == null) {
-            return false;
+            return null;
         }
 
         Direction approach = approachTo(level, spot);
@@ -107,11 +154,11 @@ public final class WardenDepthsPlacement {
         BlockEntity blockEntity = level.getBlockEntity(spot);
         if (!(blockEntity instanceof ChestBlockEntity container)) {
             // The chest did not take - something else owns that block - so the reward has not been paid.
-            return false;
+            return null;
         }
 
         container.setLootTable(table, lootSeed);
-        return true;
+        return spot;
     }
 
     /** A horizontal direction from {@code pos} into a column something could stand in, or null. */

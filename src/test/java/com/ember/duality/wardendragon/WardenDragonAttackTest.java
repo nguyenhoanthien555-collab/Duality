@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * happen, with its clip, its phase, its windows and its reach.
  */
 class WardenDragonAttackTest {
-    private static final double BB_WIDTH = 6.0;
+    private static final double BB_WIDTH = 7.5;
 
     @Test
     void attacksRemainBoundToTheGeneratedTimingTable() {
@@ -220,15 +220,17 @@ class WardenDragonAttackTest {
 
     @Test
     void declaredReachesStayIntentional() {
-        assertEquals(4.5, WardenDragonAttack.BITE.horizontalReach(BB_WIDTH));
-        assertEquals(5.5, WardenDragonAttack.CLAW_L.horizontalReach(BB_WIDTH));
-        assertEquals(5.5, WardenDragonAttack.CLAW_R.horizontalReach(BB_WIDTH));
-        assertEquals(7.0, WardenDragonAttack.GROUND_POUND.horizontalReach(BB_WIDTH));
+        assertEquals(5.25, WardenDragonAttack.BITE.horizontalReach(BB_WIDTH));
+        assertEquals(6.25, WardenDragonAttack.CLAW_L.horizontalReach(BB_WIDTH));
+        assertEquals(6.25, WardenDragonAttack.CLAW_R.horizontalReach(BB_WIDTH));
+        assertEquals(7.75, WardenDragonAttack.GROUND_POUND.horizontalReach(BB_WIDTH));
+        assertEquals(9.25, WardenDragonAttack.DIVE_IMPACT.horizontalReach(BB_WIDTH));
         assertEquals(15.0, WardenDragonAttack.SONIC_ROAR.horizontalReach(BB_WIDTH));
         assertEquals(18.0, WardenDragonAttack.ELEMENTAL_BREATH.horizontalReach(BB_WIDTH));
         assertEquals(10.0, WardenDragonAttack.DASH.horizontalReach(BB_WIDTH));
         assertEquals(10.0, WardenDragonAttack.WORLD_BREAK.horizontalReach(BB_WIDTH));
-        assertEquals(9.0, WardenDragonAttack.CORE_VENT.horizontalReach(BB_WIDTH));
+        assertEquals(9.75, WardenDragonAttack.CORE_VENT.horizontalReach(BB_WIDTH));
+        assertEquals(5.2, WardenDragonAttack.MOUTH_FORWARD, 1.0e-9);
 
         double widest = 0.0;
         for (WardenDragonAttack attack : WardenDragonAttack.values()) {
@@ -240,8 +242,11 @@ class WardenDragonAttackTest {
     @Test
     void sonicAndDisplacementNumbersStayVanillaOrNamed() {
         assertEquals(10.0F, WardenDragonAttack.SONIC_DAMAGE);
-        assertEquals(2.5, WardenDragonAttack.SONIC_PUSH_HORIZONTAL);
+        assertEquals(5.0F, WardenDragonAttack.SONIC_SECONDARY_DAMAGE);
+        assertEquals(1.2, WardenDragonAttack.SONIC_PUSH_HORIZONTAL);
+        assertEquals(0.4, WardenDragonAttack.SONIC_SECONDARY_PUSH_HORIZONTAL);
         assertEquals(0.5, WardenDragonAttack.SONIC_PUSH_VERTICAL);
+        assertEquals(0.25, WardenDragonAttack.SONIC_SECONDARY_PUSH_VERTICAL);
         assertEquals(1.2, WardenDragonAttack.EFFECT_PULL_HORIZONTAL);
         assertEquals(0.3, WardenDragonAttack.EFFECT_PULL_VERTICAL);
         assertEquals(1.5, WardenDragonAttack.EFFECT_LAUNCH_HORIZONTAL);

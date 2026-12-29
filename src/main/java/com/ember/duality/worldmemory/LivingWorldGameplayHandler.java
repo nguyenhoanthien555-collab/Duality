@@ -358,7 +358,7 @@ public final class LivingWorldGameplayHandler {
         WorldMemoryData worldMemory = WorldMemoryData.get(level);
         net.minecraft.core.BlockPos pos = player.blockPosition();
 
-        int step = (player.tickCount / 40) % 6;
+        int step = (player.tickCount / 40) % 7;
         switch (step) {
             case 0 -> checkStructure(player, level, worldMemory, pos, net.minecraft.world.level.levelgen.structure.BuiltinStructures.ANCIENT_CITY, "ancient_city", "Ancient City");
             case 1 -> checkStructure(player, level, worldMemory, pos, net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD, "stronghold", "Stronghold");
@@ -366,6 +366,7 @@ public final class LivingWorldGameplayHandler {
             case 3 -> checkStructure(player, level, worldMemory, pos, net.minecraft.world.level.levelgen.structure.BuiltinStructures.OCEAN_MONUMENT, "monument", "Ocean Monument");
             case 4 -> checkStructure(player, level, worldMemory, pos, net.minecraft.world.level.levelgen.structure.BuiltinStructures.BASTION_REMNANT, "bastion", "Bastion Remnant");
             case 5 -> checkStructure(player, level, worldMemory, pos, net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY, "end_city", "End City");
+            case 6 -> checkStructure(player, level, worldMemory, pos, com.ember.duality.worldgen.ModStructures.WARDEN_DEPTHS_KEY, "warden_depths", "Warden Depths");
         }
     }
 

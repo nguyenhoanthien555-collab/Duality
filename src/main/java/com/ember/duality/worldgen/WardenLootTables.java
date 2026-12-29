@@ -25,7 +25,7 @@ public final class WardenLootTables {
     public static final ResourceLocation DEEP = table("deep");
     /** Deep-floor rewards: relic fragments, cores, and a chance at a finished artifact or relic. */
     public static final ResourceLocation RARE = table("rare");
-    /** Boss-area rewards: a guaranteed warden heart, then the dungeon artifacts. */
+    /** Boss-area vault rewards: dark artifacts, relics, abyssal essence, and endgame materials (distinct from the dragon's trophy drops). */
     public static final ResourceLocation BOSS = table("boss");
 
     /** Mixed into the room origin so adjacent rooms do not draw near-identical sequences. */
@@ -45,10 +45,11 @@ public final class WardenLootTables {
      * <p>The table names sit one rung ahead of the tier names — MID draws {@code deep}, DEEP draws
      * {@code rare} — so this mapping reads like an off-by-one and is not one. Verified against the table
      * contents: {@code common} is dungeon staples, {@code deep} is refined material and artifact cores,
-     * {@code rare} is elemental/divine cores with a shot at a finished relic, {@code boss} is the warden
-     * heart and the apex artifacts. That is four ascending bands across four ascending tiers, correctly
-     * paired. Aligning the names would mean renaming the loot table files, which changes their resource
-     * ids, so the offset is documented here instead of "corrected" into a real bug.
+     * {@code rare} is elemental/divine cores with a shot at a finished relic, {@code boss} is the dark
+     * dungeon vault hoard (essences, netherite, echo shards, and abyssal artifacts/relics — distinct
+     * from the Warden Dragon's trophy drop table). That is four ascending bands across four ascending
+     * tiers, correctly paired. Aligning the names would mean renaming the loot table files, which
+     * changes their resource ids, so the offset is documented here instead of "corrected" into a real bug.
      */
     public static ResourceLocation forTier(WardenDepthTier tier) {
         return switch (tier) {

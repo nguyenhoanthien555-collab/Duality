@@ -35,7 +35,7 @@ class DualityCapabilitySteadyStateTest {
     @Test
     @DisplayName("an unchanged modifier is left untouched: no dirty, no packet, no recompute")
     void anUnchangedModifierIsLeftUntouched() throws IOException {
-        String source = Files.readString(CAPABILITY);
+        String source = Files.readString(CAPABILITY).replace("\r\n", "\n");
         // The guard itself: read the live modifier, and return when it already carries exactly
         // this operation and amount.
         assertTrue(source.contains("AttributeModifier existing = instance.getModifier(id);"),
@@ -58,7 +58,7 @@ class DualityCapabilitySteadyStateTest {
     @Test
     @DisplayName("a trivial value removes and adds nothing; a vanished modifier is re-added")
     void trivialValuesRemoveAndVanishedModifiersReAdd() throws IOException {
-        String source = Files.readString(CAPABILITY);
+        String source = Files.readString(CAPABILITY).replace("\r\n", "\n");
         // The zero branch: strips the modifier if present, never adds one.
         assertTrue(source.contains("if (Math.abs(value) < 1.0e-9) {\n"
                         + "            if (existing != null) {\n"
@@ -79,7 +79,7 @@ class DualityCapabilitySteadyStateTest {
     @Test
     @DisplayName("the per-tick writers are unchanged: the guard owns the cost, not the cadence")
     void thePerTickWritersAreUnchanged() throws IOException {
-        String source = Files.readString(CAPABILITY);
+        String source = Files.readString(CAPABILITY).replace("\r\n", "\n");
         // The tick handler still applies the Holy damage modifier and all three Unholy modifiers
         // every tick - the value tracks corruption and equipment continuously. What changed is
         // what an unchanged tick costs, not how often the writer runs.

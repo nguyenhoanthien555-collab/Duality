@@ -26,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class WardenDragonHitVolumeTest {
 
-    /** {@code ModEntities} registers {@code EntityType.Builder.sized(10.0f, 8.0f)}. Blocker B2 may change it. */
-    private static final double BB_WIDTH = 10.0;
-    private static final double BB_HEIGHT = 8.0;
+    /** {@code ModEntities} registers {@code EntityType.Builder.sized(7.5f, 7.5f)}. */
+    private static final double BB_WIDTH = 7.5;
+    private static final double BB_HEIGHT = 7.5;
 
     /** The dragon's feet, at a y far from zero so a sign error in the vertical test cannot pass by luck. */
     private static final Vec3 FEET = new Vec3(0.0, 64.0, 0.0);
@@ -100,7 +100,7 @@ class WardenDragonHitVolumeTest {
     void theCornerOfTheGatheringBoxIsNotInTheCircle() {
         WardenDragonAttack attack = WardenDragonAttack.GROUND_POUND;
         double reach = attack.horizontalReach(BB_WIDTH);
-        assertEquals(9.0, reach, 1.0e-9, "Five blocks of body plus four of authored reach");
+        assertEquals(7.75, reach, 1.0e-9, "3.75 blocks of body half-width plus 4.0 of authored reach");
 
         AABB atCorner = standingAt(reach - 0.2, reach - 0.2);
         Vec3 origin = WardenDragonHitVolume.origin(attack, FEET, BB_HEIGHT);
@@ -137,18 +137,20 @@ class WardenDragonHitVolumeTest {
     }
 
     @Test
-    @DisplayName("The claw sweeps are mirrored, and the bite between them is not")
+    @DisplayName("The claw sweeps are mirrored to match the rendered G1 mesh, and the bite is symmetric")
     void theClawFavoursTheSideItSwingsFrom() {
-        AABB left = standingAtAngle(90.0, 4.0);
-        AABB right = standingAtAngle(-90.0, 4.0);
+        // With det=-1 G1 mesh and applyRotations(+180), DEF_Arm1_L (-X) renders on the -X side (-90 deg)
+        // when facing +Z, and DEF_Arm1_R (+X) renders on the +X side (+90 deg).
+        AABB clawLSide = standingAtAngle(-90.0, 4.0);
+        AABB clawRSide = standingAtAngle(90.0, 4.0);
 
-        assertTrue(covers(WardenDragonAttack.CLAW_L, left), "The left forelimb sweeps to the left");
-        assertFalse(covers(WardenDragonAttack.CLAW_L, right), "and not to the right");
-        assertTrue(covers(WardenDragonAttack.CLAW_R, right), "The right forelimb sweeps to the right");
-        assertFalse(covers(WardenDragonAttack.CLAW_R, left), "and not to the left");
+        assertTrue(covers(WardenDragonAttack.CLAW_L, clawLSide), "CLAW_L covers the rendered DEF_Arm1_L side");
+        assertFalse(covers(WardenDragonAttack.CLAW_L, clawRSide), "and not the opposite side");
+        assertTrue(covers(WardenDragonAttack.CLAW_R, clawRSide), "CLAW_R covers the rendered DEF_Arm1_R side");
+        assertFalse(covers(WardenDragonAttack.CLAW_R, clawLSide), "and not the opposite side");
 
         // The bite is symmetric, so it is the axis offset that makes the claws one-sided and not the reach.
-        assertEquals(covers(WardenDragonAttack.BITE, left), covers(WardenDragonAttack.BITE, right),
+        assertEquals(covers(WardenDragonAttack.BITE, clawLSide), covers(WardenDragonAttack.BITE, clawRSide),
                 "A centred cone has no favoured side");
         assertTrue(covers(WardenDragonAttack.BITE, standingAtAngle(45.0, 3.5)));
         assertTrue(covers(WardenDragonAttack.BITE, standingAtAngle(-45.0, 3.5)));

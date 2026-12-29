@@ -98,26 +98,26 @@ class FactionWeaponBalanceBenchmarkTest {
     @BeforeAll
     static void readSources() throws IOException {
         for (String file : WEAPONS.values()) {
-            SOURCE.put(file, Files.readString(ITEMS.resolve(file), StandardCharsets.UTF_8));
+            SOURCE.put(file, Files.readString(ITEMS.resolve(file), StandardCharsets.UTF_8).replace("\r\n", "\n"));
         }
         SOURCE.put("AethernoxBowItem.java", Files.readString(ITEMS.resolve("AethernoxBowItem.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("EclipseBladeItem.java", Files.readString(ITEMS.resolve("EclipseBladeItem.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("EclipseBladeEvents.java", Files.readString(ITEMS.resolve("EclipseBladeEvents.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("BloodfireReaverEvents.java", Files.readString(ITEMS.resolve("BloodfireReaverEvents.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("AbyssalCleaverEvents.java", Files.readString(ITEMS.resolve("AbyssalCleaverEvents.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("ThunderheartEvents.java", Files.readString(ITEMS.resolve("ThunderheartEvents.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("FactionWeaponTooltip.java", Files.readString(ITEMS.resolve("FactionWeaponTooltip.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         // The Pride's arithmetic lives here since the GodslayerRules extraction, same as the eight
         // Legendaries live in LegendaryRules.
         SOURCE.put("GodslayerRules.java", Files.readString(ITEMS.resolve("GodslayerRules.java"),
-                StandardCharsets.UTF_8));
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
 
     @Test

@@ -37,74 +37,66 @@ class WardenDepthsFinalBossTest {
     void theFinalChamberRaisesTheDragonAndOnlyTheCathedralRaisesAWarden() throws IOException {
         String arm = method("private static void arm(");
 
-        int cathedral = arm.indexOf("armCathedralWarden(level, key, spot)");
-        int dragon = arm.indexOf("armFinalChamberDragon(level, key, spot)");
+        int cathedral = arm.indexOf("armCathedralWarden(level, key, spot, store)");
+        int dragon = arm.indexOf("armFinalChamberDragon(level, key, spot, store)");
         assertTrue(cathedral >= 0 && dragon >= 0,
-                "arm() no longer routes its two arenas to their own arming paths. One arena, one boss: "
-                        + "the routing is the only thing that keeps the final chamber from raising a second "
-                        + "Warden beside the dragon.");
-        assertTrue(arm.indexOf("surface ? WardenDepthsPlacement.BOSS_CLEARANCE") >= 0
-                        && arm.contains("WardenDepthsPlacement.DRAGON_CLEARANCE"),
-                "arm() no longer gives the dragon headroom for its registered eight-block height. A "
-                        + "Warden's three blocks would park a boss that cannot stand up.");
+                "arm() no longer routes its two arenas to their own arming paths.");
+        assertTrue(arm.contains("WardenDepthsPlacement.BOSS_CLEARANCE")
+                        && arm.contains("WardenDepthsPlacement.DRAGON_CLEARANCE")
+                        && arm.contains("DRAGON_WIDTH"),
+                "arm() must give the dragon both vertical clearance and 3D horizontal footprint clearance.");
 
-        String wardenPath = method("private static void armCathedralWarden(");
-        String dragonPath = method("private static void armFinalChamberDragon(");
+        String wardenPath = method("private static boolean armCathedralWarden(");
+        String dragonPath = method("private static boolean armFinalChamberDragon(");
         assertTrue(wardenPath.contains("EntityType.WARDEN.create(level)"),
-                "the cathedral's master is the vanilla Warden; if that has changed, the descent-gate "
-                        + "contract this file does not cover has changed with it");
+                "the cathedral's master is the vanilla Warden");
         assertTrue(dragonPath.contains("ModEntities.WARDEN_DRAGON.get().create(level)"),
                 "the final chamber must raise the mod's own boss, not another vanilla Warden");
 
-        // Both paths stamp and persist, which is the whole of the once-per-dungeon rule: the stamp is
-        // what bossAlive finds, and a persistent boss is one a reload cannot lose.
         for (String path : new String[]{wardenPath, dragonPath}) {
             assertTrue(path.contains("setPersistenceRequired()"),
                     "an arena boss that can despawn is a dungeon whose completion a chunk unload ate");
             assertTrue(path.contains("getPersistentData().putLong(TAG_ARENA, key)"),
                     "an unstamped boss is invisible to bossAlive, so the next visit raises a second one");
+            assertTrue(path.contains("store.recordActiveBoss("),
+                    "active boss UUID must be persisted after addFreshEntity succeeds");
         }
     }
 
     /**
-     * The dragon wears the Godlike rank but keeps its bespoke fight. {@code MobRarityManager.setRarity}
-     * records the rank so announcement, soul credit and threat gating treat it as the Godlike encounter
-     * it is; {@code MobRarityApplier.apply} is the line that must stay absent, because it overwrites
-     * health, damage and speed with the tier template and the dragon's fight - a pool authored at ten
-     * thousand and delivered at vanilla's 1024 attribute ceiling, four phases, thresholds of its own -
-     * lives in its attributes. Tagging keeps the rank; applying would delete the encounter. The
-     * cathedral Warden, a stock mob, still takes both.
+     * H2: The Warden Dragon is a bespoke boss outside the MobRarity ladder (no GODLIKE tag spam,
+     * no [Godlike] name hijack, no triple rarity loot). The Cathedral's vanilla Warden keeps LEGENDARY.
      */
     @Test
-    void theDragonWearsGodlikeButKeepsItsAttributesAndTheWardenKeepsItsRarity() throws IOException {
-        String dragonPath = method("private static void armFinalChamberDragon(");
-        assertTrue(dragonPath.contains("MobRarityManager.setRarity(dragon, MobRarity.GODLIKE)"),
-                "the final chamber's dragon is the depths' Godlike boss; its rank must be recorded so "
-                        + "announcement, soul credit and threat gating see a Godlike encounter");
+    void theDragonStaysOutsideRarityLadderAndTheWardenKeepsLegendary() throws IOException {
+        String dragonPath = method("private static boolean armFinalChamberDragon(");
+        assertFalse(dragonPath.contains("MobRarityManager.setRarity"),
+                "armFinalChamberDragon must NOT call MobRarityManager.setRarity on WardenDragonEntity");
         assertFalse(dragonPath.contains("MobRarityApplier.apply"),
-                "the dragon must never take the rarity attribute template: apply() overwrites its "
-                        + "authored ten-thousand-health, four-phase fight with the tier's stats. Rank is "
-                        + "worn (setRarity), the encounter is authored (its own attributes) - never applied");
+                "armFinalChamberDragon must never apply the rarity attribute template");
 
-        String wardenPath = method("private static void armCathedralWarden(");
+        String wardenPath = method("private static boolean armCathedralWarden(");
         assertTrue(wardenPath.contains("MobRarityManager.setRarity(boss, MobRarity.LEGENDARY)")
                         && wardenPath.contains("MobRarityApplier.apply(boss, MobRarity.LEGENDARY)"),
-                "the cathedral's Warden is tiered through the rarity system like every other Duality mob; "
-                        + "that path must not lose its tier while the dragon wears its own");
+                "the cathedral's Warden keeps its LEGENDARY rarity tier");
+    }
+
+    /** H2: Chunk-unloaded persisted boss UUID counts as alive so 131x131 arenas cannot duplicate dragons. */
+    @Test
+    void bossAliveProtectsUnloadedChunkViaPersistedUuid() throws IOException {
+        String alive = method("private static boolean bossAlive(");
+        assertTrue(alive.contains("activeBossUuid(") && alive.contains("isPositionEntityTicking("),
+                "bossAlive must check persisted activeBossUuid and treat unloaded chunks as alive");
     }
 
     /**
-     * The once rule has to see a dragon standing in its own dungeon. {@code bossAlive} judged by the
-     * arena box alone used to raise a second boss when the first gave chase, and the fix swept the
-     * whole replanned dungeon - a sweep that looks for Wardens only is a sweep that finds no dragon,
-     * and the same bug returns for the new boss.
+     * The once rule has to see both boss types standing in their dungeon.
      */
     @Test
     void theOccupancyTestSeesBothBossTypes() throws IOException {
-        String standing = method("private static boolean bossOfArenaStanding(");
+        String standing = method("private static Mob bossOfArenaStanding(");
         assertTrue(standing.contains("EntityType.WARDEN") && standing.contains("ModEntities.WARDEN_DRAGON.get()"),
-                "the occupancy query must look for both a stamped Warden and a stamped dragon - a dungeon "
-                        + "saved under the old build still owes its chamber to a Warden");
+                "the occupancy query must look for both a stamped Warden and a stamped dragon");
         assertTrue(standing.contains("belongsTo(boss, arena)"),
                 "the stamp decides occupancy, not the entity type");
     }

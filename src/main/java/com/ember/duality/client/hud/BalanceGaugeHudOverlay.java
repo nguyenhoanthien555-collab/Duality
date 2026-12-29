@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -20,6 +21,8 @@ public final class BalanceGaugeHudOverlay {
     // Anchored to the top of the screen like a boss bar.
     // Uses fixed Y offset because Minecraft GUI coordinates already respect GUI scale.
     private static final int TOP_OFFSET_Y = 18;
+    private static final int BOSS_BAR_STEP_Y = 19;
+    private static int activeBossBars = 0;
     private static final int BAR_WIDTH = 120;
     private static final int BAR_HEIGHT = 5;
     private static final float LERP_SPEED_IDLE = 0.12f;
@@ -27,6 +30,18 @@ public final class BalanceGaugeHudOverlay {
     private static final float FADE_SPEED = 0.06f;
     /** Resting opacity while the relic is equipped but nothing is happening. */
     private static final float IDLE_ALPHA = 0.35f;
+
+    @SubscribeEvent
+    public static void onBossOverlayPre(RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay().id().equals(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())) {
+            activeBossBars = 0;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBossEventProgress(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        activeBossBars++;
+    }
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
@@ -51,7 +66,7 @@ public final class BalanceGaugeHudOverlay {
 
         // Calculate absolute top-center anchor coordinates (barY uses fixed TOP_OFFSET_Y, not screenH)
         int barX = screenW / 2 - BAR_WIDTH / 2;
-        int barY = TOP_OFFSET_Y;
+        int barY = TOP_OFFSET_Y + activeBossBars * BOSS_BAR_STEP_Y;
         int midX = screenW / 2;
 
         // Visibility is driven by the relic, not by the gauge value. Gating on

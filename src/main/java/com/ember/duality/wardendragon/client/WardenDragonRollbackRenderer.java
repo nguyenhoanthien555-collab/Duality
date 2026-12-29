@@ -4,6 +4,7 @@ import com.ember.duality.wardendragon.WardenDragonEntity;
 import com.ember.duality.wardendragon.client.mesh.WardenDragonPerformanceRecorder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,9 +17,26 @@ public final class WardenDragonRollbackRenderer
         extends GeoEntityRenderer<WardenDragonEntity> {
     public WardenDragonRollbackRenderer(EntityRendererProvider.Context context) {
         super(context, new WardenDragonRollbackModel());
-        // The same visual size as the weighted renderer - the benchmark only compares skinning
-        // cost, so the two must draw the same body at the same scale.
         withScale(WardenDragonEntity.RENDER_SCALE, WardenDragonEntity.RENDER_SCALE);
+    }
+
+    @Override
+    public void render(WardenDragonEntity entity, float entityYaw, float partialTicks,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+        WardenDragonVfxRenderer.render(entity, partialTicks, poseStack, buffer);
+    }
+
+    @Override
+    protected void applyRotations(WardenDragonEntity animatable, PoseStack poseStack,
+                                  float ageInTicks, float rotationYaw, float partialTick) {
+        super.applyRotations(animatable, poseStack, ageInTicks, rotationYaw, partialTick);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+    }
+
+    @Override
+    protected float getDeathMaxRotation(WardenDragonEntity animatable) {
+        return 0.0F;
     }
 
     @Override

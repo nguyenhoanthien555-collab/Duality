@@ -1,0 +1,77 @@
+{
+  "displayName": "Warden Dragon",
+  "title": "Sovereign of the Warden Depths",
+  "threatTier": "GODLIKE",
+  "presenceLevel": "OVERWHELMING",
+  "difficulty": "EXTREME",
+  "maxPhaseCount": 4,
+  "healthScaling": 1.0,
+  "bossTags": ["godlike", "ancient", "dragon", "sculk", "depths", "sonic", "darkness"],
+  "dialogueSet": "warden_dragon",
+  "musicId": "duality:music.boss.warden_dragon",
+  "arenaType": "warden_depths_final_chamber",
+  "lootTableId": "duality:entities/warden_dragon",
+  "capabilities": [
+    "sonic_roar",
+    "elemental_breath",
+    "tail_sweep",
+    "dive_impact",
+    "sculk_tendril_cast",
+    "crystal_eruption",
+    "stone_grab",
+    "core_vent",
+    "world_break"
+  ],
+  "ai": {
+    "preferredDistance": 6.75,
+    "aggression": 0.92,
+    "combatRole": "colossus",
+    "arenaSize": 131.0,
+    "movementStyle": "standoff_orbit",
+    "specialAttackCooldowns": {
+      "sonic_roar": 40,
+      "elemental_breath": 80,
+      "dive_impact": 90,
+      "core_vent": 110,
+      "world_break": 320
+    }
+  },
+  "phases": {
+    "awakened": {
+      "triggerHp": 1.0,
+      "dialogue": "warden_dragon_phase1",
+      "music": "duality:music.boss.warden_dragon_phase1",
+      "aura": "duality:vfx.aura.warden_dragon_awakened",
+      "combatFeel": "feel.impact.default",
+      "screenEffect": "vfx.screen.godlike",
+      "attackModifier": 1.0
+    },
+    "wrath": {
+      "triggerHp": 0.66,
+      "dialogue": "warden_dragon_phase2",
+      "music": "duality:music.boss.warden_dragon_phase2",
+      "aura": "duality:vfx.aura.warden_dragon_wrath",
+      "combatFeel": "feel.impact.enraged",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.15
+    },
+    "wardens_fury": {
+      "triggerHp": 0.33,
+      "dialogue": "warden_dragon_phase3",
+      "music": "duality:music.boss.warden_dragon_phase3",
+      "aura": "duality:vfx.aura.warden_dragon_fury",
+      "combatFeel": "feel.impact.enraged",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.3
+    },
+    "enraged": {
+      "triggerHp": 0.15,
+      "dialogue": "warden_dragon_final",
+      "music": "duality:music.boss.warden_dragon_final",
+      "aura": "duality:vfx.aura.warden_dragon_enraged",
+      "combatFeel": "feel.kill.default",
+      "screenEffect": "vfx.screen.enraged",
+      "attackModifier": 1.5
+    }
+  }
+}

@@ -8,20 +8,26 @@ import com.ember.duality.elite.EliteRegistry;
 import com.ember.duality.mob.rarity.MobRarity;
 import com.ember.duality.mob.rarity.MobRarityApplier;
 import com.ember.duality.mob.rarity.MobRarityManager;
+import com.ember.duality.registry.ModSounds;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
@@ -37,7 +43,9 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Runtime half of Warden Depths combat rooms: arms a room when a player walks in, finishes off the mobs it
@@ -51,6 +59,10 @@ import java.util.List;
 public final class WardenDepthsCombatTracker {
 
     private static final int CHECK_INTERVAL = 20;
+    /** Ticks between tracked-mob UUID reconciliation checks inside an ACTIVE/TRACKING room. */
+    private static final int RECONCILE_INTERVAL = 40;
+    /** Maximum missing-mob respawn retries per room before crediting vanished mobs as killed. */
+    private static final int MAX_RESPAWN_ATTEMPTS = 1;
 
     /** How far outside a room a player still counts as fighting in it, for progress messages. */
     private static final int HUD_REACH = 16;
@@ -97,11 +109,92 @@ public final class WardenDepthsCombatTracker {
 
         WardenDepthsData store = WardenDepthsData.get(level);
         long roomKey = keyOf(room.getBoundingBox());
+        WardenDepthsData.State state = store.stateOf(roomKey);
+        if ((state == WardenDepthsData.State.ACTIVE || state == WardenDepthsData.State.TRACKING)
+                && player.tickCount % RECONCILE_INTERVAL == 0) {
+            reconcileEncounter(level, room, roomKey, store);
+        }
         if (store.stateOf(roomKey) == WardenDepthsData.State.CLEARED) {
             payRoomReward(level, room, roomKey, store);
         }
 
         checkFinalGate(level, room);
+    }
+
+    /**
+     * Reconciles persisted garrison UUIDs against live entities so vanished mobs (Peaceful switch,
+     * {@code /kill}, portal traversal, external discard) can never deadlock a room chest or Final Gate.
+     */
+    private static void reconcileEncounter(ServerLevel level, WardenDepthsPiece room, long roomKey,
+                                           WardenDepthsData store) {
+        int total = store.expectedTotal(roomKey);
+        int killed = store.killsRecorded(roomKey);
+        if (total <= 0 || killed >= total) {
+            return;
+        }
+
+        if (level.getDifficulty() == Difficulty.PEACEFUL) {
+            if (store.forceClear(roomKey)) {
+                announceProgress(level, room.getBoundingBox(), store, roomKey);
+                payRoomReward(level, room, roomKey, store);
+                checkFinalGate(level, room);
+            }
+            return;
+        }
+
+        List<UUID> tracked = store.mobIdsOf(roomKey);
+        List<UUID> alive = new ArrayList<>();
+        if (!tracked.isEmpty()) {
+            for (UUID id : tracked) {
+                Entity entity = level.getEntity(id);
+                if (entity != null && entity.isAlive()) {
+                    alive.add(id);
+                }
+            }
+        } else {
+            // Legacy save fallback: adopt any live stamped mobs belonging to this room.
+            AABB searchArea = AABB.of(room.getBoundingBox()).inflate(HUD_REACH);
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, searchArea,
+                    m -> m.isAlive() && m.getPersistentData().contains(WardenDepthsSpawner.TAG_ROOM)
+                            && m.getPersistentData().getLong(WardenDepthsSpawner.TAG_ROOM) == roomKey)) {
+                alive.add(mob.getUUID());
+            }
+            if (!alive.isEmpty()) {
+                store.replaceMobIds(roomKey, alive);
+            }
+        }
+
+        int missing = total - killed - alive.size();
+        if (missing <= 0) {
+            if (alive.size() != tracked.size()) {
+                store.replaceMobIds(roomKey, alive);
+            }
+            return;
+        }
+
+        if (store.respawnAttempts(roomKey) < MAX_RESPAWN_ATTEMPTS) {
+            store.incrementRespawnAttempts(roomKey);
+            List<UUID> respawned = WardenDepthsSpawner.respawnMissing(level, room, missing);
+            alive.addAll(respawned);
+            store.replaceMobIds(roomKey, alive);
+            int stillMissing = missing - respawned.size();
+            if (stillMissing > 0 && store.creditKills(roomKey, stillMissing)) {
+                announceProgress(level, room.getBoundingBox(), store, roomKey);
+                payRoomReward(level, room, roomKey, store);
+                checkFinalGate(level, room);
+            }
+            Duality.LOGGER.debug("Warden Depths room {} reconciled: respawned {}/{} vanished mobs",
+                    roomKey, respawned.size(), missing);
+        } else {
+            store.replaceMobIds(roomKey, alive);
+            if (store.creditKills(roomKey, missing)) {
+                announceProgress(level, room.getBoundingBox(), store, roomKey);
+                payRoomReward(level, room, roomKey, store);
+                checkFinalGate(level, room);
+            }
+            Duality.LOGGER.debug("Warden Depths room {} reconciled: credited {} missing mobs after retry cap",
+                    roomKey, missing);
+        }
     }
 
     /**
@@ -113,27 +206,49 @@ public final class WardenDepthsCombatTracker {
     }
 
     /**
-     * The combat room whose walls enclose {@code pos}, or null.
-     * <p>
-     * Resolved through the structure manager rather than by searching loaded pieces, so it works for any
-     * position in a generated dungeon — including a room in a different shard than the player.
+     * All Warden Depths pieces whose bounding box encloses {@code pos}, iterating every matching
+     * structure start shard in the section.
      */
-    private static WardenDepthsPiece combatRoomAt(ServerLevel level, BlockPos pos) {
-        StructureStart start = level.structureManager()
-                .getStructureWithPieceAt(pos, ModStructures.WARDEN_DEPTHS_KEY);
-
-        if (start == null || !start.isValid()) {
-            return null;
+    private static List<WardenDepthsPiece> piecesAt(ServerLevel level, BlockPos pos) {
+        Structure structure = level.registryAccess()
+                .registryOrThrow(Registries.STRUCTURE)
+                .get(ModStructures.WARDEN_DEPTHS_KEY);
+        if (structure == null) {
+            return List.of();
         }
 
-        for (StructurePiece piece : start.getPieces()) {
-            if (piece instanceof WardenDepthsPiece room
-                    && room.roomType().isCombatRoom()
-                    && room.getBoundingBox().isInside(pos)) {
+        List<StructureStart> starts = level.structureManager()
+                .startsForStructure(SectionPos.of(pos), structure);
+        List<WardenDepthsPiece> found = new ArrayList<>();
+        for (StructureStart start : starts) {
+            if (start == null || !start.isValid()) {
+                continue;
+            }
+            for (StructurePiece piece : start.getPieces()) {
+                if (piece instanceof WardenDepthsPiece room && room.getBoundingBox().isInside(pos)) {
+                    found.add(room);
+                }
+            }
+        }
+        return found;
+    }
+
+    /** First enclosing Warden Depths piece at {@code pos}, or null. */
+    private static WardenDepthsPiece enclosingPiece(ServerLevel level, BlockPos pos) {
+        List<WardenDepthsPiece> pieces = piecesAt(level, pos);
+        return pieces.isEmpty() ? null : pieces.get(0);
+    }
+
+    /**
+     * The combat room whose walls enclose {@code pos}, or null. Iterates all starts in the section so
+     * shared-wall/corner shards never shadow the true owning room.
+     */
+    private static WardenDepthsPiece combatRoomAt(ServerLevel level, BlockPos pos) {
+        for (WardenDepthsPiece room : piecesAt(level, pos)) {
+            if (room.roomType().isCombatRoom()) {
                 return room;
             }
         }
-
         return null;
     }
 
@@ -247,14 +362,15 @@ public final class WardenDepthsCombatTracker {
 
         long roomKey = data.getLong(WardenDepthsSpawner.TAG_ROOM);
         WardenDepthsData store = WardenDepthsData.get(level);
-        boolean emptied = store.recordKill(roomKey);
+        boolean emptied = store.recordKill(roomKey, entity.getUUID());
         if (store.expectedTotal(roomKey) <= 0) {
             // No encounter record, so this room is not this server's to judge: a mob left over from a build
             // that counted kills on the mobs themselves. Nothing to display and nothing to pay.
             return;
         }
 
-        WardenDepthsPiece room = combatRoomAt(level, BlockPos.of(roomKey));
+        // Shift inward by (+1, +1, +1) from the room's min corner so shared-wall shards never shadow it.
+        WardenDepthsPiece room = combatRoomAt(level, BlockPos.of(roomKey).offset(1, 1, 1));
         if (room != null) {
             announceProgress(level, room.getBoundingBox(), store, roomKey);
         }
@@ -305,16 +421,24 @@ public final class WardenDepthsCombatTracker {
             return;
         }
 
+        long roomKey = original.getLong(WardenDepthsSpawner.TAG_ROOM);
         CompoundTag successor = event.getOutcome().getPersistentData();
-        successor.putLong(WardenDepthsSpawner.TAG_ROOM, original.getLong(WardenDepthsSpawner.TAG_ROOM));
+        successor.putLong(WardenDepthsSpawner.TAG_ROOM, roomKey);
         successor.putBoolean(WardenDepthsSpawner.TAG_FINALIZED, true);
         original.remove(WardenDepthsSpawner.TAG_ROOM);
+        if (event.getEntity().level() instanceof ServerLevel serverLevel) {
+            WardenDepthsData.get(serverLevel).replaceMobId(
+                    roomKey, event.getEntity().getUUID(), event.getOutcome().getUUID());
+        }
     }
 
     /** Shows a room's stored progress to everyone fighting in it. */
     private static void announceProgress(ServerLevel level, BoundingBox room, WardenDepthsData store, long key) {
-        Component line = Component.literal(ChatFormatting.RED + "ENCOUNTER: " + ChatFormatting.WHITE
-                + store.killsRecorded(key) + "/" + store.expectedTotal(key));
+        Component line = Component.translatable(
+                "message.duality.warden_depths.encounter_progress",
+                Component.literal(String.valueOf(store.killsRecorded(key))).withStyle(ChatFormatting.WHITE),
+                Component.literal(String.valueOf(store.expectedTotal(key))).withStyle(ChatFormatting.WHITE)
+        ).withStyle(ChatFormatting.RED);
 
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, AABB.of(room).inflate(HUD_REACH))) {
             player.displayClientMessage(line, true);
@@ -344,8 +468,11 @@ public final class WardenDepthsCombatTracker {
                 (box.minZ() + box.maxZ()) / 2);
         long lootSeed = WardenLootTables.rewardRandom(box).nextLong();
 
-        if (WardenDepthsPlacement.placeChest(level, box, preferred, table, lootSeed)) {
+        BlockPos placed = WardenDepthsPlacement.placeChestAt(level, box, preferred, table, lootSeed);
+        if (placed != null) {
             store.recordReward(key);
+            level.playSound(null, placed, ModSounds.DEPTHS_ROOM_CLEAR.get(), SoundSource.BLOCKS, 0.95F, 1.0F);
+            WardenDepthsVfxPacket.sendNear(level, WardenDepthsVfxPacket.Type.ROOM_CLEAR_BEACON, placed, 3);
         } else {
             Duality.LOGGER.warn("Warden Depths room {} had nowhere to place its reward chest", key);
         }
@@ -411,7 +538,8 @@ public final class WardenDepthsCombatTracker {
         }
 
         // Notify players anywhere in the dungeon, not just in the shard the gate belongs to.
-        Component line = Component.literal(ChatFormatting.GOLD + "The Final Gate has opened!");
+        Component line = Component.translatable("message.duality.warden_depths.final_gate_opened")
+                .withStyle(ChatFormatting.GOLD);
         List<ServerPlayer> players = level.getEntitiesOfClass(ServerPlayer.class, AABB.of(layout.bounds()));
         for (ServerPlayer player : players) {
             player.displayClientMessage(line, false);
@@ -436,23 +564,78 @@ public final class WardenDepthsCombatTracker {
                 }
             }
         }
+
+        BlockPos gateCentre = seal.getCenter();
+        level.playSound(null, gateCentre, ModSounds.DEPTHS_SEAL_SHATTER.get(), SoundSource.BLOCKS, 1.2F, 0.85F);
+        WardenDepthsVfxPacket.sendNear(level, WardenDepthsVfxPacket.Type.SEAL_SHATTER, gateCentre, 12);
     }
 
     /**
-     * Keeps the dungeon's fabric out of players' hands. §30: the Depths are not a quarry, and a corridor wall
-     * mined through would skip the progression the gate enforces. Creative hands are trusted.
+     * Prevents placement inside progression seal doorways or on the boss reward dais, and records
+     * legitimate player-placed blocks so Shulker Boxes, beds, and camps can be picked back up.
+     */
+    @SubscribeEvent
+    public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer player && player.isCreative()) {
+            return;
+        }
+
+        BlockPos pos = event.getPos();
+        WardenDepthsPiece piece = enclosingPiece(level, pos);
+        if (piece == null) {
+            return;
+        }
+        if (isProtectedSealOrReward(piece, pos)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer) {
+            WardenDepthsData.get(level).recordPlayerPlaced(piece.dungeonAnchor().asLong(), pos);
+        }
+    }
+
+    private static boolean isProtectedSealOrReward(WardenDepthsPiece piece, BlockPos pos) {
+        BoundingBox box = piece.getBoundingBox();
+        return switch (piece.roomType()) {
+            case DESCENT -> WardenDepthsPiece.descentSeal(box).isInside(pos);
+            case FINAL_GATE -> WardenDepthsPiece.finalGateDoor(box).isInside(pos);
+            case FINAL_BOSS_CHAMBER -> {
+                BlockPos reward = WardenDepthsPiece.finalRewardPos(box);
+                yield pos.equals(reward) || pos.equals(reward.above());
+            }
+            default -> false;
+        };
+    }
+
+    /**
+     * Keeps the dungeon's fabric out of players' hands while allowing players to break and retrieve
+     * blocks they themselves placed inside the dungeon (beds, Shulker Boxes, torches, etc.).
      */
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-
-        StructureStart start = level.structureManager()
-                .getStructureWithPieceAt(event.getPos(), ModStructures.WARDEN_DEPTHS_KEY);
-        if (start != null && start.isValid() && !event.getPlayer().isCreative()) {
-            event.setCanceled(true);
+        if (event.getPlayer().isCreative()) {
+            return;
         }
+
+        BlockPos pos = event.getPos();
+        WardenDepthsPiece piece = enclosingPiece(level, pos);
+        if (piece == null) {
+            return;
+        }
+
+        long dungeonKey = piece.dungeonAnchor().asLong();
+        WardenDepthsData data = WardenDepthsData.get(level);
+        if (data.isPlayerPlaced(dungeonKey, pos)) {
+            data.removePlayerPlaced(dungeonKey, pos);
+            return;
+        }
+        event.setCanceled(true);
     }
 
     /** Same protection against blasts, which no dungeon mob or player-placed charge may shortcut. */

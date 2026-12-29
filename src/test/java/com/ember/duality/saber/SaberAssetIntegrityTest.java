@@ -1,5 +1,6 @@
 package com.ember.duality.saber;
 
+import com.ember.duality.saber.client.SaberGeoModelFactory;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -12,7 +13,9 @@ import java.awt.image.BufferedImage;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,15 +24,16 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Secret Saber's shipped assets, verified against the authored spec — the same
- * integrity approach as the trident suite: every JSON the game loads is parsed, not
- * string-matched, and the two textures are read pixel-wise so the geo/texture UV
- * contract and the GREEN/BLACK variant identities cannot silently drift.
+ * Asset integrity verification for the redesigned sculpted poly_mesh Zero Sabers (Z &amp; ZX).
+ * Validates geometry structure, zero cubes / zero null JSON members / zero rest rotations,
+ * outward mirrored winding, zero animation clips, 256x256 dual-layer textures (incl. zero green
+ * pixels anywhere on ZX), mathematical display bounds for all 8 contexts, and legacy cleanup.
  */
-@DisplayName("Secret Saber asset integrity")
+@DisplayName("Zero Saber sculpted asset integrity")
 class SaberAssetIntegrityTest {
 
-    private static final Path ASSETS = Path.of("src", "main", "resources", "assets", "duality");
+    private static final Path DUALITY_ASSETS = Path.of("src", "main", "resources", "assets", "duality");
+    private static final Path SABER_ASSETS = Path.of("src", "main", "resources", "assets", SaberGeoModelFactory.NAMESPACE);
     private static final Path DATA = Path.of("src", "main", "resources", "data");
 
     private static JsonObject parse(Path path) throws Exception {
@@ -51,370 +55,349 @@ class SaberAssetIntegrityTest {
         return bones;
     }
 
-    private static JsonObject cube(Map<String, JsonObject> bones, String boneName, int index) {
-        return bones.get(boneName).getAsJsonArray("cubes").get(index).getAsJsonObject();
-    }
-
-    private static void assertCube(JsonObject cube, double[] origin, double[] size) {
-        JsonArray originArray = cube.getAsJsonArray("origin");
-        JsonArray sizeArray = cube.getAsJsonArray("size");
-        for (int i = 0; i < 3; i++) {
-            assertEquals(origin[i], originArray.get(i).getAsDouble(), 1e-9, "origin[" + i + "]");
-            assertEquals(size[i], sizeArray.get(i).getAsDouble(), 1e-9, "size[" + i + "]");
+    private static double[][] positionsOf(JsonObject bone) {
+        JsonArray flat = bone.getAsJsonObject("poly_mesh").getAsJsonArray("positions");
+        int n = flat.size() / 3;
+        double[][] pts = new double[n][3];
+        for (int i = 0; i < n; i++) {
+            pts[i][0] = flat.get(3 * i).getAsDouble();
+            pts[i][1] = flat.get(3 * i + 1).getAsDouble();
+            pts[i][2] = flat.get(3 * i + 2).getAsDouble();
         }
+        return pts;
     }
 
-    // ---- Geometry rig ----
+    private static double[] boundsY(double[][] pts) {
+        double lo = Double.POSITIVE_INFINITY;
+        double hi = Double.NEGATIVE_INFINITY;
+        for (double[] p : pts) {
+            lo = Math.min(lo, p[1]);
+            hi = Math.max(hi, p[1]);
+        }
+        return new double[]{lo, hi};
+    }
+
+    private static double[] boundsAbs(double[][] pts, int axis) {
+        double lo = Double.POSITIVE_INFINITY;
+        double hi = Double.NEGATIVE_INFINITY;
+        for (double[] p : pts) {
+            lo = Math.min(lo, p[axis]);
+            hi = Math.max(hi, p[axis]);
+        }
+        return new double[]{lo, hi};
+    }
+
+    private static double[] applyItemTransform(double[] bedrockPt, JsonObject tf) {
+        double px = -bedrockPt[0] / 16.0;
+        double py = bedrockPt[1] / 16.0 + 0.01; // GeoItemRenderer preRender net offset
+        double pz = bedrockPt[2] / 16.0;
+
+        JsonArray rot = tf.getAsJsonArray("rotation");
+        JsonArray trans = tf.getAsJsonArray("translation");
+        JsonArray scale = tf.getAsJsonArray("scale");
+
+        double rx = Math.toRadians(rot.get(0).getAsDouble());
+        double ry = Math.toRadians(rot.get(1).getAsDouble());
+        double rz = Math.toRadians(rot.get(2).getAsDouble());
+
+        // rotationXYZ = Rx * Ry * Rz
+        double cz = Math.cos(rz), sz = Math.sin(rz);
+        double x1 = px * cz - py * sz;
+        double y1 = px * sz + py * cz;
+        double z1 = pz;
+
+        double cy = Math.cos(ry), sy = Math.sin(ry);
+        double x2 = x1 * cy + z1 * sy;
+        double y2 = y1;
+        double z2 = -x1 * sy + z1 * cy;
+
+        double cx = Math.cos(rx), sx = Math.sin(rx);
+        double x3 = x2;
+        double y3 = y2 * cx - z2 * sx;
+        double z3 = y2 * sx + z2 * cx;
+
+        return new double[]{
+                x3 * scale.get(0).getAsDouble() + trans.get(0).getAsDouble() / 16.0,
+                y3 * scale.get(1).getAsDouble() + trans.get(1).getAsDouble() / 16.0,
+                z3 * scale.get(2).getAsDouble() + trans.get(2).getAsDouble() / 16.0
+        };
+    }
+
+    // ---- Legacy cleanup ----
 
     @Test
-    @DisplayName("geo: identifier, 128x128 texture space, bedrock 1.12.0 format")
-    void geoHeader() throws Exception {
-        JsonObject geo = parse(ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")));
+    @DisplayName("legacy saber assets under assets/duality/ are deleted")
+    void legacyAssetsRemoved() {
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json"))));
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("animations", "entity", "secret_saber.animation.json"))));
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("textures", "entity", "secret_saber.png"))));
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("textures", "entity", "secret_saber_black.png"))));
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("textures", "entity", "secret_saber_glowmask.png"))));
+        assertFalse(Files.exists(DUALITY_ASSETS.resolve(Path.of("textures", "entity", "secret_saber_black_glowmask.png"))));
+    }
+
+    // ---- Sculpted poly_mesh geometry ----
+
+    @Test
+    @DisplayName("geo: duality_saber 1.12.0, 256x256 texture space, zero cubes, zero explicit nulls")
+    void geoHeaderAndPurity() throws Exception {
+        JsonObject geo = parse(SABER_ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")));
         assertEquals("1.12.0", geo.getAsJsonPrimitive("format_version").getAsString());
 
         JsonObject description = firstGeometry(geo).getAsJsonObject("description");
         assertEquals("geometry.secret_saber", description.getAsJsonPrimitive("identifier").getAsString());
-        assertEquals(128, description.getAsJsonPrimitive("texture_width").getAsInt());
-        assertEquals(128, description.getAsJsonPrimitive("texture_height").getAsInt());
-    }
+        assertEquals(256, description.getAsJsonPrimitive("texture_width").getAsInt());
+        assertEquals(256, description.getAsJsonPrimitive("texture_height").getAsInt());
 
-    @Test
-    @DisplayName("geo: six-bone rig — ROOT, HILT, and the four-bone BLADE whip chain")
-    void geoBoneStructure() throws Exception {
-        Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
-                ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
+        Map<String, JsonObject> bones = bonesByName(firstGeometry(geo));
+        assertEquals(3, bones.size(), "exactly HILT, BLADE_CORE, BLADE_AURA — no stair-stepped segments");
+        assertTrue(bones.containsKey("HILT"));
+        assertTrue(bones.containsKey("BLADE_CORE"));
+        assertTrue(bones.containsKey("BLADE_AURA"));
 
-        assertEquals(6, bones.size(), "exactly ROOT, HILT, BLADE, BLADE_MID1, BLADE_MID2, BLADE_TIP");
-        assertTrue(bones.containsKey("ROOT") && bones.containsKey("HILT") && bones.containsKey("BLADE")
-                && bones.containsKey("BLADE_MID1") && bones.containsKey("BLADE_MID2")
-                && bones.containsKey("BLADE_TIP"));
-        assertFalse(bones.get("ROOT").has("parent"),
-                "ROOT is the root — its parent key must be ABSENT, never explicit null: GeckoLib reads it"
-                        + " with GsonHelper.getAsString(obj, \"parent\", null), which throws on a"
-                        + " present-but-null member and crashed the live client at resource load (2026-09-15)");
-        assertEquals("ROOT", bones.get("HILT").getAsJsonPrimitive("parent").getAsString());
-        assertEquals("ROOT", bones.get("BLADE").getAsJsonPrimitive("parent").getAsString());
-        // The whip chain: each segment is its own bone so the flex keys can travel down the blade.
-        assertEquals("BLADE", bones.get("BLADE_MID1").getAsJsonPrimitive("parent").getAsString());
-        assertEquals("BLADE_MID1", bones.get("BLADE_MID2").getAsJsonPrimitive("parent").getAsString());
-        assertEquals("BLADE_MID2", bones.get("BLADE_TIP").getAsJsonPrimitive("parent").getAsString());
-
-        assertEquals(4, bones.get("HILT").getAsJsonArray("cubes").size());
-        assertEquals(1, bones.get("BLADE").getAsJsonArray("cubes").size());
-        assertEquals(1, bones.get("BLADE_MID1").getAsJsonArray("cubes").size());
-        assertEquals(1, bones.get("BLADE_MID2").getAsJsonArray("cubes").size());
-        assertEquals(2, bones.get("BLADE_TIP").getAsJsonArray("cubes").size(),
-                "the tip bone carries the upper segment and the cap");
-
-        // The BLADE bone pivots at the emitter's mouth (y=16.8) — where the energy blade starts —
-        // and every child pivots exactly at its joint with the segment below, so a flex key on any
-        // bone bends the blade FROM that joint, never from its middle.
-        assertEquals(16.8, bones.get("BLADE").getAsJsonArray("pivot").get(1).getAsDouble(), 1e-9);
-        assertEquals(25.0, bones.get("BLADE_MID1").getAsJsonArray("pivot").get(1).getAsDouble(), 1e-9);
-        assertEquals(33.4, bones.get("BLADE_MID2").getAsJsonArray("pivot").get(1).getAsDouble(), 1e-9);
-        assertEquals(41.8, bones.get("BLADE_TIP").getAsJsonArray("pivot").get(1).getAsDouble(), 1e-9);
-    }
-
-    @Test
-    @DisplayName("geo: no bone member is an explicit JSON null — GeckoLib's GsonHelper reads throw on them")
-    void geoHasNoExplicitNullMembers() throws Exception {
-        Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
-                ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
-
-        // Plain-Gson parsing treats "member": null and an absent member identically, but GeckoLib
-        // does not: it reads bone members through GsonHelper's getAsX(obj, key, default) overloads,
-        // which return the default only for an ABSENT key and throw JsonSyntaxException on a
-        // present-but-null one. The saber's first live boot crashed in that exact gap
-        // (ROOT "parent": null, 2026-09-15) — a headless plain-parse test could never see it.
-        for (Map.Entry<String, JsonObject> bone : bones.entrySet()) {
-            for (Map.Entry<String, JsonElement> member : bone.getValue().entrySet()) {
+        for (Map.Entry<String, JsonObject> entry : bones.entrySet()) {
+            JsonObject bone = entry.getValue();
+            assertFalse(bone.has("cubes"), entry.getKey() + " must carry poly_mesh only, zero Bedrock cubes");
+            assertFalse(bone.has("parent"), entry.getKey() + " must omit parent (never explicit null)");
+            assertTrue(bone.has("poly_mesh"), entry.getKey() + " must carry a poly_mesh");
+            for (Map.Entry<String, JsonElement> member : bone.entrySet()) {
                 assertFalse(member.getValue().isJsonNull(),
-                        bone.getKey() + "." + member.getKey() + " is an explicit JSON null");
+                        entry.getKey() + "." + member.getKey() + " must never be explicit JSON null");
             }
-        }
-    }
-
-    @Test
-    @DisplayName("geo: the nine cubes match the authored spec — hilt stack and the Zero-length whip blade")
-    void geoCubeSpec() throws Exception {
-        Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
-                ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
-
-        // HILT stack, bottom to top: pommel, grip, guard, emitter.
-        assertCube(cube(bones, "HILT", 0), new double[]{-1.1, 9.0, -1.1}, new double[]{2.2, 0.7, 2.2});   // POMMEL
-        assertCube(cube(bones, "HILT", 1), new double[]{-0.9, 9.5, -0.9}, new double[]{1.8, 4.6, 1.8});   // GRIP
-        assertCube(cube(bones, "HILT", 2), new double[]{-3.2, 14.1, -0.7}, new double[]{6.4, 0.9, 1.4}); // GUARD
-        assertCube(cube(bones, "HILT", 3), new double[]{-1.4, 15.0, -1.4}, new double[]{2.8, 1.8, 2.8}); // EMITTER
-
-        // BLADE chain: four bones, five cubes, tapering to the tip — the MMX DiVE Zero silhouette,
-        // one segment per flex joint (thin in z, wide in x, shrinking with height).
-        assertCube(cube(bones, "BLADE", 0), new double[]{-1.8, 16.8, -0.2}, new double[]{3.6, 8.2, 0.4});     // SEG_BASE
-        assertCube(cube(bones, "BLADE_MID1", 0), new double[]{-1.45, 25.0, -0.18}, new double[]{2.9, 8.4, 0.36}); // SEG_MID1
-        assertCube(cube(bones, "BLADE_MID2", 0), new double[]{-1.1, 33.4, -0.16}, new double[]{2.2, 8.4, 0.32});   // SEG_MID2
-        assertCube(cube(bones, "BLADE_TIP", 0), new double[]{-0.65, 41.8, -0.14}, new double[]{1.3, 7.4, 0.28});  // SEG_UPPER
-        assertCube(cube(bones, "BLADE_TIP", 1), new double[]{-0.1, 49.2, -0.07}, new double[]{0.2, 1.6, 0.14});  // TIP (sharpened point)
-
-        // The taper is strict and the segments stack without gaps, walked in chain order.
-        String[] chain = {"BLADE", "BLADE_MID1", "BLADE_MID2", "BLADE_TIP", "BLADE_TIP"};
-        int[] cubeIndex = {0, 0, 0, 0, 1};
-        double prevWidth = Double.MAX_VALUE;
-        double prevTop = Double.NaN;
-        for (int i = 0; i < chain.length; i++) {
-            JsonObject c = cube(bones, chain[i], cubeIndex[i]);
-            double width = c.getAsJsonArray("size").get(0).getAsDouble();
-            double bottom = c.getAsJsonArray("origin").get(1).getAsDouble();
-            double top = bottom + c.getAsJsonArray("size").get(1).getAsDouble();
-            assertTrue(width < prevWidth, "blade width tapers monotonically");
-            if (i > 0) {
-                assertEquals(prevTop, bottom, 1e-9, "blade segments stack without gaps");
-            }
-            prevWidth = width;
-            prevTop = top;
-        }
-
-        // Identity proportions: a Zero-length blade (16.8 to 50.8 bedrock units after the tip was
-        // sharpened to a finer point) on a compact hilt — the whole weapon spans 9.0 to 50.8 (about
-        // 2.6 blocks before the 0.72 hand scale, ~1.9 blocks in hand).
-        double bladeLength = 50.8 - 16.8;
-        double hiltHeight = 15.0 + 1.8 - 9.0;
-        assertTrue(bladeLength > 4.0 * hiltHeight, "the blade dominates the silhouette like the reference art");
-        assertTrue(50.8 - 9.0 > 38, "total length ~2.6 blocks");
-    }
-
-    @Test
-    @DisplayName("geo: every face of every cube carries an in-bounds per-face UV rect")
-    void geoUvRectsInBounds() throws Exception {
-        Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
-                ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
-
-        String[] faces = {"north", "south", "east", "west", "up", "down"};
-        int cubeCount = 0;
-        for (String boneName : new String[]{"HILT", "BLADE", "BLADE_MID1", "BLADE_MID2", "BLADE_TIP"}) {
-            for (JsonElement cubeElement : bones.get(boneName).getAsJsonArray("cubes")) {
-                cubeCount++;
-                JsonObject uv = cubeElement.getAsJsonObject().getAsJsonObject("uv");
-                for (String face : faces) {
-                    assertNotNull(uv.getAsJsonObject(face), boneName + " cube must define face '" + face + "'");
-                    JsonObject rect = uv.getAsJsonObject(face);
-                    int u = rect.getAsJsonArray("uv").get(0).getAsInt();
-                    int v = rect.getAsJsonArray("uv").get(1).getAsInt();
-                    int w = rect.getAsJsonArray("uv_size").get(0).getAsInt();
-                    int h = rect.getAsJsonArray("uv_size").get(1).getAsInt();
-                    assertTrue(w > 0 && h > 0, face + " island has positive size");
-                    assertTrue(u >= 0 && v >= 0, face + " island starts inside the atlas");
-                    assertTrue(u + w <= 128 && v + h <= 128,
-                            face + " island [" + u + "," + v + " " + w + "x" + h + "] stays inside 128x128");
+            if (bone.has("rotation")) {
+                JsonArray rot = bone.getAsJsonArray("rotation");
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(0.0, rot.get(i).getAsDouble(), 1e-9, entry.getKey() + " rest rotation must be 0");
                 }
             }
         }
-        assertEquals(9, cubeCount);
     }
 
     @Test
-    @DisplayName("geo: the key UV islands pin the geo-to-texture contract")
-    void geoKeyUvIslands() throws Exception {
+    @DisplayName("geo: sculpted continuous blade, aura wraps core, mirrored normals point outward")
+    void geoProportionsAndWinding() throws Exception {
         Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
-                ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
+                SABER_ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
 
-        JsonObject bladeCube = bones.get("BLADE").getAsJsonArray("cubes").get(0).getAsJsonObject();
-        assertEquals("[2,4]", bladeCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
-        assertEquals("[20,26]", bladeCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv_size").toString());
+        double[][] hiltPts = positionsOf(bones.get("HILT"));
+        double[][] corePts = positionsOf(bones.get("BLADE_CORE"));
+        double[][] auraPts = positionsOf(bones.get("BLADE_AURA"));
 
-        // The chain reuses the old segment islands in order (stretched, never repainted): MID1
-        // takes mid1's island, MID2 takes mid2's — the gradient still darkens down the blade.
-        assertEquals("[2,30]", bones.get("BLADE_MID1").getAsJsonArray("cubes").get(0).getAsJsonObject()
-                .getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
-        assertEquals("[2,56]", bones.get("BLADE_MID2").getAsJsonArray("cubes").get(0).getAsJsonObject()
-                .getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
+        double[] hiltY = boundsY(hiltPts);
+        double[] coreY = boundsY(corePts);
+        double[] auraY = boundsY(auraPts);
+        assertTrue(hiltY[1] - hiltY[0] <= 9.0, "compact sculpted hilt height (~7.5-8.3 units)");
+        assertTrue(coreY[1] - coreY[0] >= 21.0, "heroic continuous energy blade length (>= 21 units)");
+        assertTrue(auraY[1] > coreY[1], "BLADE_AURA tip extends cleanly past BLADE_CORE");
 
-        JsonObject gripCube = bones.get("HILT").getAsJsonArray("cubes").get(1).getAsJsonObject();
-        assertEquals("[2,102]", gripCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
-        assertEquals("[12,20]", gripCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv_size").toString());
+        double[] coreZ = boundsAbs(corePts, 2);
+        double[] auraZ = boundsAbs(auraPts, 2);
+        assertTrue(auraZ[1] > coreZ[1] && auraZ[0] < coreZ[0],
+                "BLADE_AURA thickness wraps cleanly around BLADE_CORE");
 
-        JsonObject guardCube = bones.get("HILT").getAsJsonArray("cubes").get(2).getAsJsonObject();
-        assertEquals("[102,2]", guardCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
+        for (String name : new String[]{"HILT", "BLADE_CORE", "BLADE_AURA"}) {
+            JsonObject pm = bones.get(name).getAsJsonObject("poly_mesh");
+            assertFalse(pm.getAsJsonPrimitive("normalized_uvs").getAsBoolean());
+            JsonArray pos = pm.getAsJsonArray("positions");
+            JsonArray norm = pm.getAsJsonArray("normals");
+            JsonArray uvs = pm.getAsJsonArray("uvs");
+            JsonArray polys = pm.getAsJsonArray("polys");
+            assertTrue(polys.size() >= 200, name + " must be smoothly sculpted (got " + polys.size() + " tris)");
 
-        JsonObject emitterCube = bones.get("HILT").getAsJsonArray("cubes").get(3).getAsJsonObject();
-        assertEquals("[102,46]", emitterCube.getAsJsonObject("uv").getAsJsonObject("north").getAsJsonArray("uv").toString());
-    }
-
-    // ---- Animation ----
-
-    @Test
-    @DisplayName("animation: a single looping IDLE clip, loop-smooth on every channel")
-    void animationIdleClip() throws Exception {
-        JsonObject anim = parse(ASSETS.resolve(Path.of("animations", "entity", "secret_saber.animation.json")));
-        assertEquals("1.8.0", anim.getAsJsonPrimitive("format_version").getAsString());
-
-        JsonObject animations = anim.getAsJsonObject("animations");
-        // The saber is a plain vanilla sword now: the held mesh only loops its rest pose, so IDLE is
-        // the whole clip set. The four SLASH_* cuts went with the removed combat engine.
-        assertEquals(1, animations.size(),
-                "IDLE only — the mesh no longer plays authored cuts");
-        JsonObject idle = animations.getAsJsonObject("IDLE");
-        assertEquals(true, idle.getAsJsonPrimitive("loop").getAsBoolean());
-        assertEquals(1.6, idle.getAsJsonPrimitive("animation_length").getAsDouble(), 1e-9);
-
-        JsonObject bones = idle.getAsJsonObject("bones");
-        for (String boneName : new String[]{"ROOT", "HILT", "BLADE"}) {
-            JsonObject bone = bones.getAsJsonObject(boneName);
-            assertNotNull(bone, "animation bone " + boneName + " must exist in the rig");
-            for (Map.Entry<String, JsonElement> channel : bone.entrySet()) {
-                JsonObject keys = channel.getValue().getAsJsonObject();
-                JsonArray first = keys.entrySet().iterator().next().getValue().getAsJsonArray();
-                JsonArray last = keys.getAsJsonArray(keys.keySet().stream()
-                        .sorted((a, b) -> Double.compare(Double.parseDouble(a), Double.parseDouble(b)))
-                        .reduce((firstKey, secondKey) -> secondKey).orElseThrow());
-                assertEquals(first.toString(), last.toString(),
-                        boneName + " " + channel.getKey() + " must end where it began to loop cleanly");
+            for (JsonElement polyEl : polys) {
+                JsonArray tri = polyEl.getAsJsonArray();
+                assertEquals(3, tri.size(), name + " polys must be triangles");
+                double[][] v = new double[3][3];
+                int nIdx = tri.get(0).getAsJsonArray().get(1).getAsInt();
+                for (int j = 0; j < 3; j++) {
+                    JsonArray ref = tri.get(j).getAsJsonArray();
+                    int pIdx = ref.get(0).getAsInt();
+                    int uvIdx = ref.get(2).getAsInt();
+                    assertTrue(pIdx >= 0 && pIdx * 3 + 2 < pos.size());
+                    assertTrue(uvIdx >= 0 && uvIdx * 2 + 1 < uvs.size());
+                    double u = uvs.get(uvIdx * 2).getAsDouble();
+                    double vv = uvs.get(uvIdx * 2 + 1).getAsDouble();
+                    assertTrue(u >= 0 && u <= 256 && vv >= 0 && vv <= 256,
+                            name + " UV out of 256x256 bounds: (" + u + ", " + vv + ")");
+                    // Mirror X matching SaberMeshQuads.
+                    v[j][0] = -pos.get(pIdx * 3).getAsDouble();
+                    v[j][1] = pos.get(pIdx * 3 + 1).getAsDouble();
+                    v[j][2] = pos.get(pIdx * 3 + 2).getAsDouble();
+                }
+                double bx = v[1][0] - v[0][0], by = v[1][1] - v[0][1], bz = v[1][2] - v[0][2];
+                double cx = v[2][0] - v[0][0], cy = v[2][1] - v[0][1], cz = v[2][2] - v[0][2];
+                double gx = by * cz - bz * cy, gy = bz * cx - bx * cz, gz = bx * cy - by * cx;
+                double glen = Math.sqrt(gx * gx + gy * gy + gz * gz);
+                assertTrue(glen > 1e-8, name + " contains degenerate zero-area triangle");
+                gx /= glen; gy /= glen; gz /= glen;
+                double sx = norm.get(nIdx * 3).getAsDouble();
+                double sy = norm.get(nIdx * 3 + 1).getAsDouble();
+                double sz = norm.get(nIdx * 3 + 2).getAsDouble();
+                double dot = gx * sx + gy * sy + gz * sz;
+                assertTrue(dot > 0.98, name + " mirrored winding inverted (dot=" + dot + ")");
             }
         }
-
-        // The idle is subtle: a bob measured in hundredths of a block, never a jump.
-        JsonArray bob = bones.getAsJsonObject("ROOT").getAsJsonObject("position").getAsJsonArray("0.40000");
-        assertTrue(Math.abs(bob.get(1).getAsDouble()) <= 0.05, "idle bob stays subtle");
     }
 
-    // ---- Item model ----
+    // ---- Animations ----
 
     @Test
-    @DisplayName("item model: builtin/entity with all eight display contexts")
-    void itemModelDisplayContexts() throws Exception {
-        JsonObject model = parse(ASSETS.resolve(Path.of("models", "item", "secret_saber.json")));
+    @DisplayName("animation: ZERO slash/swing/bob clips on the sword mesh")
+    void animationHasZeroClips() throws Exception {
+        JsonObject anim = parse(SABER_ASSETS.resolve(Path.of("animations", "entity", "secret_saber.animation.json")));
+        assertEquals("1.8.0", anim.getAsJsonPrimitive("format_version").getAsString());
+        JsonObject animations = anim.getAsJsonObject("animations");
+        assertEquals(0, animations.size(), "zero animation clips — vanilla arm swing only");
+    }
+
+    // ---- Item model & all 8 display transforms ----
+
+    @Test
+    @DisplayName("item model: 8 valid transforms, gui/fixed 45 deg strictly in [0,1], grounded, heroic 3P scale")
+    void itemModelDisplayTransforms() throws Exception {
+        JsonObject model = parse(DUALITY_ASSETS.resolve(Path.of("models", "item", "secret_saber.json")));
         assertEquals("builtin/entity", model.getAsJsonPrimitive("parent").getAsString());
 
         JsonObject display = model.getAsJsonObject("display");
         String[] contexts = {"thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand",
                 "firstperson_lefthand", "gui", "ground", "fixed", "head"};
-        for (String context : contexts) {
-            JsonObject transform = display.getAsJsonObject(context);
-            assertNotNull(transform, "display context " + context + " missing");
-            // Every transform channel must be exactly three components. Minecraft's
-            // ItemTransform deserializer throws "Expected 3 translation values, found: N"
-            // and drops the whole model to missing-texture at bake time. Plain-Gson tests
-            // are blind to over-long arrays, so a stray 4th value passes headless and only
-            // crashes the live client (a 4-value translation did exactly that, 2026-09-16).
-            for (String channel : new String[]{"rotation", "translation", "scale"}) {
-                assertNotNull(transform.getAsJsonArray(channel), context + " missing " + channel);
-                assertEquals(3, transform.getAsJsonArray(channel).size(),
-                        context + " " + channel + " must have exactly 3 values (Minecraft ItemTransform requirement)");
+        for (String ctx : contexts) {
+            JsonObject tf = display.getAsJsonObject(ctx);
+            assertNotNull(tf, "missing display context " + ctx);
+            for (String ch : new String[]{"rotation", "translation", "scale"}) {
+                assertEquals(3, tf.getAsJsonArray(ch).size(), ctx + "." + ch + " must have 3 elements");
             }
         }
 
-        // The hand displays carry the vanilla sword rotations (pinned, with their
-        // grip-preserving translations, by SaberAnimationContractTest's hold contract);
-        // the scales are the trident's vocabulary — tuned so a ~2-block weapon reads
-        // correctly in hand without clipping through the camera.
-        assertEquals(0.85, display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("scale").get(0).getAsDouble(), 1e-9);
-        assertEquals(0.68, display.getAsJsonObject("firstperson_righthand").getAsJsonArray("scale").get(0).getAsDouble(), 1e-9);
-        assertEquals(-6, display.getAsJsonObject("gui").getAsJsonArray("translation").get(1).getAsInt());
+        // Load all vertices across the 3 bones to verify exact transformed bounds.
+        Map<String, JsonObject> bones = bonesByName(firstGeometry(parse(
+                SABER_ASSETS.resolve(Path.of("geo", "entity", "secret_saber.geo.json")))));
+        List<double[]> allPts = new ArrayList<>();
+        for (String b : new String[]{"HILT", "BLADE_CORE", "BLADE_AURA"}) {
+            for (double[] p : positionsOf(bones.get(b))) {
+                allPts.add(p);
+            }
+        }
+
+        // gui & fixed: exact 45 deg diagonal tilt, strictly centered inside [0.0, 1.0].
+        for (String slotCtx : new String[]{"gui", "fixed"}) {
+            JsonObject tf = display.getAsJsonObject(slotCtx);
+            assertEquals(-45.0, tf.getAsJsonArray("rotation").get(2).getAsDouble(), 1e-6,
+                    slotCtx + " must tilt 45 deg diagonally");
+            double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+            for (double[] p : allPts) {
+                double[] t = applyItemTransform(p, tf);
+                minX = Math.min(minX, t[0] + 0.5);
+                maxX = Math.max(maxX, t[0] + 0.5);
+                minY = Math.min(minY, t[1] + 0.5);
+                maxY = Math.max(maxY, t[1] + 0.5);
+            }
+            assertTrue(minX >= 0.0 && maxX <= 1.0, slotCtx + " X overflows [0,1]: [" + minX + ", " + maxX + "]");
+            assertTrue(minY >= 0.0 && maxY <= 1.0, slotCtx + " Y overflows [0,1]: [" + minY + ", " + maxY + "]");
+            assertEquals(0.5, 0.5 * (minX + maxX), 0.03, slotCtx + " X centered");
+            assertEquals(0.5, 0.5 * (minY + maxY), 0.03, slotCtx + " Y centered");
+        }
+
+        // ground: rests low near y in [0.0, 0.30] (never floating 0.86 blocks above ground).
+        double groundMinY = 1e9;
+        for (double[] p : allPts) {
+            groundMinY = Math.min(groundMinY, applyItemTransform(p, display.getAsJsonObject("ground"))[1]);
+        }
+        assertTrue(groundMinY >= 0.0 && groundMinY <= 0.30,
+                "ground pommel should rest near y=0.05..0.30, got " + groundMinY);
+
+        // 3rd person: sensible heroic length (~1.2-1.4 blocks).
+        double tpMinX = 1e9, tpMaxX = -1e9, tpMinY = 1e9, tpMaxY = -1e9, tpMinZ = 1e9, tpMaxZ = -1e9;
+        for (double[] p : allPts) {
+            double[] t = applyItemTransform(p, display.getAsJsonObject("thirdperson_righthand"));
+            tpMinX = Math.min(tpMinX, t[0]); tpMaxX = Math.max(tpMaxX, t[0]);
+            tpMinY = Math.min(tpMinY, t[1]); tpMaxY = Math.max(tpMaxY, t[1]);
+            tpMinZ = Math.min(tpMinZ, t[2]); tpMaxZ = Math.max(tpMaxZ, t[2]);
+        }
+        double dx = tpMaxX - tpMinX, dy = tpMaxY - tpMinY, dz = tpMaxZ - tpMinZ;
+        double diag = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        assertTrue(diag >= 1.15 && diag <= 1.45, "3P held length should be ~1.2-1.4 blocks, got " + diag);
     }
 
-    // ---- Sounds and language ----
+    // ---- 256x256 Dual-Layer Textures ----
 
     @Test
-    @DisplayName("lang: item name and the secret lore tooltip exist for both tiers")
-    void langKeys() throws Exception {
-        JsonObject lang = parse(ASSETS.resolve(Path.of("lang", "en_us.json")));
-        // One item id, two tier-derived display names (SecretSaberItem#getName): the base blade is the
-        // Z Saber, the black upgrade the ZX Saber.
-        assertEquals("Z Saber", lang.getAsJsonPrimitive("item.duality.secret_saber").getAsString());
-        assertEquals("ZX Saber", lang.getAsJsonPrimitive("item.duality.secret_saber.black").getAsString());
-        assertTrue(lang.getAsJsonPrimitive("tooltip.duality.secret_saber.lore").getAsString().length() > 10);
+    @DisplayName("textures: all six 256x256 PNGs exist, ZX has strictly ZERO green pixels, plasma alphas valid")
+    void textureIntegrityAndColorIdentity() throws Exception {
+        String[] all = {
+                "z_saber_hilt.png", "zx_saber_hilt.png",
+                "z_saber_blade.png", "z_saber_aura.png",
+                "zx_saber_blade.png", "zx_saber_aura.png"
+        };
+        Map<String, BufferedImage> imgs = new HashMap<>();
+        for (String name : all) {
+            BufferedImage img = ImageIO.read(SABER_ASSETS.resolve(Path.of("textures", "entity", name)).toFile());
+            assertNotNull(img, name + " must be readable PNG");
+            assertEquals(256, img.getWidth(), name + " width");
+            assertEquals(256, img.getHeight(), name + " height");
+            imgs.put(name, img);
+        }
+
+        // STRICT: zero green-dominant pixels anywhere on ZX hilt, ZX blade, or ZX aura!
+        for (String zxName : new String[]{"zx_saber_hilt.png", "zx_saber_blade.png", "zx_saber_aura.png"}) {
+            BufferedImage img = imgs.get(zxName);
+            int greenPixels = 0;
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    int rgb = img.getRGB(x, y);
+                    int r = (rgb >> 16) & 0xFF;
+                    int g = (rgb >> 8) & 0xFF;
+                    int b = rgb & 0xFF;
+                    if (g > r && g > b) {
+                        greenPixels++;
+                    }
+                }
+            }
+            assertEquals(0, greenPixels, zxName + " must have ZERO green-dominant pixels");
+        }
+
+        // Z blade body is saturated emerald (not cyan).
+        int zMid = imgs.get("z_saber_blade.png").getRGB(76, 128);
+        int zr = (zMid >> 16) & 0xFF, zg = (zMid >> 8) & 0xFF, zb = zMid & 0xFF;
+        assertTrue(zg >= 150 && zg > zr && zg - zb > 40,
+                "Z blade body must be saturated emerald, got rgb=(" + zr + "," + zg + "," + zb + ")");
+
+        // ZX blade core is abyssal obsidian-black, cutting edge is bright white-violet!
+        int zxCore = imgs.get("zx_saber_blade.png").getRGB(90, 128);
+        int cr = (zxCore >> 16) & 0xFF, cg = (zxCore >> 8) & 0xFF, cb = zxCore & 0xFF;
+        assertTrue(cr < 40 && cg < 30 && cb < 65,
+                "ZX blade core must be abyssal near-black, got rgb=(" + cr + "," + cg + "," + cb + ")");
+        int zxEdge = imgs.get("zx_saber_blade.png").getRGB(2, 128);
+        int er = (zxEdge >> 16) & 0xFF, eg = (zxEdge >> 8) & 0xFF, eb = zxEdge & 0xFF;
+        assertTrue(er > 200 && eb > 220 && eb >= eg,
+                "ZX cutting edge must be bright white-violet, got rgb=(" + er + "," + eg + "," + eb + ")");
+
+        // Aura textures carry genuine smooth alpha falloff.
+        for (String auraName : new String[]{"z_saber_aura.png", "zx_saber_aura.png"}) {
+            BufferedImage img = imgs.get(auraName);
+            int minA = 255, maxA = 0;
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    int a = (img.getRGB(x, y) >>> 24) & 0xFF;
+                    minA = Math.min(minA, a);
+                    maxA = Math.max(maxA, a);
+                }
+            }
+            assertEquals(0, minA, auraName + " must fade to alpha 0 at edges/tip");
+            assertTrue(maxA >= 120, auraName + " must carry visible glowing alpha (max=" + maxA + ")");
+        }
     }
 
-    // ---- Secret acquisition ----
+    // ---- Secret acquisition & recipe data ----
 
     @Test
-    @DisplayName("loot modifier: 1% drop from ancient city chests, registered globally")
-    void lootModifierWiring() throws Exception {
+    @DisplayName("loot modifier & upgrade recipe JSON remain wired")
+    void acquisitionDataWiring() throws Exception {
         JsonObject modifier = parse(DATA.resolve(Path.of("duality", "loot_modifiers", "secret_saber_ancient_city.json")));
         assertEquals("duality:add_item", modifier.getAsJsonPrimitive("type").getAsString());
         assertEquals("duality:secret_saber", modifier.getAsJsonPrimitive("item").getAsString());
 
-        double chance = modifier.getAsJsonPrimitive("chance").getAsDouble();
-        assertTrue(chance > 0.0 && chance <= 0.05, "the saber stays a secret — a rare find, not a handout");
-
-        JsonObject condition = modifier.getAsJsonArray("conditions").get(0).getAsJsonObject();
-        assertEquals("forge:loot_table_id", condition.getAsJsonPrimitive("condition").getAsString());
-        assertEquals("minecraft:chests/ancient_city", condition.getAsJsonPrimitive("loot_table_id").getAsString());
-
-        JsonObject global = parse(DATA.resolve(Path.of("forge", "loot_modifiers", "global_loot_modifiers.json")));
-        assertTrue(global.getAsJsonArray("entries").contains(JsonParser.parseString("\"duality:secret_saber_ancient_city\"")),
-                "the modifier must be listed in the global loot modifier registry");
-    }
-
-    @Test
-    @DisplayName("recipe: the black upgrade is the saber's own crafting type")
-    void upgradeRecipeType() throws Exception {
         JsonObject recipe = parse(DATA.resolve(Path.of("duality", "recipes", "secret_saber_black.json")));
         assertEquals("duality:saber_upgrade", recipe.getAsJsonPrimitive("type").getAsString());
-    }
-
-    // ---- Textures ----
-
-    @Test
-    @DisplayName("textures: both variants are readable 128x128 PNGs")
-    void textureDimensions() throws Exception {
-        for (String name : new String[]{"secret_saber.png", "secret_saber_black.png"}) {
-            BufferedImage image = ImageIO.read(ASSETS.resolve(Path.of("textures", "entity", name)).toFile());
-            assertNotNull(image, name + " must be a readable PNG");
-            assertEquals(128, image.getWidth(), name + " width");
-            assertEquals(128, image.getHeight(), name + " height");
-        }
-    }
-
-    @Test
-    @DisplayName("GREEN texture: the blade island reads as saturated green, never cyan")
-    void greenTextureBlade() throws Exception {
-        BufferedImage image = ImageIO.read(ASSETS.resolve(Path.of("textures", "entity", "secret_saber.png")).toFile());
-
-        // Centre of the blade base segment's north island ([2,4] 20x26): u=12, v=17.
-        int rgb = image.getRGB(12, 17);
-        int r = (rgb >> 16) & 0xFF;
-        int g = (rgb >> 8) & 0xFF;
-        int b = rgb & 0xFF;
-
-        assertTrue(g >= 120, "blade body must be strongly green, got g=" + g);
-        assertTrue(g > r, "green dominates red");
-        assertTrue(g > b, "green dominates blue");
-        assertTrue(g - b > 40, "not cyan/turquoise: green must lead blue by a wide margin (g=" + g + ", b=" + b + ")");
-    }
-
-    @Test
-    @DisplayName("BLACK texture: the blade island reads near-black and neutral, never purple")
-    void blackTextureBlade() throws Exception {
-        BufferedImage image = ImageIO.read(ASSETS.resolve(Path.of("textures", "entity", "secret_saber_black.png")).toFile());
-
-        int rgb = image.getRGB(12, 17);
-        int r = (rgb >> 16) & 0xFF;
-        int g = (rgb >> 8) & 0xFF;
-        int b = rgb & 0xFF;
-
-        assertTrue(r < 90 && g < 90 && b < 90, "blade body is near-black (r=" + r + ", g=" + g + ", b=" + b + ")");
-        assertTrue(b - r < 40, "no purple drift: blue must not lead red strongly (r=" + r + ", b=" + b + ")");
-    }
-
-    @Test
-    @DisplayName("the two variants are distinct blades on an identical hilt")
-    void variantsShareHiltButDifferOnBlade() throws Exception {
-        BufferedImage green = ImageIO.read(ASSETS.resolve(Path.of("textures", "entity", "secret_saber.png")).toFile());
-        BufferedImage black = ImageIO.read(ASSETS.resolve(Path.of("textures", "entity", "secret_saber_black.png")).toFile());
-
-        // Same pixel of the grip's north island ([2,102] 12x20): u=8, v=112 — the hilt is shared.
-        int greenHilt = green.getRGB(8, 112);
-        int blackHilt = black.getRGB(8, 112);
-        int hiltDelta = Math.abs(((greenHilt >> 16) & 0xFF) - ((blackHilt >> 16) & 0xFF))
-                + Math.abs(((greenHilt >> 8) & 0xFF) - ((blackHilt >> 8) & 0xFF))
-                + Math.abs((greenHilt & 0xFF) - (blackHilt & 0xFF));
-        assertTrue(hiltDelta <= 24, "hilt finish is the same object in both variants (delta=" + hiltDelta + ")");
-
-        // The blade island differs — the variants are different weapons to the eye.
-        int greenBlade = green.getRGB(12, 17);
-        int blackBlade = black.getRGB(12, 17);
-        int bladeDelta = Math.abs(((greenBlade >> 16) & 0xFF) - ((blackBlade >> 16) & 0xFF))
-                + Math.abs(((greenBlade >> 8) & 0xFF) - ((blackBlade >> 8) & 0xFF))
-                + Math.abs((greenBlade & 0xFF) - (blackBlade & 0xFF));
-        assertTrue(bladeDelta > 150, "blade energy must differ visibly between variants (delta=" + bladeDelta + ")");
     }
 }

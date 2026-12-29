@@ -64,12 +64,11 @@ public class WardenDragonAttackGoal extends Goal {
     private static final int REPATH_INTERVAL_TICKS = 10;
 
     /**
-     * The radius of the ring the dragon fights from, measured from the target. Inside the claw's 5.5
-     * selection reach and the bite's 4.5, so every decision fires from inside the band; outside the
-     * three-block half-width of its own collision box, so a dragon holding the ring is a threat and
-     * not a wall shoving the player around.
+     * The radius of the ring the dragon fights from, measured from the target ({@code bbWidth / 2 + 3.0}
+     * for the 7.5x7.5 registered box): outside the 3.75-block half-width so the boss threatens instead
+     * of shoving the player, and well inside the sweep, slam, breath and sonic reaches.
      */
-    private static final double STANDOFF_BLOCKS = 4.5D;
+    private static final double STANDOFF_BLOCKS = 6.75D;
 
     /**
      * Degrees of ring the orbit advances per repath. With {@link #REPATH_INTERVAL_TICKS} that is a
@@ -85,11 +84,10 @@ public class WardenDragonAttackGoal extends Goal {
     private static final double CLOSING_DISTANCE_BLOCKS = STANDOFF_BLOCKS * 2.0D;
 
     /**
-     * How far past the dragon's own box the crowd query looks: the wing slam's reach plus a body's
-     * margin. The one bounded query this goal makes, and the only number that would have to change if
-     * the crowd answer's reach ever did.
+     * How far past the dragon's own 7.5x7.5 box the crowd query looks ({@code 3.75 + 5.5 = 9.25},
+     * matching the wing slam's 8.75 reach plus margin).
      */
-    private static final double MELEE_BAND_INFLATE = 9.0D;
+    private static final double MELEE_BAND_INFLATE = 5.5D;
 
     private final WardenDragonEntity dragon;
 
@@ -154,15 +152,14 @@ public class WardenDragonAttackGoal extends Goal {
         if (combat.isInterruptible()) {
             this.dragon.getLookControl().setLookAt(target, TURN_DEGREES_PER_TICK, TURN_DEGREES_PER_TICK);
             this.dragon.lookAt(target, TURN_DEGREES_PER_TICK, TURN_DEGREES_PER_TICK);
-            // The body must arrive with the aim. Vanilla never turns yBodyRot toward a target: LookControl
-            // rotates only the head, and BodyRotationControl copies the MOVEMENT yaw onto the body while
-            // the dragon still slides in from the orbit - so a swing committed from the ring played with
-            // the model (and the directional telegraph, which reads yBodyRot) showing its flank or tail to
-            // the player, while the impact arcs, which read getYRot(), struck true. Turning the body onto
-            // the same aim yaw at the same rate closes that split. While the dragon is actually walking,
-            // BodyRotationControl still overwrites the body with the movement yaw afterwards, so the orbit
-            // keeps its path-facing stride; this line only owns the body once the feet stop.
-            this.dragon.setYBodyRot(Mth.rotateIfNecessary(this.dragon.yBodyRot, this.dragon.getYRot(),
+            // Single yaw authority: align yBodyRot smoothly toward the target yaw during wind-up/commit
+            // so gameplay volumes, mouthOrigin, brain bearing and rendered body agree on one heading.
+            double dx = target.getX() - this.dragon.getX();
+            double dz = target.getZ() - this.dragon.getZ();
+            float desiredYaw = (dx * dx + dz * dz > 1.0E-4D)
+                    ? (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F
+                    : this.dragon.yBodyRot;
+            this.dragon.setYBodyRot(Mth.rotateIfNecessary(this.dragon.yBodyRot, desiredYaw,
                     TURN_DEGREES_PER_TICK));
         }
 
@@ -187,12 +184,20 @@ public class WardenDragonAttackGoal extends Goal {
                                    WardenDragonBrain brain) {
         double distanceSqr = SkillTargetSelector.horizontalDistanceSqr(
                 target.getBoundingBox(), this.dragon.position());
+        double bodyBearing = this.targetBearing(target);
+        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(
+                this.dragon.position(), this.dragon.getBbHeight(), this.dragon.yBodyRot);
+        double mouthDistanceSqr = SkillTargetSelector.horizontalDistanceSqr(
+                target.getBoundingBox(), mouth);
+        double mouthBearing = this.bearingFrom(mouth, target);
         WardenDragonAttack attack = brain.decide(
                 this.dragon.currentBossPhase(),
                 distanceSqr,
+                bodyBearing,
+                mouthDistanceSqr,
+                mouthBearing,
                 this.dragon.getBbWidth(),
                 this.countMeleeBand(),
-                this.targetBearing(target),
                 combat.age(),
                 candidate -> combat.isReady(candidate.clipName()));
         if (attack == null) {
@@ -238,9 +243,14 @@ public class WardenDragonAttackGoal extends Goal {
      * standing inside the dragon reads as dead ahead rather than as a bearing made of noise.
      */
     private double targetBearing(LivingEntity target) {
+        return this.bearingFrom(this.dragon.position(), target);
+    }
+
+    /** Signed bearing from {@code origin} to {@code target} relative to {@code yBodyRot}. */
+    private double bearingFrom(Vec3 origin, LivingEntity target) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, this.dragon.yBodyRot);
-        double dx = target.getX() - this.dragon.getX();
-        double dz = target.getZ() - this.dragon.getZ();
+        double dx = target.getX() - origin.x;
+        double dz = target.getZ() - origin.z;
         if (dx * dx + dz * dz <= 1.0e-4) {
             return 0.0D;
         }
