@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-30 01:16 +07:00 — Duality v2.0.0 Visual, 3D Eclipse Blade & Economy Overhaul Complete
+- Executed 5 parallel engineering tracks (`A`: Eclipse Blade 3D + Burst buff, `B`: Bugfixes/HUD/Atmosphere/3D Curios, `C`: HD `32×32` pixel-art & `128×64` worn armor, `D`: 164 recipes + 41 GLMs + 5 loot tables + `lootRateMultiplier` + Monte Carlo, `E`: `mod_version=2.0.0`, `CodexScreen` v2.0 + 3D previews, Patchouli v2.0).
+- Coordinator integration: `ModNetwork` protocol `16` / `27` packets (`EclipseBurstVfxPacket`), `RendererManager.clear()` hooks, `WardenDepthsAtmosphereHandler.notifyDepthsCue`, 10 bespoke relic voice `.ogg` chimes (`78/78` total, `0` unshipped placeholders), updated `eclipse_blade.json` & cross-weapon/HD test contracts.
+- Verification: JUnit **`264/2,018/0/0/19`**, `duality-2.0.0.jar` (**16.46 MiB**), GameTest **`29/29 passed`** (`ResistanceLoadReport: 0 warnings`, `IntegrationValidator: 0 warnings`, `AlignmentAudit: 0/68 drifts`), live visual verification `v20_*`/`v21_*` (fixed Codex `WEAPONS` preview box flush/Z bug — verified live for Eclipse Blade & Aethernox Bow).
+- Also captured earlier `ArmPose.create` modpack crash fix (`f01ef7e`) and 2 unstaged Saber files (`secret_saber.json`, `global_loot_modifiers.json`).
+- Wrote `docs/VISUAL_AND_ECONOMY_2_0_REPORT.md` and updated `.Codex/*` + `DEV_STATUS.md`.
+
 ## 2026-12-30 00:05 +07:00 — Elements, Reactions & Zero Sabers Overhaul Complete
 - Executed 6 parallel engineering tracks + shared coordinator integration (`ModSounds`, `sounds.json`, `en_us.json`, `ModNetwork` protocol `15` / `26` packets, deleted 3 dead delta packets, 18 Sigil/Ritual `sound_id`s).
 - **Audio:** Generated 47 new mono 44.1 kHz Ogg Vorbis SFX via `tools/audio/generate_overhaul_sfx.py` (`68/68` total `.ogg`, 0 clipping).

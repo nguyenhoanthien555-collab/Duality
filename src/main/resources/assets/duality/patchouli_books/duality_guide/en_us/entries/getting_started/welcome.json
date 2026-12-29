@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Duality is a relic mod built on one idea: every power worth having has an opposite, and you are expected to hold both.$(br2)It begins with an artifact called $(l)The Call of God$(). Carry it and you can stand in one of two states — $(6)Holy$() or $(4)Unholy$() — and change between them whenever you like.$(br2)$(6)Holy$() leans on $(o)healing and protection$().$(br)$(4)Unholy$() leans on $(o)damage and aggression$()."
+      "text": "Duality $(6)v2.0.0$() is a relic mod built on one idea: every power worth having has an opposite, and you are expected to hold both.$(br2)It begins with an artifact called $(l)The Call of God$(). Carry it and you can stand in one of two states — $(6)Holy$() or $(4)Unholy$() — and change between them whenever you like.$(br2)$(6)Holy$() leans on $(o)healing and protection$().$(br)$(4)Unholy$() leans on $(o)damage and aggression$()."
     },
     {
       "type": "patchouli:text",

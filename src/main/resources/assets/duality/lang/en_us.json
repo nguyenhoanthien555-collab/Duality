@@ -142,7 +142,7 @@
   "item.duality.eclipse_blade.tooltip.detonate.allies": "  Never harms players, pets, villagers or allies",
   "item.duality.eclipse_blade.tooltip.branch.holy": "✦ Ascendant: Holy detonations widen further and heal you and nearby allies",
   "item.duality.eclipse_blade.tooltip.branch.unholy": "✦ Descendant: Slowness one stack deeper, and detonations drain life back to you",
-  "item.duality.eclipse_blade.tooltip.branch.absolute": "✦ Absolute: its branch gift carries over, marks last twice as long, the cooldown is shorter, and a near-even split becomes the Equilibrium Collapse",
+  "item.duality.eclipse_blade.tooltip.branch.absolute": "✦ Absolute: +25% burst damage, branch gift carries over, marks last twice as long, shorter cooldown, and near-even splits trigger Equilibrium Collapse",
   "item.duality.eclipse_blade.tooltip.passives.header": "• Relic Passives  [Requires The Call of God]",
   "item.duality.eclipse_blade.tooltip.passives.edge_unholy": "  Corrupted Edge (melee only): Unholy state, up to +%s%% at 100 corruption",
   "item.duality.eclipse_blade.tooltip.passives.edge_holy": "  Corrupted Edge (melee only): Holy state, down to -%s%% at 100 corruption",

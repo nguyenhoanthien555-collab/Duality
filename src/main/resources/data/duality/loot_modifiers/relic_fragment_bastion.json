@@ -1,8 +1,11 @@
 {
   "type": "duality:add_item",
   "conditions": [
-    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/bastion_treasure" }
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/bastion_treasure"
+    }
   ],
   "item": "duality:relic_fragment",
-  "chance": 0.10
+  "chance": 0.12
 }

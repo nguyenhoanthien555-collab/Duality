@@ -235,7 +235,7 @@ class ElementRitualResourceWiringTest {
         ByteBuffer header = ByteBuffer.wrap(png, 16, 10);
         int width = header.getInt();
         int height = header.getInt();
-        assertEquals(16, width, name + " texture is not 16 pixels wide");
+        assertEquals(32, width, name + " texture is not 32 pixels wide");
         assertEquals(8, header.get(), name + " texture is not 8-bit");
         assertEquals(6, header.get(),
                 name + " texture has no alpha channel, so it renders on a black square");

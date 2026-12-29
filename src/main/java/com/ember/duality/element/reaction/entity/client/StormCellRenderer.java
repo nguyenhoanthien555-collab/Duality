@@ -20,7 +20,7 @@ import javax.annotation.Nonnull;
 public class StormCellRenderer extends EntityRenderer<StormCell> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =
-            new ResourceLocation("minecraft", "textures/item/lightning_rod.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/item/lightning_rod.png");
 
     public StormCellRenderer(EntityRendererProvider.Context context) {
         super(context);

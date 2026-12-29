@@ -1,12 +1,15 @@
 package com.ember.duality.item;
 
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.eclipse.EclipseBurstVfxPacket;
+import com.ember.duality.eclipse.EclipseVisualState;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.network.BladeMarksSyncPacket;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.state.DualityState;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -28,10 +31,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -45,41 +54,40 @@ import java.util.function.Predicate;
  * two exclusive Stage 2 branches, and Eclipse Absolute. An untagged blade is Stage 1, so blades
  * crafted before the ladder existed are unaffected.
  */
-public class EclipseBladeItem extends SwordItem {
+public class EclipseBladeItem extends SwordItem implements GeoItem {
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private static final int MAX_MARKS = 5;
 
     /**
-     * Detonation damage before the alignment multiplier, dealt in full to the marked target and at half
-     * to everything else the blast reaches.
+     * Upgraded v2.0.0 Eclipse Burst base damage (up from 12).
      *
-     * <p>Up from 10, and the reason is the melee buff rather than the burst itself. Marks are placed by
-     * swings the player was making anyway, so the detonation is not something the five hits are spent on
-     * — it is addition, and the figure that matters is how much of the weapon's sustained output the mark
-     * mechanic is responsible for. A full board takes 2.78 seconds to fill at 1.8 swings a second, which
-     * is longer than the 1.5 second cooldown and therefore the real pace of the detonation.
-     *
-     * <p>At the old numbers the burst paced out at 7.2 damage per second against 14.4 of melee: a third of
-     * the blade's output, 33%. Raising the swing to 9.0 without touching the burst would have left it at
-     * 7.2 against 16.2, or 31% — the mechanic quietly diluted by the stat line, which is the opposite of
-     * what the buff was for. At 12 the burst paces at 8.64 against 16.2, which is 35% of a 24.8 total and
-     * holds the mark board's share of the weapon where it was.
-     *
-     * <p>24 is also the largest number the blade can put on anything in one instant, and that is the
-     * ceiling deliberately: the weakest vanilla boss has 200 health, so a full board is 12% of it and a
-     * kill needs nine detonations. {@link EclipseBladeEvents}'s Corrupted Edge cannot compound it either
-     * — it gates on {@code getDirectEntity() == player} and the blast's direct entity is the target, so
-     * the +50% at full corruption applies to melee only. Pinned by {@code EclipseBladeDamageBenchmarkTest}.
+     * <p>Combined with {@link #BURST_MULT_FULL_ALIGN} (2.25x), {@link #BURST_MULT_EQUILIBRIUM} (2.0x),
+     * and Forge Stage multipliers ({@link #STAGE2_BURST_MULT} = 1.12x, {@link #STAGE3_BURST_MULT} = 1.25x):
+     * <ul>
+     *   <li>Mixed 5-mark burst: 20.0 (Stage I) / 22.4 (Stage II) / 25.0 (Stage III) — up from 12.0</li>
+     *   <li>Equilibrium Collapse (Stage III 3/2 split): 50.0 — up from 21.0</li>
+     *   <li>Total Eclipse Full Align (5/0 or 0/5): 45.0 (I) / 50.4 (II) / 56.25 (III) — up from 24.0</li>
+     * </ul>
+     * Burst damage uses {@code indirectMagic(target, player)}, which bypasses vanilla armor, credits
+     * the player for loot/XP/Soul Harvest, and remains excluded from {@link EclipseBladeEvents}'s
+     * melee-only Corrupted Edge multiplier.
      */
-    private static final float BASE_BURST_DMG = 12f;
+    private static final float BASE_BURST_DMG = 20f;
 
     /**
-     * Detonation damage multipliers. Named because the tooltip states both figures: they were literals
-     * in the damage maths and literals again in the language file, so a balance pass could change the
-     * damage and leave the blade advertising the old number.
+     * Detonation profile multipliers. Named so the tooltip and math always agree.
      */
-    private static final float BURST_MULT_FULL_ALIGN = 2.0f;
-    private static final float BURST_MULT_EQUILIBRIUM = 1.75f;
+    private static final float BURST_MULT_FULL_ALIGN = 2.25f;
+    private static final float BURST_MULT_EQUILIBRIUM = 2.0f;
+
+    /** Forge Stage burst scaling so upgrading the blade visibly empowers detonations too. */
+    private static final float STAGE2_BURST_MULT = 1.12f;
+    private static final float STAGE3_BURST_MULT = 1.25f;
+
+    /** Splash AoE fraction dealt to secondary hostiles within the blast radius (up from 0.50). */
+    private static final float SPLASH_MULT = 0.60f;
 
     /** Detonation cooldown, in ticks. Eclipse Absolute cycles faster. */
     private static final int COOLDOWN_TICKS = 30;
@@ -106,8 +114,8 @@ public class EclipseBladeItem extends SwordItem {
     /** Minimum ticks between repeats of the "not enough marks" hint. */
     private static final int FAIL_HINT_INTERVAL = 30;
 
-    /** How far the detonation trigger reaches along the look ray, in blocks. */
-    private static final double DETONATE_RANGE = 8.0;
+    /** How far the detonation trigger reaches along the look ray, in blocks (up from 8.0). */
+    private static final double DETONATE_RANGE = 10.0;
 
     /**
      * Marks live on the marked entity's Forge persistent data, the same store the Aethernox Bow
@@ -423,9 +431,12 @@ public class EclipseBladeItem extends SwordItem {
         boolean equilibrium = stage >= LegendaryStage.STAGE_ABSOLUTE && Math.abs(holyCount - unholyCount) <= 1;
 
         float mult = equilibrium ? BURST_MULT_EQUILIBRIUM : fullAlign ? BURST_MULT_FULL_ALIGN : 1.0f;
-        float totalDmg = BASE_BURST_DMG * mult;
+        float stageMult = stage >= LegendaryStage.STAGE_ABSOLUTE
+                ? STAGE3_BURST_MULT
+                : stage == LegendaryStage.STAGE_ADVANCED ? STAGE2_BURST_MULT : 1.0f;
+        float totalDmg = BASE_BURST_DMG * mult * stageMult;
 
-        double radius = equilibrium ? 4.5 : 2.0 + 2.0 * holyRatio;
+        double radius = equilibrium ? 5.0 : 2.5 + 2.0 * holyRatio;
         if (holyForged) radius += 1.0;
 
         AABB area = target.getBoundingBox().inflate(radius);
@@ -438,13 +449,39 @@ public class EclipseBladeItem extends SwordItem {
         // failed its player-kill gate so rarity drops never rolled, and the mob awarded no XP or
         // player-credited loot. The target stays the direct entity, which is what keeps the blast out of
         // Corrupted Edge — EclipseBladeEvents.onAttack scales melee only, gating on getDirectEntity().
+        // indirectMagic also belongs to #minecraft:bypasses_armor, giving burst clean armor penetration.
         var blast = player.level().damageSources().indirectMagic(target, player);
 
+        double knockStrength = (fullAlign || equilibrium) ? 0.65 : 0.38;
         float dealt = 0f;
         for (LivingEntity e : hit) {
-            float dmg = e == target ? totalDmg : totalDmg * 0.5f;
+            boolean primary = e == target;
+            float dmg = primary ? totalDmg : totalDmg * SPLASH_MULT;
+            // Clear hit invulnerability so right-clicking immediately after the 5th swing always deals
+            // full Eclipse Burst damage instead of being swallowed or reduced by vanilla hurtTime.
+            e.invulnerableTime = 0;
             e.hurt(blast, dmg);
             dealt += dmg;
+
+            // Crisp radial shockwave knockback + subtle upward lift for tangible detonation feel.
+            double kx = e.getX() - target.getX();
+            double kz = e.getZ() - target.getZ();
+            double kLen = Math.sqrt(kx * kx + kz * kz);
+            if (primary || kLen < 1.0e-4) {
+                kx = target.getX() - player.getX();
+                kz = target.getZ() - player.getZ();
+                kLen = Math.sqrt(kx * kx + kz * kz);
+            }
+            if (kLen > 1.0e-4) {
+                double falloff = primary ? 1.0 : 0.72;
+                e.push((kx / kLen) * knockStrength * falloff, primary ? 0.24 : 0.18, (kz / kLen) * knockStrength * falloff);
+                e.hurtMarked = true;
+            }
+
+            // Brief micro-stagger (hitstop punch) on Total Eclipse / Equilibrium primary hits.
+            if (primary && (fullAlign || equilibrium)) {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 12, 3, false, false));
+            }
 
             if (equilibrium || holyCount > 0) {
                 int amp = equilibrium ? 2 : holyRatio >= 0.8f ? 2 : holyRatio >= 0.5f ? 1 : 0;
@@ -476,6 +513,13 @@ public class EclipseBladeItem extends SwordItem {
 
         playDetonationSound(player, target, equilibrium, fullAlign, holyRatio);
         spawnDetonationVfx(player.serverLevel(), target, equilibrium, holyRatio, stage);
+        ModNetwork.CHANNEL.send(
+                net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY.with(() -> target),
+                new EclipseBurstVfxPacket(
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        player.getYRot(), player.getXRot(),
+                        EclipseVisualState.fromBurstProfile(equilibrium, holyRatio),
+                        MAX_MARKS, stage, fullAlign, equilibrium));
     }
 
     /**
@@ -831,5 +875,30 @@ public class EclipseBladeItem extends SwordItem {
             }
         }
         return Component.translatable("item.duality.eclipse_blade");
+    }
+
+    // ---- 3D GeckoLib poly_mesh item renderer (static rig, clean vanilla arm swings only) ----
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private final BlockEntityWithoutLevelRenderer renderer =
+                    new com.ember.duality.eclipse.client.EclipseBladeItemRenderer();
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return this.renderer;
+            }
+        });
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Intentionally empty: static sculpted solar-lunar greatsword uses clean vanilla arm swings only.
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
     }
 }

@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)It hits for $(o)9$() where the sword it was made from hits for $(o)8$(), and swings a little faster besides — $(o)Epic$(), and fireproof. But the stat line is not where the fight is won. The blade wins by $(l)marking$() a target and then collapsing those marks.$(br2)It works on its own. Equip $(l)The Call of God$() and three passives wake up as well."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v2.0.0$(), the blade wields a custom $(l)3D solar-lunar geometry$() with evolving Stage I–III visual accents. It hits for $(o)9$() where Netherite hits for $(o)8$(), swings faster, is $(o)Epic$(), and is fireproof.$(br2)It works on its own. Equip $(l)The Call of God$() and three passives wake up as well."
     },
     {
       "type": "patchouli:crafting",
@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Eclipse Detonation",
-      "text": "$(l)Right-click$() a fully marked target within $(o)8 blocks$(), in line of sight — the blade will not detonate through a wall. Cooldown is $(o)1.5 seconds$(); with fewer than five marks it simply tells you so.$(br2)Base burst is $(o)12$(). All five marks on one side makes it $(o)double$(), for $(o)24$().$(br2)The target takes the full blast; other hostiles nearby take half."
+      "text": "$(l)Right-click$() a fully marked target within $(o)10 blocks$(), in line of sight — the blade will not detonate through a wall. Cooldown is $(o)1.5 seconds$(); with fewer than five marks it simply tells you so.$(br2)The buffed Eclipse Burst hits hard: Base burst is $(o)20$(). All five marks on one side amplify it $(o)x2.25$() to $(o)45$() (rising to $(o)50.4$() at Stage II and $(o)56.25$() at Stage III).$(br2)The target takes the full blast; other hostiles nearby take $(o)60%$() splash damage."
     },
     {
       "type": "patchouli:text",
@@ -32,7 +32,7 @@
     {
       "type": "patchouli:text",
       "title": "The Second Forge",
-      "text": "Stage 2 is a $(l)fork$(), and it is $(o)exclusive$() — the blade you upgrade is the blade you keep, with its durability, enchantments and name intact, so choose once.$(br2)$(6)Ascendant Eclipse$() — $(o)Divine Core$(), $(o)Celestial Ingot$(), $(o)Dragon Soul$().$(br)$(li)$(o)+15%$() chance of ☀$(li)Holy blasts widen a further block$(li)A mostly-☀ detonation $(l)heals you$(), and half as much to allies nearby"
+      "text": "Stage 2 is an $(o)exclusive$() fork — durability, enchantments and name carry over, and the blade's $(l)3D silhouette evolves$() with your chosen branch:$(br2)$(6)Ascendant Eclipse$() (Stage II Solar) — $(o)Divine Core$(), $(o)Celestial Ingot$(), $(o)Dragon Soul$().$(br)$(li)$(o)+15%$() chance of ☀$(li)Holy blasts widen a further block$(li)A mostly-☀ detonation $(l)heals you$(), and half as much to allies nearby"
     },
     {
       "type": "patchouli:text",
@@ -42,12 +42,12 @@
     {
       "type": "patchouli:text",
       "title": "Eclipse Absolute",
-      "text": "Either branch converges here: $(o)Abyssal Forge Core$(), $(o)two Prismatic Gems$() and a $(o)Vial of Twilight$(). Whichever gift you took $(l)carries over$() — Absolute does not grant the other one.$(br2)$(li)Marks last $(o)30 seconds$()$(li)Cooldown drops to $(o)1 second$()$(li)The forge bias is $(l)dropped on purpose$()$(br2)That last line is the reward, not a loss. See overleaf."
+      "text": "Either branch converges at Stage III: $(o)Abyssal Forge Core$(), $(o)two Prismatic Gems$() and a $(o)Vial of Twilight$(). The blade reaches its full solar-lunar eclipse form, and whichever Stage II gift you took $(l)carries over$().$(br2)$(li)Marks last $(o)30 seconds$()$(li)Cooldown drops to $(o)1 second$()$(li)The forge bias is $(l)dropped on purpose$()$(br2)That last line is the reward, not a loss. See overleaf."
     },
     {
       "type": "patchouli:text",
       "title": "Equilibrium Collapse",
-      "text": "Five marks can never split evenly, so $(o)3/2$() is as close to a true eclipse as the blade gets — and only Absolute can read it, as the $(d)Equilibrium Collapse$():$(br2)$(li)$(o)x1.75$() damage$(li)A $(o)4.5 block$() blast — wider than any Holy one$(li)$(l)Both$() curses at their deepest, at once$(br2)A blade still forcing one side could never roll it. That is why Stage 3 gives the tilt back."
+      "text": "Five marks can never split evenly, so $(o)3/2$() is as close to a true eclipse as the blade gets — and only Absolute can read it, as the $(d)Equilibrium Collapse$():$(br2)$(li)$(o)x2$() damage ($(o)50$() at Stage III)$(li)A $(o)5 block$() blast — wider than any Holy one$(li)$(l)Both$() curses at their deepest, at once$(br2)A blade still forcing one side could never roll it. That is why Stage 3 gives the tilt back."
     },
     {
       "type": "patchouli:text",

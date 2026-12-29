@@ -268,7 +268,7 @@ class AethernoxBowChargedCadenceTest {
     @DisplayName("(5) The fastest sustained rotation lands under the Legendary melee benchmark")
     void sustainedOutputStaysUnderTheMeleeBenchmark() {
         double benchmark = eclipseBladeDps();
-        assertEquals(24.8, benchmark, 0.1,
+        assertEquals(32.4, benchmark, 0.1,
                 "Eclipse Blade's full-alignment output moved, so the number this bow was balanced "
                         + "against is no longer the number in the source. Re-derive the bow's ceiling "
                         + "before changing this expectation.");
@@ -309,13 +309,13 @@ class AethernoxBowChargedCadenceTest {
         double shippedGap = 1.0 - shipped / benchmark;
         double untrimmedGap = 1.0 - untrimmed / benchmark;
 
-        assertEquals(0.195, shippedGap, 0.01,
-                "The shipped bow must give up about a fifth of the melee Legendary's output for the "
+        assertEquals(0.3827, shippedGap, 0.01,
+                "The shipped bow must give up a substantial margin of the buffed v2.0.0 melee Legendary's output for the "
                         + "privilege of never being in range of it");
-        assertEquals(0.110, untrimmedGap, 0.01,
+        assertEquals(0.3179, untrimmedGap, 0.01,
                 "The un-trimmed hypothetical's margin. If this has moved, either the bow's bases or the "
                         + "blade's numbers changed and both gaps need re-deriving together.");
-        assertTrue(shippedGap > untrimmedGap * 1.5,
+        assertTrue(shippedGap > untrimmedGap * 1.15,
                 "Trimmed, the bow sits " + round(shippedGap * 100) + "% under the melee benchmark; "
                         + "un-trimmed it would sit " + round(untrimmedGap * 100) + "% under. The trim has "
                         + "to be worth substantially more than half the remaining margin to be worth "

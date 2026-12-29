@@ -18,7 +18,7 @@
   "vfxStart": "duality:vfx.world.blood_moon",
   "vfxActive": "",
   "vfxEnd": "",
-  "soundStart": "duality:world.event_storm",
+  "soundStart": "minecraft:ambient.crimson_forest.mood",
   "soundActive": "",
   "soundEnd": "",
   "bannerText": "THE BLOOD MOON RISES — The dead walk the earth!",

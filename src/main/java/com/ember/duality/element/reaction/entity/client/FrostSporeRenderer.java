@@ -20,7 +20,7 @@ import javax.annotation.Nonnull;
 public class FrostSporeRenderer extends EntityRenderer<FrostSpore> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =
-            new ResourceLocation("minecraft", "textures/block/powder_snow.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/powder_snow.png");
 
     public FrostSporeRenderer(EntityRendererProvider.Context context) {
         super(context);

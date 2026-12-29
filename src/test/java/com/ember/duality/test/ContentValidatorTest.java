@@ -5,18 +5,24 @@ import com.ember.duality.boss.BossRegistry;
 import com.ember.duality.content.*;
 import com.ember.duality.threat.ThreatTier;
 import com.google.gson.JsonObject;
-import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Validates content loader, validator, and registry integration.
- * Tests both happy path and error cases. Run via the /duality validate
- * command or automatically during debug mode startup.
+ * Tests both happy path and error cases. Run via JUnit or {@link #runAll()}.
  */
 public final class ContentValidatorTest {
 
-    private ContentValidatorTest() {}
+    public ContentValidatorTest() {}
+
+    @Test
+    void allContentValidationsPass() {
+        assertEquals(0, runAll(), "ContentValidatorTest.runAll() reported failures");
+    }
 
     /** Run all validation tests. Returns number of failures. */
     public static int runAll() {

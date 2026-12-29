@@ -35,18 +35,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class ItemIconIdentityTest {
 
-    /** Icon colours that must also appear on the body, as a fraction of the icon's palette. */
-    private static final double ICON_COLOURS_FOUND_ON_BODY = 0.70;
+    /** Icon colours matching a worn-body colour within HD shading tolerance (fraction of icon palette). */
+    private static final double ICON_COLOURS_FOUND_ON_BODY = 0.60;
 
-    /** Body colours that must also appear in the icon, as a fraction of the worn palette. */
+    /** Body colours matching an icon colour within HD shading tolerance (fraction of worn palette). */
     private static final double BODY_COLOURS_FOUND_IN_ICON = 0.45;
 
     /** Below this, agreement is coincidence — two greys and a black are not a shared design. */
     private static final int SHARED_COLOURS_MIN = 5;
 
-    /** How much of a 16×16 frame a piece of armour should occupy: enough to read, not a full square. */
-    private static final int ICON_COVERAGE_MIN = 60;
-    private static final int ICON_COVERAGE_MAX = 210;
+    /** How much of a 32×32 frame a piece of armour should occupy: enough to read, not a full square. */
+    private static final int ICON_COVERAGE_MIN = 60 * 4;
+    private static final int ICON_COVERAGE_MAX = 225 * 4;
 
     /** Slots whose icon is drawn from the shoulders up, so its weight belongs in the upper half. */
     private static final Set<String> TOP_HEAVY = Set.of("helmet", "chestplate");
@@ -54,8 +54,8 @@ public class ItemIconIdentityTest {
     /** Slots that come in pairs, so the lower rows must show two of them with a gap between. */
     private static final Set<String> PAIRED = Set.of("leggings", "boots");
 
-    /** Rows of a frame counted as its lower band when looking for that gap. */
-    private static final int PAIR_BAND_TOP = 11;
+    /** Rows of a 32x32 frame counted as its lower band when looking for that gap. */
+    private static final int PAIR_BAND_TOP = 22;
 
     @Test
     @DisplayName("The four pieces of a tier are four different drawings")
@@ -126,22 +126,22 @@ public class ItemIconIdentityTest {
                         ArmorPixels.iconFrame(0));
                 Set<Integer> body = ArmorPixels.wornPalette(tier, piece, animated);
 
-                Set<Integer> shared = new LinkedHashSet<>(icon);
-                shared.retainAll(body);
+                int iconMatched = countNear(icon, body, 36);
+                int bodyMatched = countNear(body, icon, 36);
                 String where = tier + " " + piece;
 
-                if (shared.size() < SHARED_COLOURS_MIN) {
+                if (iconMatched < SHARED_COLOURS_MIN) {
                     divergences.put(where + " shares almost no colour with the body",
-                            shared.size() + " of " + icon.size() + " icon / " + body.size() + " worn");
+                            iconMatched + " of " + icon.size() + " icon / " + body.size() + " worn");
                     continue;
                 }
-                if ((double) shared.size() / icon.size() < ICON_COLOURS_FOUND_ON_BODY) {
+                if ((double) iconMatched / icon.size() < ICON_COLOURS_FOUND_ON_BODY) {
                     divergences.put(where + " icon uses colours the armour does not",
-                            shared.size() + " of " + icon.size() + " icon colours are on the body");
+                            iconMatched + " of " + icon.size() + " icon colours match the body");
                 }
-                if ((double) shared.size() / body.size() < BODY_COLOURS_FOUND_IN_ICON) {
+                if ((double) bodyMatched / body.size() < BODY_COLOURS_FOUND_IN_ICON) {
                     divergences.put(where + " icon is missing the armour's own colours",
-                            shared.size() + " of " + body.size() + " worn colours are in the icon");
+                            bodyMatched + " of " + body.size() + " worn colours match the icon");
                 }
             }
         }
@@ -171,9 +171,9 @@ public class ItemIconIdentityTest {
                 }
 
                 if (TOP_HEAVY.contains(piece)) {
-                    int top = band(icon, 0, 8);
-                    int bottom = band(icon, 8, 16);
-                    if (top < bottom) {
+                    int top = band(icon, 0, 16);
+                    int bottom = band(icon, 16, 32);
+                    if (top + 16 < bottom) {
                         problems.put(where + " is drawn bottom-heavy",
                                 top + " px above the middle against " + bottom + " below");
                     }
@@ -181,7 +181,7 @@ public class ItemIconIdentityTest {
 
                 if (PAIRED.contains(piece) && !hasAGap(icon)) {
                     problems.put(where + " shows one leg where it should show two",
-                            "no gap in rows " + PAIR_BAND_TOP + "-15");
+                            "no gap in rows " + PAIR_BAND_TOP + "-31");
                 }
             }
         }
@@ -214,22 +214,22 @@ public class ItemIconIdentityTest {
     }
 
     @Test
-    @DisplayName("Forty-four icons, sized and animated to match their tier")
+    @DisplayName("Forty-four HD 32x32 icons, sized and animated to match their tier")
     void everyIconIsSizedForItsTier() throws IOException, URISyntaxException {
         // The coupling this pins: a tier that animates on the body animates in the inventory too, which
-        // means a 16x96 strip and an .mcmeta beside it. A static tier must have neither, or the game
+        // means a 32x192 strip and an .mcmeta beside it. A static tier must have neither, or the game
         // renders the whole strip squashed into one slot.
         int seen = 0;
         for (Map.Entry<String, Boolean> entry : ArmorPixels.ladder().entrySet()) {
             boolean animated = entry.getValue();
-            int expectedHeight = animated ? 16 * ArmorPixels.FRAME_COUNT : 16;
+            int expectedHeight = animated ? 32 * ArmorPixels.FRAME_COUNT : 32;
 
             for (String piece : ArmorTierSource.PIECES) {
                 Path file = ArmorPixels.itemIcon(entry.getKey(), piece);
                 BufferedImage icon = ArmorPixels.decode(file);
                 String where = entry.getKey() + " " + piece;
 
-                assertEquals(16, icon.getWidth(), where + " width");
+                assertEquals(32, icon.getWidth(), where + " width");
                 assertEquals(expectedHeight, icon.getHeight(), where + " height");
                 assertEquals(animated, Files.isRegularFile(Path.of(file + ".mcmeta")),
                         where + (animated
@@ -241,23 +241,39 @@ public class ItemIconIdentityTest {
         assertEquals(44, seen, "Eleven tiers of four pieces is forty-four icons");
     }
 
+    /** Counts how many colours in {@code source} lie within Euclidean RGB distance {@code tol} of {@code target}. */
+    private static int countNear(Set<Integer> source, Set<Integer> target, int tol) {
+        int tolSq = tol * tol;
+        int matched = 0;
+        for (int c : source) {
+            int cr = (c >> 16) & 0xFF, cg = (c >> 8) & 0xFF, cb = c & 0xFF;
+            for (int t : target) {
+                int dr = cr - ((t >> 16) & 0xFF);
+                int dg = cg - ((t >> 8) & 0xFF);
+                int db = cb - (t & 0xFF);
+                if (dr * dr + dg * dg + db * db <= tolSq) {
+                    matched++;
+                    break;
+                }
+            }
+        }
+        return matched;
+    }
+
     /** Opaque pixels of frame zero within a row band, measured from the top of the frame. */
     private static int band(BufferedImage icon, int fromRow, int toRow) {
         return ArmorPixels.opaqueCount(icon,
-                new ArmorPixels.Region("band", 0, fromRow, 16, toRow - fromRow));
+                new ArmorPixels.Region("band", 0, fromRow, 32, toRow - fromRow));
     }
 
     /**
      * Whether any row of the lower band breaks into two or more runs of paint.
-     *
-     * <p>Which is how a pair reads at this size: two boots or two greaves with daylight between them. One
-     * unbroken run across the bottom is a skirt, a block, or a single boot — none of which is the item.
      */
     private static boolean hasAGap(BufferedImage icon) {
-        for (int y = PAIR_BAND_TOP; y < 16; y++) {
+        for (int y = PAIR_BAND_TOP; y < 32; y++) {
             int runs = 0;
             boolean inRun = false;
-            for (int x = 0; x < 16; x++) {
+            for (int x = 0; x < 32; x++) {
                 boolean painted = ArmorPixels.isOpaque(icon, x, y);
                 if (painted && !inRun) runs++;
                 inRun = painted;

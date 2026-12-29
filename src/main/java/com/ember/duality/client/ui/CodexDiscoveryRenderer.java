@@ -91,22 +91,71 @@ public final class CodexDiscoveryRenderer {
 
         for (int i = 0; i < entries.size(); i++) {
             DiscoveryEntry e = entries.get(i);
-            int y = startY + i * 20;
-            int alpha = (int)(e.fadeAlpha * 255);
+            int y = startY + i * 24;
+            int alpha = Math.min(255, Math.max(0, (int)(e.fadeAlpha * 255)));
+            if (alpha <= 4) continue; // Avoid MC font renderer treating alpha 0..3 as opaque
 
             String prefix = e.completed ? "[MASTERED] " : "[DISCOVERED] ";
-            String text = prefix + e.entryId.replace("duality:", "").replace('.', ' ');
+            String rawName = e.entryId.replace("duality:", "").replace('_', ' ').replace('.', ' ');
+            String text = prefix + rawName;
+            int maxTextW = Math.max(80, w - 40);
+            if (mc.font.width(text) > maxTextW) {
+                text = mc.font.plainSubstrByWidth(text, Math.max(40, maxTextW - 8)) + "..";
+            }
             int tw = mc.font.width(text);
 
-            int color = e.completed ? 0xFFD700 : 0xAAFFAA;
-            g.drawString(mc.font, text, x - tw / 2, y, (alpha << 24) | color);
+            int padX = 10;
+            int padY = 4;
+            int bx = x - tw / 2 - padX;
+            int by = y - padY;
+            int bw = tw + padX * 2;
+            int bh = mc.font.lineHeight + padY * 2;
+
+            // Muted v2.0 Gothic/Celestial banner frame — subtle double border + gold/cyan corner ticks
+            int bgAlpha = (alpha * 200) / 255;
+            int outerAlpha = (alpha * 185) / 255;
+            int innerAlpha = (alpha * 165) / 255;
+            int accentColor = e.completed ? 0xD4AF37 : 0x5CC8E8;
+            int textColor = e.completed ? 0xF5E1A4 : 0xBCEAF7;
+            int cornerColor = e.completed ? 0x5CC8E8 : 0xD4AF37;
+
+            g.fill(bx, by, bx + bw, by + bh, (bgAlpha << 24) | 0x0A0E18);
+
+            // Outer slate border
+            int outerCol = (outerAlpha << 24) | 0x334460;
+            g.fill(bx, by, bx + bw, by + 1, outerCol);
+            g.fill(bx, by + bh - 1, bx + bw, by + bh, outerCol);
+            g.fill(bx, by, bx + 1, by + bh, outerCol);
+            g.fill(bx + bw - 1, by, bx + bw, by + bh, outerCol);
+
+            // Subtle inner accent hairline
+            int innerCol = (innerAlpha << 24) | accentColor;
+            g.fill(bx + 2, by + 2, bx + bw - 2, by + 3, (innerAlpha / 2 << 24) | accentColor);
+            g.fill(bx + 2, by + bh - 3, bx + bw - 2, by + bh - 2, innerCol);
+
+            // Crisp opposite-accent corner ticks (3px arms, restrained brightness)
+            int tickCol = (outerAlpha << 24) | cornerColor;
+            g.fill(bx, by, bx + 3, by + 1, tickCol);
+            g.fill(bx, by, bx + 1, by + 3, tickCol);
+            g.fill(bx + bw - 3, by, bx + bw, by + 1, tickCol);
+            g.fill(bx + bw - 1, by, bx + bw, by + 3, tickCol);
+            g.fill(bx, by + bh - 1, bx + 3, by + bh, tickCol);
+            g.fill(bx, by + bh - 3, bx + 1, by + bh, tickCol);
+            g.fill(bx + bw - 3, by + bh - 1, bx + bw, by + bh, tickCol);
+            g.fill(bx + bw - 1, by + bh - 3, bx + bw, by + bh, tickCol);
+
+            g.drawString(mc.font, text, x - tw / 2, y, (alpha << 24) | textColor, false);
         }
 
-        // Progress counter
+        // Progress counter with subtle frame underline
         if (totalDiscovered > 0) {
             String progress = "Codex: " + totalDiscovered + " entries";
             int pw = mc.font.width(progress);
-            g.drawString(mc.font, progress, w - pw - 10, startY - 16, 0x88AAAA);
+            int px = w - pw - 10;
+            int py = startY - 16;
+            g.fill(px - 4, py - 2, px + pw + 4, py + mc.font.lineHeight + 2, 0x800A0E18);
+            g.fill(px - 4, py + mc.font.lineHeight + 1, px + pw + 4, py + mc.font.lineHeight + 2, 0x70D4AF37);
+            g.drawString(mc.font, progress, px, py, 0xFFAEC0D6, false);
         }
     }
 

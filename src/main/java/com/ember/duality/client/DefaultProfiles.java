@@ -307,7 +307,10 @@ public final class DefaultProfiles {
         SoundRegistry.register(SoundProfile.ui(id("ui.toast_success")));
         SoundRegistry.register(SoundProfile.ui(id("ui.toast_failure")));
 
-        SoundRegistry.register(SoundProfile.builder().id(id("world.event_storm"))
+        // Use a real vanilla ambient sound event so ManagedSoundInstance does not log
+        // "Unable to play unknown soundEvent: duality:world.event_storm" at world entry.
+        SoundRegistry.register(SoundProfile.builder()
+                .id(ResourceLocation.fromNamespaceAndPath("minecraft", "ambient.crimson_forest.mood"))
                 .category(SoundCategory.WORLD).priority(SoundPriority.LOW).volume(0.5f)
                 .loop(true).radius(64.0).addTag("event").build());
         SoundRegistry.register(SoundProfile.builder().id(id("world.event_echo"))

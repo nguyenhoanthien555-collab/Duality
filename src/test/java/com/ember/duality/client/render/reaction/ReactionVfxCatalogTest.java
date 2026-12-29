@@ -227,7 +227,7 @@ class ReactionVfxCatalogTest {
     }
 
     private static ResourceLocation rl(String path) {
-        return new ResourceLocation(ElementIds.WIND.getNamespace(), path);
+        return ResourceLocation.fromNamespaceAndPath(ElementIds.WIND.getNamespace(), path);
     }
 
     private static String source(Path file) throws IOException {

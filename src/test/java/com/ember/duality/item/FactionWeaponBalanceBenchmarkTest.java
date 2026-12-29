@@ -626,15 +626,15 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(20.0, bowDps, 1e-9,
                 "Aethernox Eternal's charged cadence no longer produces the pinned 20 DPS benchmark");
         assertEquals(16.2, eclipseMeleeDps, 1e-9);
-        assertEquals(24.84, eclipseTotalDps, 1e-9);
+        assertEquals(32.4, eclipseTotalDps, 1e-9);
         assertTrue(bowDps > eclipseMeleeDps,
                 "The ranged bow should beat the blade's bare swing for its range investment");
         assertTrue(bowDps < eclipseTotalDps,
                 "The ranged bow must remain below Eclipse Blade's full-mechanic Legendary benchmark");
 
-        assertEquals(12.0, numberConstant(blade, "BASE_BURST_DMG"), 1e-9);
-        assertEquals(2.0, numberConstant(blade, "BURST_MULT_FULL_ALIGN"), 1e-9);
-        assertEquals(24.0,
+        assertEquals(20.0, numberConstant(blade, "BASE_BURST_DMG"), 1e-9);
+        assertEquals(2.25, numberConstant(blade, "BURST_MULT_FULL_ALIGN"), 1e-9);
+        assertEquals(45.0,
                 numberConstant(blade, "BASE_BURST_DMG") * numberConstant(blade, "BURST_MULT_FULL_ALIGN"),
                 1e-9);
         assertContains(bladeEvents, "if (event.getSource().getDirectEntity() != player) return;",

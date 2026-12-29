@@ -46,30 +46,22 @@ public class ArmorSilhouetteTest {
      * through. That progression is the cap — a starter tier that already encloses the whole skull leaves the
      * eleven tiers above it nowhere to go, which is exactly the state the sheets were in.
      */
-    private static final int HEAD_FLOOR = 130;
-    private static final int HEAD_CAP_GILDED = 200;
-    private static final int HEAD_CAP_CONVENTIONAL = 320;
-    private static final int HEAD_CAP_ALIGNED = 352;
-    private static final int HEAD_CAP_HEAVY = 384;
+    private static final int HEAD_FLOOR = 130 * 4;
+    private static final int HEAD_CAP_GILDED = 200 * 4;
+    private static final int HEAD_CAP_CONVENTIONAL = 320 * 4;
+    private static final int HEAD_CAP_ALIGNED = 352 * 4;
+    private static final int HEAD_CAP_HEAVY = 384 * 4;
 
     /** How much the helmet must have grown by the top of the ladder, in head-box pixels. */
-    private static final int HEAD_GROWTH_MIN = 180;
+    private static final int HEAD_GROWTH_MIN = 180 * 4;
 
-    /**
-     * The outer shell, which is the only place a helmet can project a silhouette past the skull.
-     *
-     * <p>It was empty on the seven lower tiers and a solid 384 on the four upper ones, so the ladder went
-     * from no crest at all straight to a cube around the head. Both bounds exist to stop that: every tier
-     * projects something, and nothing fills the shell, because a filled shell is not a helmet shape — it is
-     * a box that happens to be where the head is.
-     */
-    private static final int HAT_MIN = 60;
-    private static final int HAT_MAX = 330;
-    private static final int HAT_LIGHT_MAX = 230;
+    private static final int HAT_MIN = 60 * 4;
+    private static final int HAT_MAX = 330 * 4;
+    private static final int HAT_LIGHT_MAX = 230 * 4;
 
     /** Torso and sleeves. Plate covers what it covers; the ladder lives in the mask, not the count. */
-    private static final int BODY_MIN = 300, BODY_MAX = 352;
-    private static final int ARMS_MIN = 180, ARMS_MAX = 224;
+    private static final int BODY_MIN = 300 * 4, BODY_MAX = 352 * 4;
+    private static final int ARMS_MIN = 180 * 4, ARMS_MAX = 224 * 4;
 
     /** The four tiers that are allowed to be bulky, because being bulky is what they are. */
     private static final Set<String> HEAVY = Set.of(
@@ -80,19 +72,18 @@ public class ArmorSilhouetteTest {
 
     // Boots share layer 1's legs box with nothing, but they share the *leg* with the greaves on layer 2,
     // which draw at the same time. See bootsNeverCoverTheGreaves.
-    private static final int BOOTS_MIN = 80, BOOTS_MAX = 140;
+    private static final int BOOTS_MIN = 80 * 4, BOOTS_MAX = 140 * 4;
 
-    /** The lowest row a boot may paint on a side face: the cuff and below, never the shin. */
-    private static final int BOOT_CUFF_TOP_ROW = 25;
+    /** The lowest row a boot may paint on a side face (2x HD UV coordinate). */
+    private static final int BOOT_CUFF_TOP_ROW = 50;
 
     // Layer 2. The belt must stay a belt rather than becoming a second torso under the chestplate.
-    private static final int L2_BODY_MIN = 120, L2_BODY_MAX = 256;
-    private static final int L2_LEGS_MIN = 170, L2_LEGS_MAX = 224;
+    private static final int L2_BODY_MIN = 120 * 4, L2_BODY_MAX = 256 * 4;
+    private static final int L2_LEGS_MIN = 170 * 4, L2_LEGS_MAX = 224 * 4;
 
-    // Palette budgets: the four conventional sets are plate and stay restrained; the Duality sets carry
-    // glow and accent ramps.
-    private static final int STATIC_PALETTE_MIN = 6, STATIC_PALETTE_MAX = 10;
-    private static final int ANIMATED_PALETTE_MIN = 14, ANIMATED_PALETTE_MAX = 20;
+    // HD 128x64 palette budgets: directional bevel shading & hue-tinted contours expand ramps cleanly.
+    private static final int STATIC_PALETTE_MIN = 40, STATIC_PALETTE_MAX = 70;
+    private static final int ANIMATED_PALETTE_MIN = 65, ANIMATED_PALETTE_MAX = 120;
 
     @Test
     @DisplayName("No sheet paints where the model never samples")
@@ -248,8 +239,8 @@ public class ArmorSilhouetteTest {
             }
 
             Set<String> outside = new TreeSet<>();
-            for (int y = 16; y < 32; y++) {
-                for (int x = 0; x < 16; x++) {
+            for (int y = 32; y < 64; y++) {
+                for (int x = 0; x < 32; x++) {
                     if (ArmorPixels.isOpaque(sheet, x, y) && !isBootTerritory(x, y)) {
                         outside.add("(" + x + "," + y + ")");
                     }
@@ -273,7 +264,7 @@ public class ArmorSilhouetteTest {
      * covering them.
      */
     private static boolean isBootTerritory(int x, int y) {
-        boolean sole = x >= 8 && x <= 11 && y >= 16 && y <= 19;
+        boolean sole = x >= 16 && x <= 23 && y >= 32 && y <= 39;
         boolean cuff = y >= BOOT_CUFF_TOP_ROW;
         return sole || cuff;
     }
@@ -384,7 +375,7 @@ public class ArmorSilhouetteTest {
     }
 
     @Test
-    @DisplayName("All ninety-two worn sheets are 64x32")
+    @DisplayName("All ninety-two worn sheets are 128x64 HD")
     void everySheetIsTheExpectedSize() throws IOException, URISyntaxException {
         int seen = 0;
         for (Map.Entry<String, Boolean> entry : ArmorPixels.ladder().entrySet()) {
@@ -393,8 +384,8 @@ public class ArmorSilhouetteTest {
                 for (int frame = 0; frame < (animated ? ArmorPixels.FRAME_COUNT : 1); frame++) {
                     BufferedImage sheet = ArmorPixels.decode(
                             ArmorPixels.wornLayer(entry.getKey(), layer, animated, frame));
-                    assertEquals(64, sheet.getWidth(), entry.getKey() + " layer " + layer + " width");
-                    assertEquals(32, sheet.getHeight(), entry.getKey() + " layer " + layer + " height");
+                    assertEquals(128, sheet.getWidth(), entry.getKey() + " layer " + layer + " width");
+                    assertEquals(64, sheet.getHeight(), entry.getKey() + " layer " + layer + " height");
                     seen++;
                 }
             }

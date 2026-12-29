@@ -63,7 +63,7 @@ class ElementCharmResourceWiringTest {
     );
 
     /** Sprites are 16 wide; an animated one is that repeated down the strip. */
-    private static final int SPRITE = 16;
+    private static final int SPRITE = 32;
 
     /**
      * Registry path for one rung, mirroring {@code ModItems.charmItemName}: Basic keeps the bare id every

@@ -1,11 +1,24 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    { "item": "minecraft:blaze_powder" },
-    { "item": "minecraft:water_bucket" },
-    { "item": "minecraft:dirt" },
-    { "item": "minecraft:feather" },
-    { "item": "duality:artifact_core" }
+    {
+      "item": "minecraft:blaze_powder"
+    },
+    {
+      "item": "minecraft:water_bucket"
+    },
+    {
+      "item": "minecraft:moss_block"
+    },
+    {
+      "item": "minecraft:feather"
+    },
+    {
+      "item": "duality:artifact_core"
+    }
   ],
-  "result": { "item": "duality:elemental_core", "count": 1 }
+  "result": {
+    "item": "duality:elemental_core",
+    "count": 1
+  }
 }

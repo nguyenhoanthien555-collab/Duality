@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Boss Vault & Drops",
-      "text": "The Warden Dragon and the dais vault chest now pay $(l)separate$() rewards:$(br2)$(li)$(d)Warden Dragon$() — guaranteed $(l)Warden Heart$() plus dark boss cores and trophy rolls.$(li)$(l)Vault Chest$() — a distinct dark hoard of relics, dark artifacts, corrupted essence, echo shards and netherite materials (never duplicating the boss heart).$(br2)Shallow, mid and deep combat chests roll floor-scaled Duality materials and rare bonus pools."
+      "text": "The Warden Dragon and the dais vault chest pay $(l)separate$() rewards in $(6)v2.0.0$():$(br2)$(li)$(d)Warden Dragon$() — guaranteed $(l)Warden Heart$() plus dark boss cores and trophy rolls.$(li)$(l)Vault Chest$() — a distinct dark hoard of relics, dark artifacts, corrupted essence, echo shards and netherite materials (never duplicating the boss heart).$(br2)Shallow, mid and deep combat chests roll floor-scaled Duality materials and rare bonus pools."
     }
   ]
 }

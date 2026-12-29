@@ -22,7 +22,8 @@ public final class ModNetwork {
     // Bumped from 13 when WardenDepthsVfxPacket (ID 27) and SaberHitVfxPacket (ID 28) were appended.
     // Bumped from 14 when dead element packets (Sync/Delta/BatchDelta) were removed and wire formats of
     // S2CPlayerSkillStatePacket ([G]/[H] Charm HUD sync) and SaberHitVfxPacket (fxType) changed.
-    private static final String PROTOCOL_VERSION = "15"; // Increment on packet structure changes
+    // Bumped from 15 when EclipseBurstVfxPacket (ID 26 / index 26 after dead packet removal) was appended.
+    private static final String PROTOCOL_VERSION = "16"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -90,6 +91,10 @@ public final class ModNetwork {
                 com.ember.duality.saber.SaberHitVfxPacket::encode,
                 com.ember.duality.saber.SaberHitVfxPacket::decode,
                 com.ember.duality.saber.SaberHitVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.eclipse.EclipseBurstVfxPacket.class,
+                com.ember.duality.eclipse.EclipseBurstVfxPacket::encode,
+                com.ember.duality.eclipse.EclipseBurstVfxPacket::decode,
+                com.ember.duality.eclipse.EclipseBurstVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

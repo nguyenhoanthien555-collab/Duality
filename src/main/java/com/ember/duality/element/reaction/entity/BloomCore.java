@@ -202,7 +202,7 @@ public class BloomCore extends Entity {
             level().addParticle(
                     i % 2 == 0 ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.COMPOSTER, true,
                     getX() + Math.cos(angle) * radius + jitter,
-                    getY() + 0.2 + jitter,
+                    getY() + 0.92 + jitter,
                     getZ() + Math.sin(angle) * radius + jitter,
                     0.0, priming ? -0.01 : 0.01, 0.0
             );

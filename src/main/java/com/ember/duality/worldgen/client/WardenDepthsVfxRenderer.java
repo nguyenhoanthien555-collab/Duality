@@ -55,6 +55,7 @@ public final class WardenDepthsVfxRenderer {
             ACTIVE.remove(0);
         }
         ACTIVE.add(new ActiveEffect(type, Vec3.atCenterOf(pos), Math.max(1.0F, radius), duration));
+        com.ember.duality.worldgen.wardendepths.client.WardenDepthsAtmosphereHandler.notifyDepthsCue(pos);
     }
 
     /** Clears all queued dungeon effects (call on logout / dimension reset). */

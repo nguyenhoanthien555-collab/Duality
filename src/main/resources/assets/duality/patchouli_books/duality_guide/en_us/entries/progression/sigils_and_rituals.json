@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Beyond Charms",
-      "text": "Sigils and Rituals occupy the exact same $(l)[G]$() and $(l)[H]$() $(l)duality_element_charm$() slots as Element Charms, but trade instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored skill definition."
+      "text": "Sigils and Rituals occupy the exact same $(k:duality.charm_slot_1) and $(k:duality.charm_slot_2) $(l)duality_element_charm$() slots as Element Charms, trading instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored $(6)v2.0.0$() skill definition."
     },
     {
       "type": "patchouli:text",

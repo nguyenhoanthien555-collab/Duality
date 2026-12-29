@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "duality:echo_core"
+    },
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "duality:dark_piece"
+    },
+    {
+      "item": "duality:dark_piece"
+    }
+  ],
+  "result": {
+    "item": "duality:void_shard",
+    "count": 1
+  }
+}

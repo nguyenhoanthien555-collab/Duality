@@ -47,7 +47,7 @@
     {
       "type": "patchouli:text",
       "title": "Rarity & Visual Ladder",
-      "text": "The seven common-pool Charms are $(o)Rare$() at Basic, Improved and Advanced, turning $(5)Epic$() at Superior and Masterwork. Light and Darkness are $(5)Epic$() at every rung.$(br2)All forty-five Charms ship their own animated texture that quickens on each rung, with smooth frame interpolation from Advanced upward. When a Charm reaches Masterwork, it can be forged further into a $(l)Sigil$() and then a $(l)Ritual$()."
+      "text": "The seven common-pool Charms are $(o)Rare$() at Basic, Improved and Advanced, turning $(5)Epic$() at Superior and Masterwork. Light and Darkness are $(5)Epic$() at every rung.$(br2)In $(6)v2.0.0$(), all forty-five Charms feature animated textures that quicken on each rung, with smooth frame interpolation from Advanced upward. Once Masterwork, a Charm can be forged into a $(l)Sigil$() and then a $(l)Ritual$()."
     }
   ]
 }

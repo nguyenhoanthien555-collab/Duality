@@ -92,12 +92,8 @@ class SoundRegistryIntegrityTest {
             "warden_dragon_step_heavy", "warden_dragon_hurt", "warden_dragon_death",
             "depths_awaken", "depths_seal_shatter", "depths_room_clear", "depths_arena_enter"));
 
-    /** The mod's own sound files that are deliberately not shipped, documented in the relic README. */
-    private static final Set<String> VOICE_PLACEHOLDERS = new LinkedHashSet<>(List.of(
-            "duality:relic/voice_first", "duality:relic/voice_curious", "duality:relic/voice_ancient",
-            "duality:relic/voice_warm", "duality:relic/voice_dark", "duality:relic/voice_light",
-            "duality:relic/voice_break", "duality:relic/voice_death", "duality:relic/voice_victory",
-            "duality:relic/voice_overload"));
+    /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
+    private static final Set<String> VOICE_PLACEHOLDERS = Set.of();
 
     private static JsonObject json(String path) throws IOException {
         try (InputStream stream = SoundRegistryIntegrityTest.class.getClassLoader()

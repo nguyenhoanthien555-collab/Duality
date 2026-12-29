@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " B ",
-    "LRL",
-    " B "
+    " I ",
+    "MRM",
+    " I "
   ],
   "key": {
-    "B": {
+    "I": {
       "item": "minecraft:iron_block"
     },
-    "L": {
-      "item": "duality:lunar_dust"
+    "M": {
+      "item": "duality:phantom_mirror"
     },
     "R": {
       "item": "duality:relic_fragment"

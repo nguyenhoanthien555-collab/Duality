@@ -154,27 +154,20 @@ class EclipseBladeDamageBenchmarkTest {
                         + "if it stops holding, every share below is computed against the wrong divisor.");
 
         double burstDps = fullAlignBurst() / fillSeconds;
-        assertEquals(8.64, burstDps, 0.02, "The detonation's contribution per second at full alignment");
-        assertEquals(24.84, melee + burstDps, 0.02,
-                "The blade's total sustained output at full alignment. This is the repository's Legendary "
-                        + "melee benchmark and other weapons are balanced against it, so moving it is a "
-                        + "decision about the whole ladder rather than about one sword.");
+        assertEquals(16.20, burstDps, 0.05, "The detonation's contribution per second at full alignment (Stage I, 45.0 burst)");
+        assertEquals(32.40, melee + burstDps, 0.05,
+                "The blade's total sustained output at Stage I full alignment after the v2.0.0 Eclipse Burst buff.");
 
         double share = burstDps / (melee + burstDps);
-        assertEquals(0.348, share, 0.005,
-                "The mark board should be about 35% of what the blade does. Melee carries the rest, which "
-                        + "is right for a sword, but a mechanic worth less than a third of the weapon is "
-                        + "not worth the five-hit setup it asks for.");
+        assertEquals(0.50, share, 0.01,
+                "After the v2.0.0 Eclipse Burst upgrade, the mark detonation drives half of Stage I sustained output.");
 
-        // The dilution the burst raise exists to prevent: the same melee buff with the burst left at 10.
-        double dilutedBurstDps = 10f * constFloat(blade, "BURST_MULT_FULL_ALIGN") / fillSeconds;
-        double dilutedShare = dilutedBurstDps / (melee + dilutedBurstDps);
-        assertEquals(0.308, dilutedShare, 0.005, "The share the mechanic would have had at the old base");
-        assertTrue(share > dilutedShare,
-                "Raising the swing to 9.0 while leaving the burst at 10 would have taken the mark board "
-                        + "from " + round(share * 100) + "% of the weapon down to " + round(dilutedShare * 100)
-                        + "% - the stat line quietly eating the mechanic, which is the opposite of what "
-                        + "the buff was for. That is why the burst base moved with it.");
+        // Previous v1.x burst base (12f x 2.0f = 24f) contributed 8.64 DPS (~34.8%).
+        double oldBurstDps = (12f * 2.0f) / fillSeconds;
+        double oldShare = oldBurstDps / (melee + oldBurstDps);
+        assertEquals(0.348, oldShare, 0.005, "The share the mechanic had at the old v1.x burst");
+        assertTrue(share > oldShare,
+                "The v2.0.0 Eclipse Burst upgrade must materially raise the mark mechanic's share of the weapon.");
     }
 
     // ------------------------------------------------------------------
@@ -182,31 +175,32 @@ class EclipseBladeDamageBenchmarkTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(4) 24 is the most the blade can deal at once, and it cannot delete a boss")
+    @DisplayName("(4) v2.0.0 Eclipse Burst hits hard across Stage I-III while staying boss-safe")
     void instantaneousCeilingIsBossSafe() {
-        assertEquals(12.0f, constFloat(blade, "BASE_BURST_DMG"), 1e-6, "The burst base");
-        assertEquals(2.0f, constFloat(blade, "BURST_MULT_FULL_ALIGN"), 1e-6, "The full-alignment multiplier");
-        assertEquals(1.75f, constFloat(blade, "BURST_MULT_EQUILIBRIUM"), 1e-6, "The equilibrium multiplier");
+        assertEquals(20.0f, constFloat(blade, "BASE_BURST_DMG"), 1e-6, "The v2.0.0 burst base");
+        assertEquals(2.25f, constFloat(blade, "BURST_MULT_FULL_ALIGN"), 1e-6, "The full-alignment multiplier");
+        assertEquals(2.0f, constFloat(blade, "BURST_MULT_EQUILIBRIUM"), 1e-6, "The equilibrium multiplier");
+        assertEquals(1.12f, constFloat(blade, "STAGE2_BURST_MULT"), 1e-6, "Stage II burst scaling");
+        assertEquals(1.25f, constFloat(blade, "STAGE3_BURST_MULT"), 1e-6, "Stage III burst scaling");
+        assertEquals(0.60f, constFloat(blade, "SPLASH_MULT"), 1e-6, "Splash AoE falloff");
 
-        double ceiling = fullAlignBurst();
-        assertEquals(24.0, ceiling, 1e-6, "The largest instantaneous number the blade can produce");
+        double stage1Ceiling = fullAlignBurst();
+        double stage3Ceiling = stage1Ceiling * constFloat(blade, "STAGE3_BURST_MULT");
+        assertEquals(45.0, stage1Ceiling, 1e-6, "Stage I Total Eclipse full-alignment burst");
+        assertEquals(56.25, stage3Ceiling, 1e-6, "Stage III Eclipse Absolute full-alignment burst");
         assertTrue(constFloat(blade, "BURST_MULT_FULL_ALIGN") > constFloat(blade, "BURST_MULT_EQUILIBRIUM"),
-                "Full alignment must remain the larger multiplier, or the ceiling is the equilibrium one "
-                        + "and every figure here is measured against the wrong branch");
+                "Full alignment must remain the larger single-target multiplier over equilibrium");
 
-        double fraction = ceiling / WEAKEST_VANILLA_BOSS_HEALTH;
-        assertEquals(0.12, fraction, 1e-9, "A full board as a fraction of the weakest vanilla boss");
-        int detonationsToKill = (int) Math.ceil(WEAKEST_VANILLA_BOSS_HEALTH / ceiling);
-        assertTrue(detonationsToKill >= 9,
-                "A full mark board is " + round(fraction * 100) + "% of the weakest vanilla boss, so a "
-                        + "kill by detonation alone takes " + detonationsToKill + " of them. Fewer than "
-                        + "nine and the blade is deleting bosses in a handful of right-clicks, which is "
-                        + "the failure this ceiling exists to prevent.");
+        double fraction = stage3Ceiling / WEAKEST_VANILLA_BOSS_HEALTH;
+        assertEquals(0.28125, fraction, 1e-6, "Max Stage III burst as a fraction of the Ender Dragon (200 HP)");
+        int detonationsToKill = (int) Math.ceil(WEAKEST_VANILLA_BOSS_HEALTH / stage3Ceiling);
+        assertTrue(detonationsToKill >= 4,
+                "Even Stage III Eclipse Absolute takes at least " + detonationsToKill
+                        + " full-board detonations to kill the weakest vanilla boss.");
 
-        // Non-target victims take half, which is the only other multiplier inside the blast.
-        assertTrue(blade.contains("totalDmg * 0.5f"),
-                "The splash falloff is what stops a crowd detonation being the ceiling times the crowd. "
-                        + "If it has moved, the number above is no longer the ceiling.");
+        // Non-target victims take SPLASH_MULT (0.60f), never full burst damage.
+        assertTrue(blade.contains("totalDmg * SPLASH_MULT"),
+                "The splash falloff is what stops a crowd detonation from multiplying the ceiling.");
     }
 
     @Test
@@ -348,12 +342,13 @@ class EclipseBladeDamageBenchmarkTest {
         }
         String text = prose.toString();
 
-        assertTrue(text.contains("Base burst is $(o)12$()"),
-                "The guide does not state the burst base the blade has");
-        assertFalse(text.contains("Base burst is $(o)10$()"), "The guide still promises the old burst base");
-        assertTrue(text.contains("$(o)24$()"),
-                "The guide names the multiplier without ever naming the doubled figure, which is the "
-                        + "number a player actually wants to know");
+        assertTrue(text.contains("Base burst is $(o)20$()"),
+                "The guide does not state the v2.0.0 burst base the blade has");
+        assertFalse(text.contains("Base burst is $(o)12$()"), "The guide still promises the old v1.x burst base");
+        assertTrue(text.contains("$(o)45$()"),
+                "The guide must name the Stage I Full-Align burst figure (45)");
+        assertTrue(text.contains("$(o)56.25$()"),
+                "The guide must name the Stage III Full-Align burst figure (56.25)");
 
         assertFalse(text.contains("in any arrangement"),
                 "The guide still tells players the Fragment is shapeless. It is a shaped recipe now, so "

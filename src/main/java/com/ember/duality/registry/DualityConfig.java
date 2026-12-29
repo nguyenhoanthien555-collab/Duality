@@ -68,6 +68,22 @@ public final class DualityConfig {
     public static ForgeConfigSpec.DoubleValue relicBastionChance;
     public static ForgeConfigSpec.DoubleValue relicEndCityChance;
     public static ForgeConfigSpec.DoubleValue relicAncientCityChance;
+    public static ForgeConfigSpec.DoubleValue lootRateMultiplier;
+
+    /**
+     * Global multiplier for non-guaranteed Duality loot modifier drop chances (default 1.0, range 0.1..5.0).
+     * Defensive: returns 1.0 before the config spec is loaded or if a non-finite value is encountered.
+     */
+    public static float lootRateMultiplier() {
+        if (lootRateMultiplier == null || !COMMON_SPEC.isLoaded()) {
+            return 1.0F;
+        }
+        double value = lootRateMultiplier.get();
+        if (!Double.isFinite(value)) {
+            return 1.0F;
+        }
+        return (float) Math.max(0.1, Math.min(5.0, value));
+    }
 
     public static ForgeConfigSpec.DoubleValue rarityCommonWeight;
     public static ForgeConfigSpec.DoubleValue rarityUncommonWeight;
@@ -256,10 +272,16 @@ public final class DualityConfig {
         B.pop();
 
         B.push("loot");
-        relicDungeonChance = B.defineInRange("dungeon_chance", 0.05, 0.0, 1.0);
-        relicBastionChance = B.defineInRange("bastion_chance", 0.08, 0.0, 1.0);
-        relicEndCityChance = B.defineInRange("end_city_chance", 0.08, 0.0, 1.0);
+        relicDungeonChance = B.defineInRange("dungeon_chance", 0.03, 0.0, 1.0);
+        relicBastionChance = B.defineInRange("bastion_chance", 0.06, 0.0, 1.0);
+        relicEndCityChance = B.defineInRange("end_city_chance", 0.07, 0.0, 1.0);
         relicAncientCityChance = B.defineInRange("ancient_city_chance", 0.08, 0.0, 1.0);
+        lootRateMultiplier = B
+                .comment("Global multiplier applied to non-guaranteed Duality loot modifier drop chances",
+                        "for modpack tuning (e.g. Cisco's RPG). Default 1.0 preserves shipped rates.",
+                        "Range: 0.1..5.0. Scales Z Saber (0.004) and ZX Saber (0.002) uniformly so their",
+                        "exact 2:1 rarity ratio stays intact at every setting; clamped at 1.0 max roll.")
+                .defineInRange("loot_rate_multiplier", 1.0, 0.1, 5.0);
         B.pop();
 
         B.push("rarity");

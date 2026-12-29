@@ -98,14 +98,24 @@ public class CombatMemory {
 
     /** Rolling average of recent damage dealt. */
     public double getAverageDamageDealt() {
-        return damageDealtHistory.isEmpty() ? 0.0
-                : damageDealtHistory.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        int size = damageDealtHistory.size();
+        if (size == 0) return 0.0;
+        double sum = 0.0;
+        for (double v : damageDealtHistory) {
+            sum += v;
+        }
+        return sum / size;
     }
 
     /** Rolling average of recent damage taken. */
     public double getAverageDamageTaken() {
-        return damageTakenHistory.isEmpty() ? 0.0
-                : damageTakenHistory.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        int size = damageTakenHistory.size();
+        if (size == 0) return 0.0;
+        double sum = 0.0;
+        for (double v : damageTakenHistory) {
+            sum += v;
+        }
+        return sum / size;
     }
 
     public double getTotalDamageDealt() { return totalDamageDealt; }

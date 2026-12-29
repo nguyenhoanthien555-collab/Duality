@@ -46,7 +46,7 @@ public class AddItemModifier extends LootModifier {
      * edited the config saw no change whatsoever and had no way to tell. Reading them here is what makes
      * both the config file and that sentence true.
      *
-     * <p>The four declared defaults are identical to the four JSON literals (0.05 / 0.08 / 0.08 / 0.08),
+     * <p>The four declared defaults are identical to the four JSON literals (0.03 / 0.06 / 0.07 / 0.08),
      * so an untouched config rolls exactly the rates that shipped.
      */
     private static float configuredRelicChance(net.minecraft.resources.ResourceLocation tableId, float fallback) {
@@ -76,7 +76,10 @@ public class AddItemModifier extends LootModifier {
                 && !com.ember.duality.registry.DualityConfig.saberEnabled()) {
             return generatedLoot;
         }
-        float rolled = isRelic ? configuredRelicChance(context.getQueriedLootTableId(), this.chance) : this.chance;
+        float baseChance = isRelic ? configuredRelicChance(context.getQueriedLootTableId(), this.chance) : this.chance;
+        float rolled = baseChance >= 1.0F
+                ? 1.0F
+                : Math.min(1.0F, baseChance * com.ember.duality.registry.DualityConfig.lootRateMultiplier());
 
         if (context.getRandom().nextFloat() < rolled) {
             if (isRelic) {

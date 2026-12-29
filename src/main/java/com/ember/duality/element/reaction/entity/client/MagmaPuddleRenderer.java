@@ -19,7 +19,7 @@ import javax.annotation.Nonnull;
 public class MagmaPuddleRenderer extends EntityRenderer<MagmaPuddle> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =
-            new ResourceLocation("minecraft", "textures/block/magma.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/magma.png");
 
     public MagmaPuddleRenderer(EntityRendererProvider.Context context) {
         super(context);

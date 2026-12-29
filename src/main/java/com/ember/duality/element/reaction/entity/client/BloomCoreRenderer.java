@@ -20,10 +20,13 @@ import javax.annotation.Nonnull;
 public class BloomCoreRenderer extends EntityRenderer<BloomCore> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =
-            new ResourceLocation("minecraft", "textures/item/wheat_seeds.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/item/wheat_seeds.png");
 
-    private static final float SEED_MIN = 0.045f;
-    private static final float SEED_MAX = 0.11f;
+    private static final float SEED_MIN = 0.055f;
+    private static final float SEED_MAX = 0.13f;
+    /** Raised above typical mob torsos so the core stays visible instead of clipping inside chests. */
+    private static final double ORBIT_HEIGHT = 0.92;
+    private static final double ORBIT_RADIUS = 0.24;
 
     public BloomCoreRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -54,30 +57,34 @@ public class BloomCoreRenderer extends EntityRenderer<BloomCore> {
 
         float breathe = 0.5f + 0.5f * Mth.sin(time * 0.25f);
         float radius = priming
-                ? SEED_MAX + 0.025f * primeT
-                : SEED_MIN + (SEED_MAX - SEED_MIN) * charge + 0.01f * breathe;
+                ? SEED_MAX + 0.03f * primeT
+                : SEED_MIN + (SEED_MAX - SEED_MIN) * charge + 0.012f * breathe;
         float alpha = priming
-                ? 0.28f + 0.10f * primeT
-                : 0.16f + 0.12f * charge;
+                ? 0.36f + 0.12f * primeT
+                : 0.24f + 0.14f * charge;
 
-        double cy = 0.28 + 0.04 * Mth.sin(time * 0.16f);
+        // Gentle raised orbit keeps the budding seed clear of opaque mob chests.
+        double orbitAngle = time * 0.07 + entity.getId() * 1.1;
+        double cx = Math.cos(orbitAngle) * ORBIT_RADIUS;
+        double cz = Math.sin(orbitAngle) * ORBIT_RADIUS;
+        double cy = ORBIT_HEIGHT + 0.07 * Mth.sin(time * 0.16f);
         double spin = time * 0.08;
 
         // Faceted seed crystal bud.
-        ReactionShapes.bipyramid(pose, consumer, 0.0, cy, 0.0,
+        ReactionShapes.bipyramid(pose, consumer, cx, cy, cz,
                 radius * 0.72, radius * 1.15, 5, spin,
                 0.38f, 0.96f, 0.44f, alpha);
 
         // Four delicate petal tips opening subtly as the seed nears burst.
-        float petalLen = 0.06f + 0.08f * charge + 0.04f * primeT;
+        float petalLen = 0.07f + 0.09f * charge + 0.04f * primeT;
         float spread = 0.35f + 0.48f * charge + 0.30f * primeT;
         for (int i = 0; i < 4; i++) {
             double a = spin + Math.PI * 0.5 * i;
             ReactionShapes.crystalSpike(pose, consumer,
-                    Math.cos(a) * radius * 0.45, cy - 0.01, Math.sin(a) * radius * 0.45,
+                    cx + Math.cos(a) * radius * 0.45, cy - 0.01, cz + Math.sin(a) * radius * 0.45,
                     Math.cos(a) * spread, 0.78, Math.sin(a) * spread,
-                    petalLen, 0.022, 3,
-                    0.62f, 1.00f, 0.58f, alpha * 0.80f);
+                    petalLen, 0.024, 3,
+                    0.62f, 1.00f, 0.58f, alpha * 0.85f);
         }
     }
 

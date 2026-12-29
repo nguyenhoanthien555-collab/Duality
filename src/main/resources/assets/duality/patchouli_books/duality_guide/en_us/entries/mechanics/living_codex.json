@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Pressing the 'K' key opens the Living Codex & Chronicle interface. Each entity maintains an independent kill record and unveils health, drops, weaknesses, and lore."
+      "text": "Press $(k:duality.open_codex) to open the $(6)v2.0.0$() Gothic/Celestial Living Codex & Chronicle interface. Browse Bestiary, Bosses, Weapons, Relics, Artifacts, Locations, $(l)36 Elemental Reactions$(), Mastery challenges, and the Chronicle Timeline — complete with live rotating $(l)3D Boss & Weapon previews$()."
     }
   ]
 }

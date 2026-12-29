@@ -38,13 +38,13 @@ final class ArmorPixels {
         }
     }
 
-    // The vanilla 64x32 net, partitioned. Widths sum to 64 across the lower half.
-    static final Region HEAD = new Region("head", 0, 0, 32, 16);
-    static final Region HAT = new Region("hat", 32, 0, 32, 16);
-    static final Region LEGS = new Region("legs", 0, 16, 16, 16);
-    static final Region BODY = new Region("body", 16, 16, 24, 16);
-    static final Region ARMS = new Region("arms", 40, 16, 16, 16);
-    static final Region SPARE = new Region("spare", 56, 16, 8, 16);
+    // The HD 128x64 armor UV net (exact 2x scale of vanilla 64x32), partitioned.
+    static final Region HEAD = new Region("head", 0, 0, 64, 32);
+    static final Region HAT = new Region("hat", 64, 0, 64, 32);
+    static final Region LEGS = new Region("legs", 0, 32, 32, 32);
+    static final Region BODY = new Region("body", 32, 32, 48, 32);
+    static final Region ARMS = new Region("arms", 80, 32, 32, 32);
+    static final Region SPARE = new Region("spare", 112, 32, 16, 32);
 
     /** Every region of layer 1, which carries the helmet, the chestplate and the boots at once. */
     static final List<Region> LAYER_ONE = List.of(HEAD, HAT, LEGS, BODY, ARMS, SPARE);
@@ -221,7 +221,7 @@ final class ArmorPixels {
      * worn {@code FRAME_TICKS}.
      */
     static Region iconFrame(int frame) {
-        return new Region("icon frame " + frame, 0, frame * 16, 16, 16);
+        return new Region("icon frame " + frame, 0, frame * 32, 32, 32);
     }
 
     /** Every distinct colour a slot uses on the body, across all the regions it draws. */
@@ -251,23 +251,23 @@ final class ArmorPixels {
      */
     static List<Region> netOf(Region region) {
         return switch (region.name()) {
-            // Top and bottom of the skull, then the four sides in one band.
-            case "head" -> List.of(new Region("head top", 8, 0, 8, 8),
-                    new Region("head bottom", 16, 0, 8, 8),
-                    new Region("head sides", 0, 8, 32, 8));
+            // Top and bottom of the skull, then the four sides in one band (2x HD UV coordinates).
+            case "head" -> List.of(new Region("head top", 16, 0, 16, 16),
+                    new Region("head bottom", 32, 0, 16, 16),
+                    new Region("head sides", 0, 16, 64, 16));
             // The hat box is the head box again, shifted a half-sheet right.
-            case "hat" -> List.of(new Region("hat top", 40, 0, 8, 8),
-                    new Region("hat bottom", 48, 0, 8, 8),
-                    new Region("hat sides", 32, 8, 32, 8));
-            case "body" -> List.of(new Region("body top", 20, 16, 8, 4),
-                    new Region("body bottom", 28, 16, 8, 4),
-                    new Region("body sides", 16, 20, 24, 12));
-            case "arms" -> List.of(new Region("arm top", 44, 16, 4, 4),
-                    new Region("arm bottom", 48, 16, 4, 4),
-                    new Region("arm sides", 40, 20, 16, 12));
-            case "legs" -> List.of(new Region("leg top", 4, 16, 4, 4),
-                    new Region("leg bottom", 8, 16, 4, 4),
-                    new Region("leg sides", 0, 20, 16, 12));
+            case "hat" -> List.of(new Region("hat top", 80, 0, 16, 16),
+                    new Region("hat bottom", 96, 0, 16, 16),
+                    new Region("hat sides", 64, 16, 64, 16));
+            case "body" -> List.of(new Region("body top", 40, 32, 16, 8),
+                    new Region("body bottom", 56, 32, 16, 8),
+                    new Region("body sides", 32, 40, 48, 24));
+            case "arms" -> List.of(new Region("arm top", 88, 32, 8, 8),
+                    new Region("arm bottom", 96, 32, 8, 8),
+                    new Region("arm sides", 80, 40, 32, 24));
+            case "legs" -> List.of(new Region("leg top", 8, 32, 8, 8),
+                    new Region("leg bottom", 16, 32, 8, 8),
+                    new Region("leg sides", 0, 40, 32, 24));
             case "spare" -> List.of();
             default -> throw new IllegalArgumentException("No net defined for " + region.name());
         };

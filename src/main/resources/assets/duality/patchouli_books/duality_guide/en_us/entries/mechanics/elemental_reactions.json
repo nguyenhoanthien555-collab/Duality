@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Two Elements, One Answer",
-      "text": "The world's monsters carry $(l)elements$(), and your $(l)[G]$() and $(l)[H]$() Element Charms, Sigils and Rituals apply them too. When $(o)two different$() elements meet on the same target, they resolve immediately as one of $(l)thirty-six$() named reactions.$(br2)Every trigger delivers fast, snappy feedback — clear bursts, crisp audio, status shifts or ground hazards — and automatically records the pairing in the Living Codex's $(l)REACTIONS$() tab."
+      "text": "The world's monsters carry $(l)elements$(), and your $(k:duality.charm_slot_1) / $(k:duality.charm_slot_2) Element Charms, Sigils and Rituals apply them too. When $(o)two different$() elements meet on the same target, they resolve immediately as one of $(l)thirty-six$() named reactions.$(br2)Every trigger delivers crisp bursts, dedicated audio, status shifts or ground hazards — and automatically records the pairing in the Living Codex's $(l)REACTIONS$() tab."
     },
     {
       "type": "patchouli:text",

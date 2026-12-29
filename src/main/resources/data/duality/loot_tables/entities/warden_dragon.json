@@ -83,14 +83,30 @@
       "conditions": [
         {
           "condition": "minecraft:random_chance",
-          "chance": 0.35
+          "chance": 0.45
         }
       ],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:void_crystal", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:relic_of_abyss", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:equinox_crown", "weight": 2 },
-        { "type": "minecraft:item", "name": "duality:origin_fragment", "weight": 1 }
+        {
+          "type": "minecraft:item",
+          "name": "duality:void_crystal",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:relic_of_abyss",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:equinox_crown",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:origin_fragment",
+          "weight": 1
+        }
       ]
     }
   ]

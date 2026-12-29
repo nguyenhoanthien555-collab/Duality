@@ -3,7 +3,7 @@
   "pattern": [
     " B ",
     "SRS",
-    " B "
+    "P P"
   ],
   "key": {
     "B": {
@@ -14,6 +14,9 @@
     },
     "R": {
       "item": "duality:relic_fragment"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
     }
   },
   "result": {

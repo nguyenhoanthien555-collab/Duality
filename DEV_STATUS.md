@@ -3,6 +3,18 @@
 
 ---
 
+## DUALITY v2.0.0 — 3D ECLIPSE BLADE, HD 32×32 PIXEL-ART & ECONOMY OVERHAUL (2026-12-30)
+
+See `docs/VISUAL_AND_ECONOMY_2_0_REPORT.md` for full details, tables, and screenshot links.
+- [x] **Eclipse Blade 3D & Burst Buff:** 2,122-tri solar-lunar `poly_mesh` (Solar/Lunar/Balanced + Stage I–III crown, `animations: {}`), Burst buffed (`20` base, `45`/`50.4`/`56.25` Full Align, `50` Equilibrium Collapse, `32.4 DPS` Stage I), `EclipseBurstVfxPacket`/`Renderer` (protocol `16`).
+- [x] **HD `32×32` Pixel-Art & `128×64` Armor:** `241/241` item PNGs at `32×32` (`9` redesigned diagonal tridents), `92/92` worn armor sheets at `128×64`, audited dark/light contact sheets.
+- [x] **Bugfixes, HUD, Atmosphere, 3D Curios & Audio (`78` `.ogg`):** Fixed `ArmPose.create` modpack crash (`f01ef7e`), `world.event_storm`, `ResistanceLoadReport` (`0` warnings), `README.txt` deleted, `ContentValidatorTest` relocated, pill `BalanceGauge` + **Solar/Lunar Eclipse dial**, raised `BloomCore`/`SporeBattery` orbits, `DualityCurioOrbitRenderer`, `WardenDepthsAtmosphereHandler`, 10 relic voice chimes (`0` unshipped placeholders).
+- [x] **Economy & Loot:** `164` recipes (5 softlock fixes), `41` GLMs (hard locks Z `0.004`, ZX `0.002`), `5` disjoint loot tables, `loot.loot_rate_multiplier` config, 10,000-chest Monte Carlo test.
+- [x] **Codex UI v2.0 & Patchouli:** Gothic/Celestial frame, safe 3D Boss/Weapon previews (verified live!), `mod_version=2.0.0`, Patchouli v2.0 updated.
+- [x] **Verified:** JUnit **`264/2,018/0/0/19`**; `build/libs/duality-2.0.0.jar` (**16.46 MiB**); GameTest **`29/29`**; Live `v20_*`/`v21_*` **PASS**.
+
+---
+
 ## ELEMENTS, REACTIONS & ZERO SABERS OVERHAUL (2026-12-30)
 
 See `docs/ELEMENTS_AND_SABER_OVERHAUL_REPORT.md` for full details, test totals, and screenshot links.

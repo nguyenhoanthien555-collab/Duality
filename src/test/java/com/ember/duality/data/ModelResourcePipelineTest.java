@@ -290,7 +290,7 @@ class ModelResourcePipelineTest {
         // factory by the model's namespace, so separate namespaces keep custom
         // BakedModelFactories isolated from the legacy duality namespace.
         Set<String> allowed = Set.of("duality", "duality_warden_dragon",
-                "duality_trident", "duality_saber");
+                "duality_trident", "duality_saber", "duality_eclipse");
 
         try (var namespaces = Files.list(assets)) {
             List<String> foreign = namespaces

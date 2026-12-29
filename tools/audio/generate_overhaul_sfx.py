@@ -2667,6 +2667,55 @@ ELEMENT_MANIFEST: List[SoundSpec] = [
 
 
 # =============================================================================
+# Relic Voice Crystalline Chimes (10 optional files matching sounds.json)
+# =============================================================================
+
+
+def _synth_relic_voice_chime(seed_name: str, base_hz: float, ratios: List[float],
+                             dur: float = 1.45, brightness: float = 0.5) -> np.ndarray:
+    """Subtle resonant crystalline chime suitable for layering beneath relic voice events."""
+    rng = make_rng(seed_name)
+    t = time_axis(dur)
+    partials = [
+        (r, (0.72 if i == 0 else 0.42 * (brightness ** i)), 0.58 + 0.18 * (len(ratios) - i) / max(1, len(ratios)))
+        for i, r in enumerate(ratios)
+    ]
+    chime = modal_bell(t, base_hz, partials, strike_ms=4.5, pitch_bend=0.008, detune_cents=4.5)
+    # Faint breathy shimmer pad beneath the crystal bell
+    pad_src = colored_noise(len(t), rng, -3.5)
+    pad = fft_bandpass(pad_src, lo=max(120.0, base_hz * 0.7), hi=min(6200.0, base_hz * 5.0), slope_oct=0.55)
+    pad *= adsr(t, 0.04, 0.42, 0.08, 0.45) * 0.16
+    mix = chime + pad
+    ir = make_cavern_ir(0.95, rng, t60_low=0.85, t60_mid=0.72, t60_high=0.42, predelay_ms=16.0, early_taps=9)
+    mix = schroeder_reverb(mix, ir, wet=0.34, pre_hp=120.0, pre_lp=8500.0)
+    return soft_master(mix, drive=1.15, target_peak_db=-1.0, fade_in_s=0.008, fade_out_s=0.14)
+
+
+RELIC_VOICE_MANIFEST: List[SoundSpec] = [
+    SoundSpec("relic/voice_first.ogg", "RELIC_VOICE_FIRST", "Relic awakens",
+              lambda: _synth_relic_voice_chime("voice_first", 293.66, [1.0, 1.498, 2.0, 2.996], 1.75, 0.65)),
+    SoundSpec("relic/voice_curious.ogg", "RELIC_VOICE_CURIOUS", "Relic murmurs curiously",
+              lambda: _synth_relic_voice_chime("voice_curious", 392.00, [1.0, 1.26, 1.498, 2.245], 1.35, 0.72)),
+    SoundSpec("relic/voice_ancient.ogg", "RELIC_VOICE_ANCIENT", "Relic resonates anciently",
+              lambda: _synth_relic_voice_chime("voice_ancient", 220.00, [1.0, 1.498, 2.0, 2.667], 1.85, 0.52)),
+    SoundSpec("relic/voice_warm.ogg", "RELIC_VOICE_WARM", "Relic hums warmly",
+              lambda: _synth_relic_voice_chime("voice_warm", 329.63, [1.0, 1.25, 1.5, 2.0], 1.50, 0.62)),
+    SoundSpec("relic/voice_dark.ogg", "RELIC_VOICE_DARK", "Relic tolls darkly",
+              lambda: _synth_relic_voice_chime("voice_dark", 185.00, [1.0, 1.414, 1.888, 2.52], 1.70, 0.48)),
+    SoundSpec("relic/voice_light.ogg", "RELIC_VOICE_LIGHT", "Relic gleams brightly",
+              lambda: _synth_relic_voice_chime("voice_light", 523.25, [1.0, 1.25, 1.5, 2.0, 3.0], 1.40, 0.78)),
+    SoundSpec("relic/voice_break.ogg", "RELIC_VOICE_BREAK", "Relic shatters in resonance",
+              lambda: _synth_relic_voice_chime("voice_break", 261.63, [1.0, 1.498, 2.118, 2.828], 1.65, 0.75)),
+    SoundSpec("relic/voice_death.ogg", "RELIC_VOICE_DEATH", "Relic mourns softly",
+              lambda: _synth_relic_voice_chime("voice_death", 196.00, [1.0, 1.189, 1.498, 2.0], 1.85, 0.45)),
+    SoundSpec("relic/voice_victory.ogg", "RELIC_VOICE_VICTORY", "Relic rings triumphant",
+              lambda: _synth_relic_voice_chime("voice_victory", 440.00, [1.0, 1.25, 1.5, 2.0, 2.5], 1.55, 0.80)),
+    SoundSpec("relic/voice_overload.ogg", "RELIC_VOICE_OVERLOAD", "Relic warns in dissonance",
+              lambda: _synth_relic_voice_chime("voice_overload", 311.13, [1.0, 1.414, 1.782, 2.378], 1.35, 0.76)),
+]
+
+
+# =============================================================================
 # Encoding, Verification & Spectrogram Audit
 # =============================================================================
 
@@ -2896,12 +2945,15 @@ def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Duality procedural AAA SFX generator")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--elements-only", action="store_true", help="Generate only the 47 new saber/element/reaction/hazard SFX")
+    group.add_argument("--relic-voices", action="store_true", help="Generate 10 subtle resonant crystalline relic voice chimes (relic/voice_*.ogg)")
     group.add_argument("--all", action="store_true", help="Generate all 68 SFX (21 legacy + 47 new)")
     parser.add_argument("--audit-png", type=str, default="", help="Optional output PNG path for spectrogram audit sheet")
     args = parser.parse_args(argv)
 
     if args.elements_only:
         specs = ELEMENT_MANIFEST
+    elif args.relic_voices:
+        specs = RELIC_VOICE_MANIFEST
     elif args.all:
         specs = MANIFEST + ELEMENT_MANIFEST
     else:

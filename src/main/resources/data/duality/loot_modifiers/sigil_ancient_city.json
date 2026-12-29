@@ -1,9 +1,12 @@
 {
   "type": "duality:add_one_of",
   "conditions": [
-    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/ancient_city" }
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/ancient_city"
+    }
   ],
-  "chance": 0.002,
+  "chance": 0.006,
   "items": [
     "duality:infernal_sigil",
     "duality:tidal_sigil",

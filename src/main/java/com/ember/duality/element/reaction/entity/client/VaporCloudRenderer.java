@@ -19,7 +19,7 @@ import javax.annotation.Nonnull;
 public class VaporCloudRenderer extends EntityRenderer<VaporCloud> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =
-            new ResourceLocation("minecraft", "textures/block/white_wool.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/white_wool.png");
 
     public VaporCloudRenderer(EntityRendererProvider.Context context) {
         super(context);

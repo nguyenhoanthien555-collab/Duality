@@ -482,15 +482,15 @@ class TridentAssetIntegrityTest {
     }
 
     @Test
-    @DisplayName("(tex) nine 16x16 item icons exist and match the Aspect ids")
+    @DisplayName("(tex) nine 32x32 item icons exist and match the Aspect ids")
     void itemIconsExist() throws IOException {
         for (String aspect : ASPECTS) {
             Path path = ASSETS.resolve("duality").resolve("textures/item")
                     .resolve(aspect + "_trident.png");
             assertTrue(Files.isRegularFile(path), "missing item icon " + path.toAbsolutePath());
             BufferedImage image = readPng(path);
-            assertEquals(16, image.getWidth(), path.getFileName().toString());
-            assertEquals(16, image.getHeight(), path.getFileName().toString());
+            assertEquals(32, image.getWidth(), path.getFileName().toString());
+            assertEquals(32, image.getHeight(), path.getFileName().toString());
         }
     }
 

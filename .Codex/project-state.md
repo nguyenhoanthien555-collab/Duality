@@ -1,13 +1,15 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 00:05 +07:00
-**Branch:** `master` (safely pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` left untouched)
-**Build:** `build/libs/duality-1.1.0.jar` (**15.50 MiB**, reobfuscated)
-**Tests:** JUnit `261 suites / 2,004 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`.
+**Last Updated:** 2026-12-30 01:16 +07:00
+**Version:** **`2.0.0`** (`mod_version=2.0.0`, network protocol **`16`** / `27` packets)
+**Branch:** `master` (safely pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
+**Build:** `build/libs/duality-2.0.0.jar` (**16.46 MiB**, reobfuscated)
+**Tests:** JUnit `264 suites / 2,018 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`.
 
 ## Active Systems
-- **Warden Depths & Warden Dragon:** Overhauled & live-verified (`docs/OVERHAUL_COMPLETION_REPORT.md`).
-- **Zero Sabers (Z / ZX):** 1P/3P orientation fixed (`+90°` RH / `-90°` LH), `animations: {}` preserved, distinct pure-physical passives (**Z** `8.5/2.1`, *Emerald Cadence* + *Phase Step*, `20.30 DPS`, `2/500 = 0.004F`; **ZX** `10.0/2.2`, *Void Severance* + *Counter Edge*, `24.47 DPS <= 24.84`, `1/500 = 0.002F`), `SaberHitVfxPacket` fxTypes `0/1/2`, 8 custom `.ogg` SFX.
-- **Core Elements (9):** All audit bugs fixed (`ElementDamageHelper`, `ElementStatusCombatHandler`, `ResistanceManager` split, `ElementMatchupCalculator` fixes, `MonsterDistanceScaling` idempotent, `ModNetwork` protocol `15` / `26` packets, dead delta packets removed).
-- **Elemental Reactions (36), Hazards (6) & Chain Engine:** 9 curated chains, attacker attribution + `dotMultiplier`, fast non-blinding `SRC_ALPHA, ONE` + `REACTION_DARK_CORE` VFX (`8t` instant, `11t` Eclipse), `68/68` mono 44.1 kHz `.ogg` SFX (47 new bespoke).
-- **Progression / HUD / Codex / Audits:** Live `[G]`/`[H]` `22×22` badges, 3 dynamic pair resonances, 11 Mastery entries, `CodexCategory.REACTIONS` (36 entries, auto-unlock toast), `IntegrationValidator` **0/14** warnings, `AlignmentAudit` **0/68** drifts, updated Patchouli guide (`docs/ELEMENTS_AND_SABER_OVERHAUL_REPORT.md`).
+- **Eclipse Blade (v2.0.0 Flagship):** 3D solar-lunar `poly_mesh` (2,122 tris, dynamic Solar/Lunar/Balanced + Stage I–III crown, `animations: {}`), buffed Burst (`20` base, `45`/`50.4`/`56.25` Full Align, `50` Equilibrium Collapse, `32.4 DPS` Stage I), `EclipseBurstVfxPacket`/`Renderer`.
+- **Zero Sabers (Z / ZX):** 1P/3P fixed, distinct pure-physical passives (**Z** `2/500 = 0.004F`, **ZX** `1/500 = 0.002F`).
+- **HD `32×32` Pixel-Art & `128×64` Armor:** `241/241` item PNGs at `32×32` (9 redesigned diagonal elemental tridents, 46 charms, 10 sigils, 9 rituals, 44 armor icons, 50 relics/cores), `92/92` worn armor sheets at `128×64`.
+- **Warden Depths, Warden Dragon, Elements (9), Reactions (36), Hazards (6):** Overhauled, raised `BloomCore`/`SporeBattery` orbits, `WardenDepthsAtmosphereHandler` sculk fog, `DualityCurioOrbitRenderer`, `78/78` bespoke `.ogg` (incl. 10 relic voice chimes, `0` placeholders).
+- **Economy & Loot:** `164` recipes (5 softlock fixes), `41` GLMs (hard-locked Z/ZX `0.004`/`0.002`), `5` disjoint loot tables, configurable `loot.loot_rate_multiplier` (`0.1..5.0`).
+- **HUD, Codex & Hygiene:** Pill `BalanceGauge` + **Solar/Lunar Eclipse dial**, `CodexScreen` v2.0 (Gothic/Celestial frame + 3D Boss/Weapon previews), `0` `ResistanceLoadReport` warnings, `0` `IntegrationValidator` warnings, `0/68` `AlignmentAudit` drifts, `0` `README.txt` errors, `0` `world.event_storm` warnings, fixed `ArmPose.create` modpack crash (`f01ef7e`).
