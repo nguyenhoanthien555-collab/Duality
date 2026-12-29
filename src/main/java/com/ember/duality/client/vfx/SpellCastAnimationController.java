@@ -25,10 +25,12 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Client-only controller managing multi-phase spell cast animation sequences over time.
  *
- * <p>Uses Forge's extensible {@link HumanoidModel.ArmPose#create} hook assigned in
- * {@link RenderPlayerEvent.Pre} (which executes after {@code PlayerRenderer#setModelProperties}
- * and before {@code HumanoidModel#setupAnim}), so {@code setupAnim} applies the casting arm pose
- * instead of overwriting it. Also adds a subtle first-person hand lift in {@link RenderHandEvent}.
+ * <p>Uses vanilla {@link HumanoidModel.ArmPose#BOW_AND_ARROW} during {@link RenderPlayerEvent.Pre}
+ * and restores the previous arm pose in {@link RenderPlayerEvent.Post} so it never leaks into
+ * idle/GUI previews and never extends {@link HumanoidModel.ArmPose} at runtime (avoiding
+ * {@code ArrayIndexOutOfBoundsException} in {@code HumanoidModel}'s compiled switch map when other
+ * mods initialize {@code HumanoidModel} first). Also adds a subtle first-person hand lift in
+ * {@link RenderHandEvent}.
  */
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = "duality", value = Dist.CLIENT)
@@ -39,7 +41,9 @@ public final class SpellCastAnimationController {
     private static final float STAGE_EMIT_DENSE_PROGRESS = 0.85f;
 
     private static final Map<Integer, CastSequence> ACTIVE_CASTS = new ConcurrentHashMap<>();
-    private static HumanoidModel.ArmPose spellCastPose;
+    private static final Map<Integer, SavedPose> SAVED_POSES = new ConcurrentHashMap<>();
+
+    private record SavedPose(HumanoidArm arm, HumanoidModel.ArmPose previousPose) {}
 
     private record CastSequence(
             int casterEntityId,
@@ -50,29 +54,10 @@ public final class SpellCastAnimationController {
 
     private SpellCastAnimationController() {}
 
-    private static HumanoidModel.ArmPose getSpellCastPose() {
-        if (spellCastPose == null) {
-            spellCastPose = HumanoidModel.ArmPose.create(
-                    "DUALITY_SPELL_CAST",
-                    false,
-                    (model, entity, arm) -> {
-                        if (arm == HumanoidArm.RIGHT) {
-                            model.rightArm.xRot = -1.38f;
-                            model.rightArm.yRot = -0.08f;
-                            model.rightArm.zRot = 0.0f;
-                        } else {
-                            model.leftArm.xRot = -1.38f;
-                            model.leftArm.yRot = 0.08f;
-                            model.leftArm.zRot = 0.0f;
-                        }
-                    });
-        }
-        return spellCastPose;
-    }
-
     /** Clears all active client cast sequences (called on logout, respawn, and dimension change). */
     public static void clear() {
         ACTIVE_CASTS.clear();
+        SAVED_POSES.clear();
     }
 
     public static void startCastSequence(int casterEntityId, @Nonnull ResourceLocation elementId,
@@ -95,11 +80,27 @@ public final class SpellCastAnimationController {
         Player player = event.getEntity();
         if (player == null || !isCasting(player.getId())) return;
 
-        HumanoidModel.ArmPose pose = getSpellCastPose();
-        if (player.getMainArm() == HumanoidArm.RIGHT) {
-            event.getRenderer().getModel().rightArmPose = pose;
+        HumanoidArm arm = player.getMainArm();
+        if (arm == HumanoidArm.RIGHT) {
+            SAVED_POSES.put(player.getId(), new SavedPose(arm, event.getRenderer().getModel().rightArmPose));
+            event.getRenderer().getModel().rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
         } else {
-            event.getRenderer().getModel().leftArmPose = pose;
+            SAVED_POSES.put(player.getId(), new SavedPose(arm, event.getRenderer().getModel().leftArmPose));
+            event.getRenderer().getModel().leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+        Player player = event.getEntity();
+        if (player == null) return;
+        SavedPose saved = SAVED_POSES.remove(player.getId());
+        if (saved == null) return;
+
+        if (saved.arm() == HumanoidArm.RIGHT) {
+            event.getRenderer().getModel().rightArmPose = saved.previousPose();
+        } else {
+            event.getRenderer().getModel().leftArmPose = saved.previousPose();
         }
     }
 
