@@ -232,19 +232,21 @@ public class BloomCore extends Entity {
             // target the calls used to pass crashed the server on every burst (the overload
             // dereferences its player unconditionally - it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                // The shell opens flat on the surface the ring formed on: a wide horizontal
-                // spread against a near-zero vertical one, which reads as a disc rather than a ball.
-                serverLevel.sendParticles(witness, ParticleTypes.HAPPY_VILLAGER, true, getX(), surfaceY, getZ(),
-                        BURST_PARTICLE_COUNT * 2, BURST_RADIUS * 0.35, BURST_FLATNESS, BURST_RADIUS * 0.35, 0.02);
-                serverLevel.sendParticles(witness, ParticleTypes.COMPOSTER, true, getX(), surfaceY, getZ(),
-                        BURST_PARTICLE_COUNT, BURST_RADIUS * 0.30, BURST_FLATNESS, BURST_RADIUS * 0.30, 0.03);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    // The shell opens flat on the surface the ring formed on: a wide horizontal
+                    // spread against a near-zero vertical one, which reads as a disc rather than a ball.
+                    serverLevel.sendParticles(witness, ParticleTypes.HAPPY_VILLAGER, true, getX(), surfaceY, getZ(),
+                            BURST_PARTICLE_COUNT * 2, BURST_RADIUS * 0.35, BURST_FLATNESS, BURST_RADIUS * 0.35, 0.02);
+                    serverLevel.sendParticles(witness, ParticleTypes.COMPOSTER, true, getX(), surfaceY, getZ(),
+                            BURST_PARTICLE_COUNT, BURST_RADIUS * 0.30, BURST_FLATNESS, BURST_RADIUS * 0.30, 0.03);
 
-                // A column of spores rises out of the disc, then petals descend through it, so the
-                // payoff resolves downward onto the ground instead of simply ending.
-                serverLevel.sendParticles(witness, ParticleTypes.SPORE_BLOSSOM_AIR, true, getX(), surfaceY + 0.25, getZ(),
-                        BURST_PARTICLE_COUNT, 0.25, 0.45, 0.25, 0.01);
-                serverLevel.sendParticles(witness, ParticleTypes.FALLING_SPORE_BLOSSOM, true, getX(), getY() + 0.3, getZ(),
-                        BURST_PARTICLE_COUNT, BURST_RADIUS * 0.30, 0.1, BURST_RADIUS * 0.30, 0.0);
+                    // A column of spores rises out of the disc, then petals descend through it, so the
+                    // payoff resolves downward onto the ground instead of simply ending.
+                    serverLevel.sendParticles(witness, ParticleTypes.SPORE_BLOSSOM_AIR, true, getX(), surfaceY + 0.25, getZ(),
+                            BURST_PARTICLE_COUNT, 0.25, 0.45, 0.25, 0.01);
+                    serverLevel.sendParticles(witness, ParticleTypes.FALLING_SPORE_BLOSSOM, true, getX(), getY() + 0.3, getZ(),
+                            BURST_PARTICLE_COUNT, BURST_RADIUS * 0.30, 0.1, BURST_RADIUS * 0.30, 0.0);
+                }
             }
         }
 

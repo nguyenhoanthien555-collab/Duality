@@ -14,16 +14,42 @@ import org.jetbrains.annotations.Nullable;
 public enum SaberTier {
 
     /** Base form: Z Saber — saturated emerald plasma with white-hot core. */
-    GREEN("green", 9.0D, -1.6D, 0.15F, 1.00F),
+    GREEN("green", 8.5D, -1.9D, 0.15F, 1.00F),
 
     /** Upgraded form: ZX Saber — obsidian-black core edged in electric white-violet plasma. */
-    BLACK("black", 13.0D, -1.4D, 0.15F, 1.20F);
+    BLACK("black", 10.0D, -1.8D, 0.15F, 1.20F);
 
     /** Stack NBT key carrying the serialized tier id. */
     public static final String TAG = "duality:saber_tier";
 
     /** Vanilla player base attack damage subtracted from total displayed damage for AttributeModifier. */
     public static final double PLAYER_BASE_ATTACK_DAMAGE = 1.0D;
+
+    /** Eclipse Blade Stage III sustained single-target DPS ceiling that neither Zero Saber exceeds. */
+    public static final double ECLIPSE_STAGE_III_DPS_CEILING = 24.84D;
+
+    /** Z Saber — Emerald Cadence: Tempo stack & Plasma Cleave constants. */
+    public static final float FULL_CHARGE_THRESHOLD = 0.85F;
+    public static final int TEMPO_MAX_STACKS = 3;
+    public static final long TEMPO_DURATION_TICKS = 80L;
+    public static final float CLEAVE_BONUS_DAMAGE = 3.5F;
+    public static final float CLEAVE_ARMOR_BYPASS = 0.25F;
+    public static final double CLEAVE_RANGE = 3.5D;
+    public static final double CLEAVE_DOT_THRESHOLD = 0.35D;
+    public static final int CLEAVE_MAX_TARGETS = 3;
+    public static final int PHASE_STEP_DURATION_TICKS = 40;
+
+    /** ZX Saber — Void Severance & Counter Edge constants. */
+    public static final int SEVERED_MAX_STACKS = 3;
+    public static final long SEVERED_DURATION_TICKS = 120L;
+    public static final float SEVERED_DAMAGE_PER_STACK = 0.06F;
+    public static final float RUPTURE_BASE_DAMAGE = 5.0F;
+    public static final float RUPTURE_MAX_HEALTH_RATIO = 0.035F;
+    public static final float RUPTURE_DAMAGE_CAP = 16.0F;
+    public static final float RUPTURE_ARMOR_BYPASS = 0.30F;
+    public static final long RUPTURE_COOLDOWN_TICKS = 120L;
+    public static final long COUNTER_EDGE_WINDOW_TICKS = 24L;
+    public static final long COUNTER_EDGE_COOLDOWN_TICKS = 100L;
 
     private final String id;
     private final double totalAttackDamage;
@@ -74,9 +100,45 @@ public enum SaberTier {
         return this.critDamageMultiplier;
     }
 
-    /** Relative melee strength vs base Z Saber (~1.44x for ZX). */
+    /** Relative melee strength vs base Z Saber (~1.18x for ZX). */
     public float damageMultiplier() {
         return (float) (this.totalAttackDamage / GREEN.totalAttackDamage);
+    }
+
+    /** Raw unarmored melee DPS (total attack damage * total attack speed). */
+    public double rawDps() {
+        return this.totalAttackDamage * this.totalAttackSpeed();
+    }
+
+    /** Pure physical Zero-Point Rupture bonus damage, hard-capped at {@link #RUPTURE_DAMAGE_CAP}. */
+    public static float computeRuptureDamage(float targetMaxHealth) {
+        if (targetMaxHealth <= 0.0F) {
+            return RUPTURE_BASE_DAMAGE;
+        }
+        return Math.min(RUPTURE_DAMAGE_CAP, RUPTURE_BASE_DAMAGE + targetMaxHealth * RUPTURE_MAX_HEALTH_RATIO);
+    }
+
+    /** Sustained single-target unarmored DPS for Z Saber including Emerald Cadence every 3rd hit. */
+    public static double computeSustainedStDpsZ() {
+        return GREEN.rawDps() + (CLEAVE_BONUS_DAMAGE * GREEN.totalAttackSpeed() / TEMPO_MAX_STACKS);
+    }
+
+    /** Steady-state ZX Saber base DPS plus capped Zero-Point Rupture contribution across cooldown. */
+    public static double computeSustainedStDpsZxBasePlusRupture(float targetMaxHealth) {
+        double rupturePerSec = computeRuptureDamage(targetMaxHealth) / (RUPTURE_COOLDOWN_TICKS / 20.0D);
+        return BLACK.rawDps() + rupturePerSec;
+    }
+
+    /**
+     * Steady-state ZX Saber single-target DPS respecting Minecraft's 10-tick hurt invulnerability
+     * cap (max 2.0 hits/s on one target), average Severed mark uptime (1.5 stacks = +9%), and
+     * Zero-Point Rupture on cooldown.
+     */
+    public static double computeIframeCappedStDpsZx(float targetMaxHealth) {
+        double hitsPerSec = Math.min(BLACK.totalAttackSpeed(), 2.0D);
+        double avgMarkMult = 1.0D + SEVERED_DAMAGE_PER_STACK * (SEVERED_MAX_STACKS * 0.5D);
+        double rupturePerSec = computeRuptureDamage(targetMaxHealth) / (RUPTURE_COOLDOWN_TICKS / 20.0D);
+        return BLACK.totalAttackDamage * hitsPerSec * avgMarkMult + rupturePerSec;
     }
 
     /** Primary blade body color (0xRRGGBB) used by on-hit VFX. */

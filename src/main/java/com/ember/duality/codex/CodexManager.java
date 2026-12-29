@@ -1,23 +1,35 @@
 package com.ember.duality.codex;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.reaction.ReactionContext;
+import com.ember.duality.element.reaction.ReactionEvents;
 import com.ember.duality.encounter.EncounterEvents;
+import com.ember.duality.enemymemory.EnemyMemoryData;
+import com.ember.duality.mastery.MasteryTracker;
+import com.ember.duality.network.ModNetwork;
+import com.ember.duality.network.S2CSyncWorldMemoryPacket;
 import com.ember.duality.presence.PresenceEvents;
+import com.ember.duality.resonance.ResonanceBonuses;
 import com.ember.duality.threat.ThreatEvents;
 import com.ember.duality.threat.ThreatTier;
 import com.ember.duality.worldevent.WorldEventEvents;
+import com.ember.duality.worldmemory.WorldMemoryData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,6 +57,11 @@ public final class CodexManager {
 
     /** Player UUID → (entry ID → CodexEntry). */
     static final Map<UUID, Map<String, CodexEntry>> playerProgress = new ConcurrentHashMap<>();
+
+    /** Correlates ReactionPreEvent's context author UUID to ReactionTriggeredEvent without editing reaction/*. */
+    private static final Map<String, UUID> PENDING_REACTION_AUTHORS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_REACTION_TOAST = new ConcurrentHashMap<>();
+    private static final long REACTION_TOAST_COOLDOWN_MS = 1200L;
 
     private static final String NBT_KEY = "DualityCodex";
     private static final String NBT_ENTRIES = "entries";
@@ -81,9 +98,14 @@ public final class CodexManager {
         // Don't downgrade
         if (existing != null && existing.getState().isAtLeast(targetState)) return null;
 
+        CodexRegistry.Definition regDef = existing == null ? CodexRegistry.get(entryId) : null;
+        ResourceLocation category = existing != null
+                ? existing.getCategory()
+                : (regDef != null ? regDef.getCategory() : CodexCategory.CHRONICLE);
+
         CodexEntry updated = CodexEntry.builder()
                 .entryId(entryId)
-                .category(existing != null ? existing.getCategory() : CodexCategory.CHRONICLE)
+                .category(category)
                 .state(targetState)
                 .unlockTimestamp(System.currentTimeMillis())
                 .sourceEvent(sourceEvent)
@@ -229,6 +251,7 @@ public final class CodexManager {
         if (!data.isEmpty()) {
             player.getPersistentData().put(NBT_KEY, data);
         }
+        LAST_REACTION_TOAST.remove(player.getUUID());
     }
 
     /** Load codex from player persistent data on login. */
@@ -328,12 +351,87 @@ public final class CodexManager {
         Duality.LOGGER.debug("Codex: kill tracked entity={} currentState={}", entityKey, current);
     }
 
+    // ===== REACTION AUTO-DISCOVERY & PAIR RESONANCE BRIDGE =====
+
+    private static String reactionCorrelationKey(UUID targetUuid, ResourceLocation reactionId) {
+        return targetUuid + "|" + reactionId;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onReactionPre(ReactionEvents.ReactionPreEvent event) {
+        if (event.getEntity() == null || event.getReaction() == null || event.getContext() == null) return;
+        ReactionContext ctx = event.getContext();
+        UUID authorId = null;
+        if (ctx.source() != null && ctx.source().entityId() != null) {
+            authorId = ctx.source().entityId();
+        } else if (ctx.existingAffliction().getSource() != null && ctx.existingAffliction().getSource().entityId() != null) {
+            authorId = ctx.existingAffliction().getSource().entityId();
+        }
+        String key = reactionCorrelationKey(event.getEntity().getUUID(), event.getReaction().getId());
+        if (authorId != null) {
+            PENDING_REACTION_AUTHORS.put(key, authorId);
+        } else {
+            PENDING_REACTION_AUTHORS.remove(key);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onReactionTriggered(ReactionEvents.ReactionTriggeredEvent event) {
+        if (event.getEntity() == null || event.getReaction() == null) return;
+        if (!(event.getEntity().level() instanceof ServerLevel serverLevel)) return;
+
+        ResourceLocation reactionId = event.getReaction().getId();
+        String key = reactionCorrelationKey(event.getEntity().getUUID(), reactionId);
+        UUID authorId = PENDING_REACTION_AUTHORS.remove(key);
+        if (authorId == null) return;
+
+        ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(authorId);
+        if (player == null) return;
+
+        String entryId = "duality:reaction_" + reactionId.getPath();
+        CodexEntry newlyUnlocked = unlock(player, entryId, CodexDiscoveryState.DISCOVERED,
+                "reaction:" + reactionId.getPath(), null, null);
+
+        if (newlyUnlocked != null) {
+            CodexMemoryData codexMemory = CodexMemoryData.get(serverLevel);
+            if (!codexMemory.getEntryState(entryId).isDiscovered()) {
+                codexMemory.discoverEntry(entryId, CodexCategory.REACTIONS, serverLevel.getGameTime());
+            }
+            CompoundTag syncTag = new CompoundTag();
+            syncTag.put("WorldMemory", WorldMemoryData.get(serverLevel).save(new CompoundTag()));
+            syncTag.put("EnemyMemory", EnemyMemoryData.get(serverLevel).save(new CompoundTag()));
+            syncTag.put("CodexMemory", codexMemory.save(new CompoundTag()));
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new S2CSyncWorldMemoryPacket(syncTag));
+
+            long now = System.currentTimeMillis();
+            Long last = LAST_REACTION_TOAST.get(player.getUUID());
+            if (last == null || now - last >= REACTION_TOAST_COOLDOWN_MS) {
+                LAST_REACTION_TOAST.put(player.getUUID(), now);
+                CodexRegistry.Definition def = CodexRegistry.get(entryId);
+                String title = def != null && def.getTitleKey() != null ? def.getTitleKey() : reactionId.getPath();
+                ModNetwork.sendNotification(player, "REACTION DISCOVERED", title, 0x66EEFF);
+            }
+            MasteryTracker.evaluateReactionAlchemist(player);
+        }
+
+        ResonanceBonuses.onPlayerReactionTriggered(player, reactionId);
+    }
+
+    @SubscribeEvent
+    public static void onReactionFinished(ReactionEvents.ReactionFinishedEvent event) {
+        if (event.getEntity() == null || event.getReaction() == null) return;
+        PENDING_REACTION_AUTHORS.remove(
+                reactionCorrelationKey(event.getEntity().getUUID(), event.getReaction().getId()));
+    }
+
     // ===== CLEANUP =====
 
     /** Clear all in-memory state on server stop. */
     @SubscribeEvent
     public static void onServerStop(ServerStoppedEvent event) {
         playerProgress.clear();
+        PENDING_REACTION_AUTHORS.clear();
+        LAST_REACTION_TOAST.clear();
         Duality.LOGGER.debug("Codex: all player progress cleared on server stop");
     }
 }

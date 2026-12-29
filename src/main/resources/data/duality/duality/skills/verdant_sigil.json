@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:block.vine.break",
+  "sound_id": "duality:element_nature_release",
   "particle_id": "minecraft:spore_blossom_air",
   "target": "CONE",
   "effects": [
@@ -41,5 +41,11 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "nature", "sigil", "cone", "debuff"]
+  "tags": [
+    "offense",
+    "nature",
+    "sigil",
+    "cone",
+    "debuff"
+  ]
 }

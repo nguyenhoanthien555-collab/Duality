@@ -174,6 +174,60 @@ public final class CodexRegistry {
         // (ArbiterBossHandler completes it), and its text is the Relic's, grief-tinged.
         registerTheRelicIfAbsent("duality:relic_memory_arbiter", "The First Wielder",
                 "The Relic remembers its creator");
+
+        // Reactions — all 36 elemental reaction pairs from data/duality/duality/reactions/*.json.
+        registerReactionIfAbsent("abyssal_decay", "Abyssal Decay", "darkness", "water", "Darkness corrodes soaked flesh into decaying rot.");
+        registerReactionIfAbsent("ashen_blight", "Ashen Blight", "darkness", "fire", "Shadow-tainted flames leave a smoldering blight.");
+        registerReactionIfAbsent("aurora", "Aurora", "light", "lightning", "Radiant light refracts along a live arc of lightning.");
+        registerReactionIfAbsent("blight", "Blight", "darkness", "nature", "Corruption withers living growth into creeping decay.");
+        registerReactionIfAbsent("bloom", "Bloom", "water", "nature", "Water nurtures a charged seed that grows and detonates.");
+        registerReactionIfAbsent("burning", "Burning", "nature", "fire", "Living growth catches fire in a lingering blaze.");
+        registerReactionIfAbsent("cleanse", "Cleanse", "light", "water", "Sacred water purges harmful afflictions from its target.");
+        registerReactionIfAbsent("collapse", "Collapse", "darkness", "earth", "Abyssal weight crushes stone inward in a violent implosion.");
+        registerReactionIfAbsent("eclipse", "Eclipse", "light", "darkness", "Opposed poles collide, suppressing auras and bursting outward.");
+        registerReactionIfAbsent("electro_charged", "Electro-Charged", "water", "lightning", "Conducted current arcs repeatedly across soaked foes.");
+        registerReactionIfAbsent("firestorm", "Firestorm", "fire", "wind", "Wind whips flame into a sweeping swirling inferno.");
+        registerReactionIfAbsent("frost_spore", "Frost Spore", "ice", "nature", "Frozen spores settle into a spreading zone of cold.");
+        registerReactionIfAbsent("frozen", "Frozen", "water", "ice", "Chilled water locks the target solid in frost.");
+        registerReactionIfAbsent("galvanic_growth", "Galvanic Growth", "lightning", "nature", "Charged vines prime a spore battery that discharges.");
+        registerReactionIfAbsent("hoarfrost_curse", "Hoarfrost Curse", "darkness", "ice", "Cursed rime drains warmth and slows vitality.");
+        registerReactionIfAbsent("magma", "Magma", "earth", "fire", "Molten stone pools across the ground beneath the target.");
+        registerReactionIfAbsent("magnetize", "Magnetize", "lightning", "earth", "Charged ore pulls nearby metallic threats inward.");
+        registerReactionIfAbsent("melt", "Melt", "ice", "fire", "Sudden heat overwhelms ice in a sharp thermal spike.");
+        registerReactionIfAbsent("mudslide", "Mudslide", "earth", "water", "Saturated stone gives way in a slowing surge.");
+        registerReactionIfAbsent("overcharge", "Overcharge", "lightning", "fire", "Volatile plasma detonates in a blistering shockwave.");
+        registerReactionIfAbsent("overgrowth", "Overgrowth", "earth", "nature", "Rooted earth binds targets, leaving them exposed.");
+        registerReactionIfAbsent("pollen_burst", "Pollen Burst", "nature", "wind", "Scattered spores erupt across the surrounding air.");
+        registerReactionIfAbsent("prism", "Prism", "ice", "light", "Light splits through ice to amplify the next elemental strike.");
+        registerReactionIfAbsent("purify", "Purify", "light", "fire", "Consecrated fire sears impurities in a clean flash.");
+        registerReactionIfAbsent("radiant_gale", "Radiant Gale", "light", "wind", "A luminous gust sweeps outward across the battlefield.");
+        registerReactionIfAbsent("rime_gale", "Rime Gale", "ice", "wind", "Biting gusts spread chilling frost across nearby foes.");
+        registerReactionIfAbsent("sanctum", "Sanctum", "light", "earth", "Consecrated ground hardens into a protective bulwark.");
+        registerReactionIfAbsent("sandstorm", "Sandstorm", "earth", "wind", "Scouring grit blinds and wears down caught enemies.");
+        registerReactionIfAbsent("shatter", "Shatter", "ice", "earth", "Heavy stone cracks frozen targets for crisp impact damage.");
+        registerReactionIfAbsent("squall", "Squall", "water", "wind", "Driving mist spreads wetness across nearby targets.");
+        registerReactionIfAbsent("steam", "Steam", "fire", "water", "Superheated vapor erupts into a pulsing scalding cloud.");
+        registerReactionIfAbsent("storm_cell", "Storm Cell", "lightning", "wind", "A charged vortex column strikes nearby enemies repeatedly.");
+        registerReactionIfAbsent("superconductor", "Superconductor", "ice", "lightning", "Frozen arcs sear through defenses in a brittle shock.");
+        registerReactionIfAbsent("umbral_maw", "Umbral Maw", "darkness", "wind", "A dark updraft drags nearby foes toward the center.");
+        registerReactionIfAbsent("verdance", "Verdance", "light", "nature", "Radiant growth mends and restores vitality.");
+        registerReactionIfAbsent("void_current", "Void Current", "darkness", "lightning", "Darkened arcs bite deeply between nearby targets.");
+    }
+
+    private static void registerReactionIfAbsent(String reactionPath, String title,
+                                                 String elementA, String elementB, String desc) {
+        String id = "duality:reaction_" + reactionPath;
+        if (!entries.containsKey(id)) {
+            entries.put(id, Definition.builder()
+                    .entryId(id)
+                    .category(CodexCategory.REACTIONS)
+                    .titleKey(title)
+                    .descriptionKey(desc)
+                    .putProperty("reactionId", reactionPath)
+                    .putProperty("elementA", "duality:" + elementA)
+                    .putProperty("elementB", "duality:" + elementB)
+                    .build());
+        }
     }
 
     /** The Relic's own memories — distinct from RELICS, the category of equippable items. */

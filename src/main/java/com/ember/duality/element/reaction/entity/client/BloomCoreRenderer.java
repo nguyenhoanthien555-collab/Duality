@@ -13,29 +13,17 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link BloomCore}: the coded half of the bloom seed. Since the 2026-09-14 seed
- * redesign the seed <em>is</em> the show - a small shell that starts tiny and swells gently with
- * the charge, brightens through the prime, then pops.
- *
- * <p>The 2026-09-15 owner order took it further ("cho bloom nhỏ lại hơn nữa, nhỏ gấp nhiều lần,
- * nó chỉ nên là dạng hạt nhỏ thôi"): the hairline wire ring at the burst radius is gone entirely,
- * and the shell shrank to a pip - a quarter of its old size. A bloom now reads as small falling
- * particles around a swelling seed and nothing else; the geometry's only job left is the
- * countdown, which the pip's growth still carries. All of it is additive geometry through
- * {@link ReactionRenderTypes#REACTION_GLOW} - depth-tested against the real world, so it no longer
- * reads through blocks - rather than particles, so the charge reads at every particle setting.
- * The particle palette in the core's client tick survives as forced accents.
+ * Renderer for {@link BloomCore}: a dainty budding seed crystal with tiny opening petal tips.
+ * Strictly honors the owner's mandate: no outer radius ring — just a small gentle sprouting pip
+ * whose subtle bloom tells the countdown cleanly without cluttering the screen.
  */
 public class BloomCoreRenderer extends EntityRenderer<BloomCore> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/item/wheat_seeds.png");
 
-    /** Where the seed shell's growth starts: a pip, not a ball. */
-    private static final float SEED_RADIUS_MIN = 0.05f;
-    /** Where the growth ends at full charge - a marble, roughly a quarter of the 09-14 seed. */
-    private static final float SEED_RADIUS_MAX = 0.14f;
+    private static final float SEED_MIN = 0.045f;
+    private static final float SEED_MAX = 0.11f;
 
     public BloomCoreRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -60,23 +48,37 @@ public class BloomCoreRenderer extends EntityRenderer<BloomCore> {
         int remaining = entity.getRemainingTicks();
         float charge = 1.0f - Mth.clamp((float) remaining / BloomCore.LIFETIME_TICKS, 0.0f, 1.0f);
         boolean priming = remaining <= BloomCore.PRIME_TICKS;
+        float primeT = priming
+                ? 1.0f - Mth.clamp((float) remaining / BloomCore.PRIME_TICKS, 0.0f, 1.0f)
+                : 0.0f;
 
-        // The seed itself: small, growing gently with the charge - one glance reads how long it
-        // has left - then swelling a touch and brightening through the last twelve ticks toward
-        // the pop. No ring, no pool, no telegraph: the particles are the bloom.
-        float breathe = Mth.sin(time * 0.35f);
-        float shellRadius;
-        float shellAlpha;
-        if (priming) {
-            float primeT = 1.0f - Mth.clamp((float) remaining / BloomCore.PRIME_TICKS, 0.0f, 1.0f);
-            shellRadius = SEED_RADIUS_MAX + 0.03f * primeT;
-            shellAlpha = 0.32f + 0.18f * primeT;
-        } else {
-            shellRadius = SEED_RADIUS_MIN + (SEED_RADIUS_MAX - SEED_RADIUS_MIN) * charge + 0.015f * breathe;
-            shellAlpha = 0.16f + 0.12f * charge + 0.03f * breathe;
+        float breathe = 0.5f + 0.5f * Mth.sin(time * 0.25f);
+        float radius = priming
+                ? SEED_MAX + 0.025f * primeT
+                : SEED_MIN + (SEED_MAX - SEED_MIN) * charge + 0.01f * breathe;
+        float alpha = priming
+                ? 0.28f + 0.10f * primeT
+                : 0.16f + 0.12f * charge;
+
+        double cy = 0.28 + 0.04 * Mth.sin(time * 0.16f);
+        double spin = time * 0.08;
+
+        // Faceted seed crystal bud.
+        ReactionShapes.bipyramid(pose, consumer, 0.0, cy, 0.0,
+                radius * 0.72, radius * 1.15, 5, spin,
+                0.38f, 0.96f, 0.44f, alpha);
+
+        // Four delicate petal tips opening subtly as the seed nears burst.
+        float petalLen = 0.06f + 0.08f * charge + 0.04f * primeT;
+        float spread = 0.35f + 0.48f * charge + 0.30f * primeT;
+        for (int i = 0; i < 4; i++) {
+            double a = spin + Math.PI * 0.5 * i;
+            ReactionShapes.crystalSpike(pose, consumer,
+                    Math.cos(a) * radius * 0.45, cy - 0.01, Math.sin(a) * radius * 0.45,
+                    Math.cos(a) * spread, 0.78, Math.sin(a) * spread,
+                    petalLen, 0.022, 3,
+                    0.62f, 1.00f, 0.58f, alpha * 0.80f);
         }
-        ReactionShapes.sphereShell(pose, consumer, 0.35, shellRadius, 6, 10,
-                0.35f, 1.00f, 0.40f, shellAlpha);
     }
 
     @Nonnull

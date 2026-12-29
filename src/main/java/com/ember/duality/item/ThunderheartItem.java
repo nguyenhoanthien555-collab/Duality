@@ -142,10 +142,12 @@ public class ThunderheartItem extends SwordItem {
             DualityDamageTypes.through(target,
                     player.level().damageSources().indirectMagic(target, player), ENERGIZED_DAMAGE);
 
-            // Dead targets are not afflicted. The strike above can be the killing blow, and applying a Light
-            // affliction to a corpse would leave the element system holding state for an entity on its way out.
+            // Dead targets are not afflicted. The strike above can be the killing blow, and applying a
+            // Lightning affliction to a corpse would leave the element system holding state for an entity on its way out.
             if (LegendaryRules.Thunderheart.appliesLight(target.isAlive())) {
-                ElementAPI.addElement(target, ElementIds.LIGHT, LIGHT_DURATION, LIGHT_INTENSITY);
+                ElementAPI.addElement(target, ElementIds.LIGHTNING, LIGHT_DURATION, LIGHT_INTENSITY,
+                        com.ember.duality.element.AfflictionSource.weapon(player.getUUID(),
+                                new net.minecraft.resources.ResourceLocation("duality", "thunderheart")));
             }
 
             // Damage remains immediate, while the existing server-side particle architecture now presents

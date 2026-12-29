@@ -33,7 +33,8 @@ public final class ClientElementCache {
     public static final class EntityElementState {
         private long lastServerGameTime;
         private List<AfflictionSnapshot> snapshots = Collections.emptyList();
-        private ResistanceProfile resistanceProfile = ResistanceProfile.DEFAULT;
+        @javax.annotation.Nullable
+        private ResistanceProfile resistanceProfile = null;
 
         public EntityElementState(long lastServerGameTime, List<AfflictionSnapshot> snapshots) {
             this.lastServerGameTime = lastServerGameTime;
@@ -42,7 +43,9 @@ public final class ClientElementCache {
 
         public long getLastServerGameTime() { return lastServerGameTime; }
         public List<AfflictionSnapshot> getSnapshots() { return snapshots; }
-        public ResistanceProfile getResistanceProfile() { return resistanceProfile; }
+        public ResistanceProfile getResistanceProfile() {
+            return resistanceProfile != null ? resistanceProfile : ResistanceProfile.DEFAULT;
+        }
     }
 
     private static final Map<java.util.UUID, EntityElementState> STATE_BY_UUID = new ConcurrentHashMap<>();
@@ -50,6 +53,7 @@ public final class ClientElementCache {
     private static final Map<Integer, java.util.UUID> ENTITY_ID_TO_UUID = new ConcurrentHashMap<>();
     private static final Map<Integer, List<AfflictionSnapshot>> LEGACY_ELEMENT_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, ResistanceProfile> RESISTANCE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<java.util.UUID, ResistanceProfile> RESISTANCE_BY_UUID = new ConcurrentHashMap<>();
 
     private ClientElementCache() {}
 
@@ -102,6 +106,8 @@ public final class ClientElementCache {
             }
 
             if (snapshots == null || snapshots.isEmpty()) {
+                // Keep RESISTANCE_BY_UUID / RESISTANCE_CACHE intact when afflictions expire;
+                // resistance belongs to the entity itself, not to a transient affliction.
                 STATE_BY_UUID.remove(entityUuid);
                 if (entityId != 0 && canBindEntityId) {
                     ENTITY_ID_TO_UUID.remove(entityId, entityUuid);
@@ -111,6 +117,13 @@ public final class ClientElementCache {
                 EntityElementState state = STATE_BY_UUID.get(entityUuid);
                 if (state == null) {
                     state = new EntityElementState(serverGameTime, snapshots);
+                    ResistanceProfile cachedRes = entityId != 0
+                            ? RESISTANCE_CACHE.get(entityId)
+                            : RESISTANCE_BY_UUID.get(entityUuid);
+                    if (cachedRes != null) {
+                        state.resistanceProfile = cachedRes;
+                        RESISTANCE_BY_UUID.put(entityUuid, cachedRes);
+                    }
                 } else {
                     state.lastServerGameTime = serverGameTime;
                     state.snapshots = Collections.unmodifiableList(new java.util.ArrayList<>(snapshots));
@@ -119,6 +132,11 @@ public final class ClientElementCache {
                 if (entityId != 0 && canBindEntityId) {
                     ENTITY_ID_TO_UUID.put(entityId, entityUuid);
                     LEGACY_ELEMENT_CACHE.put(entityId, state.snapshots);
+                    ResistanceProfile cachedRes = RESISTANCE_CACHE.get(entityId);
+                    if (cachedRes != null) {
+                        state.resistanceProfile = cachedRes;
+                        RESISTANCE_BY_UUID.put(entityUuid, cachedRes);
+                    }
                 }
             }
         } else if (entityId != 0) {
@@ -136,12 +154,20 @@ public final class ClientElementCache {
     }
 
     public static void updateResistance(int entityId, ResistanceProfile profile) {
+        java.util.UUID uuid = ENTITY_ID_TO_UUID.get(entityId);
         if (profile == null) {
             RESISTANCE_CACHE.remove(entityId);
+            if (uuid != null) {
+                RESISTANCE_BY_UUID.remove(uuid);
+                EntityElementState state = STATE_BY_UUID.get(uuid);
+                if (state != null) {
+                    state.resistanceProfile = null;
+                }
+            }
         } else {
             RESISTANCE_CACHE.put(entityId, profile);
-            java.util.UUID uuid = ENTITY_ID_TO_UUID.get(entityId);
             if (uuid != null) {
+                RESISTANCE_BY_UUID.put(uuid, profile);
                 EntityElementState state = STATE_BY_UUID.get(uuid);
                 if (state != null) {
                     state.resistanceProfile = profile;
@@ -205,12 +231,12 @@ public final class ClientElementCache {
      */
     private static final class ReactionFamilyMap {
         private static final Map<String, RegistryObject<SoundEvent>> BY_ID = Map.ofEntries(
-                // Fire family - the hot verbs: fuelled fires, melts, quenches, ash.
+                // Fire family - the hot verbs: fuelled fires, melts, ash.
                 Map.entry("firestorm", ModSounds.REACTION_FIRE),
                 Map.entry("magma", ModSounds.REACTION_FIRE),
                 Map.entry("burning", ModSounds.REACTION_FIRE),
                 Map.entry("melt", ModSounds.REACTION_FIRE),
-                Map.entry("steam", ModSounds.REACTION_FIRE),
+                Map.entry("steam", ModSounds.REACTION_WATER_STEAM),
                 Map.entry("ashen_blight", ModSounds.REACTION_FIRE),
                 // Ice family - the cold verbs: freezes, shatters, frosts, creeping spores.
                 Map.entry("frozen", ModSounds.REACTION_ICE),
@@ -292,24 +318,31 @@ public final class ClientElementCache {
 
     public static ResistanceProfile getResistance(java.util.UUID entityUuid) {
         if (entityUuid == null) return ResistanceProfile.DEFAULT;
+        ResistanceProfile byUuid = RESISTANCE_BY_UUID.get(entityUuid);
+        if (byUuid != null) return byUuid;
         EntityElementState state = STATE_BY_UUID.get(entityUuid);
         return state != null ? state.getResistanceProfile() : ResistanceProfile.DEFAULT;
     }
 
     public static ResistanceProfile getResistance(int entityId) {
         if (entityId == 0) return ResistanceProfile.DEFAULT;
+        ResistanceProfile cached = RESISTANCE_CACHE.get(entityId);
+        if (cached != null) return cached;
         java.util.UUID uuid = ENTITY_ID_TO_UUID.get(entityId);
         if (uuid != null) {
+            ResistanceProfile byUuid = RESISTANCE_BY_UUID.get(uuid);
+            if (byUuid != null) return byUuid;
             EntityElementState state = STATE_BY_UUID.get(uuid);
             if (state != null) return state.getResistanceProfile();
         }
-        return RESISTANCE_CACHE.getOrDefault(entityId, ResistanceProfile.DEFAULT);
+        return ResistanceProfile.DEFAULT;
     }
 
     public static void clear(java.util.UUID entityUuid) {
         if (entityUuid == null) return;
         STATE_BY_UUID.remove(entityUuid);
         LAST_SEEN_SERVER_TIME.remove(entityUuid);
+        RESISTANCE_BY_UUID.remove(entityUuid);
         ENTITY_ID_TO_UUID.values().removeIf(entityUuid::equals);
     }
 
@@ -318,6 +351,7 @@ public final class ClientElementCache {
         if (uuid != null) {
             STATE_BY_UUID.remove(uuid);
             LAST_SEEN_SERVER_TIME.remove(uuid);
+            RESISTANCE_BY_UUID.remove(uuid);
         }
         LEGACY_ELEMENT_CACHE.remove(entityId);
         RESISTANCE_CACHE.remove(entityId);
@@ -329,5 +363,6 @@ public final class ClientElementCache {
         ENTITY_ID_TO_UUID.clear();
         LEGACY_ELEMENT_CACHE.clear();
         RESISTANCE_CACHE.clear();
+        RESISTANCE_BY_UUID.clear();
     }
 }

@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:entity.lightning_bolt.thunder",
+  "sound_id": "duality:element_lightning_impact",
   "particle_id": "minecraft:electric_spark",
   "target": "AREA",
   "effects": [
@@ -52,5 +52,11 @@
       }
     ]
   },
-  "tags": ["offense", "lightning", "ritual", "area", "field"]
+  "tags": [
+    "offense",
+    "lightning",
+    "ritual",
+    "area",
+    "field"
+  ]
 }

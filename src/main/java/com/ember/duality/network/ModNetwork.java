@@ -20,7 +20,9 @@ public final class ModNetwork {
     // is now a plain vanilla sword and sends nothing. They were the last three IDs, so removal shifted
     // nothing below them, but a client on 12 still expects IDs 27-29 and must be refused at handshake.
     // Bumped from 13 when WardenDepthsVfxPacket (ID 27) and SaberHitVfxPacket (ID 28) were appended.
-    private static final String PROTOCOL_VERSION = "14"; // Increment on packet structure changes
+    // Bumped from 14 when dead element packets (Sync/Delta/BatchDelta) were removed and wire formats of
+    // S2CPlayerSkillStatePacket ([G]/[H] Charm HUD sync) and SaberHitVfxPacket (fxType) changed.
+    private static final String PROTOCOL_VERSION = "15"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -52,12 +54,6 @@ public final class ModNetwork {
                 S2CDiscoveryNotificationPacket::encode, S2CDiscoveryNotificationPacket::decode, S2CDiscoveryNotificationPacket::handle);
         CHANNEL.registerMessage(packetId++, S2CSyncWorldMemoryPacket.class,
                 S2CSyncWorldMemoryPacket::encode, S2CSyncWorldMemoryPacket::decode, S2CSyncWorldMemoryPacket::handle);
-        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.SyncElementPacket.class,
-                com.ember.duality.element.network.SyncElementPacket::encode, com.ember.duality.element.network.SyncElementPacket::decode, com.ember.duality.element.network.SyncElementPacket::handle);
-        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.DeltaElementPacket.class,
-                com.ember.duality.element.network.DeltaElementPacket::encode, com.ember.duality.element.network.DeltaElementPacket::decode, com.ember.duality.element.network.DeltaElementPacket::handle);
-        CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.BatchDeltaElementPacket.class,
-                com.ember.duality.element.network.BatchDeltaElementPacket::encode, com.ember.duality.element.network.BatchDeltaElementPacket::decode, com.ember.duality.element.network.BatchDeltaElementPacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ElementSnapshotPacket.class,
                 com.ember.duality.element.network.ElementSnapshotPacket::encode, com.ember.duality.element.network.ElementSnapshotPacket::decode, com.ember.duality.element.network.ElementSnapshotPacket::handle);
         CHANNEL.registerMessage(packetId++, com.ember.duality.element.network.ResistanceSnapshotPacket.class,

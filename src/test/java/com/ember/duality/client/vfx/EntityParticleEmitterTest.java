@@ -127,12 +127,13 @@ class EntityParticleEmitterTest {
     // ═══════════════════════════════════════════
 
     @Test
-    @DisplayName("The elemental aura renderer emits only through the emitter")
+    @DisplayName("The elemental aura renderer emits no raw particles (3D coded geometry only)")
     void elementAuraRendererUsesTheEmitter() throws IOException {
         String src = source("element", "client", "ElementAuraRenderer.java");
-        assertTrue(src.contains("EntityParticleEmitter"), "the renderer must route through the emitter");
-        assertFalse(src.contains("level.addParticle") || src.contains("addAlwaysVisibleParticle"),
+        assertFalse(src.contains("addParticle") || src.contains("addAlwaysVisibleParticle"),
                 "a direct addParticle call reintroduces the ghost for that element");
+        assertFalse(src.contains("ParticleTypes."),
+                "ElementAuraRenderer uses sleek 3D coded geometry so no particle ghost can form");
     }
 
     @Test
@@ -147,14 +148,10 @@ class EntityParticleEmitterTest {
     @Test
     @DisplayName("Motion is resolved once per entity, not once per particle")
     void motionIsResolvedPerEntity() throws IOException {
-        // Both renderers emit several particles per entity per tick. Resolving the same vector inside the inner
-        // loop would be wasted work on the hottest path either renderer has.
-        for (String[] file : new String[][] {
-                {"element", "client", "ElementAuraRenderer.java"},
-                {"client", "vfx", "AuraRenderer.java"}}) {
-            String src = source(file);
-            assertTrue(src.contains("EntityParticleEmitter.inheritedMotion"),
-                    String.join("/", file) + " should hoist the motion vector out of its particle loop");
-        }
+        // AuraRenderer emits several particles per entity per tick; resolve motion once outside the loop.
+        // ElementAuraRenderer moved to pure 3D coded geometry and emits zero particles.
+        String auraSrc = source("client", "vfx", "AuraRenderer.java");
+        assertTrue(auraSrc.contains("EntityParticleEmitter.inheritedMotion"),
+                "client/vfx/AuraRenderer.java should hoist the motion vector out of its particle loop");
     }
 }

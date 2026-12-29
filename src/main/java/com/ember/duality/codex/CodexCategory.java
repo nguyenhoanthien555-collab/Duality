@@ -22,6 +22,7 @@ public final class CodexCategory {
     public static final ResourceLocation MASTERY = new ResourceLocation(Duality.MOD_ID, "mastery");
     public static final ResourceLocation LOCATIONS = new ResourceLocation(Duality.MOD_ID, "locations");
     public static final ResourceLocation EVENTS = new ResourceLocation(Duality.MOD_ID, "events");
+    public static final ResourceLocation REACTIONS = new ResourceLocation(Duality.MOD_ID, "reactions");
 
     private CodexCategory() {}
 }

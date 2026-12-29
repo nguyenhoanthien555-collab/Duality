@@ -28,6 +28,7 @@ public class CodexScreen extends Screen {
             CodexCategory.RELICS,
             CodexCategory.ARTIFACTS,
             CodexCategory.LOCATIONS,
+            CodexCategory.REACTIONS,
             CodexCategory.MASTERY,
             CodexCategory.CHRONICLE
     };
@@ -66,7 +67,8 @@ public class CodexScreen extends Screen {
 
         for (CodexRegistry.Definition def : CodexRegistry.getAll()) {
             if (def.getCategory().equals(currentCat)) {
-                if (filter.isEmpty() || def.getEntryId().toLowerCase().contains(filter)) {
+                String title = def.getTitleKey() != null ? def.getTitleKey().toLowerCase() : "";
+                if (filter.isEmpty() || def.getEntryId().toLowerCase().contains(filter) || title.contains(filter)) {
                     filteredEntries.add(def);
                 }
             }
@@ -112,7 +114,19 @@ public class CodexScreen extends Screen {
 
             g.fill(tx, ty, tx + tabWidth - 2, ty + 12, tabBg);
             String catName = CATEGORIES[i].getPath().toUpperCase();
-            g.drawString(font, catName, tx + (tabWidth - font.width(catName)) / 2 - 1, ty + 2, textColor, false);
+            int availW = Math.max(12, tabWidth - 4);
+            int textW = font.width(catName);
+            if (textW > availW) {
+                float scale = (float) availW / (float) textW;
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(tx + (tabWidth - 2) * 0.5f, ty + 6.0f, 0.0f);
+                pose.scale(scale, scale, 1.0f);
+                g.drawString(font, catName, -textW / 2, -font.lineHeight / 2, textColor, false);
+                pose.popPose();
+            } else {
+                g.drawString(font, catName, tx + (tabWidth - 2 - textW) / 2, ty + 2, textColor, false);
+            }
         }
 
         // Render Left Panel (Entry List or Search)
@@ -133,7 +147,9 @@ public class CodexScreen extends Screen {
             int itemBg = isSelected ? 0x803E5C8A : (i % 2 == 0 ? 0x20FFFFFF : 0x10FFFFFF);
 
             g.fill(listLeft + 2, ey, listLeft + listWidth - 2, ey + 16, itemBg);
-            String entryName = formatDisplayName(def.getEntryId());
+            String entryName = def.getCategory().equals(CodexCategory.REACTIONS) && def.getTitleKey() != null
+                    ? def.getTitleKey()
+                    : formatDisplayName(def.getEntryId());
             if (font.width(entryName) > listWidth - 10) {
                 entryName = font.plainSubstrByWidth(entryName, listWidth - 16) + "..";
             }
@@ -150,11 +166,15 @@ public class CodexScreen extends Screen {
 
         if (CATEGORIES[activeCategoryIndex].equals(CodexCategory.CHRONICLE)) {
             renderChronicleTimeline(g, rightLeft, rightTop, rightWidth, rightHeight);
-        } else if (CATEGORIES[activeCategoryIndex].equals(CodexCategory.MASTERY)) {
-            renderMasteryDetails(g, filteredEntries.get(selectedEntryIndex), rightLeft, rightTop,
-                    rightWidth, rightHeight);
         } else if (selectedEntryIndex >= 0 && selectedEntryIndex < filteredEntries.size()) {
-            renderEntryDetails(g, filteredEntries.get(selectedEntryIndex), rightLeft, rightTop, rightWidth, rightHeight);
+            CodexRegistry.Definition selected = filteredEntries.get(selectedEntryIndex);
+            if (CATEGORIES[activeCategoryIndex].equals(CodexCategory.MASTERY)) {
+                renderMasteryDetails(g, selected, rightLeft, rightTop, rightWidth, rightHeight);
+            } else if (CATEGORIES[activeCategoryIndex].equals(CodexCategory.REACTIONS)) {
+                renderReactionDetails(g, selected, rightLeft, rightTop, rightWidth, rightHeight);
+            } else {
+                renderEntryDetails(g, selected, rightLeft, rightTop, rightWidth, rightHeight);
+            }
         } else {
             g.drawString(font, "Select an entry to view details.", rightLeft + 10, rightTop + 10, 0x888888, false);
         }
@@ -255,7 +275,7 @@ public class CodexScreen extends Screen {
             g.drawString(font, weaknessStr, x + 16, curY + 10, 0xBBBBBB, false);
             curY += 24;
         } else {
-            g.drawString(font, "• Behavior & Weakness: ??? (Requires 50 Kills)", x + 10, curY, 0x666666, false);
+            g.drawString(font, "• Behavior: ??? (50 Kills)", x + 10, curY, 0x666666, false);
             curY += 16;
         }
 
@@ -296,7 +316,46 @@ public class CodexScreen extends Screen {
         if (rewardLore != null) {
             g.drawString(font, "• " + clip(rewardLore, w - 26), x + 16, curY + 20, 0x888888, false);
         }
-        g.drawString(font, "Rewards are titles, lore and discovery — never power.",
+        g.drawString(font, clip("Rewards are titles, lore and discovery — never power.", w - 20),
+                x + 10, y + h - 18, 0x555555, false);
+    }
+
+    private void renderReactionDetails(GuiGraphics g, CodexRegistry.Definition def, int x, int y, int w, int h) {
+        String id = def.getEntryId();
+        net.minecraft.nbt.CompoundTag cache = com.ember.duality.network.S2CSyncWorldMemoryPacket.ClientMemoryCache.getCache();
+        net.minecraft.nbt.CompoundTag codexData = cache.getCompound("CodexMemory").getCompound("Entries").getCompound(id);
+        boolean discovered = false;
+        if (codexData.contains("State")) {
+            try {
+                discovered = CodexDiscoveryState.valueOf(codexData.getString("State")).isDiscovered();
+            } catch (Exception ignored) {}
+        }
+
+        String title = def.getTitleKey() != null ? def.getTitleKey() : formatDisplayName(id);
+        g.drawString(font, (discovered ? title.toUpperCase() : "???"), x + 10, y + 10,
+                discovered ? 0x66EEFF : 0x888888, false);
+
+        String badge = discovered ? "[DISCOVERED]" : "[UNDISCOVERED]";
+        g.drawString(font, badge, x + w - font.width(badge) - 10, y + 10,
+                discovered ? 0x00FF88 : 0x777777, false);
+
+        String elemA = def.getProperty("elementA", String.class);
+        String elemB = def.getProperty("elementB", String.class);
+        String pairText = formatDisplayName(elemA == null ? "?" : elemA)
+                + " + " + formatDisplayName(elemB == null ? "?" : elemB);
+        g.drawString(font, "Elements:", x + 10, y + 28, 0xFFFFFF, false);
+        g.drawString(font, pairText, x + 16, y + 40, discovered ? 0xFFD700 : 0x999999, false);
+
+        String desc = discovered && def.getDescriptionKey() != null
+                ? def.getDescriptionKey()
+                : "Trigger this elemental pairing in combat to record its response.";
+        var lines = font.split(Component.literal(desc), Math.max(80, w - 24));
+        int curY = y + 60;
+        for (int i = 0; i < lines.size() && curY < y + h - 22; i++) {
+            g.drawString(font, lines.get(i), x + 10, curY, discovered ? 0xCCCCCC : 0x666666, false);
+            curY += 11;
+        }
+        g.drawString(font, clip("Counts toward Reaction Alchemist mastery.", w - 20),
                 x + 10, y + h - 18, 0x555555, false);
     }
 

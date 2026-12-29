@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:block.beacon.power_select",
+  "sound_id": "duality:element_light_release",
   "particle_id": "minecraft:end_rod",
   "target": "LINE",
   "effects": [
@@ -41,5 +41,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "light", "sigil", "line"]
+  "tags": [
+    "offense",
+    "light",
+    "sigil",
+    "line"
+  ]
 }

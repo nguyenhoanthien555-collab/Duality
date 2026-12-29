@@ -8,6 +8,7 @@ import com.ember.duality.element.skill.*;
 import com.ember.duality.element.skill.cast.CastState;
 import com.ember.duality.item.ElementCharmItem;
 import com.ember.duality.network.ModNetwork;
+import com.ember.duality.resonance.ResonanceBonuses;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +19,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
@@ -138,6 +140,10 @@ public final class PlayerSkillController {
             // above has already refused the one case that used to interleave with a live channel's
             // bookkeeping.
             double manaCost = ElementSkillContext.scaleManaCost(skill.getManaCost(), charm.getManaCostMultiplier());
+            double resonanceManaMult = ResonanceBonuses.manaCostMultiplier(player);
+            if (resonanceManaMult != 1.0) {
+                manaCost *= resonanceManaMult;
+            }
             if (state.getCurrentMana() < manaCost) {
                 com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=INSUFFICIENT_MANA reason=Not enough mana (current={} required={})",
                         player.getUUID(), skillId, state.getCurrentMana(), manaCost);
@@ -374,6 +380,21 @@ public final class PlayerSkillController {
         }
     }
 
+    /** Restores mana directly to a player's pool (used by Elemental Pair Resonances) and syncs immediately. */
+    public static void grantMana(@Nonnull ServerPlayer player, double amount) {
+        if (amount <= 0.0) return;
+        PlayerSkillState state = getState(player);
+        state.setCurrentMana(state.getCurrentMana() + amount);
+        syncToClient(player);
+    }
+
+    /** Grants a temporary mana regeneration boost (used by Catalyst Flow) if off internal cooldown. */
+    public static void grantManaRegenBoost(@Nonnull ServerPlayer player, int durationTicks, int cooldownTicks) {
+        if (getState(player).grantManaRegenBoost(durationTicks, cooldownTicks)) {
+            syncToClient(player);
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide()) {
@@ -381,34 +402,35 @@ public final class PlayerSkillController {
             state.tickManaRegen();
             if (event.player instanceof ServerPlayer serverPlayer) {
                 reconcileCastState(serverPlayer, state);
-                if (event.player.tickCount % 10 == 0) {
+                boolean channeling = ElementSkillCastManager.isChannelActive(serverPlayer);
+                if (event.player.tickCount % (channeling ? 2 : 10) == 0) {
                     syncToClient(serverPlayer);
                 }
             }
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPlayerHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (event.getAmount() > 4.0f) {
                 interruptCast(player, "Heavy damage");
             }
-            // Add Ultimate Energy on taking damage
-            getState(player).addUltimateEnergy(event.getAmount() * 0.5);
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
-            // Add Ultimate Energy on dealing damage
-            getState(attacker).addUltimateEnergy(event.getAmount() * 0.8);
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            syncToClient(serverPlayer);
         }
     }
 
     /**
      * Drop a player's skill state when they log out. Without this, {@link #PLAYER_STATES} — a static map
-     * that outlives any single world in the shared integrated-server JVM — carried the player's
-     * {@code ultimateEnergy} into the next world loaded after a quit-to-title, handing them a free charged
-     * ultimate on entry. Same fix pattern as {@code ResonanceManager.Lifecycle} and
-     * {@code ElementSkillCooldownManager.Lifecycle}.
+     * that outlives any single world in the shared integrated-server JVM — carried transient mana and cast
+     * state into the next world loaded after a quit-to-title. Same fix pattern as
+     * {@code ResonanceManager.Lifecycle} and {@code ElementSkillCooldownManager.Lifecycle}.
      */
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -423,13 +445,66 @@ public final class PlayerSkillController {
 
     public static void syncToClient(@Nonnull ServerPlayer player) {
         PlayerSkillState state = getState(player);
+        S2CPlayerSkillStatePacket.SlotSync slot0 = buildSlotSync(player, 0);
+        S2CPlayerSkillStatePacket.SlotSync slot1 = buildSlotSync(player, 1);
+
+        ResourceLocation activeChannelSkill = ElementSkillCastManager.getActiveSkillId(player);
+        float channelProgress = 0.0f;
+        int activeChannelSlot = -1;
+        if (activeChannelSkill != null) {
+            channelProgress = ElementSkillCastManager.getChannelProgress(player);
+            if (slot0.isEquipped() && activeChannelSkill.toString().equals(slot0.skillId())) {
+                activeChannelSlot = 0;
+            } else if (slot1.isEquipped() && activeChannelSkill.toString().equals(slot1.skillId())) {
+                activeChannelSlot = 1;
+            }
+        }
+
         S2CPlayerSkillStatePacket packet = new S2CPlayerSkillStatePacket(
-                state.getActiveVisionId().toString(),
                 state.getCastState().ordinal(),
                 state.getCurrentMana(),
                 state.getMaxMana(),
-                state.getUltimateEnergy()
+                channelProgress,
+                activeChannelSlot,
+                slot0,
+                slot1
         );
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    @Nonnull
+    private static S2CPlayerSkillStatePacket.SlotSync buildSlotSync(@Nonnull ServerPlayer player, int charmSlot) {
+        ItemStack stack = CuriosSetup.getCharmInSlot(player, charmSlot);
+        if (stack.isEmpty() || !(stack.getItem() instanceof ElementCharmItem charm)) {
+            return S2CPlayerSkillStatePacket.SlotSync.EMPTY;
+        }
+        ResourceLocation skillId = charm.getSkillId();
+        ElementSkill skill = ElementSkillRegistry.lookup(skillId);
+        int remainingCd = ElementSkillCooldownManager.getRemainingTicks(player, skillId);
+        if (skill == null) {
+            return new S2CPlayerSkillStatePacket.SlotSync(
+                    skillId.toString(),
+                    charm.getElementId().toString(),
+                    remainingCd,
+                    0,
+                    0.0,
+                    0,
+                    true,
+                    0.0,
+                    ""
+            );
+        }
+        int totalCd = ElementSkillContext.scaleCooldownTicks(skill.getCooldownTicks(), charm.getCooldownMultiplier());
+        return new S2CPlayerSkillStatePacket.SlotSync(
+                skillId.toString(),
+                skill.getElementId().toString(),
+                remainingCd,
+                totalCd,
+                skill.getBaseDamage(),
+                skill.getCastTimeTicks(),
+                skill.isInstant(),
+                skill.getManaCost(),
+                skill.getDisplayName().getString()
+        );
     }
 }

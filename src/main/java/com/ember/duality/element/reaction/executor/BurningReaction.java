@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * Built-in executor for Burning reaction (Nature + Fire).
  * Nature MUST REMAIN as fuel/catalyst. Fire is consumed.
- * Starts a Duality-owned Burning reaction state dealing 1.5 damage every 20 ticks for 100 ticks.
+ * Deals 2.5 initial burst damage (config-backed) and starts a Duality-owned Burning reaction state
+ * dealing 1.5 damage every 20 ticks for 100 ticks while Nature remains.
  */
 public final class BurningReaction implements ReactionExecutor {
 

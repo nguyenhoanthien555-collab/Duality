@@ -65,15 +65,27 @@ class SoundRegistryIntegrityTest {
             "relic_voice_victory", "relic_voice_overload",
             "trident_command", "trident_attack", "trident_detach", "trident_impact",
             "trident_return", "trident_reassemble",
-            // Reaction families + hazard burst cues (elemental reactions SFX pass). All layered
-            // from vanilla event references, like everything above.
-            "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
-            "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature",
+            // Reaction families + hazard burst cues — bespoke mono 44.1 kHz Ogg Vorbis SFX.
+            "reaction_fire", "reaction_water_steam", "reaction_ice", "reaction_lightning",
+            "reaction_earth", "reaction_wind", "reaction_nature", "reaction_light",
+            "reaction_darkness", "reaction_signature",
             "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
             "hazard_frost_spore", "hazard_spore_battery",
+            // Nine Elements bespoke cast/release/impact + tier undertone SFX.
+            "element_fire_charge", "element_fire_release", "element_fire_impact",
+            "element_water_charge", "element_water_release", "element_water_impact",
+            "element_ice_charge", "element_ice_release", "element_ice_impact",
+            "element_lightning_charge", "element_lightning_release", "element_lightning_impact",
+            "element_earth_charge", "element_earth_release", "element_earth_impact",
+            "element_wind_charge", "element_wind_release", "element_wind_impact",
+            "element_nature_charge", "element_nature_release", "element_nature_impact",
+            "element_light_charge", "element_light_release", "element_light_impact",
+            "element_darkness_charge", "element_darkness_release", "element_darkness_impact",
+            "element_sigil_chime", "element_ritual_undertone",
             // Bespoke custom .ogg SFX (Zero Sabers, Warden Dragon, Warden Depths).
             "saber_ignite", "saber_swing_z", "saber_swing_zx",
             "saber_hit_z", "saber_hit_zx", "saber_crit",
+            "saber_cleave_z", "saber_rupture_zx",
             "warden_dragon_roar_phase", "warden_dragon_sonic_charge", "warden_dragon_sonic_blast",
             "warden_dragon_breath", "warden_dragon_claw_swipe", "warden_dragon_heavy_slam",
             "warden_dragon_world_break_charge", "warden_dragon_world_break_impact",

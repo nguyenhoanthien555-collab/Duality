@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:entity.guardian.attack",
+  "sound_id": "duality:element_water_release",
   "particle_id": "minecraft:bubble_pop",
   "target": "LINE",
   "effects": [
@@ -39,5 +39,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "water", "sigil", "line"]
+  "tags": [
+    "offense",
+    "water",
+    "sigil",
+    "line"
+  ]
 }

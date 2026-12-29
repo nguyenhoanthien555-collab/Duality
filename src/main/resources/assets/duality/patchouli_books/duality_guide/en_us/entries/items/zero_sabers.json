@@ -1,0 +1,18 @@
+{
+  "name": "Zero Sabers",
+  "icon": "duality:secret_saber",
+  "category": "duality:items",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Outside Every Element",
+      "text": "The $(l)Zero Sabers$() are ultra-rare relics hidden in $(l)Ancient City$() chests. They stand completely outside the nine-element and alignment systems — pure, crisp, non-elemental physical blades with zero affinities, zero reactions and zero cast bars.$(br2)$(li)$(a)Z Saber$() — $(o)9.0$() Attack Damage, $(o)2.4$() speed, $(o)15%$() physical armor bypass.$(li)$(5)ZX Saber$() — $(o)13.0$() Attack Damage, $(o)2.6$() speed, $(o)15%$() armor bypass, $(o)1.2x$() critical hit damage."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Finding & Upgrading",
+      "text": "Ultra-rare Ancient City drops:$(br2)$(li)$(a)Z Saber$() — $(o)2 / 500$()$(li)$(5)ZX Saber$() — $(o)1 / 500$()$(br2)A found Z Saber can also be tempered into a ZX Saber in any crafting grid: $(o)Z Saber + 1 Echo Shard + 1 Netherite Ingot$(). Enchantments, durability and custom names carry over intact."
+    }
+  ]
+}

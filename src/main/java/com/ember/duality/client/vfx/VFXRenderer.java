@@ -45,7 +45,8 @@ public final class VFXRenderer {
 
         // Route to sub-renderer
         switch (profile.getCategory()) {
-            case PARTICLE, TRAIL -> ParticleRenderer.emit(profile, context);
+            case PARTICLE -> ParticleRenderer.emit(profile, context);
+            case TRAIL -> TrailRenderer.start(profile, context);
             case AURA, ENTITY -> AuraRenderer.attach(profile, context);
             case AREA -> AreaRenderer.draw(profile, context);
             case CAMERA -> {} // Camera shake disabled completely for CombatFeel
@@ -64,7 +65,8 @@ public final class VFXRenderer {
 
         VFXCategory cat = av.profile.getCategory();
         switch (cat) {
-            case PARTICLE, TRAIL -> ParticleRenderer.stopLoop(vfxId.toString());
+            case PARTICLE -> ParticleRenderer.stopLoop(vfxId.toString());
+            case TRAIL -> TrailRenderer.stop(vfxId.toString());
             case AURA, ENTITY -> AuraRenderer.detach(av.profile, av.context);
             case CAMERA -> {}
         }
@@ -91,6 +93,9 @@ public final class VFXRenderer {
         cooldownTicks.clear();
         ParticleRenderer.clearAll();
         AuraRenderer.clearAll();
+        TrailRenderer.clearAll();
+        ScreenEffectRenderer.clearAll();
+        WorldEffectRenderer.clearAll();
     }
 
     @SubscribeEvent
@@ -103,6 +108,8 @@ public final class VFXRenderer {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+
+        ParticleRenderer.tickLoops();
 
         // Cooldown tick
         if (!cooldownTicks.isEmpty()) {

@@ -1,18 +1,24 @@
 package com.ember.duality.resonance;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.skill.controller.PlayerSkillController;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.common.MinecraftForge;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class ResonanceBonuses {
@@ -31,6 +37,74 @@ public final class ResonanceBonuses {
     private static final UUID HP_ID  = UUID.fromString("e1a2b3c4-6001-4000-8000-000000000004");
     private static final UUID TUF_ID = UUID.fromString("e1a2b3c4-6001-4000-8000-000000000006");
     private static final UUID KB_ID  = UUID.fromString("e1a2b3c4-6001-4000-8000-000000000007");
+
+    /** Internal cooldown for Equilibrium Conduit's Eclipse heal/mana refund (40 ticks = 2s). */
+    private static final long ECLIPSE_REFUND_COOLDOWN_TICKS = 40L;
+    private static final double ECLIPSE_MANA_REFUND = 12.0;
+    private static final float ECLIPSE_HEAL_AMOUNT = 2.0f;
+    /** Catalyst Flow brief mana regen boost: doubled regen for 60 ticks (3s), 80-tick (4s) cooldown. */
+    private static final int CATALYST_REGEN_TICKS = 60;
+    private static final int CATALYST_REGEN_COOLDOWN_TICKS = 80;
+    private static final Map<UUID, Long> LAST_ECLIPSE_REFUND_TICK = new ConcurrentHashMap<>();
+
+    /**
+     * Additive spell-power bonus from all active equipment sets and Elemental Pair Resonances.
+     * Read by {@code DamageEffect} so resonance sets empower spells alongside melee swings.
+     */
+    public static double spellPowerBonus(@Nullable Player player) {
+        if (player == null) return 0.0;
+        Set<ResourceLocation> active = ResonanceManager.getActive(player.getUUID());
+        if (active.isEmpty()) return 0.0;
+        double bonus = 0.0;
+        for (ResourceLocation id : active) {
+            bonus += switch (id.getPath()) {
+                case "divine_covenant", "isolation_oath" -> 0.15;
+                case "twilight_accord", "attuned_focus" -> 0.10;
+                case "dragon_ascension" -> 0.08;
+                default -> 0.0;
+            };
+        }
+        return bonus;
+    }
+
+    /** Mana-cost multiplier granted by Elemental Pair Resonances (0.90x with Attuned Focus). */
+    public static double manaCostMultiplier(@Nullable Player player) {
+        if (player == null) return 1.0;
+        return ResonanceManager.getActive(player.getUUID()).contains(ResonanceManager.ATTUNED_FOCUS)
+                ? 0.90
+                : 1.0;
+    }
+
+    /**
+     * Called when a player triggers an elemental reaction (resolved from {@code ReactionPreEvent} /
+     * {@code ReactionTriggeredEvent} inside {@code CodexManager}).
+     */
+    public static void onPlayerReactionTriggered(@Nonnull ServerPlayer player, @Nonnull ResourceLocation reactionId) {
+        Set<ResourceLocation> active = ResonanceManager.getActive(player.getUUID());
+        if (active.isEmpty()) return;
+
+        if ("eclipse".equals(reactionId.getPath()) && active.contains(ResonanceManager.EQUILIBRIUM_CONDUIT)) {
+            long now = player.level().getGameTime();
+            Long last = LAST_ECLIPSE_REFUND_TICK.get(player.getUUID());
+            if (last == null || now - last >= ECLIPSE_REFUND_COOLDOWN_TICKS || now < last) {
+                LAST_ECLIPSE_REFUND_TICK.put(player.getUUID(), now);
+                player.heal(ECLIPSE_HEAL_AMOUNT);
+                PlayerSkillController.grantMana(player, ECLIPSE_MANA_REFUND);
+            }
+        } else if (active.contains(ResonanceManager.CATALYST_FLOW)) {
+            PlayerSkillController.grantManaRegenBoost(player, CATALYST_REGEN_TICKS, CATALYST_REGEN_COOLDOWN_TICKS);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_ECLIPSE_REFUND_TICK.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStop(ServerStoppedEvent event) {
+        LAST_ECLIPSE_REFUND_TICK.clear();
+    }
 
     /**
      * The modifier id a given set uses for a given attribute.

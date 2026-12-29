@@ -1,6 +1,8 @@
 package com.ember.duality.element.network;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
@@ -49,10 +51,8 @@ public record ElementSnapshotPacket(
     }
 
     public static void handle(ElementSnapshotPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            // Client-side snapshot processing (updating canonical client cache)
-            ClientElementNetworkHandler.handleElementSnapshot(msg);
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                ClientElementNetworkHandler.handleElementSnapshot(msg)));
         ctx.get().setPacketHandled(true);
     }
 }

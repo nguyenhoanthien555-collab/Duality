@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:entity.warden.attack_impact",
+  "sound_id": "duality:element_earth_impact",
   "particle_id": "minecraft:ash",
   "target": "AREA",
   "effects": [
@@ -60,5 +60,12 @@
       }
     ]
   },
-  "tags": ["offense", "earth", "ritual", "area", "field", "displacement"]
+  "tags": [
+    "offense",
+    "earth",
+    "ritual",
+    "area",
+    "field",
+    "displacement"
+  ]
 }

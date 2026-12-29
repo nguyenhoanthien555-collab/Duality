@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:entity.lightning_bolt.impact",
+  "sound_id": "duality:element_lightning_release",
   "particle_id": "minecraft:electric_spark",
   "target": "CONE",
   "effects": [
@@ -35,5 +35,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "lightning", "sigil", "cone"]
+  "tags": [
+    "offense",
+    "lightning",
+    "sigil",
+    "cone"
+  ]
 }

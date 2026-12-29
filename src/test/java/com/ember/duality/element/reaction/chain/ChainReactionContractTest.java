@@ -58,9 +58,12 @@ class ChainReactionContractTest {
         assertFalse(ChainReactionRegistry.getAll().isEmpty(),
                 "the registrar shipped no rules; the subsystem is dead again");
 
+        assertEquals(9, ChainReactionRegistry.getAll().size(),
+                "the registrar must ship all 9 curated cascades");
+
         List<ChainReactionRule> firestormFollowUps = ChainReactionRegistry.lookup(duality("firestorm"));
         assertEquals(1, firestormFollowUps.size(),
-                "firestorm must index exactly its one shipped follow-up");
+                "firestorm must index its one shipped follow-up");
 
         ChainReactionRule rule = firestormFollowUps.get(0);
         assertEquals(duality("firestorm_reignites_burning"), rule.getId());
@@ -69,6 +72,17 @@ class ChainReactionContractTest {
         assertEquals(0.35f, rule.getProbability(), 1e-6, "the shipped cascade must stay sub-1.0 probability");
         assertEquals(10, rule.getDelayTicks(), "the shipped cascade must be delayed, not instantaneous");
         assertFalse(rule.isAllowRepeat(), "a shipped cascade link must not revisit a reaction already in the chain");
+
+        for (ChainReactionRule shipped : ChainReactionRegistry.getAll()) {
+            assertTrue(shipped.getProbability() >= 0.20f && shipped.getProbability() <= 0.35f,
+                    shipped.getId() + " probability must stay in the low-noise 0.20-0.35 band");
+            assertTrue(shipped.getDelayTicks() >= 6 && shipped.getDelayTicks() <= 12,
+                    shipped.getId() + " delay must stay in the crisp 6-12 tick band");
+            assertFalse(shipped.isAllowRepeat(),
+                    shipped.getId() + " must not allow repeating a reaction already in the chain");
+        }
+        assertEquals(2, ChainReactionRegistry.lookup(duality("eclipse")).size(),
+                "eclipse must branch into collapse and void_current");
     }
 
     @Test

@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -201,20 +202,24 @@ public final class ReactionManager {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            UUID uuid = event.getEntity().getUUID();
-            COOLDOWNS.remove(uuid);
-            PROCESSING_ENTITIES.remove(uuid);
-        }
+        if (event.getEntity() == null || event.getEntity().level().isClientSide()) return;
+        UUID uuid = event.getEntity().getUUID();
+        COOLDOWNS.remove(uuid);
+        PROCESSING_ENTITIES.remove(uuid);
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
-            UUID uuid = entity.getUUID();
-            COOLDOWNS.remove(uuid);
-            PROCESSING_ENTITIES.remove(uuid);
-        }
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) return;
+        UUID uuid = entity.getUUID();
+        COOLDOWNS.remove(uuid);
+        PROCESSING_ENTITIES.remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        COOLDOWNS.clear();
+        PROCESSING_ENTITIES.clear();
     }
 
     public static boolean isCoolingDown(UUID entityUuid, ResourceLocation reactionId, long currentTime) {

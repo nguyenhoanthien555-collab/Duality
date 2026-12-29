@@ -929,24 +929,33 @@ def compute_display_transforms(meshes: List[PolyMeshBuilder]) -> dict:
     ground_pts = gp + ground_t / 16.0
 
     # Hand grip center sits at y = 3.15 Bedrock units (middle of cyber-tsuka grip!)
-    # Vanilla handheld grip anchor in 3rd person: (0, -0.04, 0.08); vertical blade uses rz=14 (matches vanilla 55-45=10..14!)
-    tp_rot_r = [0, -90, 14]
+    # In SaberMeshQuads internal space (x_i = -x_b / 16): cutting edge & longer front tsuba wing
+    # sit at +X_i (-X_b). Ry(+90) maps +X_i -> -Z (forward away from the player!) and -X_i (spine)
+    # -> +Z (backward). Rz(-14) before Ry(+90) tilts the blade forward along -Z!
+    def clean_zero(val: float) -> float:
+        r = round(float(val), 3)
+        return 0.0 if r == 0.0 else r
+
+    tp_rot_r = [0.0, 90.0, -14.0]
     tp_scale = 0.68  # 30.25/16 * 0.68 = 1.286 blocks total — heroic!
     tp_r_tf, tp_pts = grip_transform(tp_rot_r, tp_scale, 3.15, (0.0, -0.03, 0.07))
+    tp_r_tf["translation"] = [clean_zero(v) for v in tp_r_tf["translation"]]
     tp_l_tf = {
-        "rotation": [0, 90, -14],
-        "translation": [-tp_r_tf["translation"][0], tp_r_tf["translation"][1], tp_r_tf["translation"][2]],
-        "scale": tp_r_tf["scale"],
+        "rotation": [0.0, -90.0, 14.0],
+        "translation": [clean_zero(-tp_r_tf["translation"][0]), tp_r_tf["translation"][1], tp_r_tf["translation"][2]],
+        "scale": list(tp_r_tf["scale"]),
     }
 
-    # First-person right hand: crisp upright katana angled slightly forward on right side of view
-    fp_rot_r = [0, -90, 12]
+    # First-person right hand: crisp upright katana angled forward on right side of view,
+    # cutting edge & longer front tsuba wing facing forward (z < 0), tip sweeping slightly up/forward.
+    fp_rot_r = [0.0, 90.0, -12.0]
     fp_scale = 0.56
     fp_r_tf, fp_pts = grip_transform(fp_rot_r, fp_scale, 3.15, (0.07, -0.04, -0.01))
+    fp_r_tf["translation"] = [clean_zero(v) for v in fp_r_tf["translation"]]
     fp_l_tf = {
-        "rotation": [0, 90, -12],
-        "translation": [-fp_r_tf["translation"][0], fp_r_tf["translation"][1], fp_r_tf["translation"][2]],
-        "scale": fp_r_tf["scale"],
+        "rotation": [0.0, -90.0, 12.0],
+        "translation": [clean_zero(-fp_r_tf["translation"][0]), fp_r_tf["translation"][1], fp_r_tf["translation"][2]],
+        "scale": list(fp_r_tf["scale"]),
     }
 
     head_tf, head_pts = center_transform([0, 0, -45], 0.55, target_center=np.array([0.0, 0.55, 0.0]))
@@ -961,6 +970,42 @@ def compute_display_transforms(meshes: List[PolyMeshBuilder]) -> dict:
         "fixed": fixed_tf,
         "head": head_tf,
     }
+
+    # Mathematical orientation verification in exact SaberMeshQuads + ItemTransform space
+    def xform_bedrock_pt(bedrock_pt, tf):
+        p = np.array([-bedrock_pt[0] / 16.0, bedrock_pt[1] / 16.0, bedrock_pt[2] / 16.0]) + geo_offset
+        R = _rot_xyz(*tf["rotation"])
+        t = np.asarray(tf["translation"], dtype=np.float64) / 16.0
+        s = np.asarray(tf["scale"], dtype=np.float64)
+        return (R @ p) * s + t
+
+    y_mid, xc_mid, we_mid, ws_mid, _ = blade_centerline_and_dims(0.5, aura=False)
+    y_tip, xc_tip, _, _, _ = blade_centerline_and_dims(1.0, aura=False)
+    guard_front_wing_b = (-2.38, 5.92, 0.0)
+    guard_back_wing_b = (1.52, 5.74, 0.0)
+    mid_edge_b = (xc_mid - we_mid, y_mid, 0.0)
+    mid_spine_b = (xc_mid + ws_mid, y_mid, 0.0)
+    grip_center_b = (0.0, 3.15, 0.0)
+    blade_tip_b = (xc_tip, y_tip, 0.0)
+
+    print("=== ORIENTATION VERIFICATION (forward = -Z) ===")
+    for name, tf in [("1P_right", fp_r_tf), ("3P_right", tp_r_tf)]:
+        g_front = xform_bedrock_pt(guard_front_wing_b, tf)
+        g_back = xform_bedrock_pt(guard_back_wing_b, tf)
+        m_edge = xform_bedrock_pt(mid_edge_b, tf)
+        m_spine = xform_bedrock_pt(mid_spine_b, tf)
+        grip = xform_bedrock_pt(grip_center_b, tf)
+        tip = xform_bedrock_pt(blade_tip_b, tf)
+        print(
+            f"  {name:8s}: rot={tf['rotation']} | guard_front_wing.z={g_front[2]:+.4f} "
+            f"(back.z={g_back[2]:+.4f}) | mid_edge.z={m_edge[2]:+.4f} < mid_spine.z={m_spine[2]:+.4f} "
+            f"| grip=({grip[0]:+.3f},{grip[1]:+.3f},{grip[2]:+.3f}) tip=({tip[0]:+.3f},{tip[1]:+.3f},{tip[2]:+.3f})"
+        )
+        assert g_front[2] < 0.0, f"{name}: guard_front_wing must point forward (z < 0), got {g_front[2]}"
+        assert g_front[2] < g_back[2], f"{name}: guard_front_wing must be forward of back wing"
+        assert m_edge[2] < m_spine[2], f"{name}: mid_edge must be more forward (smaller z) than mid_spine"
+        assert tip[1] > grip[1], f"{name}: blade tip must sweep above grip"
+        assert tip[2] < grip[2], f"{name}: blade tip must tilt forward (smaller z than grip)"
 
     print("=== TRANSFORMED BOUNDS (slot [0..1] = [-0.5..+0.5]) ===")
     for name, pts in [("gui", gui_pts), ("fixed", fixed_pts), ("ground", ground_pts), ("3P_right", tp_pts), ("1P_right", fp_pts), ("head", head_pts)]:

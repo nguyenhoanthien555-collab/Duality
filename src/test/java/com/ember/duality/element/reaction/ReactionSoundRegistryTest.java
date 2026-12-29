@@ -61,10 +61,11 @@ class ReactionSoundRegistryTest {
     private static final Path LANG_JSON =
             Path.of("src", "main", "resources", "assets", "duality", "lang", "en_us.json");
 
-    /** The nine family events and the six hazard burst cues, by their registry names. */
+    /** The ten family events and the six hazard burst cues, by their registry names. */
     private static final List<String> FAMILY_EVENTS = List.of(
-            "reaction_fire", "reaction_ice", "reaction_lightning", "reaction_earth", "reaction_wind",
-            "reaction_nature", "reaction_light", "reaction_darkness", "reaction_signature");
+            "reaction_fire", "reaction_water_steam", "reaction_ice", "reaction_lightning",
+            "reaction_earth", "reaction_wind", "reaction_nature", "reaction_light",
+            "reaction_darkness", "reaction_signature");
     private static final List<String> HAZARD_EVENTS = List.of(
             "hazard_bloom_core", "hazard_storm_cell", "hazard_magma_puddle", "hazard_vapor_cloud",
             "hazard_frost_spore", "hazard_spore_battery");
@@ -138,7 +139,7 @@ class ReactionSoundRegistryTest {
         // Representative calls, one per design decision the family logic rests on. The full
         // bijection is pinned above; these pin that the *assignment* itself is deliberate.
         String[][] calls = new String[][]{
-                {"steam", "REACTION_FIRE"},          // a quench is fire's story
+                {"steam", "REACTION_WATER_STEAM"},    // scalding steam hiss, not a fire roar
                 {"overcharge", "REACTION_LIGHTNING"}, // the electricity is the verb, not the fire
                 {"superconductor", "REACTION_LIGHTNING"}, // conduction is electric even on ice
                 {"frost_spore", "REACTION_ICE"},      // the spore rides the cold, not the green
@@ -160,21 +161,18 @@ class ReactionSoundRegistryTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Every family and hazard event is a 2-3 layer stack of vanilla cues")
-    void everyNewEventIsLayeredVanillaCues() throws IOException {
+    @DisplayName("Every family and hazard event points to a real shipped bespoke .ogg SFX")
+    void everyNewEventIsBespokeOgg() throws IOException {
         JsonObject sounds = json(SOUNDS_JSON);
         JsonObject lang = json(LANG_JSON);
 
         for (String event : FAMILY_EVENTS) {
-            assertLayeredVanilla(sounds, lang, event);
+            assertBespokeOgg(sounds, lang, event, "duality:reaction/");
         }
         for (String event : HAZARD_EVENTS) {
-            assertLayeredVanilla(sounds, lang, event);
+            assertBespokeOgg(sounds, lang, event, "duality:hazard/");
         }
 
-        // The registry side: every one of the fifteen names is a register() call in ModSounds, so
-        // the events exist as objects, not just as JSON. (SoundRegistryIntegrityTest pins the
-        // reverse direction - nothing in sounds.json that ModSounds does not register.)
         String registered = source(MOD_SOUNDS_SRC);
         for (String event : FAMILY_EVENTS) {
             assertTrue(registered.contains("register(\"" + event + "\")"),
@@ -232,7 +230,7 @@ class ReactionSoundRegistryTest {
         return ids;
     }
 
-    private static void assertLayeredVanilla(JsonObject sounds, JsonObject lang, String event) {
+    private static void assertBespokeOgg(JsonObject sounds, JsonObject lang, String event, String requiredPrefix) {
         JsonObject entry = sounds.getAsJsonObject(event);
         assertNotNull(entry, event + " is not defined in sounds.json, so playing it is silence");
 
@@ -243,21 +241,17 @@ class ReactionSoundRegistryTest {
                 event + "'s subtitle key " + key + " has no text in en_us.json");
 
         JsonArray layers = entry.getAsJsonArray("sounds");
-        assertTrue(layers.size() >= 2 && layers.size() <= 3,
-                event + " must stack 2-3 cues - one layer is a raw vanilla sound, four is mud");
-        for (JsonElement layer : layers) {
-            assertTrue(layer.isJsonObject(), event + " layer is not an object with parameters");
-            JsonObject l = layer.getAsJsonObject();
-            String name = l.get("name").getAsString();
-            assertTrue(name.startsWith("minecraft:"),
-                    event + " layer " + name + " is not a vanilla reference - the mod ships no "
-                            + ".ogg (AD6)");
-            assertEquals("event", l.get("type").getAsString(),
-                    event + " layer " + name + " must be an event reference - a file path to a "
-                            + "vanilla sound never resolves and plays as silence");
-            assertTrue(l.has("volume") && l.has("pitch"),
-                    event + " layer " + name + " must carry its own volume/pitch spread");
-        }
+        assertEquals(1, layers.size(),
+                event + " must map to a single bespoke .ogg clip (sounds.json arrays are random pools, not chords)");
+        JsonObject l = layers.get(0).getAsJsonObject();
+        String name = l.get("name").getAsString();
+        assertTrue(name.startsWith(requiredPrefix),
+                event + " must point under " + requiredPrefix + ", got: " + name);
+        Path oggPath = Path.of("src", "main", "resources", "assets", "duality", "sounds",
+                name.substring("duality:".length()) + ".ogg");
+        assertTrue(Files.isRegularFile(oggPath),
+                event + " references missing audio asset: " + oggPath);
+        assertTrue(l.has("volume"), event + " must declare volume");
     }
 
     private static JsonObject json(Path file) throws IOException {

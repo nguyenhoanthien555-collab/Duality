@@ -18,15 +18,22 @@ public class AddItemModifier extends LootModifier {
             codecStart(inst)
                     .and(ForgeRegistries.ITEMS.getCodec().fieldOf("item").forGetter(m -> m.item))
                     .and(Codec.FLOAT.fieldOf("chance").forGetter(m -> m.chance))
+                    .and(Codec.STRING.optionalFieldOf("saber_tier", "").forGetter(m -> m.saberTier))
                     .apply(inst, AddItemModifier::new));
 
     private final Item item;
     private final float chance;
+    private final String saberTier;
 
     public AddItemModifier(LootItemCondition[] conditions, Item item, float chance) {
+        this(conditions, item, chance, "");
+    }
+
+    public AddItemModifier(LootItemCondition[] conditions, Item item, float chance, String saberTier) {
         super(conditions);
         this.item = item;
         this.chance = chance;
+        this.saberTier = saberTier == null ? "" : saberTier;
     }
 
     /**
@@ -92,7 +99,12 @@ public class AddItemModifier extends LootModifier {
                     generatedLoot.add(new ItemStack(item));
                 }
             } else {
-                generatedLoot.add(new ItemStack(item));
+                ItemStack stack = new ItemStack(item);
+                if (!this.saberTier.isEmpty()
+                        && this.item == com.ember.duality.registry.ModItems.SECRET_SABER.get()) {
+                    com.ember.duality.saber.SaberTier.fromId(this.saberTier).applyTo(stack);
+                }
+                generatedLoot.add(stack);
             }
         }
         return generatedLoot;

@@ -59,8 +59,12 @@ public final class DamageEffect implements SkillEffect {
         dmg = context.scaledPower(dmg);
 
         double equipmentBonus = context.caster() != null ? EquipmentEffectEngine.skillDamageBonus(context.caster(), skill.getElementId()) : 0.0;
-        double boosted = dmg * (1.0 + equipmentBonus);
+        double resonanceBonus = context.caster() instanceof net.minecraft.world.entity.player.Player p
+                ? com.ember.duality.resonance.ResonanceBonuses.spellPowerBonus(p)
+                : 0.0;
+        double boosted = dmg * (1.0 + equipmentBonus + resonanceBonus);
 
+        // Direct element-hit multiplier (excludes reactionMultiplier so bosses are not double-reduced).
         float resMult = ResistanceManager.calculateMultiplier(target, skill.getElementId());
 
         // Elemental Monster matchup. Inert for every target that is not one: a non-monster has no declared

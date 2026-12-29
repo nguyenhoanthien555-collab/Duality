@@ -221,8 +221,10 @@ public class FrostSpore extends Entity {
             // setting, and the null target these calls used to pass crashed the server (the
             // overload dereferences its player unconditionally; it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                serverLevel.sendParticles(witness, ParticleTypes.SNOWFLAKE, true, getX(), surfaceY + 0.1, getZ(),
-                        PULSE_PARTICLE_COUNT, SPORE_RADIUS * 0.25, 0.12, SPORE_RADIUS * 0.25, 0.01);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    serverLevel.sendParticles(witness, ParticleTypes.SNOWFLAKE, true, getX(), surfaceY + 0.1, getZ(),
+                            PULSE_PARTICLE_COUNT, SPORE_RADIUS * 0.25, 0.12, SPORE_RADIUS * 0.25, 0.01);
+                }
             }
         }
 

@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -62,8 +63,16 @@ public final class ReactionEffectExecutor {
                 case DIRECT_DAMAGE -> {
                     float finalDamage = com.ember.duality.element.resistance.ReactionRules.calculateDamage(target, effectiveId, effect.getFloatParam());
                     if (finalDamage > 0.0f) {
+                        DamageSource damageSource = target.damageSources().magic();
+                        if (context.reactionContext() != null && context.reactionContext().source() != null) {
+                            UUID attackerId = context.reactionContext().source().entityId();
+                            if (attackerId != null && target.level() instanceof ServerLevel serverLevel
+                                    && serverLevel.getEntity(attackerId) instanceof LivingEntity attacker) {
+                                damageSource = target.damageSources().indirectMagic(attacker, attacker);
+                            }
+                        }
                         target.invulnerableTime = 0;
-                        target.hurt(target.damageSources().magic(), finalDamage);
+                        target.hurt(damageSource, finalDamage);
                     }
                 }
                 case HEAL -> {
@@ -77,7 +86,7 @@ public final class ReactionEffectExecutor {
                 case SET_FIRE -> {
                     int seconds = effect.getIntParam();
                     com.ember.duality.element.resistance.ResistanceProfile profile = com.ember.duality.element.resistance.ResistanceManager.getProfile(target);
-                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateMultiplier(target, effectiveId) * profile.getDamageOverTimeMultiplier();
+                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateReactionMultiplier(target, effectiveId) * profile.getDamageOverTimeMultiplier();
                     int finalSeconds = (int) Math.max(0, seconds * mult);
                     if (finalSeconds > 0) {
                         target.setSecondsOnFire(finalSeconds);
@@ -92,7 +101,7 @@ public final class ReactionEffectExecutor {
                 }
                 case SLOW -> {
                     double slowAmount = effect.getDoubleParam();
-                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateMultiplier(target, effectiveId);
+                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateReactionMultiplier(target, effectiveId);
                     double finalSlow = slowAmount * mult;
                     AttributeInstance attr = target.getAttribute(Attributes.MOVEMENT_SPEED);
                     if (attr != null && finalSlow < 0.0) {
@@ -104,7 +113,7 @@ public final class ReactionEffectExecutor {
                 }
                 case KNOCKBACK -> {
                     double strength = effect.getDoubleParam();
-                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateMultiplier(target, effectiveId);
+                    float mult = com.ember.duality.element.resistance.ResistanceManager.calculateReactionMultiplier(target, effectiveId);
                     double finalStrength = strength * mult;
                     if (finalStrength > 0.0) {
                         target.knockback(finalStrength, 0.5, 0.5);

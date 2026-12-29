@@ -272,13 +272,15 @@ public final class ReactionSplash {
                 dz = 0.0;
                 length = 1.0;
             }
+            // Vanilla LivingEntity.knockback(strength, ratioX, ratioZ) pushes opposite to (ratioX, ratioZ).
+            // With dx = origin - victim, +dx pushes outward (away from origin) and -dx pulls inward.
             double dirX = pullInward ? -dx / length : dx / length;
             double dirZ = pullInward ? -dz / length : dz / length;
             victim.knockback(strength, dirX, dirZ);
             if (onMoved != null) {
                 onMoved.accept(victim);
             }
-        });
+        }, author);
     }
 
     /**

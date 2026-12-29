@@ -19,9 +19,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Datapack reload listener loading Vision Skill Bindings from data/namespace/duality/vision_bindings/.
+ * @deprecated Legacy Vision Binding datapack reload listener — retired in favor of Element Charms.
+ * Retained as a harmless stub so references to {@link VisionBindingRegistry} keep compiling; no longer
+ * registers an {@link AddReloadListenerEvent} listener at startup.
  */
-@Mod.EventBusSubscriber(modid = Duality.MOD_ID)
+@Deprecated
 public final class VisionBindingLoader extends SimpleJsonResourceReloadListener {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -31,10 +33,8 @@ public final class VisionBindingLoader extends SimpleJsonResourceReloadListener 
         super(GSON, "duality/vision_bindings");
     }
 
-    @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(INSTANCE);
-        Duality.LOGGER.info("Registered VisionBindingLoader datapack reload listener.");
+        // Intentionally disabled: Vision bindings were replaced by Element Charms.
     }
 
     @Override

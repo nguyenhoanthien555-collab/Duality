@@ -5,14 +5,22 @@ import com.ember.duality.element.AfflictionSource;
 import com.ember.duality.element.ElementAffliction;
 import com.ember.duality.element.ElementConfig;
 import com.ember.duality.element.ElementStorage;
+import com.ember.duality.element.ElementStorageManager;
+import com.ember.duality.element.network.ElementNetwork;
+import com.ember.duality.element.network.ReactionTriggeredPacket;
 import com.ember.duality.element.reaction.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -46,8 +54,9 @@ public final class ChainReactionManager {
     }
 
     private record DelayedChainTask(
-            LivingEntity target,
-            ReactionContext reactionContext,
+            UUID targetUuid,
+            ResourceKey<Level> dimensionKey,
+            AfflictionSource source,
             ReactionResult result,
             ChainReactionNode currentNode,
             ChainReactionRule rule,
@@ -127,8 +136,17 @@ public final class ChainReactionManager {
             // Schedule delayed execution or execute immediately
             if (rule.getDelayTicks() > 0) {
                 long executeTime = entity.level().getGameTime() + rule.getDelayTicks();
+                AfflictionSource taskSource = context.source() != null ? context.source() : AfflictionSource.unknown();
                 synchronized (DELAYED_TASKS) {
-                    DELAYED_TASKS.add(new DelayedChainTask(entity, context, previousResult, currentNode, rule, executeTime));
+                    DELAYED_TASKS.add(new DelayedChainTask(
+                            entity.getUUID(),
+                            entity.level().dimension(),
+                            taskSource,
+                            previousResult,
+                            currentNode,
+                            rule,
+                            executeTime
+                    ));
                 }
             } else {
                 executeFollowUp(entity, context, previousResult, currentNode, rule, nextDefinition, state);
@@ -192,6 +210,23 @@ public final class ChainReactionManager {
                 com.ember.duality.element.reaction.effect.ReactionEffectExecutor.executeEffects(entity, result.effects(), effectContext);
             }
 
+            // Notify tracking clients so chained follow-ups render VFX and play audio
+            if (ElementConfig.enableReactionPackets == null || ElementConfig.enableReactionPackets.get()) {
+                ElementNetwork.sendTrackingAndSelf(
+                        entity,
+                        new ReactionTriggeredPacket(
+                                entity.getId(),
+                                entity.getX(),
+                                entity.getY(),
+                                entity.getZ(),
+                                nextDefinition.getId(),
+                                nextDefinition.getPrimaryElement(),
+                                nextDefinition.getSecondaryElement(),
+                                result.metadata()
+                        )
+                );
+            }
+
             // Elemental consumption
             boolean shouldRemovePrimary = result.consumePrimary() || nextDefinition.isRemovePrimary();
             boolean shouldRemoveSecondary = result.consumeSecondary() || nextDefinition.isRemoveSecondary();
@@ -216,11 +251,9 @@ public final class ChainReactionManager {
      * used, and where it does not minimal synthetic ones stand in so the executor sees the correct element
      * ids, source and game time. Storage and source are inherited from the parent context (both non-null).
      */
-    private static ReactionContext buildFollowUpContext(LivingEntity entity, ReactionContext parent, ReactionDefinition next, long now) {
-        ElementStorage storage = parent.storage();
-        AfflictionSource source = parent.source();
-        ResourceLocation primary = next.getPrimaryElement();
-        ResourceLocation secondary = next.getSecondaryElement();
+    private static ReactionContext buildPairContext(LivingEntity entity, ElementStorage storage, AfflictionSource source, ReactionDefinition def, long now) {
+        ResourceLocation primary = def.getPrimaryElement();
+        ResourceLocation secondary = def.getSecondaryElement();
 
         ElementAffliction existing = storage.getAffliction(primary);
         if (existing == null) {
@@ -233,6 +266,10 @@ public final class ChainReactionManager {
                 : new AfflictionSnapshot(secondary, 1, 1, 1, 1, source, now, null);
 
         return new ReactionContext(entity, existing, incoming, storage, now, source);
+    }
+
+    private static ReactionContext buildFollowUpContext(LivingEntity entity, ReactionContext parent, ReactionDefinition next, long now) {
+        return buildPairContext(entity, parent.storage(), parent.source(), next, now);
     }
 
     /**
@@ -279,59 +316,102 @@ public final class ChainReactionManager {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        MinecraftServer server = event.getServer();
+        if (server == null) return;
 
         List<DelayedChainTask> dueTasks = new ArrayList<>();
+        List<UUID> orphanedEntities = new ArrayList<>();
         synchronized (DELAYED_TASKS) {
             if (DELAYED_TASKS.isEmpty()) return;
 
             Iterator<DelayedChainTask> iterator = DELAYED_TASKS.iterator();
             while (iterator.hasNext()) {
                 DelayedChainTask task = iterator.next();
-                if (task.target().level().getGameTime() >= task.executeAtTime()) {
+                ServerLevel level = server.getLevel(task.dimensionKey());
+                if (level == null) {
+                    iterator.remove();
+                    orphanedEntities.add(task.targetUuid());
+                    continue;
+                }
+                if (level.getGameTime() >= task.executeAtTime()) {
                     iterator.remove();
                     dueTasks.add(task);
                 }
             }
+        }
+        for (UUID orphanedUuid : orphanedEntities) {
+            cleanupEntityData(orphanedUuid);
         }
 
         // Track the chains a due link touched so each is offered termination once, after the whole batch
         // ran. Terminating inside the loop could finish a chain while a sibling due link of the same chain
         // is still waiting its turn in this batch.
         Map<UUID, ChainState> touched = new HashMap<>();
+        Map<UUID, LivingEntity> touchedEntities = new HashMap<>();
         for (DelayedChainTask task : dueTasks) {
             ChainState state = ACTIVE_CHAINS.get(task.currentNode().chainId());
-            if (state != null && task.target().isAlive()) {
-                ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
-                if (nextDef != null) {
-                    executeFollowUp(task.target(), task.reactionContext(), task.result(), task.currentNode(), task.rule(), nextDef, state);
-                    touched.putIfAbsent(state.chainId, state);
-                }
+            if (state == null) {
+                continue;
+            }
+            ServerLevel level = server.getLevel(task.dimensionKey());
+            if (level == null) {
+                cleanupEntityData(task.targetUuid());
+                continue;
+            }
+            if (!(level.getEntity(task.targetUuid()) instanceof LivingEntity target) || !target.isAlive()) {
+                cleanupEntityData(task.targetUuid());
+                continue;
+            }
+            ElementStorage storage = ElementStorageManager.get(task.targetUuid());
+            if (storage == null) {
+                cleanupEntityData(task.targetUuid());
+                continue;
+            }
+            ReactionDefinition nextDef = ReactionRegistry.get(task.rule().getNextReactionId());
+            if (nextDef != null) {
+                long now = level.getGameTime();
+                ReactionContext reconstructedParent = buildPairContext(
+                        target, storage, task.source(), task.currentNode().reaction(), now);
+                executeFollowUp(target, reconstructedParent, task.result(), task.currentNode(), task.rule(), nextDef, state);
+                touched.putIfAbsent(state.chainId, state);
+                touchedEntities.putIfAbsent(state.chainId, target);
             }
         }
 
-        for (DelayedChainTask task : dueTasks) {
-            ChainState state = touched.get(task.currentNode().chainId());
-            if (state != null && !state.terminated) {
-                maybeTerminate(task.target(), state);
+        for (Map.Entry<UUID, ChainState> entry : touched.entrySet()) {
+            ChainState state = entry.getValue();
+            LivingEntity target = touchedEntities.get(entry.getKey());
+            if (state != null && !state.terminated && target != null) {
+                maybeTerminate(target, state);
             }
         }
     }
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            cleanupEntityData(event.getEntity().getUUID());
-        }
+        if (event.getEntity() == null || event.getEntity().level().isClientSide()) return;
+        cleanupEntityData(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
-            cleanupEntityData(entity.getUUID());
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) return;
+        cleanupEntityData(entity.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        synchronized (DELAYED_TASKS) {
+            DELAYED_TASKS.clear();
         }
+        ACTIVE_CHAINS.clear();
+        ACTIVE_CHAINS_PER_ENTITY.clear();
     }
 
     private static void cleanupEntityData(UUID entityUuid) {
+        synchronized (DELAYED_TASKS) {
+            DELAYED_TASKS.removeIf(task -> entityUuid.equals(task.targetUuid()));
+        }
         Set<UUID> chains = ACTIVE_CHAINS_PER_ENTITY.remove(entityUuid);
         if (chains != null) {
             for (UUID chainId : chains) {

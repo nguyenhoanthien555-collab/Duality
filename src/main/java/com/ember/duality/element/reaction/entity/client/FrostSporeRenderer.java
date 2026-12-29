@@ -13,20 +13,12 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link FrostSpore}: the coded ice-flower patch - a pale mint crust ring with a
- * faint frozen floor inside it and a cold mist shell breathing above, drawn as additive geometry
- * through {@link ReactionRenderTypes#REACTION_GLOW} - depth-tested against the real world, so it
- * no longer reads through blocks - rather than particles so the patch reads at every particle
- * setting. The 2026-09-15 motif split gave the frost patch its own silhouette: a bright crust
- * with a mist, where the magma puddle is a filled hot pool - the two floor hazards no longer
- * read as recolours of one another - and the radii came down with the global tone-down to a
- * scaled echo of the seeding radius. The patch pulses on the one-per-second cadence, so the
- * chill's heartbeat is visible from a distance. The forced snowflake and spore accents in the
- * patch's client tick supply the flora on top.
+ * Renderer for {@link FrostSpore}: a delicate faceted ice-flower crystal cluster inside a soft,
+ * low-alpha frost halo rim echoing {@link FrostSpore#SPORE_RADIUS}. Gentle, airy, and fades out
+ * cleanly before despawn.
  */
 public class FrostSporeRenderer extends EntityRenderer<FrostSpore> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/powder_snow.png");
 
@@ -50,19 +42,35 @@ public class FrostSporeRenderer extends EntityRenderer<FrostSpore> {
         PoseStack.Pose pose = poseStack.last();
         float time = entity.tickCount + partialTicks;
 
-        // The pulse rides the patch's one-per-second cadence: one breath per chill.
-        float cadence = 0.5f + 0.5f * Mth.sin(time * 0.12f);
+        int remaining = entity.getRemainingTicks();
+        float fadeOut = Mth.clamp(remaining / 20.0f, 0.0f, 1.0f);
+        float fadeIn = Mth.clamp(time / 6.0f, 0.0f, 1.0f);
+        float fade = fadeIn * fadeOut;
+        float cadence = 0.5f + 0.5f * Mth.sin(time * 0.14f);
 
-        // The frozen floor: a faint wash inside the crust, a scaled echo of the seeding radius.
-        double crust = FrostSpore.SPORE_RADIUS * FrostSpore.VISUAL_RADIUS_SCALE;
-        ReactionShapes.disc(pose, consumer, 0.04, crust, 22,
-                0.65f, 0.95f, 0.85f, 0.05f + 0.03f * cadence);
-        // The crust itself: the patch's bright edge - a frozen ring, not a glowing plate.
-        ReactionShapes.ring(pose, consumer, 0.05, crust - 0.16, crust, 22,
-                0.75f, 1.00f, 0.92f, 0.10f + 0.10f * cadence);
-        // The cold mist breathing above the patch, so it reads as flora that happens to be frozen.
-        ReactionShapes.sphereShell(pose, consumer, 0.3, 0.5, 6, 12,
-                0.70f, 0.95f, 0.90f, 0.05f + 0.03f * cadence);
+        double radius = FrostSpore.SPORE_RADIUS * FrostSpore.VISUAL_RADIUS_SCALE;
+
+        // Soft feathered frost ground wash.
+        ReactionShapes.softHaloDisc(pose, consumer, 0.04, radius * 0.94, 20,
+                0.56f, 0.92f, 0.92f, (0.16f + 0.06f * cadence) * fade);
+
+        // Crisp thin outer frost halo ring.
+        ReactionShapes.softHaloRing(pose, consumer, 0.05, radius - 0.18, radius + 0.08, 22,
+                0.68f, 0.98f, 0.96f, (0.28f + 0.10f * cadence) * fade);
+
+        // Delicate ice-flower crystal cluster at center.
+        for (int i = 0; i < 3; i++) {
+            double a = Math.PI * 2 * i / 3.0 + time * 0.015;
+            double dist = 0.14;
+            ReactionShapes.crystalSpike(pose, consumer,
+                    Math.cos(a) * dist, 0.04, Math.sin(a) * dist,
+                    Math.cos(a) * 0.42, 0.90, Math.sin(a) * 0.42,
+                    0.42 + 0.06 * cadence, 0.068, 4,
+                    0.66f, 0.96f, 0.98f, (0.36f + 0.08f * cadence) * fade);
+        }
+        ReactionShapes.bipyramid(pose, consumer, 0.0, 0.28 + 0.03 * cadence, 0.0,
+                0.105, 0.18, 6, time * 0.04,
+                0.76f, 1.00f, 0.98f, (0.34f + 0.08f * cadence) * fade);
     }
 
     @Nonnull

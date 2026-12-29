@@ -46,14 +46,32 @@ public final class ElementRegistry {
         return id != null && REGISTRY.containsKey(id);
     }
 
+    /** Canonical built-in element alignments shared by registry setup and headless lookups. */
+    private static final Map<ResourceLocation, String> BUILT_IN_ALIGNMENTS = Map.of(
+            ElementIds.FIRE, ALIGNMENT_DARK,
+            ElementIds.ICE, ALIGNMENT_DARK,
+            ElementIds.DARKNESS, ALIGNMENT_DARK,
+            ElementIds.WATER, ALIGNMENT_LIGHT,
+            ElementIds.EARTH, ALIGNMENT_LIGHT,
+            ElementIds.NATURE, ALIGNMENT_LIGHT,
+            ElementIds.LIGHTNING, ALIGNMENT_LIGHT,
+            ElementIds.LIGHT, ALIGNMENT_LIGHT,
+            ElementIds.WIND, ALIGNMENT_NEUTRAL
+    );
+
     /**
      * Returns the Light/Dark/Neutral alignment of an element.
-     * Unknown elements and elements registered without an alignment property fall back to neutral.
+     * Falls back to the canonical built-in alignment when queried before {@link #onCommonSetup}
+     * (e.g. headless unit tests), and to neutral for unknown elements.
      */
     public static String getAlignment(@Nullable ResourceLocation id) {
-        ElementDefinition def = id != null ? REGISTRY.get(id) : null;
-        String alignment = def != null ? def.getProperty(ALIGNMENT_KEY) : null;
-        return alignment != null ? alignment : ALIGNMENT_NEUTRAL;
+        if (id == null) return ALIGNMENT_NEUTRAL;
+        ElementDefinition def = REGISTRY.get(id);
+        if (def != null) {
+            String alignment = def.getProperty(ALIGNMENT_KEY);
+            return alignment != null ? alignment : ALIGNMENT_NEUTRAL;
+        }
+        return BUILT_IN_ALIGNMENTS.getOrDefault(id, ALIGNMENT_NEUTRAL);
     }
 
     public static Collection<ElementDefinition> getAll() {
@@ -97,21 +115,21 @@ public final class ElementRegistry {
         ResourceLocation tagDivine = new ResourceLocation(Duality.MOD_ID, "divine");
         ResourceLocation tagCorrupt = new ResourceLocation(Duality.MOD_ID, "corrupt");
 
-        // Fire (5s = 100t)
+        // Fire (5s = 100t) - STACK up to 5 (ramping burn DoT + Ignition burst at 5 stacks)
         register(ElementDefinition.builder(ElementIds.FIRE)
                 .displayNameKey("element.duality.fire")
                 .color(0xFFFF4500)
                 .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.REFRESH)
+                .stackingBehavior(StackingBehavior.STACK)
                 .priority(10)
                 .addTag(tagOffensive)
                 .addTag(tagElemental)
                 .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
-        // Water (7s = 140t)
+        // Water (7s = 140t) - REFRESH (Soaked/Conductive status)
         register(ElementDefinition.builder(ElementIds.WATER)
                 .displayNameKey("element.duality.water")
                 .color(0xFF1E90FF)
@@ -125,7 +143,7 @@ public final class ElementRegistry {
                 .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Lightning (4s = 80t)
+        // Lightning (4s = 80t) - REFRESH (4 crisp 20t shock ticks + arc-jump)
         register(ElementDefinition.builder(ElementIds.LIGHTNING)
                 .displayNameKey("element.duality.lightning")
                 .color(0xFFFFD700)
@@ -139,35 +157,35 @@ public final class ElementRegistry {
                 .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Ice (5s = 100t)
+        // Ice (5s = 100t) - STACK up to 5 (Chill slow + Brittle vulnerability)
         register(ElementDefinition.builder(ElementIds.ICE)
                 .displayNameKey("element.duality.ice")
                 .color(0xFF00FFFF)
                 .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.REFRESH)
+                .stackingBehavior(StackingBehavior.STACK)
                 .priority(8)
                 .addTag(tagStatus)
                 .addTag(tagElemental)
                 .property(ALIGNMENT_KEY, ALIGNMENT_DARK)
                 .build());
 
-        // Earth (5s = 100t)
+        // Earth (5s = 100t) - INTENSIFY (poise/KB resist on allies; gravity/poise-break on hostiles)
         register(ElementDefinition.builder(ElementIds.EARTH)
                 .displayNameKey("element.duality.earth")
                 .color(0xFF8B4513)
                 .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.REFRESH)
+                .stackingBehavior(StackingBehavior.INTENSIFY)
                 .priority(6)
                 .addTag(tagElemental)
                 .addTag(tagStatus)
                 .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Wind (3s = 60t)
+        // Wind (3s = 60t) - REFRESH (catalyst + ally haste + hostile KB amp)
         register(ElementDefinition.builder(ElementIds.WIND)
                 .displayNameKey("element.duality.wind")
                 .color(0xFF87CEEB)
@@ -181,7 +199,7 @@ public final class ElementRegistry {
                 .property(ALIGNMENT_KEY, ALIGNMENT_NEUTRAL)
                 .build());
 
-        // Nature (5s = 100t)
+        // Nature (5s = 100t) - REFRESH (entangle on hostiles + Thorn Sap)
         register(ElementDefinition.builder(ElementIds.NATURE)
                 .displayNameKey("element.duality.nature")
                 .color(0xFF3CB371)
@@ -195,28 +213,28 @@ public final class ElementRegistry {
                 .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Light (5s = 100t)
+        // Light (5s = 100t) - INTENSIFY (Illuminated on all enemies, cleanse on allies)
         register(ElementDefinition.builder(ElementIds.LIGHT)
                 .displayNameKey("element.duality.light")
                 .color(0xFFFFF8DC)
                 .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.REFRESH)
+                .stackingBehavior(StackingBehavior.INTENSIFY)
                 .priority(15)
                 .addTag(tagDivine)
                 .addTag(tagSupport)
                 .property(ALIGNMENT_KEY, ALIGNMENT_LIGHT)
                 .build());
 
-        // Darkness (5s = 100t)
+        // Darkness (5s = 100t) - STACK up to 5 (hybrid flat + % armor shred + healing cut)
         register(ElementDefinition.builder(ElementIds.DARKNESS)
                 .displayNameKey("element.duality.darkness")
                 .color(0xFF4B0082)
                 .defaultDuration(100)
                 .maxStacks(5)
                 .maxIntensity(10)
-                .stackingBehavior(StackingBehavior.REFRESH)
+                .stackingBehavior(StackingBehavior.STACK)
                 .priority(15)
                 .addTag(tagCorrupt)
                 .addTag(tagOffensive)

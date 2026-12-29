@@ -5,13 +5,21 @@ import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.element.AfflictionSnapshot;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.element.ElementRegistry;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.monster.WitherSkeleton;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 
@@ -41,20 +49,6 @@ public final class ElementMatchupCalculator {
         DARK,
         NEUTRAL
     }
-
-    private static final Set<ResourceLocation> LIGHT_ELEMENTS = Set.of(
-            new ResourceLocation(Duality.MOD_ID, "water"),
-            new ResourceLocation(Duality.MOD_ID, "earth"),
-            new ResourceLocation(Duality.MOD_ID, "nature"),
-            new ResourceLocation(Duality.MOD_ID, "lightning"),
-            new ResourceLocation(Duality.MOD_ID, "light")
-    );
-
-    private static final Set<ResourceLocation> DARK_ELEMENTS = Set.of(
-            new ResourceLocation(Duality.MOD_ID, "fire"),
-            new ResourceLocation(Duality.MOD_ID, "ice"),
-            new ResourceLocation(Duality.MOD_ID, "darkness")
-    );
 
     private ElementMatchupCalculator() {}
 
@@ -137,20 +131,22 @@ public final class ElementMatchupCalculator {
     public static final float MAX_AURA_VULNERABILITY = 0.40f;
 
     /**
-     * Which element an aura leaves the carrier open to. Stored symmetrically so lookup needs no ordering.
+     * Which elements an aura leaves the carrier open to.
      *
-     * <p>Only Fire and Water. The remaining seven have no vulnerability pairing, because the design does not
-     * define one for them and filling the table for symmetry's sake would invent seven interactions the rest
-     * of the mod knows nothing about.
+     * <p>Burning opens to Water; Wet (Soaked/Conductive) opens to Fire, plus gently to Lightning and
+     * Ice so being soaked matters beyond Steam. Kept strictly under {@link #MAX_AURA_VULNERABILITY}
+     * and separate from {@link #OPPOSED_ELEMENTS}.
      */
-    private static final Map<ResourceLocation, ResourceLocation> AURA_VULNERABILITIES = Map.of(
-            ElementIds.FIRE, ElementIds.WATER,
-            ElementIds.WATER, ElementIds.FIRE
+    private static final Map<ResourceLocation, Set<ResourceLocation>> AURA_VULNERABILITIES = Map.of(
+            ElementIds.FIRE, Set.of(ElementIds.WATER),
+            ElementIds.WATER, Set.of(ElementIds.FIRE, ElementIds.LIGHTNING, ElementIds.ICE)
     );
 
     /** Whether carrying {@code aura} makes an entity more vulnerable to {@code attackElement}. */
     public static boolean opensVulnerability(@Nullable ResourceLocation aura, @Nullable ResourceLocation attackElement) {
-        return aura != null && attackElement != null && attackElement.equals(AURA_VULNERABILITIES.get(aura));
+        if (aura == null || attackElement == null) return false;
+        Set<ResourceLocation> opened = AURA_VULNERABILITIES.get(aura);
+        return opened != null && opened.contains(attackElement);
     }
 
     /**
@@ -263,14 +259,16 @@ public final class ElementMatchupCalculator {
     }
 
     /**
-     * Maps an element ID to its corresponding alignment.
+     * Maps an element ID to its corresponding alignment via {@link ElementRegistry#getAlignment(ResourceLocation)}.
      */
     @Nonnull
     public static Alignment getElementAlignment(@Nullable ResourceLocation elementId) {
         if (elementId == null) return Alignment.NEUTRAL;
-        if (LIGHT_ELEMENTS.contains(elementId)) return Alignment.LIGHT;
-        if (DARK_ELEMENTS.contains(elementId)) return Alignment.DARK;
-        return Alignment.NEUTRAL;
+        return switch (ElementRegistry.getAlignment(elementId)) {
+            case ElementRegistry.ALIGNMENT_LIGHT -> Alignment.LIGHT;
+            case ElementRegistry.ALIGNMENT_DARK -> Alignment.DARK;
+            default -> Alignment.NEUTRAL;
+        };
     }
 
     /**
@@ -312,9 +310,19 @@ public final class ElementMatchupCalculator {
             return Alignment.LIGHT;
         }
 
-        // Default hostile mobs to DARK element affinity
+        // Default only inherently dark/abyssal hostiles to DARK; generic Enemy defaults to NEUTRAL
+        // so Light-aligned players do not silently deal 2x melee damage to every vanilla mob.
         if (entity instanceof Enemy) {
-            return Alignment.DARK;
+            if (entity instanceof WitherBoss
+                    || entity instanceof WitherSkeleton
+                    || entity instanceof Warden
+                    || entity instanceof WardenDragonEntity
+                    || entity instanceof EnderDragon
+                    || entity instanceof Phantom
+                    || entity instanceof EnderMan) {
+                return Alignment.DARK;
+            }
+            return Alignment.NEUTRAL;
         }
 
         return Alignment.NEUTRAL;

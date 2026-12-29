@@ -126,6 +126,24 @@ public final class MasteryCatalog {
                 "Wielder the Arbiter Waited For",
                 "They brought Balance to the one who created it.",
                 List.of("duality:arbiter", "duality:relic_memory_arbiter"));
+
+        // ===== THE ELEMENTAL LINE =====
+        // Discovery and focus-craft milestones tying the 36-reaction matrix and Sigil/Ritual tier
+        // into the curated Mastery catalog without granting stats.
+
+        add("reaction_alchemist", "Reaction Alchemist",
+                "Uncover the hidden responses of the nine elements.",
+                "Discover 12 Reaction entries in the Codex",
+                "Alchemist of the Matrix",
+                "Every clash of elements leaves a formula behind.",
+                List.of());
+
+        add("focus_artificer", "Focus Artificer",
+                "Ascend beyond basic Charms into Sigils and Rituals.",
+                "Craft or equip a Sigil or Ritual",
+                "Artificer of Focus",
+                "A Charm asks for a gesture; a Ritual asks for stillness.",
+                List.of());
     }
 
     private static void add(String path, String title, String description, String requirement,

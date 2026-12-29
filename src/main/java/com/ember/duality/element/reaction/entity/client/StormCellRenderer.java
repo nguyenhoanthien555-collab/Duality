@@ -13,21 +13,12 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link StormCell}: the coded storm column - a slim translucent wall of pale
- * storm-blue with three arc bands rotating around it and a charged heart at its centre, all
- * drawn as additive geometry through {@link ReactionRenderTypes#REACTION_GLOW} - depth-tested
- * against the real world, so the column no longer reads through blocks when standing inside the
- * vortex (the 2026-09-15 owner report) - rather than particles so the hazard reads at every
- * particle setting.
- *
- * <p>The 2026-09-15 tone-down slimmed the column to a whisker of the old wall and shortened it,
- * because the storm is the one hazard whose zap reaches far past its visible body: the ground
- * ring keeps marking the zap's <em>true</em> radius - it is the only honest reach telegraph left
- * in the family, so it stays at {@link StormCell#ZAP_RADIUS} while everything else shrank.
+ * Renderer for {@link StormCell}: a muted translucent storm-cloud puff with a subtle dark shadow
+ * cap, swirling wind ribbons, snappy micro-lightning forks, and a faint honest ground telegraph
+ * marking {@link StormCell#ZAP_RADIUS}.
  */
 public class StormCellRenderer extends EntityRenderer<StormCell> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/item/lightning_rod.png");
 
@@ -47,32 +38,48 @@ public class StormCellRenderer extends EntityRenderer<StormCell> {
     ) {
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
 
-        VertexConsumer consumer = buffer.getBuffer(ReactionRenderTypes.REACTION_GLOW);
         PoseStack.Pose pose = poseStack.last();
         float time = entity.tickCount + partialTicks;
+        float fadeIn = Mth.clamp(time / 6.0f, 0.0f, 1.0f);
+        float fadeOut = Mth.clamp(entity.getRemainingTicks() / 18.0f, 0.0f, 1.0f);
+        float fade = fadeIn * fadeOut;
+        float breathe = 0.5f + 0.5f * Mth.sin(time * 0.16f);
 
-        float breathe = 0.55f + 0.20f * Mth.sin(time * 0.15f);
-        double columnRadius = StormCell.ZAP_RADIUS * 0.28;
+        double coreRadius = StormCell.ZAP_RADIUS * 0.24;
 
-        // The storm wall: slim, short, translucent, breathing.
-        ReactionShapes.cylinderWall(pose, consumer, 0.05, 1.25, columnRadius, 18,
-                0.45f, 0.70f, 1.00f, 0.05f + 0.03f * breathe);
+        // Pass 1: subtle muted storm-cloud shadow cap.
+        VertexConsumer dark = buffer.getBuffer(ReactionRenderTypes.REACTION_DARK_CORE);
+        ReactionShapes.sphereShellSingle(pose, dark, 1.25, coreRadius * 0.92, 5, 10,
+                0.08f, 0.12f, 0.22f, 0.48f * fade);
 
-        // Three rotating arc bands, stacked up the column - the storm's restless motion.
-        for (int i = 0; i < 3; i++) {
-            double start = time * 0.6 + Math.PI * 2 * i / 3.0;
-            ReactionShapes.arc(pose, consumer, 0.3 + i * 0.3, columnRadius, 0.14, start, Math.PI * 0.5, 7,
-                    0.55f, 0.80f, 1.00f, 0.15f + 0.10f * breathe);
+        // Pass 2: soft cloud shell, wind ribbons, micro-lightning forks, and faint ground reach rim.
+        VertexConsumer glow = buffer.getBuffer(ReactionRenderTypes.REACTION_GLOW);
+        ReactionShapes.sphereShellSingle(pose, glow, 1.18, coreRadius * (0.98 + 0.06 * breathe), 6, 10,
+                0.42f, 0.68f, 0.96f, (0.20f + 0.06f * breathe) * fade);
+
+        // Twin slanted swirling wind ribbons orbiting inside the vortex.
+        for (int i = 0; i < 2; i++) {
+            double start = time * 0.24 + Math.PI * i;
+            ReactionShapes.curvedRibbon(pose, glow, 0.60 + i * 0.34, coreRadius * (0.95 + 0.14 * i),
+                    0.13, start, Math.PI * 0.85, i == 0 ? 0.24 : -0.22, 12,
+                    0.50f, 0.80f, 1.00f, (0.32f + 0.08f * breathe) * fade);
         }
 
-        // The charged heart, riding up and down the column.
-        ReactionShapes.sphereShell(pose, consumer, 0.45 + 0.04f * Mth.sin(time * 0.3f), 0.15, 5, 8,
-                0.75f, 0.90f, 1.00f, 0.28f);
+        // Occasional snappy micro-lightning fork inside the cell column.
+        int phaseSlot = (int) (time * 0.65);
+        boolean forkActive = ((entity.getId() + phaseSlot) % 3) != 0;
+        if (forkActive) {
+            ReactionShapes.lightningBolt(pose, glow,
+                    0.0, 1.15, 0.0,
+                    Mth.sin(phaseSlot * 2.1f) * 0.34, 0.12, Mth.cos(phaseSlot * 1.7f) * 0.34,
+                    0.048, 4, 0.12, entity.getId() * 17 + phaseSlot * 43,
+                    0.75f, 0.92f, 1.00f, 0.48f * fade);
+        }
 
-        // The telegraph: the zap's own true reach, marked flat on the ground - thin, dim,
-        // honest, and the last radius ring in the family.
-        ReactionShapes.ring(pose, consumer, 0.05, StormCell.ZAP_RADIUS - 0.10, StormCell.ZAP_RADIUS, 22,
-                0.45f, 0.70f, 1.00f, 0.08f + 0.05f * breathe);
+        // Faint honest ground telegraph at ZAP_RADIUS.
+        ReactionShapes.softHaloRing(pose, glow, 0.05,
+                StormCell.ZAP_RADIUS - 0.18, StormCell.ZAP_RADIUS + 0.06, 26,
+                0.42f, 0.72f, 1.00f, (0.14f + 0.06f * breathe) * fade);
     }
 
     @Nonnull

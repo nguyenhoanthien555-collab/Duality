@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:block.end_portal.spawn",
+  "sound_id": "duality:element_darkness_impact",
   "particle_id": "minecraft:sculk_soul",
   "target": "AREA",
   "effects": [
@@ -64,5 +64,11 @@
       }
     ]
   },
-  "tags": ["offense", "darkness", "ritual", "area", "field"]
+  "tags": [
+    "offense",
+    "darkness",
+    "ritual",
+    "area",
+    "field"
+  ]
 }

@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:block.wart_block.break",
+  "sound_id": "duality:element_nature_impact",
   "particle_id": "minecraft:spore_blossom_air",
   "target": "AREA",
   "effects": [
@@ -64,5 +64,12 @@
       }
     ]
   },
-  "tags": ["offense", "nature", "ritual", "area", "field", "control"]
+  "tags": [
+    "offense",
+    "nature",
+    "ritual",
+    "area",
+    "field",
+    "control"
+  ]
 }

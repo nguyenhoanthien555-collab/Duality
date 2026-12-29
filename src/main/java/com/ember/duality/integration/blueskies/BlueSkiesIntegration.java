@@ -24,6 +24,9 @@ public final class BlueSkiesIntegration implements IntegrationProvider {
 
     @Override
     public void registerContent() {
+        if (!isLoaded()) {
+            return;
+        }
         registerBosses();
         registerDimensions();
         IntegrationRegistry.register(this);
@@ -51,11 +54,11 @@ public final class BlueSkiesIntegration implements IntegrationProvider {
         WorldContentRegistry.register(WorldContentProfile.builder()
                 .contentId(id("everbright")).displayName("Everbright").originMod(MOD_ID)
                 .type(WorldContentType.DIMENSION).alignmentAffinity("LIGHT")
-                .codexEntryId(MOD_ID + "_everbright").progressionKey("dimensions_discovered").build());
+                .codexEntryId(MOD_ID + "_everbright").progressionKey(MOD_ID + "_dim_everbright").build());
         WorldContentRegistry.register(WorldContentProfile.builder()
                 .contentId(id("everdawn")).displayName("Everdawn").originMod(MOD_ID)
                 .type(WorldContentType.DIMENSION).alignmentAffinity("DARK")
-                .codexEntryId(MOD_ID + "_everdawn").progressionKey("dimensions_discovered").build());
+                .codexEntryId(MOD_ID + "_everdawn").progressionKey(MOD_ID + "_dim_everdawn").build());
     }
 
     private static ResourceLocation id(String path) { return new ResourceLocation(MOD_ID, path); }

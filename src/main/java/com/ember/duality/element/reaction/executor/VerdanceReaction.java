@@ -16,8 +16,8 @@ import java.util.List;
 
 /**
  * Built-in executor for Verdance reaction (Light + Nature) - same-alignment RESONANCE.
- * Deals 3.0 reaction damage and starts a short periodic regeneration.
- * Light is PRESERVED and escalated; Nature is consumed as the catalyst.
+ * Deals 2.0 reaction damage and starts a short periodic regeneration (1.0 heal every 20 ticks for 100 ticks).
+ * Light is PRESERVED and escalated (+1 intensity, refreshed 100 ticks); Nature is consumed as the catalyst.
  */
 public final class VerdanceReaction implements ReactionExecutor {
 

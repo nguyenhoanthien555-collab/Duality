@@ -209,8 +209,10 @@ public class MagmaPuddle extends Entity {
             // setting, and the null target these calls used to pass crashed the server (the
             // overload dereferences its player unconditionally; it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                serverLevel.sendParticles(witness, ParticleTypes.LAVA, true, getX(), surfaceY + 0.1, getZ(),
-                        PULSE_PARTICLE_COUNT, PUDDLE_RADIUS * 0.25, 0.10, PUDDLE_RADIUS * 0.25, 0.02);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    serverLevel.sendParticles(witness, ParticleTypes.LAVA, true, getX(), surfaceY + 0.1, getZ(),
+                            PULSE_PARTICLE_COUNT, PUDDLE_RADIUS * 0.25, 0.10, PUDDLE_RADIUS * 0.25, 0.02);
+                }
             }
         }
 

@@ -5,6 +5,8 @@ import com.ember.duality.element.monster.ElementalMonsterState;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import javax.annotation.Nonnull;
@@ -94,7 +96,8 @@ public record ElementalMonsterSnapshotPacket(
     }
 
     public static void handle(ElementalMonsterSnapshotPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> ClientElementNetworkHandler.handleMonsterSnapshot(msg));
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                ClientElementNetworkHandler.handleMonsterSnapshot(msg)));
         ctx.get().setPacketHandled(true);
     }
 }

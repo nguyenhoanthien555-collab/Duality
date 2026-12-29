@@ -210,15 +210,17 @@ public class SporeBattery extends Entity {
             // setting, and the null target these calls used to pass crashed the server (the
             // overload dereferences its player unconditionally; it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                // The discharge reads as arcs leaving the seed in every direction, a near-spherical
-                // shell of sparks wrapped in the spores that carried the charge, rather than as a
-                // ground disc like the bloom's pop.
-                serverLevel.sendParticles(witness, ParticleTypes.ELECTRIC_SPARK, true, getX(), getY() + 0.2, getZ(),
-                        BURST_PARTICLE_COUNT * 2, ZAP_RADIUS * 0.3, BURST_FLATNESS, ZAP_RADIUS * 0.3, 0.08);
-                serverLevel.sendParticles(witness, ParticleTypes.COMPOSTER, true, getX(), getY() + 0.2, getZ(),
-                        BURST_PARTICLE_COUNT, ZAP_RADIUS * 0.25, BURST_FLATNESS * 0.7, ZAP_RADIUS * 0.25, 0.03);
-                serverLevel.sendParticles(witness, ParticleTypes.SPORE_BLOSSOM_AIR, true, getX(), getY() + 0.25, getZ(),
-                        BURST_PARTICLE_COUNT, ZAP_RADIUS * 0.25, 0.35, ZAP_RADIUS * 0.25, 0.01);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    // The discharge reads as arcs leaving the seed in every direction, a near-spherical
+                    // shell of sparks wrapped in the spores that carried the charge, rather than as a
+                    // ground disc like the bloom's pop.
+                    serverLevel.sendParticles(witness, ParticleTypes.ELECTRIC_SPARK, true, getX(), getY() + 0.2, getZ(),
+                            BURST_PARTICLE_COUNT * 2, ZAP_RADIUS * 0.3, BURST_FLATNESS, ZAP_RADIUS * 0.3, 0.08);
+                    serverLevel.sendParticles(witness, ParticleTypes.COMPOSTER, true, getX(), getY() + 0.2, getZ(),
+                            BURST_PARTICLE_COUNT, ZAP_RADIUS * 0.25, BURST_FLATNESS * 0.7, ZAP_RADIUS * 0.25, 0.03);
+                    serverLevel.sendParticles(witness, ParticleTypes.SPORE_BLOSSOM_AIR, true, getX(), getY() + 0.25, getZ(),
+                            BURST_PARTICLE_COUNT, ZAP_RADIUS * 0.25, 0.35, ZAP_RADIUS * 0.25, 0.01);
+                }
             }
         }
 

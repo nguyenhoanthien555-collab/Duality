@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:block.amethyst_block.break",
+  "sound_id": "duality:element_ice_impact",
   "particle_id": "minecraft:snowflake",
   "target": "AREA",
   "effects": [
@@ -64,5 +64,12 @@
       }
     ]
   },
-  "tags": ["offense", "ice", "ritual", "area", "field", "control"]
+  "tags": [
+    "offense",
+    "ice",
+    "ritual",
+    "area",
+    "field",
+    "control"
+  ]
 }

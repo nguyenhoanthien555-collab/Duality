@@ -72,6 +72,7 @@ public class ModSounds {
     // the cold came with darkness or nature. reaction_signature is the one solo entry: light +
     // darkness colliding is the matrix's marquee pair and earns its own layered cue.
     public static final RegistryObject<SoundEvent> REACTION_FIRE = register("reaction_fire");
+    public static final RegistryObject<SoundEvent> REACTION_WATER_STEAM = register("reaction_water_steam");
     public static final RegistryObject<SoundEvent> REACTION_ICE = register("reaction_ice");
     public static final RegistryObject<SoundEvent> REACTION_LIGHTNING = register("reaction_lightning");
     public static final RegistryObject<SoundEvent> REACTION_EARTH = register("reaction_earth");
@@ -80,6 +81,37 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> REACTION_LIGHT = register("reaction_light");
     public static final RegistryObject<SoundEvent> REACTION_DARKNESS = register("reaction_darkness");
     public static final RegistryObject<SoundEvent> REACTION_SIGNATURE = register("reaction_signature");
+
+    // Nine Elements — bespoke mono 44.1 kHz Ogg Vorbis SFX (charge / release / impact + tier undertones).
+    public static final RegistryObject<SoundEvent> ELEMENT_FIRE_CHARGE = register("element_fire_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_FIRE_RELEASE = register("element_fire_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_FIRE_IMPACT = register("element_fire_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_WATER_CHARGE = register("element_water_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_WATER_RELEASE = register("element_water_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_WATER_IMPACT = register("element_water_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_ICE_CHARGE = register("element_ice_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_ICE_RELEASE = register("element_ice_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_ICE_IMPACT = register("element_ice_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHTNING_CHARGE = register("element_lightning_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHTNING_RELEASE = register("element_lightning_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHTNING_IMPACT = register("element_lightning_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_EARTH_CHARGE = register("element_earth_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_EARTH_RELEASE = register("element_earth_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_EARTH_IMPACT = register("element_earth_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_WIND_CHARGE = register("element_wind_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_WIND_RELEASE = register("element_wind_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_WIND_IMPACT = register("element_wind_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_NATURE_CHARGE = register("element_nature_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_NATURE_RELEASE = register("element_nature_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_NATURE_IMPACT = register("element_nature_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHT_CHARGE = register("element_light_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHT_RELEASE = register("element_light_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_LIGHT_IMPACT = register("element_light_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_DARKNESS_CHARGE = register("element_darkness_charge");
+    public static final RegistryObject<SoundEvent> ELEMENT_DARKNESS_RELEASE = register("element_darkness_release");
+    public static final RegistryObject<SoundEvent> ELEMENT_DARKNESS_IMPACT = register("element_darkness_impact");
+    public static final RegistryObject<SoundEvent> ELEMENT_SIGIL_CHIME = register("element_sigil_chime");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_UNDERTONE = register("element_ritual_undertone");
 
     // The six reaction hazard entities — each gets a distinct burst cue so a player who hears a
     // discharge knows whether it was the storm cell's zap or the spore battery's pop. Like every
@@ -109,6 +141,8 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> SABER_HIT_Z = register("saber_hit_z");
     public static final RegistryObject<SoundEvent> SABER_HIT_ZX = register("saber_hit_zx");
     public static final RegistryObject<SoundEvent> SABER_CRIT = register("saber_crit");
+    public static final RegistryObject<SoundEvent> SABER_CLEAVE_Z = register("saber_cleave_z");
+    public static final RegistryObject<SoundEvent> SABER_RUPTURE_ZX = register("saber_rupture_zx");
 
     // Warden Dragon — custom mono 44.1 kHz Ogg Vorbis boss SFX
     public static final RegistryObject<SoundEvent> WD_ROAR_PHASE = register("warden_dragon_roar_phase");

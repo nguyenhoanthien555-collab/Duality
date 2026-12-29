@@ -1,13 +1,13 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-29 22:33 +07:00
-**Branch:** `master` (overhaul commit pending push)
-**Build:** `build/libs/duality-1.1.0.jar` (fresh, reobfuscated)
-**Tests:** JUnit `260 suites / 1,990 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`.
+**Last Updated:** 2026-12-30 00:05 +07:00
+**Branch:** `master` (safely pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` left untouched)
+**Build:** `build/libs/duality-1.1.0.jar` (**15.50 MiB**, reobfuscated)
+**Tests:** JUnit `261 suites / 2,004 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`.
 
 ## Active Systems
-- **Warden Depths:** Fixed shared-corner shard lookups, mob-discard softlock recovery, 7 geometry bugs (`TOWER`, `WARDEN_COMPLEX`, `EAST_WING`, `CATHEDRAL`, `FINAL_BOSS_CHAMBER` stair, `FORGE`, `CAVERN`), player-placed block protection, continental biome tag + spine overburden sampling, persisted boss UUID dedup, distinct vault loot table, Chronicle discovery, coded-geometry VFX (`WardenDepthsVfxPacket` / `WardenDepthsVfxRenderer`), 4 custom `.ogg` SFX.
-- **Warden Dragon:** Fixed 2× gravity traversal, chiral L/R mirror (+ rollback 180° & VFX), `7.5×7.5` hitbox/standoff/`mouthOrigin`/`yBodyRot`/dive sync, `FOLLOW_RANGE=110` + `mustSee=false`, DoT stagger guard, armor/mitigation/roar armor, Sonic Roar occlusion, full NBT persistence, upright death, separated from `MobRarityEvents`, Boss/Codex JSONs, GLSL rigid-bone fast path, VAO unbind, fast mesh reload (`<0.4s`), dead POCs removed, `WdRenderTypes.WD_GLOW` (`SRC_ALPHA, ONE`) coded-geometry VFX, 11 custom `.ogg` SFX.
-- **Zero Sabers (Z / ZX):** Sculpted `poly_mesh` curved diamond blade (`duality_saber`, 1,214 tris, zero water-pipe shape, zero slash animations, no `getOrAssignId`), 256×256 dual-layer plasma textures (0 green pixels on ZX), true additive aura (`SaberRenderTypes`, 0 `Sampler2` warnings), centered `-45°` `gui`/`fixed` & grounded `ground` transforms, real stats (Z `9.0`/`2.4`/`15% Bypass`, ZX `13.0`/`2.6`/`15% Bypass + 20% Crit`), `saberEnabled()` loot & recipe gating, camera-offset on-hit energy-cut VFX (`SaberHitVfxPacket` / `SaberHitVfxRenderer`), 6 custom `.ogg` SFX.
-- **HUD:** `BalanceGaugeHudOverlay` dynamically shifts below active boss bars (`activeBossBars * 19` px).
-- **Audio:** 21 bespoke mono 44.1 kHz Vorbis `.ogg` SFX generated via `tools/audio/generate_overhaul_sfx.py`.
+- **Warden Depths & Warden Dragon:** Overhauled & live-verified (`docs/OVERHAUL_COMPLETION_REPORT.md`).
+- **Zero Sabers (Z / ZX):** 1P/3P orientation fixed (`+90°` RH / `-90°` LH), `animations: {}` preserved, distinct pure-physical passives (**Z** `8.5/2.1`, *Emerald Cadence* + *Phase Step*, `20.30 DPS`, `2/500 = 0.004F`; **ZX** `10.0/2.2`, *Void Severance* + *Counter Edge*, `24.47 DPS <= 24.84`, `1/500 = 0.002F`), `SaberHitVfxPacket` fxTypes `0/1/2`, 8 custom `.ogg` SFX.
+- **Core Elements (9):** All audit bugs fixed (`ElementDamageHelper`, `ElementStatusCombatHandler`, `ResistanceManager` split, `ElementMatchupCalculator` fixes, `MonsterDistanceScaling` idempotent, `ModNetwork` protocol `15` / `26` packets, dead delta packets removed).
+- **Elemental Reactions (36), Hazards (6) & Chain Engine:** 9 curated chains, attacker attribution + `dotMultiplier`, fast non-blinding `SRC_ALPHA, ONE` + `REACTION_DARK_CORE` VFX (`8t` instant, `11t` Eclipse), `68/68` mono 44.1 kHz `.ogg` SFX (47 new bespoke).
+- **Progression / HUD / Codex / Audits:** Live `[G]`/`[H]` `22×22` badges, 3 dynamic pair resonances, 11 Mastery entries, `CodexCategory.REACTIONS` (36 entries, auto-unlock toast), `IntegrationValidator` **0/14** warnings, `AlignmentAudit` **0/68** drifts, updated Patchouli guide (`docs/ELEMENTS_AND_SABER_OVERHAUL_REPORT.md`).

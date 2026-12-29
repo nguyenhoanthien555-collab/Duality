@@ -221,6 +221,7 @@ public class ElementalMonsterCapability implements INBTSerializable<CompoundTag>
         this.stateTicks = 0;
         this.lastCastTick = 0;
         this.spellcaster = false;
+        clearIdentityTag();
         markDirty();
     }
 
@@ -241,6 +242,7 @@ public class ElementalMonsterCapability implements INBTSerializable<CompoundTag>
                 elementId = null;
                 intensity = 1;
                 source = "";
+                clearIdentityTag();
             }
         }
 
@@ -253,6 +255,12 @@ public class ElementalMonsterCapability implements INBTSerializable<CompoundTag>
         }
 
         return changed;
+    }
+
+    private void clearIdentityTag() {
+        if (entity != null && entity.level() != null && !entity.level().isClientSide()) {
+            entity.getPersistentData().remove(com.ember.duality.element.monster.ElementalMonsterEvents.ELEMENT_NBT_KEY);
+        }
     }
 
     // NBT serialization

@@ -117,7 +117,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("elemental_core")).displayName("Elemental Core")
-                .rarity("RARE").elementAffinity("neutral").description("A core humming with balanced energy.")
+                .rarity("RARE").elementAffinity("balanced").description("A core humming with balanced energy.")
                 .alignmentWeight(AlignmentWeight.of(0, 0, 8))
                 .addEffect("balanced_damage").addEffect("defense_bonus").addEffect("knockback_resist")
                 .addEquipmentEffect(manaOn(EquipmentTrigger.SKILL_CAST, 4.0, 0.0, 60, "enchant", "chime"))
@@ -125,7 +125,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("ancient_memory")).displayName("Ancient Memory")
-                .rarity("UNCOMMON").elementAffinity("neutral").description("Fragment of knowledge from a bygone era.")
+                .rarity("UNCOMMON").elementAffinity("balanced").description("Fragment of knowledge from a bygone era.")
                 .alignmentWeight(AlignmentWeight.of(0, 0, 5))
                 .addEffect("experience_bonus")
                 .addEquipmentEffect(manaOn(EquipmentTrigger.KILL, 4.0, 0.0, 40, "enchant", "chime"))
@@ -220,7 +220,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("warrior_oath")).displayName("Warrior's Last Oath")
-                .rarity("EPIC").elementAffinity("neutral").description("The final vow of a warrior who refused to fall.")
+                .rarity("EPIC").elementAffinity("balanced").description("The final vow of a warrior who refused to fall.")
                 .alignmentWeight(AlignmentWeight.of(4, 0, 8))
                 .addEffect("defense_bonus_strong").addEffect("max_health").addEffect("knockback_resist")
                 .addEquipmentEffect(EquipmentEffect.builder(MobEffectApplyType.ID)
@@ -270,7 +270,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("chrono_pendant")).displayName("Chrono Pendant")
-                .rarity("RARE").elementAffinity("neutral").description("A pendant that bends the flow of time.")
+                .rarity("RARE").elementAffinity("balanced").description("A pendant that bends the flow of time.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("movement_speed").addEffect("experience_bonus")
                 .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 60, 1, 120))
@@ -278,7 +278,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("aether_ring")).displayName("Aether Ring")
-                .rarity("RARE").elementAffinity("light").description("A ring woven from condensed aether.")
+                .rarity("RARE").elementAffinity("balanced").description("A ring woven from condensed aether.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("light_damage").addEffect("armor_toughness")
                 .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:resistance", 60, 0, 140))
@@ -333,7 +333,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("titan_core")).displayName("Titan Core")
-                .rarity("EPIC").elementAffinity("neutral").description("The power source of an ancient colossus.")
+                .rarity("EPIC").elementAffinity("balanced").description("The power source of an ancient colossus.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("defense_bonus_strong").addEffect("max_health").addEffect("knockback_resist")
                 .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:resistance", 60, 1, 160))
@@ -341,7 +341,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("phantom_mirror")).displayName("Phantom Mirror")
-                .rarity("RARE").elementAffinity("darkness").description("A mirror reflecting what was and what will be.")
+                .rarity("RARE").elementAffinity("balanced").description("A mirror reflecting what was and what will be.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("darkness_damage").addEffect("movement_speed")
                 .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 60, 0, 80))
@@ -349,7 +349,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("lightning_orb")).displayName("Lightning Orb")
-                .rarity("RARE").elementAffinity("neutral").description("A sphere crackling with captured storm energy.")
+                .rarity("RARE").elementAffinity("balanced").description("A sphere crackling with captured storm energy.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("balanced_damage").addEffect("movement_speed")
                 .addEquipmentEffect(onHitChanceDamage(0.20f, 4.0f, "lightning"))
@@ -357,7 +357,7 @@ public final class ArtifactEffectRegistry {
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("frost_crystal")).displayName("Frost Crystal")
-                .rarity("RARE").elementAffinity("neutral").description("An ever-frozen crystal radiating cold authority.")
+                .rarity("RARE").elementAffinity("balanced").description("An ever-frozen crystal radiating cold authority.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("defense_bonus").addEffect("knockback_resist")
                 .addEquipmentEffect(onHitMobEffect("minecraft:slowness", 60, 1))

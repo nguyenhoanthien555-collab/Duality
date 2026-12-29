@@ -22,6 +22,9 @@ public final class AlexsCavesIntegration implements IntegrationProvider {
 
     @Override
     public void registerContent() {
+        if (!isLoaded()) {
+            return;
+        }
         registerBiomes();
         IntegrationRegistry.register(this);
     }
@@ -38,7 +41,7 @@ public final class AlexsCavesIntegration implements IntegrationProvider {
             WorldContentRegistry.register(WorldContentProfile.builder()
                     .contentId(id(b[0])).displayName(b[1]).originMod(MOD_ID)
                     .type(WorldContentType.BIOME).alignmentAffinity(b[2])
-                    .codexEntryId(MOD_ID + "_" + b[0]).progressionKey("biomes_discovered").build());
+                    .codexEntryId(MOD_ID + "_" + b[0]).progressionKey(MOD_ID + "_biome_" + b[0]).build());
         }
         Duality.LOGGER.info("AlexsCavesIntegration: {} biomes registered", biomes.length);
     }

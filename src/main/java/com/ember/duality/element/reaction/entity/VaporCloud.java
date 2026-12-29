@@ -185,8 +185,10 @@ public class VaporCloud extends Entity {
             // setting, and the null target these calls used to pass crashed the server (the
             // overload dereferences its player unconditionally; it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                serverLevel.sendParticles(witness, ParticleTypes.CLOUD, true, getX(), getY() + 0.3, getZ(),
-                        PULSE_PARTICLE_COUNT, CLOUD_RADIUS * 0.35, 0.30, CLOUD_RADIUS * 0.35, 0.01);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    serverLevel.sendParticles(witness, ParticleTypes.CLOUD, true, getX(), getY() + 0.3, getZ(),
+                            PULSE_PARTICLE_COUNT, CLOUD_RADIUS * 0.35, 0.30, CLOUD_RADIUS * 0.35, 0.01);
+                }
             }
         }
 

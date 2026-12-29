@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:entity.ghast.shoot",
+  "sound_id": "duality:element_fire_release",
   "particle_id": "minecraft:soul_fire_flame",
   "target": "CONE",
   "effects": [
@@ -35,5 +35,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "fire", "sigil", "cone"]
+  "tags": [
+    "offense",
+    "fire",
+    "sigil",
+    "cone"
+  ]
 }

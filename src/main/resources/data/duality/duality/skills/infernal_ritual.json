@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:entity.dragon_fireball.explode",
+  "sound_id": "duality:element_fire_impact",
   "particle_id": "minecraft:soul_fire_flame",
   "target": "AREA",
   "effects": [
@@ -52,5 +52,11 @@
       }
     ]
   },
-  "tags": ["offense", "fire", "ritual", "area", "field"]
+  "tags": [
+    "offense",
+    "fire",
+    "ritual",
+    "area",
+    "field"
+  ]
 }

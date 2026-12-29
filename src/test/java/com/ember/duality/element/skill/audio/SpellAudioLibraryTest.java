@@ -193,8 +193,8 @@ class SpellAudioLibraryTest {
                                 element + " " + tier + " has a cue at volume " + c.volume());
                         assertTrue(c.pitch() >= SpellAudioCue.MIN_PITCH && c.pitch() <= SpellAudioCue.MAX_PITCH,
                                 element + " " + tier + " has a cue at pitch " + c.pitch());
-                        assertEquals("minecraft", c.sound().getNamespace(),
-                                "The mod ships no sound assets, so every cue must name a vanilla event: "
+                        assertEquals("duality", c.sound().getNamespace(),
+                                "Sigil and Ritual chords must use Duality's bespoke .ogg sound events: "
                                         + c.sound());
                     }
                 }

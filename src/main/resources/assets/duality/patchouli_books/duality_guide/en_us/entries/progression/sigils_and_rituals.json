@@ -1,0 +1,33 @@
+{
+  "name": "Sigils & Rituals",
+  "icon": "duality:infernal_sigil",
+  "category": "duality:progression",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Beyond Charms",
+      "text": "Sigils and Rituals occupy the exact same $(l)[G]$() and $(l)[H]$() $(l)duality_element_charm$() slots as Element Charms, but trade instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored skill definition."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Crafting & Chest Drops",
+      "text": "$(l)Sigil$() (shapeless): $(o)Masterwork Charm$() of that element + $(o)1 Titanium Plate$() + $(o)2 Prismatic Gems$().$(br2)Sigils also have a rare $(o)0.2%$() chest roll (one Sigil at most per chest) in Ancient Cities, Bastion Treasure, End City Treasure and Woodland Mansions.$(br2)$(l)Ritual$() (shapeless): matching $(o)Sigil$() + $(o)1 Soul-Infused Leather$() + $(o)1 Abyssal Forge Core$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Nine Sigils",
+      "text": "Damage, mana, cooldown and cast wind-up:$(br2)$(li)$(o)Tidal Sigil$() — 19 dmg, 26 mana, 2.0s, 0.6s$(li)$(o)Verdant Sigil$() — 15 dmg, 28 mana, 2.0s, 0.65s$(li)$(o)Seismic Sigil$() — 21 dmg, 32 mana, 2.4s, 0.7s$(li)$(o)Infernal Sigil$() — 17 dmg, 36 mana, 2.5s, 0.7s$(li)$(o)Tempest Sigil$() — 17 dmg, 36 mana, 2.4s, 0.6s$(li)$(o)Solar Sigil$() — 24 dmg, 40 mana, 2.8s, 0.75s$(li)$(o)Frost Sigil$() — 20 dmg, 42 mana, 3.5s, 0.75s$(li)$(o)Storm Sigil$() — 28 dmg, 54 mana, 4.4s, 0.8s$(li)$(o)Abyssal Sigil$() — 25 dmg, 56 mana, 4.5s, 0.9s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Nine Rituals",
+      "text": "Large ground-anchored circles (8–11 block radius):$(br2)$(li)$(o)Tempest Ritual$() — 26 dmg, 68 mana, 13s, 2.75s$(li)$(o)Verdant Ritual$() — 24 dmg, 70 mana, 15s, 3.25s$(li)$(o)Tidal Ritual$() — 28 dmg, 72 mana, 14s, 3.0s$(li)$(o)Frost Ritual$() — 28 dmg, 74 mana, 16s, 3.5s$(li)$(o)Seismic Ritual$() — 30 dmg, 76 mana, 15s, 3.75s$(li)$(o)Solar Ritual$() — 34 dmg, 78 mana, 16s, 3.4s$(li)$(o)Infernal Ritual$() — 30 dmg, 80 mana, 17s, 3.5s$(li)$(o)Abyssal Ritual$() — 36 dmg, 82 mana, 19s, 3.6s$(li)$(o)Storm Ritual$() — 38 dmg, 84 mana, 18s, 2.5s"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Perfect Channels",
+      "text": "Taking more than $(o)4.0$() damage during an interruptible channel cancels the cast, collapses the Spell Circle, triggers an $(o)INTERRUPTED!$() popup and refunds your exact mana cost.$(br2)Holding any channel from start to finish untouched earns a $(l)Perfect Channel$() bonus: $(o)+1$() elemental intensity and $(o)x1.25$() aura duration on release.$(br2)Crafting or finding any Sigil or Ritual earns the $(l)Focus Artificer$() mastery title."
+    }
+  ]
+}

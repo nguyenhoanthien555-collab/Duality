@@ -39,39 +39,25 @@ public final class ElementManager {
         ElementDefinition def = ElementRegistry.get(elementId);
         if (def == null) return false;
 
+        // Truly immune targets (e.g. bosses whose resistance profile lists this element under immunities)
+        // must not receive dead auras or trigger the two-aura reset on an element they ignore.
+        if (com.ember.duality.element.resistance.ResistanceManager.hasImmunity(entity, elementId)) {
+            return false;
+        }
+
         UUID uuid = entity.getUUID();
         ElementStorage storage = ElementStorageManager.getOrCreate(uuid);
         ElementAffliction existing = storage.getAffliction(elementId);
         long now = entity.level().getGameTime();
         AfflictionSource finalSource = source == null ? AfflictionSource.unknown() : source;
 
-        // Two-Aura Limit & Third Element Reset Rule:
-        // An entity may have at most TWO active elemental auras participating in elemental reactions.
-        // If a THIRD elemental aura is introduced:
-        // 1. Remove Aura A
-        // 2. Remove Aura B
-        // 3. Remove their associated reaction states
-        // 4. Apply Aura C
-        // Wind is the ONLY exception (acts as catalyst and does not occupy a normal aura slot).
-        if (existing == null && !ElementIds.WIND.equals(elementId)) {
-            List<ElementAffliction> nonWindAuras = storage.getAllAfflictions().stream()
-                    .filter(a -> !ElementIds.WIND.equals(a.getElementId()))
-                    .toList();
-
-            if (nonWindAuras.size() >= 2) {
-                for (ElementAffliction a : nonWindAuras) {
-                    removeElement(entity, a.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
-                }
-                com.ember.duality.element.reaction.ReactionStateManager.onAurasReset(entity);
-            }
-        }
-
         int maxCapacity = ElementConfig.maxAfflictionsPerEntity != null ? ElementConfig.maxAfflictionsPerEntity.get() : 9;
 
-        // Capacity & Priority Displacement Check when adding a new element type
+        // Read-only capacity & priority check before firing the cancellable event so nothing mutates
+        // if either priority rejection or an ElementApplying listener cancels this application.
+        ElementAffliction displacementTarget = null;
         if (existing == null && storage.size() >= maxCapacity) {
             ElementAffliction lowestAffliction = null;
-            ElementDefinition lowestDef = null;
             int lowestPriority = Integer.MAX_VALUE;
 
             for (ElementAffliction a : storage.getAllAfflictions()) {
@@ -80,13 +66,11 @@ public final class ElementManager {
                 if (p < lowestPriority) {
                     lowestPriority = p;
                     lowestAffliction = a;
-                    lowestDef = d;
                 }
             }
 
             if (def.getPriority() > lowestPriority && lowestAffliction != null) {
-                // Displace lowest priority element
-                removeElement(entity, lowestAffliction.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
+                displacementTarget = lowestAffliction;
             } else {
                 return false; // Rejected due to capacity and insufficient priority
             }
@@ -124,10 +108,29 @@ public final class ElementManager {
 
         AfflictionSnapshot proposedSnapshot = proposedAffliction.createSnapshot();
 
-        // Phase 1: Pre-application event (Cancelable)
+        // Phase 1: Pre-application event (Cancelable) — MUST fire before any existing aura removal
+        // or Two-Aura Reset so a cancelled application leaves the entity's state completely untouched.
         ElementEvents.ElementApplying preEvent = new ElementEvents.ElementApplying(entity, proposedSnapshot, finalSource, isReplacement);
         if (MinecraftForge.EVENT_BUS.post(preEvent)) {
             return false; // Event was cancelled by a subscriber (e.g. immunity, resistance, pre-check)
+        }
+
+        // Phase 2: Two-Aura Reset & Capacity Displacement (only after application is accepted)
+        if (existing == null && !ElementIds.WIND.equals(elementId)) {
+            List<ElementAffliction> nonWindAuras = storage.getAllAfflictions().stream()
+                    .filter(a -> !ElementIds.WIND.equals(a.getElementId()))
+                    .toList();
+
+            if (nonWindAuras.size() >= 2) {
+                for (ElementAffliction a : nonWindAuras) {
+                    removeElement(entity, a.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
+                }
+                com.ember.duality.element.reaction.ReactionStateManager.onAurasReset(entity);
+            }
+        }
+
+        if (existing == null && displacementTarget != null && storage.size() >= maxCapacity) {
+            removeElement(entity, displacementTarget.getElementId(), ElementEvents.RemovalReason.REPLACEMENT);
         }
 
         // Phase 2: Application / Mutation

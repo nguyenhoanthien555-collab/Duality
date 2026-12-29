@@ -846,22 +846,17 @@
     "subtitle": "subtitles.duality.reaction_fire",
     "sounds": [
       {
-        "name": "minecraft:entity.blaze.shoot",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.1
-      },
+        "name": "duality:reaction/reaction_fire",
+        "volume": 0.72
+      }
+    ]
+  },
+  "reaction_water_steam": {
+    "subtitle": "subtitles.duality.reaction_water_steam",
+    "sounds": [
       {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.9
-      },
-      {
-        "name": "minecraft:block.fire.ambient",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.3
+        "name": "duality:reaction/reaction_water_steam",
+        "volume": 0.68
       }
     ]
   },
@@ -869,22 +864,8 @@
     "subtitle": "subtitles.duality.reaction_ice",
     "sounds": [
       {
-        "name": "minecraft:block.snow.break",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.2
-      },
-      {
-        "name": "minecraft:block.glass.place",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.4
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.8
+        "name": "duality:reaction/reaction_ice",
+        "volume": 0.7
       }
     ]
   },
@@ -892,16 +873,8 @@
     "subtitle": "subtitles.duality.reaction_lightning",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.impact",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.5
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.9
+        "name": "duality:reaction/reaction_lightning",
+        "volume": 0.68
       }
     ]
   },
@@ -909,22 +882,8 @@
     "subtitle": "subtitles.duality.reaction_earth",
     "sounds": [
       {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 0.7
-      },
-      {
-        "name": "minecraft:block.sand.break",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.8
-      },
-      {
-        "name": "minecraft:block.respawn_anchor.deplete",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 0.9
+        "name": "duality:reaction/reaction_earth",
+        "volume": 0.75
       }
     ]
   },
@@ -932,16 +891,8 @@
     "subtitle": "subtitles.duality.reaction_wind",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.2
-      },
-      {
-        "name": "minecraft:entity.ender_dragon.flap",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.4
+        "name": "duality:reaction/reaction_wind",
+        "volume": 0.68
       }
     ]
   },
@@ -949,16 +900,8 @@
     "subtitle": "subtitles.duality.reaction_nature",
     "sounds": [
       {
-        "name": "minecraft:item.bone_meal.use",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.1
-      },
-      {
-        "name": "minecraft:block.composter.fill",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.3
+        "name": "duality:reaction/reaction_nature",
+        "volume": 0.68
       }
     ]
   },
@@ -966,16 +909,8 @@
     "subtitle": "subtitles.duality.reaction_light",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.2
-      },
-      {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.5
+        "name": "duality:reaction/reaction_light",
+        "volume": 0.68
       }
     ]
   },
@@ -983,16 +918,8 @@
     "subtitle": "subtitles.duality.reaction_darkness",
     "sounds": [
       {
-        "name": "minecraft:block.respawn_anchor.deplete",
-        "type": "event",
-        "volume": 0.75,
-        "pitch": 1.0
-      },
-      {
-        "name": "minecraft:block.portal.ambient",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 0.8
+        "name": "duality:reaction/reaction_darkness",
+        "volume": 0.72
       }
     ]
   },
@@ -1000,22 +927,8 @@
     "subtitle": "subtitles.duality.reaction_signature",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.9
-      },
-      {
-        "name": "minecraft:block.respawn_anchor.deplete",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.2
-      },
-      {
-        "name": "minecraft:entity.ender_dragon.growl",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.55
+        "name": "duality:reaction/reaction_eclipse",
+        "volume": 0.85
       }
     ]
   },
@@ -1023,16 +936,8 @@
     "subtitle": "subtitles.duality.hazard_bloom_core",
     "sounds": [
       {
-        "name": "minecraft:item.firecharge.use",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.0
-      },
-      {
-        "name": "minecraft:item.bone_meal.use",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.1
+        "name": "duality:hazard/hazard_bloom_core",
+        "volume": 0.62
       }
     ]
   },
@@ -1040,16 +945,8 @@
     "subtitle": "subtitles.duality.hazard_storm_cell",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.impact",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 0.9
-      },
-      {
-        "name": "minecraft:entity.lightning_bolt.thunder",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.8
+        "name": "duality:hazard/hazard_storm_cell",
+        "volume": 0.62
       }
     ]
   },
@@ -1057,16 +954,8 @@
     "subtitle": "subtitles.duality.hazard_magma_puddle",
     "sounds": [
       {
-        "name": "minecraft:block.lava.pop",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.0
-      },
-      {
-        "name": "minecraft:block.fire.ambient",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 1.0
+        "name": "duality:hazard/hazard_magma_puddle",
+        "volume": 0.58
       }
     ]
   },
@@ -1074,16 +963,8 @@
     "subtitle": "subtitles.duality.hazard_vapor_cloud",
     "sounds": [
       {
-        "name": "minecraft:block.fire.extinguish",
-        "type": "event",
-        "volume": 0.75,
-        "pitch": 0.9
-      },
-      {
-        "name": "minecraft:item.bucket.empty",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.95
+        "name": "duality:hazard/hazard_vapor_cloud",
+        "volume": 0.55
       }
     ]
   },
@@ -1091,16 +972,8 @@
     "subtitle": "subtitles.duality.hazard_frost_spore",
     "sounds": [
       {
-        "name": "minecraft:block.snow.break",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.95
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.0
+        "name": "duality:hazard/hazard_frost_spore",
+        "volume": 0.58
       }
     ]
   },
@@ -1108,18 +981,134 @@
     "subtitle": "subtitles.duality.hazard_spore_battery",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.impact",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.8
-      },
-      {
-        "name": "minecraft:block.composter.fill",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.9
+        "name": "duality:hazard/hazard_spore_battery",
+        "volume": 0.62
       }
     ]
+  },
+  "element_fire_charge": {
+    "subtitle": "subtitles.duality.element_fire_charge",
+    "sounds": [ { "name": "duality:element/fire_charge", "volume": 0.55 } ]
+  },
+  "element_fire_release": {
+    "subtitle": "subtitles.duality.element_fire_release",
+    "sounds": [ { "name": "duality:element/fire_release", "volume": 0.75 } ]
+  },
+  "element_fire_impact": {
+    "subtitle": "subtitles.duality.element_fire_impact",
+    "sounds": [ { "name": "duality:element/fire_impact", "volume": 0.75 } ]
+  },
+  "element_water_charge": {
+    "subtitle": "subtitles.duality.element_water_charge",
+    "sounds": [ { "name": "duality:element/water_charge", "volume": 0.55 } ]
+  },
+  "element_water_release": {
+    "subtitle": "subtitles.duality.element_water_release",
+    "sounds": [ { "name": "duality:element/water_release", "volume": 0.75 } ]
+  },
+  "element_water_impact": {
+    "subtitle": "subtitles.duality.element_water_impact",
+    "sounds": [ { "name": "duality:element/water_impact", "volume": 0.75 } ]
+  },
+  "element_ice_charge": {
+    "subtitle": "subtitles.duality.element_ice_charge",
+    "sounds": [ { "name": "duality:element/ice_charge", "volume": 0.55 } ]
+  },
+  "element_ice_release": {
+    "subtitle": "subtitles.duality.element_ice_release",
+    "sounds": [ { "name": "duality:element/ice_release", "volume": 0.75 } ]
+  },
+  "element_ice_impact": {
+    "subtitle": "subtitles.duality.element_ice_impact",
+    "sounds": [ { "name": "duality:element/ice_impact", "volume": 0.75 } ]
+  },
+  "element_lightning_charge": {
+    "subtitle": "subtitles.duality.element_lightning_charge",
+    "sounds": [ { "name": "duality:element/lightning_charge", "volume": 0.55 } ]
+  },
+  "element_lightning_release": {
+    "subtitle": "subtitles.duality.element_lightning_release",
+    "sounds": [ { "name": "duality:element/lightning_release", "volume": 0.75 } ]
+  },
+  "element_lightning_impact": {
+    "subtitle": "subtitles.duality.element_lightning_impact",
+    "sounds": [ { "name": "duality:element/lightning_impact", "volume": 0.75 } ]
+  },
+  "element_earth_charge": {
+    "subtitle": "subtitles.duality.element_earth_charge",
+    "sounds": [ { "name": "duality:element/earth_charge", "volume": 0.55 } ]
+  },
+  "element_earth_release": {
+    "subtitle": "subtitles.duality.element_earth_release",
+    "sounds": [ { "name": "duality:element/earth_release", "volume": 0.75 } ]
+  },
+  "element_earth_impact": {
+    "subtitle": "subtitles.duality.element_earth_impact",
+    "sounds": [ { "name": "duality:element/earth_impact", "volume": 0.75 } ]
+  },
+  "element_wind_charge": {
+    "subtitle": "subtitles.duality.element_wind_charge",
+    "sounds": [ { "name": "duality:element/wind_charge", "volume": 0.55 } ]
+  },
+  "element_wind_release": {
+    "subtitle": "subtitles.duality.element_wind_release",
+    "sounds": [ { "name": "duality:element/wind_release", "volume": 0.75 } ]
+  },
+  "element_wind_impact": {
+    "subtitle": "subtitles.duality.element_wind_impact",
+    "sounds": [ { "name": "duality:element/wind_impact", "volume": 0.75 } ]
+  },
+  "element_nature_charge": {
+    "subtitle": "subtitles.duality.element_nature_charge",
+    "sounds": [ { "name": "duality:element/nature_charge", "volume": 0.55 } ]
+  },
+  "element_nature_release": {
+    "subtitle": "subtitles.duality.element_nature_release",
+    "sounds": [ { "name": "duality:element/nature_release", "volume": 0.75 } ]
+  },
+  "element_nature_impact": {
+    "subtitle": "subtitles.duality.element_nature_impact",
+    "sounds": [ { "name": "duality:element/nature_impact", "volume": 0.75 } ]
+  },
+  "element_light_charge": {
+    "subtitle": "subtitles.duality.element_light_charge",
+    "sounds": [ { "name": "duality:element/light_charge", "volume": 0.55 } ]
+  },
+  "element_light_release": {
+    "subtitle": "subtitles.duality.element_light_release",
+    "sounds": [ { "name": "duality:element/light_release", "volume": 0.75 } ]
+  },
+  "element_light_impact": {
+    "subtitle": "subtitles.duality.element_light_impact",
+    "sounds": [ { "name": "duality:element/light_impact", "volume": 0.75 } ]
+  },
+  "element_darkness_charge": {
+    "subtitle": "subtitles.duality.element_darkness_charge",
+    "sounds": [ { "name": "duality:element/darkness_charge", "volume": 0.55 } ]
+  },
+  "element_darkness_release": {
+    "subtitle": "subtitles.duality.element_darkness_release",
+    "sounds": [ { "name": "duality:element/darkness_release", "volume": 0.75 } ]
+  },
+  "element_darkness_impact": {
+    "subtitle": "subtitles.duality.element_darkness_impact",
+    "sounds": [ { "name": "duality:element/darkness_impact", "volume": 0.75 } ]
+  },
+  "element_sigil_chime": {
+    "subtitle": "subtitles.duality.element_sigil_chime",
+    "sounds": [ { "name": "duality:element/sigil_chime", "volume": 0.55 } ]
+  },
+  "element_ritual_undertone": {
+    "subtitle": "subtitles.duality.element_ritual_undertone",
+    "sounds": [ { "name": "duality:element/ritual_undertone", "volume": 0.6 } ]
+  },
+  "saber_cleave_z": {
+    "subtitle": "subtitles.duality.saber_cleave_z",
+    "sounds": [ { "name": "duality:saber/saber_cleave_z", "volume": 0.9 } ]
+  },
+  "saber_rupture_zx": {
+    "subtitle": "subtitles.duality.saber_rupture_zx",
+    "sounds": [ { "name": "duality:saber/saber_rupture_zx", "volume": 0.95 } ]
   },
   "saber_ignite": {
     "subtitle": "subtitles.duality.saber_ignite",

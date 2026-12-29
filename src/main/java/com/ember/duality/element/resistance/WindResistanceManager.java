@@ -6,6 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -50,11 +51,24 @@ public final class WindResistanceManager {
         if (entity == null || entity.level().isClientSide() || !entity.isAlive() || elementId == null) return;
 
         UUID uuid = entity.getUUID();
-        long expireTime = entity.level().getGameTime() + Math.max(20, durationTicks);
+        long now = entity.level().getGameTime();
+        long expireTime = now + Math.max(20, durationTicks);
         float finalReduction = Math.max(0.0f, Math.min(1.0f, reduction));
 
-        MODIFIERS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>())
-                .put(elementId, new ActiveResReduction(finalReduction, expireTime));
+        Map<ResourceLocation, ActiveResReduction> entityMods =
+                MODIFIERS.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>());
+        ActiveResReduction existing = entityMods.get(elementId);
+        // Never allow a weaker active ambient Wind shred to downgrade a stronger reaction shred (e.g. Firestorm).
+        if (existing != null && now <= existing.expireGameTime() && finalReduction < existing.reduction()) {
+            return;
+        }
+        long nextExpire = (existing != null && now <= existing.expireGameTime()
+                && Float.compare(finalReduction, existing.reduction()) == 0)
+                ? Math.max(existing.expireGameTime(), expireTime)
+                : expireTime;
+
+        entityMods.put(elementId, new ActiveResReduction(finalReduction, nextExpire));
+        com.ember.duality.element.network.ElementSyncManager.markResistanceDirty(entity);
 
         com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=WIND_RES_DOWN target={} element={} reduction={} duration={}",
                 uuid, elementId, finalReduction, durationTicks);
@@ -78,6 +92,9 @@ public final class WindResistanceManager {
 
         if (currentGameTime > mod.expireGameTime()) {
             entityMods.remove(elementId);
+            if (entityMods.isEmpty()) {
+                MODIFIERS.remove(entity.getUUID(), entityMods);
+            }
             return 0.0f;
         }
 
@@ -93,6 +110,12 @@ public final class WindResistanceManager {
         Map<ResourceLocation, ActiveResReduction> entityMods = MODIFIERS.get(entity.getUUID());
         if (entityMods != null) {
             entityMods.remove(elementId);
+            if (entityMods.isEmpty()) {
+                MODIFIERS.remove(entity.getUUID(), entityMods);
+            }
+            if (entity.level() != null && !entity.level().isClientSide()) {
+                com.ember.duality.element.network.ElementSyncManager.markResistanceDirty(entity);
+            }
         }
     }
 
@@ -100,6 +123,10 @@ public final class WindResistanceManager {
         if (entityUuid != null) {
             MODIFIERS.remove(entityUuid);
         }
+    }
+
+    public static void clearAll() {
+        MODIFIERS.clear();
     }
 
     public static UUID getModifierUuidForElement(@Nonnull ResourceLocation elementId) {
@@ -116,15 +143,21 @@ public final class WindResistanceManager {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            clearAllForEntity(event.getEntity().getUUID());
+        LivingEntity entity = event.getEntity();
+        if (entity != null && entity.level() != null && !entity.level().isClientSide()) {
+            clearAllForEntity(entity.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity entity) {
             clearAllForEntity(entity.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        clearAll();
     }
 }

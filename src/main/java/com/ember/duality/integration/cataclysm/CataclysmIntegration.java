@@ -24,6 +24,9 @@ public final class CataclysmIntegration implements IntegrationProvider {
 
     @Override
     public void registerContent() {
+        if (!isLoaded()) {
+            return;
+        }
         registerBosses();
         IntegrationRegistry.register(this);
         Duality.LOGGER.info("CataclysmIntegration: {} bosses registered", bossProfiles.size());

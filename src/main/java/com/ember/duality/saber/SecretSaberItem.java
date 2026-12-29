@@ -33,9 +33,10 @@ import java.util.function.Consumer;
 
 /**
  * The Secret Saber — a sculpted cyber-katana projecting a dual-layer energy blade:
- * <b>Z Saber</b> ({@link SaberTier#GREEN}: emerald plasma, 9.0 dmg, 2.4 spd, 15% armor bypass) and
- * <b>ZX Saber</b> ({@link SaberTier#BLACK}: obsidian-black core with white-violet edge, 13.0 dmg,
- * 2.6 spd, 15% armor bypass + 20% crit damage).
+ * <b>Z Saber</b> ({@link SaberTier#GREEN}: emerald plasma, 8.5 dmg, 2.1 spd, 15% armor bypass,
+ * Emerald Cadence &amp; Phase Step) and
+ * <b>ZX Saber</b> ({@link SaberTier#BLACK}: obsidian-black core with white-violet edge, 10.0 dmg,
+ * 2.2 spd, 15% armor bypass, +20% crit, Void Severance &amp; Counter Edge).
  *
  * <p>Deliberately outside every elemental and alignment system: no {@code ElementAPI}, no
  * afflictions, no reactions. Presentation uses a static sculpted {@code poly_mesh} rig with clean
@@ -112,10 +113,15 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
         tooltip.add(Component.translatable("tooltip.duality.secret_saber.alignment")
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("????").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.BOLD)));
-        tooltip.add(Component.translatable(tier == SaberTier.BLACK
+        boolean zx = tier == SaberTier.BLACK;
+        tooltip.add(Component.translatable(zx
                         ? "tooltip.duality.secret_saber.passive.zx"
                         : "tooltip.duality.secret_saber.passive.z")
-                .withStyle(tier == SaberTier.BLACK ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GREEN));
+                .withStyle(zx ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
+        tooltip.add(Component.translatable(zx
+                        ? "tooltip.duality.secret_saber.passive.zx.desc"
+                        : "tooltip.duality.secret_saber.passive.z.desc")
+                .withStyle(zx ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GREEN));
         tooltip.add(Component.translatable("tooltip.duality.secret_saber.lore")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }

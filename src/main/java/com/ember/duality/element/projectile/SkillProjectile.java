@@ -213,15 +213,14 @@ public class SkillProjectile extends Entity {
             MinecraftForge.EVENT_BUS.post(new ProjectileEvents.ProjectileTickEvent(this));
 
             if (level().isClientSide()) {
-                ProjectileDefinition def = getDefinition();
-                if (def != null && def.getTrailParticle() != null) {
-                    ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
-                    if (pType instanceof ParticleOptions options) {
-                        level().addParticle(options, getX(), getY(), getZ(), 0, 0.01, 0);
-                        Vec3 vel = getDeltaMovement();
-                        if (vel.lengthSqr() > 1.0e-4) {
-                            Vec3 back = vel.normalize().scale(-0.25);
-                            level().addParticle(options, getX() + back.x, getY() + back.y, getZ() + back.z, 0, 0, 0);
+                // Lightweight accent only: the 3D ribbon trail in ProjectileTrailRenderer owns the trail.
+                if (tickCount % (TRAIL_INTERVAL_TICKS * 2) == 0
+                        && level().getNearestPlayer(this, TRAIL_CULL_DISTANCE) != null) {
+                    ProjectileDefinition def = getDefinition();
+                    if (def != null && def.getTrailParticle() != null) {
+                        ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
+                        if (pType instanceof ParticleOptions options) {
+                            level().addParticle(options, getX(), getY(), getZ(), 0, 0.005, 0);
                         }
                     }
                 }
@@ -238,30 +237,16 @@ public class SkillProjectile extends Entity {
 
                 ProjectileDefinition def = getDefinition();
 
-                // Spawn Trail & Core Particles every tick so the moving magic missile is clearly visible
-                if (def != null && def.getTrailParticle() != null && level() instanceof ServerLevel serverLevel) {
-                    ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
-                    if (pType instanceof ParticleOptions options) {
-                        // Dense core particle right at projectile position
-                        serverLevel.sendParticles(options, getX(), getY(), getZ(), 2, 0.02, 0.02, 0.02, 0.01);
-
-                        // Trailing wake behind projectile motion vector
-                        Vec3 vel = getDeltaMovement();
-                        if (vel.lengthSqr() > 1.0e-4) {
-                            Vec3 norm = vel.normalize();
-                            Vec3 back = norm.scale(-0.25);
-                            serverLevel.sendParticles(options, getX() + back.x, getY() + back.y, getZ() + back.z, 1, 0.05, 0.05, 0.05, 0.02);
-
-                            // Dynamic branching electrical arcs for Lightning projectiles
-                            ElementSkill skill = skillId != null ? ElementSkillRegistry.lookup(skillId) : null;
-                            if (skill != null && "duality:lightning".equals(skill.getElementId().toString())) {
-                                Vec3 side = norm.cross(new Vec3(0, 1, 0));
-                                if (side.lengthSqr() < 1.0e-4) side = new Vec3(1, 0, 0);
-                                side = side.normalize();
-                                double offsetSign = (tickCount % 2 == 0) ? 0.25 : -0.25;
-                                Vec3 arcPos = position().add(side.scale(offsetSign));
-                                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, arcPos.x, arcPos.y, arcPos.z, 1, 0.02, 0.02, 0.02, 0.05);
-                            }
+                // Throttled server-side wake fallback (distance-culled, zero per-tick double-spam).
+                if (def != null && def.getTrailParticle() != null
+                        && tickCount % (TRAIL_INTERVAL_TICKS * 2) == 0
+                        && level() instanceof ServerLevel serverLevel) {
+                    int count = trailCountForViewer(serverLevel);
+                    if (count > 0) {
+                        ParticleType<?> pType = BuiltInRegistries.PARTICLE_TYPE.get(def.getTrailParticle());
+                        if (pType instanceof ParticleOptions options) {
+                            serverLevel.sendParticles(options, getX(), getY(), getZ(),
+                                    count, 0.02, 0.02, 0.02, 0.01);
                         }
                     }
                 }

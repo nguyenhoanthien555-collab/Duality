@@ -5,6 +5,7 @@ import com.ember.duality.element.ElementRegistry;
 import com.ember.duality.element.skill.ElementSkill;
 import com.ember.duality.element.skill.ElementSkillContext;
 import com.ember.duality.element.skill.ElementSkillRegistry;
+import com.ember.duality.element.skill.client.ClientSkillData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -188,32 +189,47 @@ public class ElementCharmItem extends Item implements ICurioItem {
 
         ElementSkill skill = getSkill();
         if (skill != null) {
-            tooltip.add(label("tooltip.duality.charm.skill")
-                    .append(skill.getDisplayName().copy().withStyle(ChatFormatting.AQUA)));
-            tooltip.add(label("tooltip.duality.charm.damage")
-                    .append(Component.literal(oneDecimal(ElementSkillContext.scalePower(
-                            skill.getBaseDamage(), tier.getPowerMultiplier()))).withStyle(ChatFormatting.RED)));
-            int castTimeTicks = ElementSkillContext.scaleCastTimeTicks(
-                    skill.getCastTimeTicks(), skill.isInstant(), tier.getCastTimeBonusTicks());
-            tooltip.add(label("tooltip.duality.charm.cast_time")
-                    .append(castTimeTicks <= 0
-                            ? Component.translatable("tooltip.duality.charm.instant")
-                                    .withStyle(ChatFormatting.GREEN)
-                            : Component.translatable("tooltip.duality.charm.seconds",
-                                    oneDecimal(castTimeTicks / 20.0)).withStyle(ChatFormatting.YELLOW)));
-            int cooldownTicks = ElementSkillContext.scaleCooldownTicks(
-                    skill.getCooldownTicks(), tier.getCooldownMultiplier());
-            tooltip.add(label("tooltip.duality.charm.cooldown")
-                    .append(Component.translatable("tooltip.duality.charm.seconds",
-                            oneDecimal(cooldownTicks / 20.0)).withStyle(ChatFormatting.GOLD)));
-            double manaCost = ElementSkillContext.scaleManaCost(
-                    skill.getManaCost(), tier.getManaCostMultiplier());
-            tooltip.add(label("tooltip.duality.charm.mana")
-                    .append(Component.literal(oneDecimal(manaCost)).withStyle(ChatFormatting.BLUE)));
+            appendSkillLines(tooltip, skill.getDisplayName().copy(),
+                    skill.getBaseDamage(), skill.getCastTimeTicks(), skill.isInstant(),
+                    skill.getCooldownTicks(), skill.getManaCost());
+        } else if (level == null || level.isClientSide()) {
+            ClientSkillData.SkillSummary summary = ClientSkillData.getSkillSummary(skillId);
+            if (summary != null) {
+                appendSkillLines(tooltip, Component.literal(summary.displayName()),
+                        summary.baseDamage(), summary.castTimeTicks(), summary.isInstant(),
+                        summary.cooldownTicks(), summary.manaCost());
+            }
         }
 
         tooltip.add(Component.empty());
         tooltip.add(Component.translatable(getDescriptionId() + ".desc"));
+    }
+
+    private void appendSkillLines(@Nonnull List<Component> tooltip, @Nonnull MutableComponent name,
+                                  double baseDamage, int baseCastTimeTicks, boolean isInstant,
+                                  int baseCooldownTicks, double baseManaCost) {
+        tooltip.add(label("tooltip.duality.charm.skill")
+                .append(name.withStyle(ChatFormatting.AQUA)));
+        tooltip.add(label("tooltip.duality.charm.damage")
+                .append(Component.literal(oneDecimal(ElementSkillContext.scalePower(
+                        baseDamage, tier.getPowerMultiplier()))).withStyle(ChatFormatting.RED)));
+        int castTimeTicks = ElementSkillContext.scaleCastTimeTicks(
+                baseCastTimeTicks, isInstant, tier.getCastTimeBonusTicks());
+        tooltip.add(label("tooltip.duality.charm.cast_time")
+                .append(castTimeTicks <= 0
+                        ? Component.translatable("tooltip.duality.charm.instant")
+                                .withStyle(ChatFormatting.GREEN)
+                        : Component.translatable("tooltip.duality.charm.seconds",
+                                oneDecimal(castTimeTicks / 20.0)).withStyle(ChatFormatting.YELLOW)));
+        int cooldownTicks = ElementSkillContext.scaleCooldownTicks(
+                baseCooldownTicks, tier.getCooldownMultiplier());
+        tooltip.add(label("tooltip.duality.charm.cooldown")
+                .append(Component.translatable("tooltip.duality.charm.seconds",
+                        oneDecimal(cooldownTicks / 20.0)).withStyle(ChatFormatting.GOLD)));
+        double manaCost = ElementSkillContext.scaleManaCost(
+                baseManaCost, tier.getManaCostMultiplier());
+        tooltip.add(label("tooltip.duality.charm.mana")
+                .append(Component.literal(oneDecimal(manaCost)).withStyle(ChatFormatting.BLUE)));
     }
 
     /** Colour of the tier name on the rung line, so the ladder reads at a glance. */

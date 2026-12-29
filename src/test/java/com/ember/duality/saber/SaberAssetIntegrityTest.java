@@ -306,6 +306,41 @@ class SaberAssetIntegrityTest {
         assertTrue(groundMinY >= 0.0 && groundMinY <= 0.30,
                 "ground pommel should rest near y=0.05..0.30, got " + groundMinY);
 
+        // Exact handheld orientation: cutting edge & longer front tsuba wing (+X internal) face
+        // forward (-Z) on both right-hand contexts; left-hand mirrors cleanly.
+        assertVec3(display.getAsJsonObject("firstperson_righthand").getAsJsonArray("rotation"),
+                0.0, 90.0, -12.0, "firstperson_righthand.rotation");
+        assertVec3(display.getAsJsonObject("firstperson_lefthand").getAsJsonArray("rotation"),
+                0.0, -90.0, 12.0, "firstperson_lefthand.rotation");
+        assertVec3(display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("rotation"),
+                0.0, 90.0, -14.0, "thirdperson_righthand.rotation");
+        assertVec3(display.getAsJsonObject("thirdperson_lefthand").getAsJsonArray("rotation"),
+                0.0, -90.0, 14.0, "thirdperson_lefthand.rotation");
+
+        // Verify forward orientation mathematically on real exported vertices for 1P_right and 3P_right.
+        double[][] corePts = positionsOf(bones.get("BLADE_CORE"));
+        double[] midEdge = null, midSpine = null;
+        for (double[] p : corePts) {
+            if (p[1] >= 17.5 && p[1] <= 19.2) {
+                if (midEdge == null || p[0] < midEdge[0]) midEdge = p;
+                if (midSpine == null || p[0] > midSpine[0]) midSpine = p;
+            }
+        }
+        assertNotNull(midEdge, "expected mid-blade cutting edge vertex");
+        assertNotNull(midSpine, "expected mid-blade spine vertex");
+        double[] guardFrontWing = {-2.38, 5.92, 0.0};
+        double[] guardBackWing = {1.52, 5.74, 0.0};
+        for (String handCtx : new String[]{"firstperson_righthand", "thirdperson_righthand"}) {
+            JsonObject tf = display.getAsJsonObject(handCtx);
+            double[] front = applyItemTransform(guardFrontWing, tf);
+            double[] back = applyItemTransform(guardBackWing, tf);
+            double[] edge = applyItemTransform(midEdge, tf);
+            double[] spine = applyItemTransform(midSpine, tf);
+            assertTrue(front[2] < 0.0, handCtx + " front tsuba wing must point forward (z < 0), got " + front[2]);
+            assertTrue(front[2] < back[2], handCtx + " front wing must be forward of back wing");
+            assertTrue(edge[2] < spine[2], handCtx + " cutting edge must be more forward (smaller z) than spine");
+        }
+
         // 3rd person: sensible heroic length (~1.2-1.4 blocks).
         double tpMinX = 1e9, tpMaxX = -1e9, tpMinY = 1e9, tpMaxY = -1e9, tpMinZ = 1e9, tpMaxZ = -1e9;
         for (double[] p : allPts) {
@@ -391,13 +426,34 @@ class SaberAssetIntegrityTest {
     // ---- Secret acquisition & recipe data ----
 
     @Test
-    @DisplayName("loot modifier & upgrade recipe JSON remain wired")
+    @DisplayName("loot modifiers (Z 2/500 = 0.004, ZX 1/500 = 0.002), index & upgrade recipe JSON stay wired")
     void acquisitionDataWiring() throws Exception {
-        JsonObject modifier = parse(DATA.resolve(Path.of("duality", "loot_modifiers", "secret_saber_ancient_city.json")));
-        assertEquals("duality:add_item", modifier.getAsJsonPrimitive("type").getAsString());
-        assertEquals("duality:secret_saber", modifier.getAsJsonPrimitive("item").getAsString());
+        JsonObject zMod = parse(DATA.resolve(Path.of("duality", "loot_modifiers", "secret_saber_ancient_city.json")));
+        assertEquals("duality:add_item", zMod.getAsJsonPrimitive("type").getAsString());
+        assertEquals("duality:secret_saber", zMod.getAsJsonPrimitive("item").getAsString());
+        assertEquals(0.004, zMod.getAsJsonPrimitive("chance").getAsDouble(), 1e-7);
+
+        JsonObject zxMod = parse(DATA.resolve(Path.of("duality", "loot_modifiers", "zx_saber_ancient_city.json")));
+        assertEquals("duality:add_item", zxMod.getAsJsonPrimitive("type").getAsString());
+        assertEquals("duality:secret_saber", zxMod.getAsJsonPrimitive("item").getAsString());
+        assertEquals(0.002, zxMod.getAsJsonPrimitive("chance").getAsDouble(), 1e-7);
+        assertEquals("black", zxMod.getAsJsonPrimitive("saber_tier").getAsString());
+
+        JsonObject index = parse(DATA.resolve(Path.of("forge", "loot_modifiers", "global_loot_modifiers.json")));
+        List<String> entries = new ArrayList<>();
+        for (JsonElement el : index.getAsJsonArray("entries")) {
+            entries.add(el.getAsString());
+        }
+        assertTrue(entries.contains("duality:secret_saber_ancient_city"));
+        assertTrue(entries.contains("duality:zx_saber_ancient_city"));
 
         JsonObject recipe = parse(DATA.resolve(Path.of("duality", "recipes", "secret_saber_black.json")));
         assertEquals("duality:saber_upgrade", recipe.getAsJsonPrimitive("type").getAsString());
+    }
+
+    private static void assertVec3(JsonArray arr, double x, double y, double z, String label) {
+        assertEquals(x, arr.get(0).getAsDouble(), 1e-6, label + ".x");
+        assertEquals(y, arr.get(1).getAsDouble(), 1e-6, label + ".y");
+        assertEquals(z, arr.get(2).getAsDouble(), 1e-6, label + ".z");
     }
 }

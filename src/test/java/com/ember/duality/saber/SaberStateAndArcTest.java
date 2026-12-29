@@ -35,25 +35,50 @@ class SaberStateAndArcTest {
     }
 
     @Test
-    @DisplayName("ZX stats strictly surpass Z: 13.0 vs 9.0 dmg, 2.6 vs 2.4 spd, +20% crit")
+    @DisplayName("Z (8.5/2.1) & ZX (10.0/2.2, +20% crit) respect Eclipse Blade Stage III 24.84 DPS ceiling")
     void tierStatsContract() {
-        assertEquals(9.0, SaberTier.GREEN.totalAttackDamage(), 1e-9);
-        assertEquals(8.0, SaberTier.GREEN.attackDamageModifier(), 1e-9);
-        assertEquals(2.4, SaberTier.GREEN.totalAttackSpeed(), 1e-9);
-        assertEquals(-1.6, SaberTier.GREEN.attackSpeedModifier(), 1e-9);
+        assertEquals(8.5, SaberTier.GREEN.totalAttackDamage(), 1e-9);
+        assertEquals(7.5, SaberTier.GREEN.attackDamageModifier(), 1e-9);
+        assertEquals(2.1, SaberTier.GREEN.totalAttackSpeed(), 1e-9);
+        assertEquals(-1.9, SaberTier.GREEN.attackSpeedModifier(), 1e-9);
         assertEquals(0.15f, SaberTier.GREEN.armorBypassFraction(), 1e-6f);
         assertEquals(1.00f, SaberTier.GREEN.critDamageMultiplier(), 1e-6f);
+        assertEquals(17.85, SaberTier.GREEN.rawDps(), 1e-6);
 
-        assertEquals(13.0, SaberTier.BLACK.totalAttackDamage(), 1e-9);
-        assertEquals(12.0, SaberTier.BLACK.attackDamageModifier(), 1e-9);
-        assertEquals(2.6, SaberTier.BLACK.totalAttackSpeed(), 1e-9);
-        assertEquals(-1.4, SaberTier.BLACK.attackSpeedModifier(), 1e-9);
+        assertEquals(10.0, SaberTier.BLACK.totalAttackDamage(), 1e-9);
+        assertEquals(9.0, SaberTier.BLACK.attackDamageModifier(), 1e-9);
+        assertEquals(2.2, SaberTier.BLACK.totalAttackSpeed(), 1e-9);
+        assertEquals(-1.8, SaberTier.BLACK.attackSpeedModifier(), 1e-9);
         assertEquals(0.15f, SaberTier.BLACK.armorBypassFraction(), 1e-6f);
         assertEquals(1.20f, SaberTier.BLACK.critDamageMultiplier(), 1e-6f);
+        assertEquals(22.00, SaberTier.BLACK.rawDps(), 1e-6);
 
         assertTrue(SaberTier.BLACK.totalAttackDamage() > SaberTier.GREEN.totalAttackDamage());
         assertTrue(SaberTier.BLACK.totalAttackSpeed() > SaberTier.GREEN.totalAttackSpeed());
-        assertTrue(SaberTier.BLACK.damageMultiplier() > 1.4f && SaberTier.BLACK.damageMultiplier() < 1.5f);
+        assertEquals(10.0 / 8.5, SaberTier.BLACK.damageMultiplier(), 1e-4);
+
+        // Passive math & steady-state DPS ceiling vs Eclipse Blade Stage III (24.84 DPS).
+        assertEquals(24.84, SaberTier.ECLIPSE_STAGE_III_DPS_CEILING, 1e-9);
+        assertEquals(5.70f, SaberTier.computeRuptureDamage(20.0f), 1e-5f);
+        assertEquals(12.00f, SaberTier.computeRuptureDamage(200.0f), 1e-5f);
+        assertEquals(16.00f, SaberTier.computeRuptureDamage(500.0f), 1e-5f);
+        assertEquals(16.00f, SaberTier.computeRuptureDamage(1000.0f), 1e-5f);
+        assertEquals(5.00f, SaberTier.computeRuptureDamage(0.0f), 1e-5f);
+
+        double zSustained = SaberTier.computeSustainedStDpsZ();
+        assertEquals(20.30, zSustained, 1e-6);
+        assertTrue(zSustained <= SaberTier.ECLIPSE_STAGE_III_DPS_CEILING,
+                "Z Saber sustained ST DPS must stay <= 24.84, got " + zSustained);
+
+        double zxDragonBaseRupture = SaberTier.computeSustainedStDpsZxBasePlusRupture(200.0f);
+        double zxWardenBaseRupture = SaberTier.computeSustainedStDpsZxBasePlusRupture(500.0f);
+        double zxWardenIframeCapped = SaberTier.computeIframeCappedStDpsZx(500.0f);
+        assertTrue(zxDragonBaseRupture <= SaberTier.ECLIPSE_STAGE_III_DPS_CEILING,
+                "ZX base+rupture vs 200 HP dragon must stay <= 24.84, got " + zxDragonBaseRupture);
+        assertTrue(zxWardenBaseRupture <= SaberTier.ECLIPSE_STAGE_III_DPS_CEILING,
+                "ZX base+rupture vs 500 HP warden must stay <= 24.84, got " + zxWardenBaseRupture);
+        assertTrue(zxWardenIframeCapped <= SaberTier.ECLIPSE_STAGE_III_DPS_CEILING,
+                "ZX i-frame-capped sustained ST DPS vs 500 HP warden must stay <= 24.84, got " + zxWardenIframeCapped);
     }
 
     @Test
@@ -98,13 +123,20 @@ class SaberStateAndArcTest {
     @Test
     @DisplayName("SaberHitVfxPacket is purely cosmetic and carries NO damage fields")
     void vfxPacketCarriesNoDamageAuthority() {
-        Field[] fields = SaberHitVfxPacket.class.getDeclaredFields();
-        assertEquals(7, fields.length, "exactly x, y, z, yaw, pitch, tierOrdinal, isCrit");
-        for (Field f : fields) {
+        assertEquals((byte) 0, SaberHitVfxPacket.FX_HIT);
+        assertEquals((byte) 1, SaberHitVfxPacket.FX_CLEAVE_Z);
+        assertEquals((byte) 2, SaberHitVfxPacket.FX_RUPTURE_ZX);
+
+        int instanceFields = 0;
+        for (Field f : SaberHitVfxPacket.class.getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                instanceFields++;
+            }
             String name = f.getName().toLowerCase(Locale.ROOT);
             assertFalse(name.contains("damage") || name.contains("amount") || name.contains("health")
                             || name.contains("hp") || name.contains("status") || name.contains("effect"),
                     "VFX packet must not carry gameplay authority field: " + f.getName());
         }
+        assertEquals(8, instanceFields, "exactly x, y, z, yaw, pitch, tierOrdinal, isCrit, fxType");
     }
 }

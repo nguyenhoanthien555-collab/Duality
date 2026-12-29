@@ -118,6 +118,18 @@ public final class ResistanceProfile {
         tag.putFloat("dotMult", damageOverTimeMultiplier);
         tag.putFloat("healMult", healingMultiplier);
 
+        CompoundTag resTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, Float> entry : resistances.entrySet()) {
+            resTag.putFloat(entry.getKey().toString(), entry.getValue());
+        }
+        tag.put("resistances", resTag);
+
+        CompoundTag vulnTag = new CompoundTag();
+        for (Map.Entry<ResourceLocation, Float> entry : vulnerabilities.entrySet()) {
+            vulnTag.putFloat(entry.getKey().toString(), entry.getValue());
+        }
+        tag.put("vulnerabilities", vulnTag);
+
         ListTag immunitiesList = new ListTag();
         for (ResourceLocation id : immunities) {
             immunitiesList.add(StringTag.valueOf(id.toString()));
@@ -129,6 +141,15 @@ public final class ResistanceProfile {
             blacklistList.add(StringTag.valueOf(id.toString()));
         }
         tag.put("blacklist", blacklistList);
+
+        ListTag pairList = new ListTag();
+        for (ElementPair pair : blacklistedPairs) {
+            CompoundTag pairTag = new CompoundTag();
+            pairTag.putString("primary", pair.primary().toString());
+            pairTag.putString("secondary", pair.secondary().toString());
+            pairList.add(pairTag);
+        }
+        tag.put("blacklistedPairs", pairList);
 
         tag.put("metadata", metadata.copy());
         return tag;
@@ -142,17 +163,55 @@ public final class ResistanceProfile {
         if (tag.contains("dotMult")) builder.damageOverTimeMultiplier(tag.getFloat("dotMult"));
         if (tag.contains("healMult")) builder.healingMultiplier(tag.getFloat("healMult"));
 
+        if (tag.contains("resistances", Tag.TAG_COMPOUND)) {
+            CompoundTag resTag = tag.getCompound("resistances");
+            for (String key : resTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id != null) {
+                    builder.resistance(id, resTag.getFloat(key));
+                }
+            }
+        }
+
+        if (tag.contains("vulnerabilities", Tag.TAG_COMPOUND)) {
+            CompoundTag vulnTag = tag.getCompound("vulnerabilities");
+            for (String key : vulnTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id != null) {
+                    builder.vulnerability(id, vulnTag.getFloat(key));
+                }
+            }
+        }
+
         if (tag.contains("immunities", Tag.TAG_LIST)) {
             ListTag list = tag.getList("immunities", Tag.TAG_STRING);
             for (int i = 0; i < list.size(); i++) {
-                builder.immunity(new ResourceLocation(list.getString(i)));
+                ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
+                if (id != null) {
+                    builder.immunity(id);
+                }
             }
         }
 
         if (tag.contains("blacklist", Tag.TAG_LIST)) {
             ListTag list = tag.getList("blacklist", Tag.TAG_STRING);
             for (int i = 0; i < list.size(); i++) {
-                builder.blacklistReaction(new ResourceLocation(list.getString(i)));
+                ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
+                if (id != null) {
+                    builder.blacklistReaction(id);
+                }
+            }
+        }
+
+        if (tag.contains("blacklistedPairs", Tag.TAG_LIST)) {
+            ListTag list = tag.getList("blacklistedPairs", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag pairTag = list.getCompound(i);
+                ResourceLocation primary = ResourceLocation.tryParse(pairTag.getString("primary"));
+                ResourceLocation secondary = ResourceLocation.tryParse(pairTag.getString("secondary"));
+                if (primary != null && secondary != null) {
+                    builder.blacklistPair(primary, secondary);
+                }
             }
         }
 

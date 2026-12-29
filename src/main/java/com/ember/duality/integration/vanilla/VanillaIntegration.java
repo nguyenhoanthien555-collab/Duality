@@ -1,26 +1,22 @@
 package com.ember.duality.integration.vanilla;
 
 import com.ember.duality.Duality;
-import com.ember.duality.integration.api.IntegrationRegistry;
 import com.ember.duality.integration.api.IntegrationProvider;
-import com.ember.duality.integration.api.IntegrationValidator;
+import com.ember.duality.integration.api.IntegrationRegistry;
 import com.ember.duality.world.*;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import java.util.*;
 
 /**
- * Reference implementation of IntegrationProvider for vanilla Minecraft content.
+ * Reference implementation of IntegrationProvider for vanilla Minecraft 1.20.1 content.
+ * Registered deterministically by {@code IntegrationBootstrap} before {@code IntegrationValidator.validateAll()}.
  */
-@Mod.EventBusSubscriber(modid = Duality.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class VanillaIntegration implements IntegrationProvider {
 
     private final List<WorldContentProfile> bossProfiles = new ArrayList<>();
 
-    private VanillaIntegration() {}
+    public VanillaIntegration() {}
 
     @Override public String modId() { return "minecraft"; }
     @Override public boolean isLoaded() { return true; }
@@ -28,20 +24,13 @@ public final class VanillaIntegration implements IntegrationProvider {
     @Override
     public Collection<WorldContentProfile> getBossProfiles() { return bossProfiles; }
 
-    @SubscribeEvent
-    public static void onCommonSetup(FMLCommonSetupEvent event) {
-        VanillaIntegration vi = new VanillaIntegration();
-        vi.registerContent();
-        IntegrationRegistry.register(vi);
-        IntegrationValidator.validateAll();
-    }
-
     @Override
     public void registerContent() {
         registerBosses();
         registerStructures();
         registerBiomes();
         registerDimensions();
+        IntegrationRegistry.register(this);
         Duality.LOGGER.info("VanillaIntegration: registered {} world content profiles", WorldContentRegistry.size());
     }
 
@@ -72,27 +61,30 @@ public final class VanillaIntegration implements IntegrationProvider {
     }
 
     private static void registerStructures() {
-        String[] structures = {"ancient_city","stronghold","bastion_remnant","nether_fortress",
-                "trial_chambers","end_city"};
-        String[] names = {"Ancient City","Stronghold","Bastion Remnant","Nether Fortress",
-                "Trial Chambers","End City"};
+        String[] structures = {"ancient_city", "stronghold", "bastion_remnant", "nether_fortress", "end_city"};
+        String[] names = {"Ancient City", "Stronghold", "Bastion Remnant", "Nether Fortress", "End City"};
         for (int i = 0; i < structures.length; i++) {
             WorldContentRegistry.register(WorldContentProfile.builder()
                     .contentId(id("minecraft:" + structures[i])).displayName(names[i])
                     .type(WorldContentType.STRUCTURE).alignmentAffinity("NONE")
-                    .codexEntryId("structure_" + structures[i]).progressionKey("structures_discovered").build());
+                    .codexEntryId("structure_" + structures[i])
+                    .progressionKey("structure_" + structures[i] + "_discovered").build());
         }
     }
 
     private static void registerBiomes() {
-        String[][] biomes = {{"deep_dark","Deep Dark","DARK"},{"the_end","The End","BALANCED"},
-                {"soul_sand_valley","Soul Sand Valley","DARK"},{"cherry_grove","Cherry Grove","LIGHT"},
-                {"ancient_grove","Ancient Grove","BALANCED"}};
+        String[][] biomes = {
+                {"deep_dark", "Deep Dark", "DARK"},
+                {"the_end", "The End", "BALANCED"},
+                {"soul_sand_valley", "Soul Sand Valley", "DARK"},
+                {"cherry_grove", "Cherry Grove", "LIGHT"}
+        };
         for (String[] b : biomes) {
             WorldContentRegistry.register(WorldContentProfile.builder()
                     .contentId(id("minecraft:" + b[0])).displayName(b[1])
                     .type(WorldContentType.BIOME).alignmentAffinity(b[2])
-                    .codexEntryId("biome_" + b[0]).progressionKey("biomes_discovered").build());
+                    .codexEntryId("biome_" + b[0])
+                    .progressionKey("biome_" + b[0] + "_discovered").build());
         }
     }
 
@@ -100,15 +92,15 @@ public final class VanillaIntegration implements IntegrationProvider {
         WorldContentRegistry.register(WorldContentProfile.builder()
                 .contentId(id("minecraft:overworld")).displayName("Overworld")
                 .type(WorldContentType.DIMENSION).alignmentAffinity("NONE")
-                .codexEntryId("dimension_overworld").progressionKey("dimensions_discovered").build());
+                .codexEntryId("dimension_overworld").progressionKey("dimension_overworld_discovered").build());
         WorldContentRegistry.register(WorldContentProfile.builder()
                 .contentId(id("minecraft:the_nether")).displayName("The Nether")
                 .type(WorldContentType.DIMENSION).alignmentAffinity("DARK")
-                .codexEntryId("dimension_nether").progressionKey("dimensions_discovered").build());
+                .codexEntryId("dimension_nether").progressionKey("dimension_nether_discovered").build());
         WorldContentRegistry.register(WorldContentProfile.builder()
                 .contentId(id("minecraft:the_end")).displayName("The End")
                 .type(WorldContentType.DIMENSION).alignmentAffinity("BALANCED")
-                .codexEntryId("dimension_end").progressionKey("dimensions_discovered").build());
+                .codexEntryId("dimension_end").progressionKey("dimension_end_discovered").build());
     }
 
     private static ResourceLocation id(String path) {

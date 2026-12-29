@@ -4,13 +4,18 @@ import com.ember.duality.Duality;
 import com.ember.duality.element.*;
 import com.ember.duality.element.network.ElementNetwork;
 import com.ember.duality.element.network.ReactionTriggeredPacket;
+import com.ember.duality.element.resistance.ResistanceManager;
+import com.ember.duality.element.resistance.ResistanceProfile;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -26,6 +31,7 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -47,6 +53,9 @@ public final class ReactionStateManager {
     public static final UUID SANCTUM_ARMOR_UUID = UUID.fromString("f0000001-0000-4000-8000-000000000002");
     public static final UUID SANCTUM_KNOCKBACK_UUID = UUID.fromString("f0000001-0000-4000-8000-000000000003");
     public static final ResourceLocation SHATTER_ID = new ResourceLocation(Duality.MOD_ID, "shatter");
+    private static final ResourceLocation BURNING_ID = new ResourceLocation(Duality.MOD_ID, "burning");
+    private static final ResourceLocation ELECTRO_CHARGED_ID = new ResourceLocation(Duality.MOD_ID, "electro_charged");
+    private static final ResourceLocation BLIGHT_ID = new ResourceLocation(Duality.MOD_ID, "blight");
 
     public static final double SANCTUM_ARMOR_BONUS = 4.0;
     public static final double SANCTUM_KNOCKBACK_BONUS = 0.5;
@@ -67,7 +76,7 @@ public final class ReactionStateManager {
     public record AbyssalDecayState(long expireGameTime, float healingReduction) {}
     public record SanctumState(long expireGameTime) {}
     public record VerdanceState(long expireGameTime, long nextTickGameTime, float tickHeal, int intervalTicks) {}
-    public record BlightState(long expireGameTime, long nextTickGameTime, float tickDamage, int intervalTicks, float healingReduction) {}
+    public record BlightState(long expireGameTime, long nextTickGameTime, float tickDamage, int intervalTicks, float healingReduction, AfflictionSource source) {}
     public record SuppressionState(long expireGameTime) {}
     public record HoarfrostState(long expireGameTime) {}
     /**
@@ -371,14 +380,19 @@ public final class ReactionStateManager {
      * and Blight consumes Nature outright.
      */
     public static void startBlight(@Nullable LivingEntity entity, int durationTicks, float tickDamage, int intervalTicks, float healingReduction) {
+        startBlight(entity, durationTicks, tickDamage, intervalTicks, healingReduction, null);
+    }
+
+    public static void startBlight(@Nullable LivingEntity entity, int durationTicks, float tickDamage, int intervalTicks, float healingReduction, @Nullable AfflictionSource source) {
         if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
         UUID uuid = entity.getUUID();
         long now = entity.level().getGameTime();
         long expireTime = now + Math.max(20, durationTicks);
         int interval = periodicInterval(intervalTicks);
         long nextTick = now + interval;
+        AfflictionSource finalSource = source != null ? source : AfflictionSource.unknown();
 
-        BLIGHT_STATES.put(uuid, new BlightState(expireTime, nextTick, tickDamage, interval, healingReduction));
+        BLIGHT_STATES.put(uuid, new BlightState(expireTime, nextTick, tickDamage, interval, healingReduction, finalSource));
 
         Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BLIGHT_STATE_START target={} duration={} tickDamage={} healingReduction={}", uuid, durationTicks, tickDamage, healingReduction);
     }
@@ -562,10 +576,34 @@ public final class ReactionStateManager {
     // TICK & LIFECYCLE HOOKS
     // ==========================================
 
+    private static DamageSource dotDamageSource(LivingEntity target, @Nullable AfflictionSource source) {
+        if (source != null && source.entityId() != null && target.level() instanceof ServerLevel serverLevel
+                && serverLevel.getEntity(source.entityId()) instanceof LivingEntity attacker) {
+            return target.damageSources().indirectMagic(attacker, attacker);
+        }
+        return target.damageSources().magic();
+    }
+
+    private static float scaledDotDamage(LivingEntity target, ResourceLocation elementId, ResourceLocation reactionId, float baseDamage) {
+        if (baseDamage <= 0.0f) return 0.0f;
+        if (ResistanceManager.hasImmunity(target, elementId) || ResistanceManager.isReactionBlocked(target, reactionId)) {
+            return 0.0f;
+        }
+        ResistanceProfile profile = ResistanceManager.getProfile(target);
+        float mult = ResistanceManager.calculateMultiplier(target, elementId) * profile.getDamageOverTimeMultiplier();
+        return Math.max(0.0f, baseDamage * mult);
+    }
+
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity == null || entity.level().isClientSide() || !entity.isAlive()) return;
+        if (BURNING_STATES.isEmpty() && FROZEN_STATES.isEmpty() && ELECTRO_CHARGED_STATES.isEmpty()
+                && ABYSSAL_DECAY_STATES.isEmpty() && SANCTUM_STATES.isEmpty() && VERDANCE_STATES.isEmpty()
+                && BLIGHT_STATES.isEmpty() && SUPPRESSION_STATES.isEmpty() && HOARFROST_STATES.isEmpty()
+                && ELEMENT_AMP_STATES.isEmpty()) {
+            return;
+        }
 
         UUID uuid = entity.getUUID();
         long now = entity.level().getGameTime();
@@ -577,7 +615,10 @@ public final class ReactionStateManager {
             if (storage == null || !storage.hasAffliction(ElementIds.NATURE) || now > burning.expireGameTime()) {
                 stopBurning(entity);
             } else if (periodicDue(now, burning.nextTickGameTime())) {
-                entity.hurt(entity.damageSources().magic(), burning.tickDamage());
+                float dmg = scaledDotDamage(entity, ElementIds.FIRE, BURNING_ID, burning.tickDamage());
+                if (dmg > 0.0f) {
+                    entity.hurt(dotDamageSource(entity, burning.source()), dmg);
+                }
                 BURNING_STATES.put(uuid, new BurningState(burning.expireGameTime(), nextPeriodicTick(now, burning.intervalTicks()), burning.tickDamage(), burning.intervalTicks(), burning.source()));
             }
         }
@@ -600,7 +641,10 @@ public final class ReactionStateManager {
             if (storage == null || !storage.hasAffliction(ElementIds.WATER) || !storage.hasAffliction(ElementIds.LIGHTNING) || now > electro.expireGameTime()) {
                 stopElectroCharged(entity);
             } else if (periodicDue(now, electro.nextTickGameTime())) {
-                entity.hurt(entity.damageSources().magic(), electro.tickDamage());
+                float dmg = scaledDotDamage(entity, ElementIds.LIGHTNING, ELECTRO_CHARGED_ID, electro.tickDamage());
+                if (dmg > 0.0f) {
+                    entity.hurt(dotDamageSource(entity, electro.source()), dmg);
+                }
                 ELECTRO_CHARGED_STATES.put(uuid, new ElectroChargedState(electro.expireGameTime(), nextPeriodicTick(now, electro.intervalTicks()), electro.tickDamage(), electro.intervalTicks(), electro.source()));
             }
         }
@@ -638,8 +682,11 @@ public final class ReactionStateManager {
             if (now > blight.expireGameTime()) {
                 stopBlight(entity);
             } else if (periodicDue(now, blight.nextTickGameTime())) {
-                entity.hurt(entity.damageSources().magic(), blight.tickDamage());
-                BLIGHT_STATES.put(uuid, new BlightState(blight.expireGameTime(), nextPeriodicTick(now, blight.intervalTicks()), blight.tickDamage(), blight.intervalTicks(), blight.healingReduction()));
+                float dmg = scaledDotDamage(entity, ElementIds.DARKNESS, BLIGHT_ID, blight.tickDamage());
+                if (dmg > 0.0f) {
+                    entity.hurt(dotDamageSource(entity, blight.source()), dmg);
+                }
+                BLIGHT_STATES.put(uuid, new BlightState(blight.expireGameTime(), nextPeriodicTick(now, blight.intervalTicks()), blight.tickDamage(), blight.intervalTicks(), blight.healingReduction(), blight.source()));
             }
         }
 
@@ -714,6 +761,19 @@ public final class ReactionStateManager {
         // Deal the ShatterReaction payoff as physical damage, from the single source of truth
         // in ShatterReaction so the same named payoff is one number.
         target.hurt(target.damageSources().playerAttack(player), com.ember.duality.element.reaction.executor.ShatterReaction.SHATTER_DAMAGE);
+        if (target.isAlive()) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 30, 0));
+            double dx = player.getX() - target.getX();
+            double dz = player.getZ() - target.getZ();
+            double len = Math.sqrt(dx * dx + dz * dz);
+            if (len < 1.0e-4) {
+                dx = 1.0;
+                dz = 0.0;
+                len = 1.0;
+            }
+            target.knockback(0.25, dx / len, dz / len);
+        }
 
         // Dispatch Shatter reaction packet to tracking clients
         CompoundTag meta = new CompoundTag();
@@ -787,35 +847,47 @@ public final class ReactionStateManager {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            UUID uuid = event.getEntity().getUUID();
-            BURNING_STATES.remove(uuid);
-            stopFrozen(event.getEntity());
-            ELECTRO_CHARGED_STATES.remove(uuid);
-            ABYSSAL_DECAY_STATES.remove(uuid);
-            stopSanctum(event.getEntity());
-            VERDANCE_STATES.remove(uuid);
-            BLIGHT_STATES.remove(uuid);
-            SUPPRESSION_STATES.remove(uuid);
-            HOARFROST_STATES.remove(uuid);
-            ELEMENT_AMP_STATES.remove(uuid);
-        }
+        if (event.getEntity() == null || event.getEntity().level().isClientSide()) return;
+        UUID uuid = event.getEntity().getUUID();
+        BURNING_STATES.remove(uuid);
+        stopFrozen(event.getEntity());
+        ELECTRO_CHARGED_STATES.remove(uuid);
+        ABYSSAL_DECAY_STATES.remove(uuid);
+        stopSanctum(event.getEntity());
+        VERDANCE_STATES.remove(uuid);
+        BLIGHT_STATES.remove(uuid);
+        SUPPRESSION_STATES.remove(uuid);
+        HOARFROST_STATES.remove(uuid);
+        ELEMENT_AMP_STATES.remove(uuid);
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
-            UUID uuid = entity.getUUID();
-            BURNING_STATES.remove(uuid);
-            stopFrozen(entity);
-            ELECTRO_CHARGED_STATES.remove(uuid);
-            ABYSSAL_DECAY_STATES.remove(uuid);
-            stopSanctum(entity);
-            VERDANCE_STATES.remove(uuid);
-            BLIGHT_STATES.remove(uuid);
-            SUPPRESSION_STATES.remove(uuid);
-            HOARFROST_STATES.remove(uuid);
-            ELEMENT_AMP_STATES.remove(uuid);
-        }
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) return;
+        UUID uuid = entity.getUUID();
+        BURNING_STATES.remove(uuid);
+        stopFrozen(entity);
+        ELECTRO_CHARGED_STATES.remove(uuid);
+        ABYSSAL_DECAY_STATES.remove(uuid);
+        stopSanctum(entity);
+        VERDANCE_STATES.remove(uuid);
+        BLIGHT_STATES.remove(uuid);
+        SUPPRESSION_STATES.remove(uuid);
+        HOARFROST_STATES.remove(uuid);
+        ELEMENT_AMP_STATES.remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        BURNING_STATES.clear();
+        FROZEN_STATES.clear();
+        ELECTRO_CHARGED_STATES.clear();
+        ABYSSAL_DECAY_STATES.clear();
+        SANCTUM_STATES.clear();
+        VERDANCE_STATES.clear();
+        BLIGHT_STATES.clear();
+        SUPPRESSION_STATES.clear();
+        HOARFROST_STATES.clear();
+        ELEMENT_AMP_STATES.clear();
     }
 }

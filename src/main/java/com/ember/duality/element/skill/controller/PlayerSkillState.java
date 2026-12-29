@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class PlayerSkillState {
 
+    @Deprecated
     private ResourceLocation activeVisionId = new ResourceLocation("duality", "fire_vision");
     private CastState castState = CastState.IDLE;
     private ResourceLocation activeSkillId = null;
@@ -28,11 +29,16 @@ public final class PlayerSkillState {
     private double currentMana = 160.0;
     private double maxMana = 160.0;
     private double manaRegenPerTick = 0.3; // 6.0 mana per sec
+    private int manaRegenBoostTicks = 0;
+    private int manaRegenBoostCooldownTicks = 0;
+    @Deprecated
     private double ultimateEnergy = 0.0;
     private ResourceLocation chargedSkillId = null;
     private double chargedManaCost = 0.0;
 
+    @Deprecated
     public ResourceLocation getActiveVisionId() { return activeVisionId; }
+    @Deprecated
     public void setActiveVisionId(ResourceLocation visionId) { this.activeVisionId = visionId; }
 
     public CastState getCastState() { return castState; }
@@ -53,9 +59,25 @@ public final class PlayerSkillState {
     public double getMaxMana() { return maxMana; }
     public void setMaxMana(double max) { this.maxMana = Math.max(1.0, max); }
 
+    @Deprecated
     public double getUltimateEnergy() { return ultimateEnergy; }
+    @Deprecated
     public void setUltimateEnergy(double energy) { this.ultimateEnergy = Math.max(0.0, Math.min(100.0, energy)); }
+    @Deprecated
     public void addUltimateEnergy(double amount) { setUltimateEnergy(this.ultimateEnergy + amount); }
+
+    /**
+     * Grants a temporary doubled mana-regen boost (used by the Catalyst Flow Elemental Pair Resonance).
+     * Respects an internal cooldown so reaction chains cannot keep the boost permanently locked on.
+     */
+    public boolean grantManaRegenBoost(int durationTicks, int cooldownTicks) {
+        if (manaRegenBoostCooldownTicks > 0 || durationTicks <= 0) {
+            return false;
+        }
+        this.manaRegenBoostTicks = Math.max(this.manaRegenBoostTicks, durationTicks);
+        this.manaRegenBoostCooldownTicks = Math.max(0, cooldownTicks);
+        return true;
+    }
 
     /**
      * Remembers what a cast was actually charged, so a refund can return that rather than the list price.
@@ -96,8 +118,16 @@ public final class PlayerSkillState {
     }
 
     public void tickManaRegen() {
+        if (manaRegenBoostCooldownTicks > 0) {
+            manaRegenBoostCooldownTicks--;
+        }
+        double regen = manaRegenPerTick;
+        if (manaRegenBoostTicks > 0) {
+            manaRegenBoostTicks--;
+            regen += manaRegenPerTick;
+        }
         if (currentMana < maxMana) {
-            setCurrentMana(currentMana + manaRegenPerTick);
+            setCurrentMana(currentMana + regen);
         }
     }
 }

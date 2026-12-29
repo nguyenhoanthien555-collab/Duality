@@ -4,6 +4,7 @@ import com.ember.duality.element.ElementConfig;
 import com.ember.duality.element.resistance.ElementPair;
 import com.ember.duality.element.resistance.ResistanceManager;
 import com.ember.duality.element.resistance.ResistanceProfile;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -124,35 +125,54 @@ public final class MonsterDistanceScaling {
         return multiplier;
     }
 
+    /** Metadata key remembering the pre-scaling generic multiplier so {@link #applyResistance} is idempotent. */
+    private static final String META_BASE_GENERIC_MULT = "duality:distance_base_generic";
+
     /**
      * Scales the monster's incoming elemental damage by the multiplier.
      *
-     * <p>Rebuilt from the profile already in force rather than replaced with a fresh one, so a datapack
-     * entity-type profile or another system's instance profile keeps every immunity, resistance,
-     * vulnerability and blacklist it set. Only the generic multiplier changes.
+     * <p>Idempotent: the pre-scaling {@code genericDamageMultiplier} is recorded in profile metadata
+     * before dividing, so repeated calls (e.g. chunk reloads) compute {@code base / multiplier}
+     * instead of compounding {@code current / multiplier} downward forever.
      */
     public static void applyResistance(@Nonnull LivingEntity entity, double multiplier) {
-        if (multiplier <= 1.0) return;
         ResistanceProfile current = ResistanceManager.getProfile(entity);
-        float scaled = (float) (current.getGenericDamageMultiplier() / multiplier);
-        ResistanceManager.setProfile(entity, withGenericMultiplier(current, scaled));
+        CompoundTag meta = current.getMetadata();
+        float baseGeneric = meta.contains(META_BASE_GENERIC_MULT)
+                ? meta.getFloat(META_BASE_GENERIC_MULT)
+                : current.getGenericDamageMultiplier();
+
+        if (multiplier <= 1.0) {
+            if (meta.contains(META_BASE_GENERIC_MULT)) {
+                meta.remove(META_BASE_GENERIC_MULT);
+                ResistanceManager.setProfile(entity, withGenericMultiplier(current, baseGeneric, meta));
+            }
+            return;
+        }
+
+        meta.putFloat(META_BASE_GENERIC_MULT, baseGeneric);
+        float scaled = (float) (baseGeneric / multiplier);
+        ResistanceManager.setProfile(entity, withGenericMultiplier(current, scaled, meta));
     }
 
     /**
      * A copy of {@code source} with a different generic damage multiplier.
-     *
-     * <p>Copied field by field on purpose: {@code ResistanceProfile.toNBT} does not carry per-element
-     * resistances, vulnerabilities or blacklisted pairs, so a round trip through NBT would quietly drop
-     * them.
      */
     @Nonnull
     public static ResistanceProfile withGenericMultiplier(@Nonnull ResistanceProfile source, float genericMultiplier) {
+        return withGenericMultiplier(source, genericMultiplier, source.getMetadata());
+    }
+
+    @Nonnull
+    private static ResistanceProfile withGenericMultiplier(@Nonnull ResistanceProfile source,
+                                                           float genericMultiplier,
+                                                           @Nonnull CompoundTag metadata) {
         ResistanceProfile.Builder builder = new ResistanceProfile.Builder()
                 .genericDamageMultiplier(genericMultiplier)
                 .reactionMultiplier(source.getReactionMultiplier())
                 .damageOverTimeMultiplier(source.getDamageOverTimeMultiplier())
                 .healingMultiplier(source.getHealingMultiplier())
-                .metadata(source.getMetadata());
+                .metadata(metadata);
 
         for (Map.Entry<ResourceLocation, Float> entry : source.getResistances().entrySet()) {
             builder.resistance(entry.getKey(), entry.getValue());

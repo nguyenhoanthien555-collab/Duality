@@ -65,10 +65,14 @@ public final class ElementTickHandler {
                 stateChanged = true;
             }
 
-            // 4. Default duration decrement
+            // 4. Default duration decrement — do NOT mark entity dirty on every single tick just
+            // because remaining duration counted down by 1; sync on state changes, expirations, and a
+            // gentle 20-tick heartbeat to keep client duration bars drift-free without packet spam.
             if (!result.cancelDefaultDurationDecrement()) {
                 affliction.tick();
-                stateChanged = true;
+                if (ticksActive > 0 && ticksActive % 20 == 0) {
+                    stateChanged = true;
+                }
             }
 
             // 5. Expiration check

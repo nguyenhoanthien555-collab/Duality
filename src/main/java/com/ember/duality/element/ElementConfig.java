@@ -111,7 +111,7 @@ public final class ElementConfig {
         fireTickInterval = builder.defineInRange("fire_tick_interval", 20, 1, 200);
         fireDamage = builder.defineInRange("fire_damage", 1.5, 0.0, 100.0);
 
-        lightningTickInterval = builder.defineInRange("lightning_tick_interval", 30, 1, 200);
+        lightningTickInterval = builder.defineInRange("lightning_tick_interval", 20, 1, 200);
         lightningDamage = builder.defineInRange("lightning_damage", 2.5, 0.0, 100.0);
 
         natureTickInterval = builder.defineInRange("nature_tick_interval", 40, 1, 200);

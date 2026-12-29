@@ -10,29 +10,20 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link SporeBattery}: the coded charging seed - a small chartreuse shell that
- * jitters and brightens as the charge builds, then pops. Per the 2026-09-15 owner order the wire
- * ring at the zap radius is gone ("xóa vòng bên ngoài của spore_battery"): a field of charging
- * batteries draws nothing but their seeds now, and the electric character lives in the motion -
- * the shell jitters fast where {@code BloomCoreRenderer}'s seed breathes slow, and a flickering
- * bright core sits inside where the bloom's pip stays calm. All drawn as additive geometry
- * through {@link ReactionRenderTypes#REACTION_GLOW} - depth-tested against the real world, so it
- * no longer reads through blocks - rather than particles so the charge reads at every particle
- * setting. The battery's entity position sits at the victim's mid-body.
+ * Renderer for {@link SporeBattery}: a small jittering faceted chartreuse crystal core with
+ * crisp snapping micro-bolts. Strictly honors the owner's mandate: no outer ground ring.
  */
 public class SporeBatteryRenderer extends EntityRenderer<SporeBattery> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/moss_block.png");
 
-    /** Where the seed shell's growth starts: a pip, not a ball. */
-    private static final float SEED_RADIUS_MIN = 0.08f;
-    /** Where the growth ends at full charge. */
-    private static final float SEED_RADIUS_MAX = 0.18f;
+    private static final float SEED_MIN = 0.065f;
+    private static final float SEED_MAX = 0.14f;
 
     public SporeBatteryRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -52,35 +43,48 @@ public class SporeBatteryRenderer extends EntityRenderer<SporeBattery> {
 
         VertexConsumer consumer = buffer.getBuffer(ReactionRenderTypes.REACTION_GLOW);
         PoseStack.Pose pose = poseStack.last();
+        Quaternionf camRot = this.entityRenderDispatcher.cameraOrientation();
         float time = entity.tickCount + partialTicks;
 
         int remaining = entity.getRemainingTicks();
         float charge = 1.0f - Mth.clamp((float) remaining / SporeBattery.LIFETIME_TICKS, 0.0f, 1.0f);
         boolean priming = remaining <= SporeBattery.PRIME_TICKS;
+        float primeT = priming
+                ? 1.0f - Mth.clamp((float) remaining / SporeBattery.PRIME_TICKS, 0.0f, 1.0f)
+                : 0.0f;
 
-        // The seed: small, growing with the charge, then jittering fast and bright through the
-        // last twelve ticks - visibly about to pop.
         float jitter = priming
-                ? Mth.sin(time * 1.2f) * 0.03f
-                : Mth.sin(time * 0.5f) * 0.015f;
-        float coreRadius;
-        float coreAlpha;
-        if (priming) {
-            float primeT = 1.0f - Mth.clamp((float) remaining / SporeBattery.PRIME_TICKS, 0.0f, 1.0f);
-            coreRadius = SEED_RADIUS_MAX + 0.04f * primeT + jitter;
-            coreAlpha = 0.38f + 0.18f * primeT;
-        } else {
-            coreRadius = SEED_RADIUS_MIN + (SEED_RADIUS_MAX - SEED_RADIUS_MIN) * charge + jitter;
-            coreAlpha = 0.16f + 0.12f * charge;
-        }
-        ReactionShapes.sphereShell(pose, consumer, 0.0, coreRadius, 6, 10,
-                0.93f, 1.00f, 0.40f, coreAlpha);
+                ? Mth.sin(time * 1.4f) * 0.022f
+                : Mth.sin(time * 0.6f) * 0.010f;
+        float radius = (priming
+                ? SEED_MAX + 0.03f * primeT
+                : SEED_MIN + (SEED_MAX - SEED_MIN) * charge) + jitter;
+        float alpha = priming
+                ? 0.30f + 0.10f * primeT
+                : 0.16f + 0.12f * charge;
 
-        // The electric tell: a small bright core flickering fast inside the shell - the charge
-        // buzzing, where the bloom's pip just breathes.
-        float flicker = 0.5f + 0.5f * Mth.sin(time * 2.5f);
-        ReactionShapes.billboard(pose, consumer, 0.0, 0.05f + 0.03f * flicker,
-                1.00f, 1.00f, 0.55f, (priming ? 0.30f : 0.18f) * (0.4f + 0.6f * flicker));
+        // Faceted chartreuse crystal body.
+        ReactionShapes.bipyramid(pose, consumer, 0.0, 0.0, 0.0,
+                radius * 0.72, radius * 1.15, 4, time * 0.18,
+                0.88f, 1.00f, 0.38f, alpha);
+
+        // Two brief snapping micro-bolts crackling around the crystal.
+        int boltSeed = entity.getId() * 31 + (int) time * 13;
+        int boltCount = priming ? 3 : 2;
+        double arcReach = radius * 1.65 + (priming ? 0.10 : 0.04);
+        for (int i = 0; i < boltCount; i++) {
+            double a = time * 0.35 + Math.PI * 2 * i / boltCount;
+            ReactionShapes.lightningBolt(pose, consumer,
+                    0.0, 0.0, 0.0,
+                    Math.cos(a) * arcReach, Math.sin(a * 1.3) * arcReach * 0.65, Math.sin(a) * arcReach,
+                    0.026, 3, 0.055, boltSeed + i * 29,
+                    0.95f, 1.00f, 0.52f, priming ? 0.34f : 0.22f);
+        }
+
+        // Camera-facing subtle electric buzz core.
+        float flicker = 0.5f + 0.5f * Mth.sin(time * 2.3f);
+        ReactionShapes.billboard(pose, consumer, camRot, 0.0, 0.05f + 0.025f * flicker,
+                1.00f, 1.00f, 0.65f, (priming ? 0.28f : 0.16f) * (0.45f + 0.55f * flicker));
     }
 
     @Nonnull

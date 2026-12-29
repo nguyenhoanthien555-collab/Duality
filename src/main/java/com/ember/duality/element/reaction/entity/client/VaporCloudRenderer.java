@@ -13,21 +13,11 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link VaporCloud}: the coded steam bank - two nested translucent shells that
- * breathe slowly, drawn as additive geometry through {@link ReactionRenderTypes#REACTION_GLOW} -
- * depth-tested against the real world, so the bank no longer reads through blocks (the
- * 2026-09-15 owner report) - rather than particles so the cloud reads at every particle setting.
- *
- * <p>The 2026-09-15 motif split left the cloud as bare shells on purpose - its silhouette is a
- * soft billowing bank, distinct from the magma pool's filled disc and the frost patch's crust -
- * and shrank it with the global tone-down to a scaled echo of the scald radius; the old ground
- * ring is gone. The alphas are deliberately low: an additive shell at these strengths glows
- * rather than walls. The forced CLOUD accents in the cloud's client tick supply the billow on
- * top.
+ * Renderer for {@link VaporCloud}: three silky low-alpha layered mist shells that breathe and
+ * dissipate softly — never a solid white sphere.
  */
 public class VaporCloudRenderer extends EntityRenderer<VaporCloud> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/white_wool.png");
 
@@ -51,15 +41,20 @@ public class VaporCloudRenderer extends EntityRenderer<VaporCloud> {
         PoseStack.Pose pose = poseStack.last();
         float time = entity.tickCount + partialTicks;
 
-        float breathe = Mth.sin(time * 0.10f);
-        double outer = VaporCloud.CLOUD_RADIUS * VaporCloud.VISUAL_RADIUS_SCALE * (0.85 + 0.08 * breathe);
+        float fadeIn = Mth.clamp(time / 8.0f, 0.0f, 1.0f);
+        float fadeOut = Mth.clamp(entity.getRemainingTicks() / 22.0f, 0.0f, 1.0f);
+        float fade = fadeIn * fadeOut;
 
-        // The bank: a wide outer shell and a denser inner one, breathing together - steam glows,
-        // it does not wall.
-        ReactionShapes.sphereShell(pose, consumer, 0.7, outer, 7, 12,
-                0.90f, 0.97f, 1.00f, 0.06f + 0.03f * breathe);
-        ReactionShapes.sphereShell(pose, consumer, 0.7, outer * 0.55, 5, 9,
-                0.85f, 0.95f, 1.00f, 0.08f);
+        float breathe = Mth.sin(time * 0.10f);
+        double outer = VaporCloud.CLOUD_RADIUS * VaporCloud.VISUAL_RADIUS_SCALE * (0.86 + 0.06 * breathe);
+
+        // Soft layered translucent mist puffs (0.16..0.20 alpha — readable in daylight, never solid white).
+        ReactionShapes.sphereShellSingle(pose, consumer, 0.75, outer, 7, 12,
+                0.86f, 0.96f, 1.00f, (0.16f + 0.04f * breathe) * fade);
+        ReactionShapes.sphereShellSingle(pose, consumer, 0.95, outer * 0.62, 6, 10,
+                0.90f, 0.98f, 1.00f, (0.18f - 0.03f * breathe) * fade);
+        ReactionShapes.sphereShellSingle(pose, consumer, 0.50, outer * 0.46, 5, 8,
+                0.82f, 0.94f, 0.98f, 0.14f * fade);
     }
 
     @Nonnull

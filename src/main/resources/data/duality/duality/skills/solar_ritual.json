@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:block.bell.resonate",
+  "sound_id": "duality:element_light_impact",
   "particle_id": "minecraft:end_rod",
   "target": "AREA",
   "effects": [
@@ -64,5 +64,11 @@
       }
     ]
   },
-  "tags": ["offense", "light", "ritual", "area", "field"]
+  "tags": [
+    "offense",
+    "light",
+    "ritual",
+    "area",
+    "field"
+  ]
 }

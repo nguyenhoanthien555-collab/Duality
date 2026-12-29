@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:block.deepslate.break",
+  "sound_id": "duality:element_earth_release",
   "particle_id": "minecraft:ash",
   "target": "AREA",
   "effects": [
@@ -39,5 +39,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "earth", "sigil", "aoe"]
+  "tags": [
+    "offense",
+    "earth",
+    "sigil",
+    "aoe"
+  ]
 }

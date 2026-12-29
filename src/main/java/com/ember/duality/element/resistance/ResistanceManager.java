@@ -5,6 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -50,7 +51,7 @@ public final class ResistanceManager {
     }
 
     public static void setProfile(LivingEntity entity, ResistanceProfile profile) {
-        if (entity == null) return;
+        if (entity == null || (entity.level() != null && entity.level().isClientSide())) return;
         if (profile == null || profile == ResistanceProfile.DEFAULT) {
             PROFILES.remove(entity.getUUID());
         } else {
@@ -73,8 +74,13 @@ public final class ResistanceManager {
         return frozen;
     }
 
+    /**
+     * Replaces only datapack-loaded entity-type profiles so live per-entity overrides
+     * (e.g. distance scaling or boss phase adjustments) survive {@code /reload}.
+     */
     public static synchronized void reload(Map<ResourceLocation, ResistanceProfile> newTypeProfiles) {
-        clear();
+        frozen = false;
+        ENTITY_TYPE_PROFILES.clear();
         if (newTypeProfiles != null) {
             ENTITY_TYPE_PROFILES.putAll(newTypeProfiles);
         }
@@ -111,8 +117,11 @@ public final class ResistanceManager {
     }
 
     /**
-     * Calculates the layered resistance multiplier for an entity and target ID.
-     * Layered Multiplier = genericDamageMultiplier * reactionMultiplier * resistanceMultiplier * vulnerabilityMultiplier * equipmentMultiplier.
+     * Calculates the layered <b>element-hit</b> resistance multiplier for an entity and element ID.
+     *
+     * <p>Layered Multiplier = {@code genericDamageMultiplier * resistanceMultiplier * vulnerabilityMultiplier
+     * * equipmentMultiplier * windMultiplier}. Deliberately excludes {@code reactionMultiplier}, which
+     * applies exclusively to reactions via {@link #calculateReactionMultiplier(LivingEntity, ResourceLocation)}.
      *
      * <p>The equipment layer is what gives artifact curses ("-10% Light Resistance") real mechanical
      * weight. It is applied here rather than at each damage site because this method is the single
@@ -120,6 +129,18 @@ public final class ResistanceManager {
      * Non-players contribute nothing and pay only an {@code instanceof}.
      */
     public static float calculateMultiplier(LivingEntity entity, ResourceLocation id) {
+        return calculateLayeredMultiplier(entity, id, false);
+    }
+
+    /**
+     * Calculates the layered <b>reaction-hit</b> resistance multiplier for an entity and reaction or
+     * element ID, including {@link ResistanceProfile#getReactionMultiplier()}.
+     */
+    public static float calculateReactionMultiplier(LivingEntity entity, ResourceLocation id) {
+        return calculateLayeredMultiplier(entity, id, true);
+    }
+
+    private static float calculateLayeredMultiplier(LivingEntity entity, ResourceLocation id, boolean includeReactionMult) {
         if (entity == null || id == null) return 1.0f;
         long startNanos = System.nanoTime();
         try (var scope = com.ember.duality.element.debug.ElementProfiler.profile(com.ember.duality.element.debug.ElementProfiler.Operation.RESISTANCE_CALCULATION)) {
@@ -127,7 +148,7 @@ public final class ResistanceManager {
 
             ResistanceProfile profile = getProfile(entity);
             float genericMult = profile.getGenericDamageMultiplier();
-            float reactionMult = profile.getReactionMultiplier();
+            float reactionMult = includeReactionMult ? profile.getReactionMultiplier() : 1.0f;
             float resMult = profile.getResistance(id);
             float vulnMult = profile.getVulnerability(id);
 
@@ -153,15 +174,21 @@ public final class ResistanceManager {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            PROFILES.remove(event.getEntity().getUUID());
+        LivingEntity entity = event.getEntity();
+        if (entity != null && entity.level() != null && !entity.level().isClientSide()) {
+            PROFILES.remove(entity.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity entity) {
             PROFILES.remove(entity.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        clear();
     }
 }

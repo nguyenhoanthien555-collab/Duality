@@ -171,4 +171,86 @@ class ClientElementCacheSyncTest {
         assertEquals(ICE, currentIdAfflictions.get(0).elementId());
         assertTrue(ClientElementCache.hasElement(uuidB, ICE));
     }
+
+    @Test
+    void resistanceArrivingBeforeAfflictionsIsNotShadowedAndSurvivesExpiry() {
+        UUID entityUuid = UUID.randomUUID();
+        int entityId = 77;
+        com.ember.duality.element.resistance.ResistanceProfile profile =
+                new com.ember.duality.element.resistance.ResistanceProfile.Builder()
+                        .genericDamageMultiplier(0.5f)
+                        .resistance(FIRE, 0.25f)
+                        .vulnerability(ICE, 1.5f)
+                        .blacklistPair(FIRE, ICE)
+                        .build();
+
+        // Resistance arrives before any affliction snapshot
+        ClientElementCache.updateResistance(entityId, profile);
+        assertEquals(0.5f, ClientElementCache.getResistance(entityId).getGenericDamageMultiplier(), 1e-6f);
+
+        // Affliction arrives — must NOT shadow RESISTANCE_CACHE with ResistanceProfile.DEFAULT
+        ClientElementCache.updateSnapshot(entityUuid, entityId, List.of(new AfflictionSnapshot(FIRE, 100, 1, 1, 10L)), 20L);
+        assertEquals(0.5f, ClientElementCache.getResistance(entityId).getGenericDamageMultiplier(), 1e-6f);
+        assertEquals(0.5f, ClientElementCache.getResistance(entityUuid).getGenericDamageMultiplier(), 1e-6f);
+        assertEquals(0.25f, ClientElementCache.getResistance(entityUuid).getResistance(FIRE), 1e-6f);
+
+        // Affliction expires — must NOT wipe entity resistance
+        ClientElementCache.updateSnapshot(entityUuid, entityId, Collections.emptyList(), 40L);
+        assertTrue(ClientElementCache.getAfflictions(entityUuid).isEmpty());
+        assertEquals(0.5f, ClientElementCache.getResistance(entityId).getGenericDamageMultiplier(), 1e-6f);
+        assertEquals(0.5f, ClientElementCache.getResistance(entityUuid).getGenericDamageMultiplier(), 1e-6f);
+        assertEquals(1.5f, ClientElementCache.getResistance(entityUuid).getVulnerability(ICE), 1e-6f);
+        assertTrue(ClientElementCache.getResistance(entityUuid).isPairBlacklisted(FIRE, ICE, true));
+    }
+
+    @Test
+    void resistanceProfileNbtRoundTripsAllFields() {
+        com.ember.duality.element.resistance.ResistanceProfile original =
+                new com.ember.duality.element.resistance.ResistanceProfile.Builder()
+                        .genericDamageMultiplier(0.6f)
+                        .reactionMultiplier(0.4f)
+                        .damageOverTimeMultiplier(1.2f)
+                        .healingMultiplier(0.8f)
+                        .resistance(FIRE, 0.35f)
+                        .vulnerability(ICE, 1.75f)
+                        .immunity(WIND)
+                        .blacklistReaction(new ResourceLocation("duality", "collapse"))
+                        .blacklistPair(FIRE, ICE)
+                        .build();
+
+        com.ember.duality.element.resistance.ResistanceProfile restored =
+                com.ember.duality.element.resistance.ResistanceProfile.fromNBT(original.toNBT());
+
+        assertEquals(0.6f, restored.getGenericDamageMultiplier(), 1e-6f);
+        assertEquals(0.4f, restored.getReactionMultiplier(), 1e-6f);
+        assertEquals(1.2f, restored.getDamageOverTimeMultiplier(), 1e-6f);
+        assertEquals(0.8f, restored.getHealingMultiplier(), 1e-6f);
+        assertEquals(0.35f, restored.getResistance(FIRE), 1e-6f);
+        assertEquals(1.75f, restored.getVulnerability(ICE), 1e-6f);
+        assertTrue(restored.isImmune(WIND));
+        assertTrue(restored.isReactionBlacklisted(new ResourceLocation("duality", "collapse")));
+        assertTrue(restored.isPairBlacklisted(FIRE, ICE, true));
+    }
+
+    @Test
+    void clientAdapterPreservesMaxDurationSourceAndMetadata() {
+        UUID entityUuid = UUID.randomUUID();
+        UUID casterId = UUID.randomUUID();
+        net.minecraft.nbt.CompoundTag meta = new net.minecraft.nbt.CompoundTag();
+        meta.putBoolean("duality:wet", true);
+        com.ember.duality.element.AfflictionSource src =
+                com.ember.duality.element.AfflictionSource.ability(casterId, new ResourceLocation("duality", "tidal_wave"));
+        AfflictionSnapshot netSnap = new AfflictionSnapshot(FIRE, 40, 120, 3, 2, 100L, src, meta);
+
+        ClientElementCache.updateSnapshot(entityUuid, 55, List.of(netSnap), 110L);
+
+        var adapted = com.ember.duality.element.client.ClientElementCache.getElement(entityUuid, FIRE);
+        assertNotNull(adapted);
+        assertEquals(120, adapted.maxDuration());
+        assertEquals(40, adapted.remainingDuration());
+        assertEquals(3, adapted.stackCount());
+        assertEquals(2, adapted.intensity());
+        assertEquals(src, adapted.source());
+        assertTrue(adapted.metadata().getBoolean("duality:wet"));
+    }
 }

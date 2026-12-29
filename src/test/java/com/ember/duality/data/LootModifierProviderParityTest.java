@@ -53,7 +53,7 @@ class LootModifierProviderParityTest {
     private static final String INDEX = "data/forge/loot_modifiers/global_loot_modifiers.json";
 
     /** One {@code add(...)} call in the provider, reduced to the fields that reach the JSON. */
-    private record Declared(String type, String table, String itemConstant, float chance) {}
+    private record Declared(String type, String table, String itemConstant, float chance, String saberTier) {}
 
     /**
      * One shipped resource, read off the classpath so it is the packaged copy that is checked.
@@ -96,11 +96,14 @@ class LootModifierProviderParityTest {
             Matcher chance = Pattern.compile("([0-9]*\\.?[0-9]+)F").matcher(body);
 
             assertTrue(chance.find(), "No chance literal in the add(\"" + name + "\", ...) call");
+            Matcher saberTierMatcher = Pattern.compile(",\\s*\"([a-z0-9_]+)\"\\s*$")
+                    .matcher(body.substring(chance.end()).trim());
             declared.put(name, new Declared(
                     type,
                     table.find() ? table.group(1) : null,
                     item.find() ? item.group(1) : null,
-                    Float.parseFloat(chance.group(1))));
+                    Float.parseFloat(chance.group(1)),
+                    saberTierMatcher.find() ? saberTierMatcher.group(1) : ""));
         }
         assertFalse(declared.isEmpty(), "No add(...) calls parsed out of the provider at all");
         return declared;
@@ -122,7 +125,7 @@ class LootModifierProviderParityTest {
         while (tables.find()) {
             String table = tables.group(1);
             sigils.put("sigil_" + table.substring(table.indexOf('/') + 1),
-                    new Declared("AddOneOfModifier", table, null, rate));
+                    new Declared("AddOneOfModifier", table, null, rate, ""));
         }
         assertEquals(4, sigils.size(), "Expected four Sigil tables in the loop, parsed: " + sigils.keySet());
         return sigils;
@@ -203,6 +206,12 @@ class LootModifierProviderParityTest {
                 if (!expected.equals(actual)) {
                     mismatches.put(name + " item", "provider " + expected + " vs shipped " + actual);
                 }
+            }
+
+            String shippedSaberTier = shipped.has("saber_tier") ? shipped.get("saber_tier").getAsString() : "";
+            if (!shippedSaberTier.equals(declared.saberTier())) {
+                mismatches.put(name + " saber_tier",
+                        "provider '" + declared.saberTier() + "' vs shipped '" + shippedSaberTier + "'");
             }
 
             String shippedTable = null;

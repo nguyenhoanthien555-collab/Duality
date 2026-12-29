@@ -1,6 +1,7 @@
 package com.ember.duality.element.monster;
 
 import com.ember.duality.Duality;
+import com.ember.duality.boss.BossAPI;
 import com.ember.duality.element.ElementConfig;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.ElementalMonsterCapability;
@@ -8,6 +9,7 @@ import com.ember.duality.element.network.ElementSyncManager;
 import com.ember.duality.element.skill.ElementSkillCooldownManager;
 import com.ember.duality.mob.rarity.MobRarity;
 import com.ember.duality.mob.rarity.MobRarityManager;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -54,7 +57,8 @@ public final class ElementalMonsterEvents {
      */
     public static final String ELEMENT_NBT_KEY = "duality:element";
 
-    private static final Set<Class<?>> EXCLUDED_TYPES = Set.of(EnderDragon.class, WitherBoss.class);
+    private static final Set<Class<?>> EXCLUDED_TYPES = Set.of(
+            EnderDragon.class, WitherBoss.class, Warden.class, WardenDragonEntity.class);
 
     /** Fallbacks mirroring the values declared in {@link ElementConfig}, used when config is unregistered. */
     private static final MobRarity DEFAULT_MINIMUM_RARITY = MobRarity.UNCOMMON;
@@ -80,7 +84,9 @@ public final class ElementalMonsterEvents {
     public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
         if (!(event.getObject() instanceof Mob mob)) return;
         if (event.getCapabilities().containsKey(CAPABILITY_KEY)) return;
-        event.addCapability(CAPABILITY_KEY, new ElementalMonsterProvider(mob));
+        ElementalMonsterProvider provider = new ElementalMonsterProvider(mob);
+        event.addCapability(CAPABILITY_KEY, provider);
+        event.addListener(provider::invalidate);
     }
 
     // ===== SPAWN =====
@@ -149,8 +155,11 @@ public final class ElementalMonsterEvents {
         ElementalMonsterApi.get(mob).ifPresent(cap -> {
             cap.bindEntity(mob);
             ResourceLocation elementId = cap.getElementId();
-            if (elementId != null && !mob.getPersistentData().contains(ELEMENT_NBT_KEY)) {
-                mob.getPersistentData().putString(ELEMENT_NBT_KEY, elementId.toString());
+            if (elementId != null) {
+                if (!mob.getPersistentData().contains(ELEMENT_NBT_KEY)) {
+                    mob.getPersistentData().putString(ELEMENT_NBT_KEY, elementId.toString());
+                }
+                MonsterDistanceScaling.apply(mob);
             }
         });
     }
@@ -248,6 +257,7 @@ public final class ElementalMonsterEvents {
     public static boolean isEligible(@Nullable LivingEntity entity) {
         if (entity == null || entity instanceof Player) return false;
         if (!(entity instanceof Enemy)) return false;
+        if (BossAPI.isBoss(entity)) return false;
         for (Class<?> excluded : EXCLUDED_TYPES) {
             if (excluded.isInstance(entity)) return false;
         }

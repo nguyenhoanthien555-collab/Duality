@@ -1,12 +1,16 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -237,6 +241,10 @@ public class StormchainItem extends SwordItem {
             // Asked of LegendaryRules by index rather than carried in a local that multiplies down. Same
             // arithmetic, but the number the game deals is now the number a test can read.
             node.hurt(bolt, LegendaryRules.Stormchain.linkDamage(link));
+            if (link == 0 && node.isAlive()) {
+                ElementAPI.addElement(node, ElementIds.LIGHTNING, 80, 1,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "stormchain")));
+            }
             burst(level, node);
         }
 

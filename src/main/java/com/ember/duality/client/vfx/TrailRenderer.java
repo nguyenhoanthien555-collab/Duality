@@ -1,85 +1,85 @@
 package com.ember.duality.client.vfx;
 
 import com.ember.duality.Duality;
+import com.ember.duality.client.render.reaction.ReactionRenderTypes;
+import com.ember.duality.client.render.reaction.ReactionShapes;
 import com.ember.duality.vfx.VFXContext;
 import com.ember.duality.vfx.VFXProfile;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.*;
 
 /**
- * Renders motion trails — weapon swing arcs, dash streaks, and
- * afterimage effects that follow an entity's recent positions.
+ * Renders sleek tapered motion ribbons for the {@code TRAIL} VFX category.
  *
- * Handles TRAIL category. Stores a short history of entity positions
- * and renders interpolated particles between them. Uses
- * RenderLevelStageEvent for world-space rendering between blocks
- * and entities.
+ * <p>Position history is sampled on {@link TickEvent.ClientTickEvent} (20 TPS) rather than per
+ * render frame, and drawn as low-alpha coded-geometry ribbons via
+ * {@link ReactionRenderTypes#REACTION_GLOW} so trails stay smooth at any FPS and visible even on
+ * {@code Particles: Minimal} without flooding the particle engine.
  */
+@OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class TrailRenderer {
 
-    /** Active trails: profile ID → trail state. */
     private static final Map<String, TrailState> trails = new LinkedHashMap<>();
-
-    /** Position history per entity UUID: entity UUID → recent positions. */
-    private static final Map<java.util.UUID, Deque<Vec3>> positionHistory = new HashMap<>();
+    private static final Map<UUID, Deque<Vec3>> positionHistory = new HashMap<>();
 
     private static final int MAX_HISTORY = 12;
-    private static final Random RNG = new Random();
 
     private TrailRenderer() {}
 
-    // ===== ADD / REMOVE =====
-
-    /** Start tracking a trail effect. */
     public static void start(VFXProfile profile, VFXContext context) {
         LivingEntity entity = context.getSourceEntity();
         if (entity == null) return;
 
-        ParticleOptions particle = resolveParticle(profile.getParticlePreset());
+        float[] rgb = resolveColor(profile.getParticlePreset());
         trails.put(profile.getId().toString(),
-                new TrailState(profile, context, entity, particle, System.currentTimeMillis()));
-
+                new TrailState(profile, context, entity, rgb, System.currentTimeMillis()));
         positionHistory.computeIfAbsent(entity.getUUID(), k -> new ArrayDeque<>(MAX_HISTORY));
     }
 
-    /** Stop tracking a trail effect. */
     public static void stop(String profileId) {
         TrailState ts = trails.remove(profileId);
         if (ts != null) {
-            // Clean up position history if no other trails reference this entity
-            java.util.UUID entityId = ts.entity.getUUID();
+            UUID entityId = ts.entity.getUUID();
             boolean stillReferenced = trails.values().stream()
                     .anyMatch(t -> t.entity.getUUID().equals(entityId));
             if (!stillReferenced) positionHistory.remove(entityId);
         }
     }
 
-    // ===== TICK (position recording) =====
+    /** Clears all active trails and cached position histories. */
+    public static void clearAll() {
+        trails.clear();
+        positionHistory.clear();
+    }
 
     @SubscribeEvent
-    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || trails.isEmpty()) return;
 
-        // Record positions for active trail entities
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) return;
+
         long now = System.currentTimeMillis();
         List<String> expired = new ArrayList<>();
 
         for (Map.Entry<String, TrailState> entry : trails.entrySet()) {
             TrailState ts = entry.getValue();
-
             int durationMs = ts.profile.getDurationTicks() * 50;
-            if (!ts.profile.isPersistent() && now - ts.startedAt > durationMs) {
+            if (!ts.entity.isAlive() || (!ts.profile.isPersistent() && now - ts.startedAt > durationMs)) {
                 expired.add(entry.getKey());
                 continue;
             }
@@ -87,73 +87,94 @@ public final class TrailRenderer {
             Deque<Vec3> history = positionHistory.get(ts.entity.getUUID());
             if (history == null) continue;
 
-            history.addLast(ts.entity.position());
+            history.addLast(ts.entity.position().add(0.0, ts.entity.getBbHeight() * 0.5, 0.0));
             while (history.size() > MAX_HISTORY) history.pollFirst();
         }
 
         for (String key : expired) stop(key);
     }
 
-    // ===== RENDER (world stage) =====
-
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (trails.isEmpty()) return;
 
-        Level level = Minecraft.getInstance().level;
-        if (level == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack poseStack = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(ReactionRenderTypes.REACTION_GLOW);
+        boolean drewAny = false;
 
         for (TrailState ts : trails.values()) {
             Deque<Vec3> history = positionHistory.get(ts.entity.getUUID());
             if (history == null || history.size() < 2) continue;
 
-            Vec3[] positions = history.toArray(new Vec3[0]);
-            for (int i = 1; i < positions.length; i++) {
-                Vec3 prev = positions[i - 1];
-                Vec3 curr = positions[i];
-                double dist = prev.distanceTo(curr);
-                int steps = Math.max(1, (int) (dist * 4));
-                for (int s = 0; s < steps; s++) {
-                    double t = (double) s / steps;
-                    double x = prev.x + (curr.x - prev.x) * t;
-                    double y = prev.y + (curr.y - prev.y) * t + ts.entity.getBbHeight() * 0.5;
-                    double z = prev.z + (curr.z - prev.z) * t;
-                    float alpha = (float) i / positions.length;
-                    level.addParticle(ts.particle, x, y, z, 0, 0, 0);
-                }
+            drewAny = true;
+            Vec3[] pts = history.toArray(new Vec3[0]);
+            for (int i = 0; i < pts.length - 1; i++) {
+                float t0 = (float) i / (pts.length - 1);
+                float t1 = (float) (i + 1) / (pts.length - 1);
+                double w0 = 0.09 * t0;
+                double w1 = 0.09 * t1;
+                float a0 = 0.24f * t0 * t0;
+                float a1 = 0.24f * t1 * t1;
+
+                Vec3 p0 = pts[i];
+                Vec3 p1 = pts[i + 1];
+                ReactionShapes.quadSingleAlpha(poseStack.last(), consumer,
+                        p0.x - cam.x, p0.y - w0 - cam.y, p0.z - cam.z, a0,
+                        p0.x - cam.x, p0.y + w0 - cam.y, p0.z - cam.z, a0,
+                        p1.x - cam.x, p1.y + w1 - cam.y, p1.z - cam.z, a1,
+                        p1.x - cam.x, p1.y - w1 - cam.y, p1.z - cam.z, a1,
+                        ts.rgb[0], ts.rgb[1], ts.rgb[2]);
             }
+        }
+
+        if (drewAny) {
+            buffers.endBatch(ReactionRenderTypes.REACTION_GLOW);
         }
     }
 
-    // ===== PARTICLE RESOLUTION =====
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearAll();
+    }
 
-    private static ParticleOptions resolveParticle(String preset) {
-        if (preset == null) return ParticleTypes.END_ROD;
+    @SubscribeEvent
+    public static void onPlayerCloned(ClientPlayerNetworkEvent.Clone event) {
+        clearAll();
+    }
+
+    private static float[] resolveColor(String preset) {
+        if (preset == null) return new float[]{1.0f, 0.94f, 0.72f};
         return switch (preset) {
-            case "end_rod", "holy_trail" -> ParticleTypes.END_ROD;
-            case "soul", "dark_trail" -> ParticleTypes.SOUL;
-            case "soul_fire" -> ParticleTypes.SOUL_FIRE_FLAME;
-            case "dragon_breath" -> ParticleTypes.DRAGON_BREATH;
-            case "firework" -> ParticleTypes.FIREWORK;
-            case "flame" -> ParticleTypes.FLAME;
-            case "electric_spark", "dash" -> ParticleTypes.ELECTRIC_SPARK;
-            case "portal" -> ParticleTypes.PORTAL;
-            default -> ParticleTypes.END_ROD;
+            case "end_rod", "holy_trail" -> new float[]{1.00f, 0.94f, 0.68f};
+            case "soul", "dark_trail" -> new float[]{0.58f, 0.24f, 0.92f};
+            case "soul_fire" -> new float[]{0.32f, 0.85f, 0.96f};
+            case "dragon_breath" -> new float[]{0.86f, 0.34f, 0.95f};
+            case "flame" -> new float[]{1.00f, 0.48f, 0.12f};
+            case "electric_spark", "dash" -> new float[]{0.62f, 0.92f, 1.00f};
+            case "portal" -> new float[]{0.66f, 0.30f, 0.98f};
+            default -> new float[]{0.92f, 0.95f, 1.00f};
         };
     }
 
-    // ===== INNER TYPE =====
-
-    private static class TrailState {
+    private static final class TrailState {
         final VFXProfile profile;
         final VFXContext context;
         final LivingEntity entity;
-        final ParticleOptions particle;
+        final float[] rgb;
         final long startedAt;
 
-        TrailState(VFXProfile p, VFXContext c, LivingEntity e, ParticleOptions pt, long st) {
-            this.profile = p; this.context = c; this.entity = e;
-            this.particle = pt; this.startedAt = st;
+        TrailState(VFXProfile p, VFXContext c, LivingEntity e, float[] rgb, long st) {
+            this.profile = p;
+            this.context = c;
+            this.entity = e;
+            this.rgb = rgb;
+            this.startedAt = st;
         }
     }
 }

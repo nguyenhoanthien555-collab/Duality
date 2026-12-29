@@ -1,5 +1,16 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-29
+## Last Updated: 2026-12-30
+
+---
+
+## ELEMENTS, REACTIONS & ZERO SABERS OVERHAUL (2026-12-30)
+
+See `docs/ELEMENTS_AND_SABER_OVERHAUL_REPORT.md` for full details, test totals, and screenshot links.
+- [x] **Zero Sabers (Z / ZX):** Fixed 1P/3P orientation (`+90°` RH / `-90°` LH), kept `animations: {}`, added distinct non-elemental passives (Z: `8.5/2.1`, *Emerald Cadence* + *Phase Step*, `20.30 DPS`, `2/500 = 0.004F`; ZX: `10.0/2.2`, *Void Severance* + *Counter Edge*, `24.47 DPS <= 24.84`, `1/500 = 0.002F`), `SaberHitVfxPacket` fxTypes `0/1/2`.
+- [x] **Core Elements (9), Reactions (36), Hazards (6) & Chain Engine:** Fixed all audited bugs (Two-Aura ordering, `ResistanceManager` split, attacker attribution + `dotMultiplier`, `ChainReactionManager` leaks + 9 chains, `MonsterDistanceScaling`, `ElementMatchupCalculator`, `ElementStatusCombatHandler`, protocol `15` / `26` packets, deleted 3 dead delta packets).
+- [x] **Non-Blinding VFX & Bespoke Audio (68 `.ogg`):** `SRC_ALPHA, ONE` + `REACTION_DARK_CORE` across reactions/spell circles, snappy `8t` instant / `11t` Eclipse VFX, crisp daylight hazards/auras, 47 new mono 44.1 kHz `.ogg` SFX.
+- [x] **HUD, Resonance, Mastery, Codex, Audits & Docs:** Live `[G]`/`[H]` `22×22` badges, 3 pair resonances, 11 Mastery entries, `CodexCategory.REACTIONS` (36 reactions, auto-unlock toast), `IntegrationValidator` **0** warnings, `AlignmentAudit` **0/68** drifts, Patchouli guide updated.
+- [x] **Verified:** JUnit **261/2,004/0/0/19**; `build/libs/duality-1.1.0.jar` (**15.50 MiB**); GameTest **29/29**; Live visual re-verify (`v3`–`v6`) **PASS** (`0` GL/Sampler2/custom-sound errors).
 
 ---
 

@@ -81,8 +81,15 @@ public final class RendererManager {
         // entity id could read as marked. (A dimension change is NOT cleared — entity ids stay
         // session-unique, and the marks are still true of entities left behind in the old dim.)
         com.ember.duality.client.hud.BladeMarksClientData.clear();
+        com.ember.duality.element.skill.client.ClientSkillData.reset();
         com.ember.duality.worldgen.client.WardenDepthsVfxRenderer.clear();
         com.ember.duality.saber.client.SaberHitVfxRenderer.clear();
+        com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
+        com.ember.duality.client.render.ReactionTextRenderer.clear();
+        com.ember.duality.element.client.ElementAuraRenderer.clear();
+        com.ember.duality.element.projectile.client.ProjectileTrailRenderer.clear();
+        com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
+        com.ember.duality.client.vfx.SpellCastAnimationController.clear();
         shutdownRenderers();
     }
 
@@ -93,6 +100,14 @@ public final class RendererManager {
         SoundRenderer.stopCategory(com.ember.duality.sound.SoundCategory.WORLD);
         VFXRenderer.stopCategory(com.ember.duality.vfx.VFXCategory.WORLD);
         VFXRenderer.stopCategory(com.ember.duality.vfx.VFXCategory.AREA);
+        net.minecraft.client.Minecraft.getInstance().execute(() -> {
+            com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
+            com.ember.duality.client.render.ReactionTextRenderer.clear();
+            com.ember.duality.element.client.ElementAuraRenderer.clear();
+            com.ember.duality.element.projectile.client.ProjectileTrailRenderer.clear();
+            com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
+            com.ember.duality.client.vfx.SpellCastAnimationController.clear();
+        });
     }
 
     /** Resource reload — rebuild caches. */

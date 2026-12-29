@@ -12,8 +12,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,8 +47,12 @@ public final class ElementSyncManager {
         }
     }
 
+    private static boolean isResistanceSyncEnabled() {
+        return ElementConfig.enableResistanceSync == null || ElementConfig.enableResistanceSync.get();
+    }
+
     public static void markResistanceDirty(LivingEntity entity) {
-        if (entity != null && !entity.level().isClientSide() && ElementConfig.enableResistanceSync.get()) {
+        if (entity != null && entity.level() != null && !entity.level().isClientSide() && isResistanceSyncEnabled()) {
             DIRTY_RESISTANCE_ENTITIES.add(entity.getUUID());
         }
     }
@@ -89,22 +96,14 @@ public final class ElementSyncManager {
             while (iterator.hasNext() && count < maxPerSync) {
                 UUID uuid = iterator.next();
                 iterator.remove();
+                ElementStorageManager.clearDirty(uuid);
                 count++;
 
                 ElementStorage storage = ElementStorageManager.get(uuid);
                 if (storage == null) continue;
 
                 // Collect snapshot list
-                List<AfflictionSnapshot> snapshots = new ArrayList<>();
-                for (ElementAffliction affliction : storage.getAllAfflictions()) {
-                    snapshots.add(new AfflictionSnapshot(
-                            affliction.getElementId(),
-                            affliction.getRemainingDuration(),
-                            affliction.getStackCount(),
-                            affliction.getIntensity(),
-                            affliction.getTimestamp()
-                    ));
-                }
+                List<AfflictionSnapshot> snapshots = buildSnapshots(storage);
 
                 // Broadcast to entity tracking network
                 dispatchElementSnapshot(uuid, snapshots);
@@ -112,7 +111,7 @@ public final class ElementSyncManager {
         }
 
         // Process Resistance Profile Snapshots
-        if (ElementConfig.enableResistanceSync.get() && !DIRTY_RESISTANCE_ENTITIES.isEmpty()) {
+        if (isResistanceSyncEnabled() && !DIRTY_RESISTANCE_ENTITIES.isEmpty()) {
             Iterator<UUID> iterator = DIRTY_RESISTANCE_ENTITIES.iterator();
             int count = 0;
             while (iterator.hasNext() && count < maxPerSync) {
@@ -139,28 +138,48 @@ public final class ElementSyncManager {
         }
     }
 
-    private static void dispatchElementSnapshot(UUID uuid, List<AfflictionSnapshot> snapshots) {
-        net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getAllLevels().forEach(level -> {
+    private static List<AfflictionSnapshot> buildSnapshots(@Nullable ElementStorage storage) {
+        if (storage == null || storage.isEmpty()) return Collections.emptyList();
+        List<AfflictionSnapshot> snapshots = new ArrayList<>();
+        for (ElementAffliction affliction : storage.getAllAfflictions()) {
+            snapshots.add(AfflictionSnapshot.from(affliction));
+        }
+        return snapshots;
+    }
+
+    @Nullable
+    private static LivingEntity resolveTrackedEntity(UUID uuid) {
+        LivingEntity tracked = ElementStorageManager.getEntity(uuid);
+        if (tracked != null && tracked.level() != null && !tracked.level().isClientSide()) {
+            return tracked;
+        }
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(uuid);
             if (entity instanceof LivingEntity living) {
-                long syncStart = System.nanoTime();
-                ElementSnapshotPacket packet = new ElementSnapshotPacket(living.getId(), uuid, snapshots, level.getGameTime());
-                ElementNetwork.sendTrackingAndSelf(living, packet);
-                long syncDur = System.nanoTime() - syncStart;
-                com.ember.duality.element.debug.ElementDebugManager.recordTraceStage(uuid, "Network Sync", "Dispatched " + snapshots.size() + " affliction snapshots", syncDur);
+                return living;
             }
-        });
+        }
+        return null;
+    }
+
+    private static void dispatchElementSnapshot(UUID uuid, List<AfflictionSnapshot> snapshots) {
+        LivingEntity living = resolveTrackedEntity(uuid);
+        if (living == null) return;
+        long syncStart = System.nanoTime();
+        ElementSnapshotPacket packet = new ElementSnapshotPacket(living.getId(), uuid, snapshots, living.level().getGameTime());
+        ElementNetwork.sendTrackingAndSelf(living, packet);
+        long syncDur = System.nanoTime() - syncStart;
+        com.ember.duality.element.debug.ElementDebugManager.recordTraceStage(uuid, "Network Sync", "Dispatched " + snapshots.size() + " affliction snapshots", syncDur);
     }
 
     private static void dispatchResistanceSnapshot(UUID uuid) {
-        net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getAllLevels().forEach(level -> {
-            Entity entity = level.getEntity(uuid);
-            if (entity instanceof LivingEntity living) {
-                ResistanceProfile profile = ResistanceManager.getProfile(living);
-                ResistanceSnapshotPacket packet = new ResistanceSnapshotPacket(living.getId(), profile);
-                ElementNetwork.sendTrackingAndSelf(living, packet);
-            }
-        });
+        LivingEntity living = resolveTrackedEntity(uuid);
+        if (living == null) return;
+        ResistanceProfile profile = ResistanceManager.getProfile(living);
+        ResistanceSnapshotPacket packet = new ResistanceSnapshotPacket(living.getId(), profile);
+        ElementNetwork.sendTrackingAndSelf(living, packet);
     }
 
     /**
@@ -171,14 +190,18 @@ public final class ElementSyncManager {
      * of which go through a capability that still exists.
      */
     private static void dispatchMonsterSnapshot(UUID uuid) {
-        net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getAllLevels().forEach(level -> {
-            Entity entity = level.getEntity(uuid);
-            if (entity instanceof LivingEntity living) {
-                living.getCapability(ElementalMonsterCapability.ELEMENTAL_MONSTER).ifPresent(cap ->
-                        ElementNetwork.sendTrackingAndSelf(living,
-                                ElementalMonsterSnapshotPacket.of(living, cap)));
-            }
-        });
+        LivingEntity living = resolveTrackedEntity(uuid);
+        if (living == null) return;
+        living.getCapability(ElementalMonsterCapability.ELEMENTAL_MONSTER).ifPresent(cap ->
+                ElementNetwork.sendTrackingAndSelf(living,
+                        ElementalMonsterSnapshotPacket.of(living, cap)));
+    }
+
+    public static void clearAll() {
+        DIRTY_ELEMENT_ENTITIES.clear();
+        DIRTY_RESISTANCE_ENTITIES.clear();
+        DIRTY_MONSTER_ENTITIES.clear();
+        tickCounter = 0;
     }
 
     @SubscribeEvent
@@ -187,20 +210,10 @@ public final class ElementSyncManager {
             UUID targetUuid = target.getUUID();
             ElementStorage storage = ElementStorageManager.get(targetUuid);
             if (storage != null && !storage.isEmpty()) {
-                List<AfflictionSnapshot> snapshots = new ArrayList<>();
-                for (ElementAffliction affliction : storage.getAllAfflictions()) {
-                    snapshots.add(new AfflictionSnapshot(
-                            affliction.getElementId(),
-                            affliction.getRemainingDuration(),
-                            affliction.getStackCount(),
-                            affliction.getIntensity(),
-                            affliction.getTimestamp()
-                    ));
-                }
-                ElementSnapshotPacket packet = new ElementSnapshotPacket(target.getId(), targetUuid, snapshots, player.level().getGameTime());
+                ElementSnapshotPacket packet = new ElementSnapshotPacket(target.getId(), targetUuid, buildSnapshots(storage), player.level().getGameTime());
                 ElementNetwork.sendPlayer(player, packet);
             }
-            if (ElementConfig.enableResistanceSync.get()) {
+            if (isResistanceSyncEnabled()) {
                 ResistanceProfile profile = ResistanceManager.getProfile(target);
                 ResistanceSnapshotPacket packet = new ResistanceSnapshotPacket(target.getId(), profile);
                 ElementNetwork.sendPlayer(player, packet);
@@ -220,19 +233,14 @@ public final class ElementSyncManager {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             UUID uuid = player.getUUID();
             ElementStorage storage = ElementStorageManager.get(uuid);
-            if (storage != null && !storage.isEmpty()) {
-                List<AfflictionSnapshot> snapshots = new ArrayList<>();
-                for (ElementAffliction affliction : storage.getAllAfflictions()) {
-                    snapshots.add(new AfflictionSnapshot(
-                            affliction.getElementId(),
-                            affliction.getRemainingDuration(),
-                            affliction.getStackCount(),
-                            affliction.getIntensity(),
-                            affliction.getTimestamp()
-                    ));
-                }
+            List<AfflictionSnapshot> snapshots = buildSnapshots(storage);
+            if (!snapshots.isEmpty()) {
                 ElementSnapshotPacket packet = new ElementSnapshotPacket(player.getId(), uuid, snapshots, player.level().getGameTime());
                 ElementNetwork.sendPlayer(player, packet);
+            }
+            if (isResistanceSyncEnabled()) {
+                ResistanceProfile profile = ResistanceManager.getProfile(player);
+                ElementNetwork.sendPlayer(player, new ResistanceSnapshotPacket(player.getId(), profile));
             }
         }
     }
@@ -242,19 +250,14 @@ public final class ElementSyncManager {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             UUID uuid = player.getUUID();
             ElementStorage storage = ElementStorageManager.get(uuid);
-            if (storage != null && !storage.isEmpty()) {
-                List<AfflictionSnapshot> snapshots = new ArrayList<>();
-                for (ElementAffliction affliction : storage.getAllAfflictions()) {
-                    snapshots.add(new AfflictionSnapshot(
-                            affliction.getElementId(),
-                            affliction.getRemainingDuration(),
-                            affliction.getStackCount(),
-                            affliction.getIntensity(),
-                            affliction.getTimestamp()
-                    ));
-                }
-                ElementSnapshotPacket packet = new ElementSnapshotPacket(player.getId(), uuid, snapshots, player.level().getGameTime());
-                ElementNetwork.sendPlayer(player, packet);
+            // Always send a snapshot on dimension change (including empty list) so stale client HUD
+            // elements from the previous dimension are cleared immediately.
+            List<AfflictionSnapshot> snapshots = buildSnapshots(storage);
+            ElementSnapshotPacket packet = new ElementSnapshotPacket(player.getId(), uuid, snapshots, player.level().getGameTime());
+            ElementNetwork.sendPlayer(player, packet);
+            if (isResistanceSyncEnabled()) {
+                ResistanceProfile profile = ResistanceManager.getProfile(player);
+                ElementNetwork.sendPlayer(player, new ResistanceSnapshotPacket(player.getId(), profile));
             }
         }
     }
@@ -279,10 +282,15 @@ public final class ElementSyncManager {
 
     @SubscribeEvent
     public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity entity) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity entity) {
             DIRTY_ELEMENT_ENTITIES.remove(entity.getUUID());
             DIRTY_RESISTANCE_ENTITIES.remove(entity.getUUID());
             DIRTY_MONSTER_ENTITIES.remove(entity.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        clearAll();
     }
 }

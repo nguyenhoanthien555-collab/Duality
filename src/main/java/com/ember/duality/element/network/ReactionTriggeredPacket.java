@@ -3,6 +3,8 @@ package com.ember.duality.element.network;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.Objects;
@@ -53,9 +55,8 @@ public record ReactionTriggeredPacket(
     }
 
     public static void handle(ReactionTriggeredPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            ClientElementNetworkHandler.handleReactionTriggered(msg);
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                ClientElementNetworkHandler.handleReactionTriggered(msg)));
         ctx.get().setPacketHandled(true);
     }
 }

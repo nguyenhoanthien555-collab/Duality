@@ -44,5 +44,85 @@ public final class BuiltInChainRegistrar {
                 .delayTicks(10)
                 .allowRepeat(false)
                 .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("overcharge_sparks_burning"),
+                id("overcharge"),
+                id("burning"))
+                .priority(95)
+                .probability(0.25f)
+                .delayTicks(8)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("magma_kindles_burning"),
+                id("magma"),
+                id("burning"))
+                .priority(95)
+                .probability(0.25f)
+                .delayTicks(10)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("frost_spore_chills_hoarfrost"),
+                id("frost_spore"),
+                id("hoarfrost_curse"))
+                .priority(90)
+                .probability(0.25f)
+                .delayTicks(10)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("eclipse_triggers_collapse"),
+                id("eclipse"),
+                id("collapse"))
+                .priority(100)
+                .probability(0.30f)
+                .delayTicks(8)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("eclipse_spawns_void_current"),
+                id("eclipse"),
+                id("void_current"))
+                .priority(90)
+                .probability(0.25f)
+                .delayTicks(12)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("storm_cell_jolts_electro"),
+                id("storm_cell"),
+                id("electro_charged"))
+                .priority(95)
+                .probability(0.30f)
+                .delayTicks(8)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("radiant_gale_sparks_aurora"),
+                id("radiant_gale"),
+                id("aurora"))
+                .priority(95)
+                .probability(0.25f)
+                .delayTicks(8)
+                .allowRepeat(false)
+                .build());
+
+        ChainReactionRegistry.register(new ChainReactionRule.Builder(
+                id("blight_spreads_ashen"),
+                id("blight"),
+                id("ashen_blight"))
+                .priority(90)
+                .probability(0.25f)
+                .delayTicks(10)
+                .allowRepeat(false)
+                .build());
     }
 }

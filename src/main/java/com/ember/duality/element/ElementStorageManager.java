@@ -1,10 +1,10 @@
 package com.ember.duality.element;
 
 import com.ember.duality.Duality;
-import com.ember.duality.element.network.SyncElementPacket;
 import com.ember.duality.element.persistence.ElementPersistence;
-import com.ember.duality.network.ModNetwork;
+import com.ember.duality.registry.ModMobEffects;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
@@ -12,10 +12,13 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,6 +45,11 @@ public final class ElementStorageManager {
         return STORAGES.get(uuid);
     }
 
+    @Nullable
+    public static LivingEntity getEntity(UUID uuid) {
+        return uuid == null ? null : ENTITIES.get(uuid);
+    }
+
     public static void markActive(UUID uuid) {
         ACTIVE_ENTITIES.add(uuid);
     }
@@ -64,6 +72,13 @@ public final class ElementStorageManager {
         ENTITIES.remove(uuid);
         ACTIVE_ENTITIES.remove(uuid);
         DIRTY_ENTITIES.remove(uuid);
+    }
+
+    public static void clearAll() {
+        STORAGES.clear();
+        ENTITIES.clear();
+        ACTIVE_ENTITIES.clear();
+        DIRTY_ENTITIES.clear();
     }
 
     @SubscribeEvent
@@ -103,7 +118,7 @@ public final class ElementStorageManager {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide()) return;
+        if (entity == null || entity.level().isClientSide()) return;
         UUID uuid = entity.getUUID();
         ElementStorage storage = STORAGES.get(uuid);
         if (storage != null && !storage.isEmpty()) {
@@ -117,7 +132,24 @@ public final class ElementStorageManager {
                     new ElementEvents.ElementsCleared(entity, cleared, ElementEvents.ClearReason.DEATH));
             markDirty(uuid);
         }
+        // Clear persisted NBT on death so stale elements never survive onto a respawned player.
+        entity.getPersistentData().remove(ElementPersistence.NBT_KEY);
         remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onMobEffectRemoved(MobEffectEvent.Remove event) {
+        LivingEntity entity = event.getEntity();
+        if (entity == null || entity.level().isClientSide() || event.getEffect() == null) return;
+        ResourceLocation elementId = ModMobEffects.getElementForEffect(event.getEffect());
+        if (elementId == null) return;
+        ElementStorage storage = STORAGES.get(entity.getUUID());
+        // Checking storage first keeps ElementManager/ElementTickHandler removals non-recursive:
+        // those remove from storage before removing the vanilla MobEffect, whereas Milk removes the
+        // MobEffect while storage still holds the affliction.
+        if (storage != null && storage.hasAffliction(elementId)) {
+            ElementManager.removeElement(entity, elementId, ElementEvents.RemovalReason.CLEARED);
+        }
     }
 
     @SubscribeEvent
@@ -155,13 +187,18 @@ public final class ElementStorageManager {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
-        if (event.isWasDeath()) {
-            ServerPlayer oldPlayer = (ServerPlayer) event.getOriginal();
-            ServerPlayer newPlayer = (ServerPlayer) event.getEntity();
+        // Only preserve elemental afflictions on non-death clones (e.g. End portal return), never on respawn after death.
+        if (event.isWasDeath()) return;
+        if (event.getOriginal() instanceof ServerPlayer oldPlayer && event.getEntity() instanceof ServerPlayer newPlayer) {
             CompoundTag oldData = oldPlayer.getPersistentData();
             if (oldData.contains(ElementPersistence.NBT_KEY)) {
                 newPlayer.getPersistentData().put(ElementPersistence.NBT_KEY, oldData.getCompound(ElementPersistence.NBT_KEY).copy());
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        clearAll();
     }
 }

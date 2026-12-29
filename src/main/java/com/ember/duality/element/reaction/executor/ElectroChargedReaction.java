@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * Built-in executor for Electro-Charged reaction (Water + Lightning).
  * Persistent reaction: Water and Lightning BOTH REMAIN.
- * Deals 3.0 Electro damage every 20 ticks for 100 ticks while both auras exist.
+ * Deals 3.0 initial burst damage (config-backed), then starts a persistent Electro-Charged state
+ * dealing 2.0 damage every 20 ticks for 100 ticks while both auras exist.
  */
 public final class ElectroChargedReaction implements ReactionExecutor {
 
@@ -32,7 +33,7 @@ public final class ElectroChargedReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Start persistent Electro-Charged state: 100 ticks, 3.0 dmg every 20 ticks
+            // Start persistent Electro-Charged state: 100 ticks, 2.0 dmg every 20 ticks
             ReactionStateManager.startElectroCharged(target, 100, 2.0f, 20, context.source());
         }
 

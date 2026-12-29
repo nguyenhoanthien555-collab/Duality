@@ -194,20 +194,27 @@ public final class ElementAPI {
      * Afflictions whose stacks reach 0 are removed.
      */
     public static int decreaseAllStacks(LivingEntity entity, int stackDelta) {
-        if (entity == null || stackDelta <= 0) return 0;
+        if (entity == null || stackDelta <= 0 || entity.level().isClientSide()) return 0;
         List<AfflictionSnapshot> active = getElements(entity);
         int affected = 0;
+        ElementStorage storage = ElementStorageManager.get(entity.getUUID());
         for (AfflictionSnapshot snapshot : active) {
             int newStacks = snapshot.stackCount() - stackDelta;
             if (newStacks <= 0) {
                 if (ElementManager.removeElement(entity, snapshot.elementId(), ElementEvents.RemovalReason.MANUAL)) {
                     affected++;
                 }
-            } else {
-                ElementAffliction liveRef = ElementStorageManager.get(entity.getUUID()) != null ? ElementStorageManager.get(entity.getUUID()).getAffliction(snapshot.elementId()) : null;
+            } else if (storage != null) {
+                ElementAffliction liveRef = storage.getAffliction(snapshot.elementId());
                 if (liveRef != null) {
+                    AfflictionSnapshot oldSnapshot = liveRef.createSnapshot();
                     liveRef.setStackCount(newStacks);
                     ElementStorageManager.markDirty(entity.getUUID());
+                    com.ember.duality.registry.ModMobEffects.syncMobEffect(entity, snapshot.elementId(),
+                            liveRef.getRemainingDuration(), liveRef.getIntensity());
+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new ElementEvents.ElementRefreshed(
+                            entity, oldSnapshot, liveRef.createSnapshot(),
+                            ElementEvents.RefreshType.STACK, liveRef.getSource()));
                     affected++;
                 }
             }

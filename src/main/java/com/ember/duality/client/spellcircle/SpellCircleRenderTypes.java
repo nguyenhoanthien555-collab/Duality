@@ -1,5 +1,7 @@
 package com.ember.duality.client.spellcircle;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
@@ -9,27 +11,30 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 /**
  * The single render type spell circles are drawn with.
  *
- * <p>Additive, untextured, depth-tested but not depth-writing, and unculled. Additive blending is what
- * makes the layers read as light rather than as paint: overlapping strokes brighten instead of
- * occluding, and because addition commutes the draw order does not matter — so the type is created with
- * {@code sortOnUpload = false} and the geometry needs no depth sort. Not writing depth keeps a circle
- * from carving a hole in anything drawn after it, and no culling means a ground circle is legible from
- * below and an upright one from behind.
- *
- * <p>Extends {@link RenderType} for one reason: the ready-made state shards
- * ({@code ADDITIVE_TRANSPARENCY}, {@code POSITION_COLOR_SHADER}, and friends) are {@code protected
- * static} on {@code RenderStateShard} and unreachable otherwise. Nothing here is ever instantiated;
- * reusing vanilla's shards is also what keeps this an extension of the existing render pipeline rather
- * than a parallel one.
+ * <p>Uses true alpha-weighted additive blending ({@code SRC_ALPHA, ONE} for RGB; {@code ONE,
+ * ONE_MINUS_SRC_ALPHA} for alpha) rather than {@code ADDITIVE_TRANSPARENCY} ({@code ONE, ONE}),
+ * which ignores vertex alpha and caused fade-ins, fade-outs, chord lattice subtlety, and Ritual
+ * progressive layer reveals to snap straight to blinding white. Unculled and depth-tested without
+ * depth writes so every layer reads crisply from above, below, and behind while occluding cleanly
+ * against terrain.
  */
 @OnlyIn(Dist.CLIENT)
 public final class SpellCircleRenderTypes extends RenderType {
 
-    /**
-     * Vertex budget for one buffered batch, in bytes. A dense circle is on the order of a few thousand
-     * vertices across all five layers; the buffer grows if it must, so this only sets the starting size.
-     */
     private static final int BUFFER_SIZE = 262_144;
+
+    private static final TransparencyStateShard SPELL_CIRCLE_ALPHA_ADD = new TransparencyStateShard(
+            "duality_spell_circle_alpha_add",
+            () -> {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            },
+            () -> {
+                RenderSystem.disableBlend();
+                RenderSystem.defaultBlendFunc();
+            });
 
     /** Every circle in a frame shares this type, so the whole frame's geometry is one draw call. */
     public static final RenderType SPELL_CIRCLE = RenderType.create(
@@ -42,7 +47,7 @@ public final class SpellCircleRenderTypes extends RenderType {
             RenderType.CompositeState.builder()
                     .setShaderState(POSITION_COLOR_SHADER)
                     .setTextureState(NO_TEXTURE)
-                    .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                    .setTransparencyState(SPELL_CIRCLE_ALPHA_ADD)
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .setCullState(NO_CULL)
                     .setLightmapState(NO_LIGHTMAP)

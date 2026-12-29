@@ -1,0 +1,12 @@
+{
+  "type": "duality:add_item",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/ancient_city"
+    }
+  ],
+  "item": "duality:secret_saber",
+  "chance": 0.002,
+  "saber_tier": "black"
+}

@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Built-in executor for Blight reaction (Darkness + Nature) - cross-alignment CONFLICT.
- * Deals 6.0 initial reaction damage, then a self-sustaining decay: 2.0 damage every 20 ticks for
+ * Deals 3.5 initial reaction damage, then a self-sustaining decay: 1.5 damage every 20 ticks for
  * 120 ticks, -40% healing received, and denial of Nature re-application for the duration.
  * Both Darkness and Nature are consumed.
  */
@@ -36,7 +36,7 @@ public final class BlightReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            ReactionStateManager.startBlight(target, BLIGHT_TICKS, BLIGHT_TICK_DAMAGE, BLIGHT_INTERVAL_TICKS, BLIGHT_HEALING_REDUCTION);
+            ReactionStateManager.startBlight(target, BLIGHT_TICKS, BLIGHT_TICK_DAMAGE, BLIGHT_INTERVAL_TICKS, BLIGHT_HEALING_REDUCTION, context.source());
         }
 
         List<ReactionEffect> effects = List.of(

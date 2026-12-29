@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:entity.ender_dragon.flap",
+  "sound_id": "duality:element_wind_impact",
   "particle_id": "minecraft:cloud",
   "target": "AREA",
   "effects": [
@@ -60,5 +60,12 @@
       }
     ]
   },
-  "tags": ["offense", "wind", "ritual", "area", "field", "displacement"]
+  "tags": [
+    "offense",
+    "wind",
+    "ritual",
+    "area",
+    "field",
+    "displacement"
+  ]
 }

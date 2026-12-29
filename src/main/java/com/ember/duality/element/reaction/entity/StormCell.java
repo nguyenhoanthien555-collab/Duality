@@ -237,10 +237,12 @@ public class StormCell extends Entity {
             // setting, and the null target these calls used to pass crashed the server (the
             // overload dereferences its player unconditionally; it was never a broadcast).
             for (ServerPlayer witness : serverLevel.players()) {
-                serverLevel.sendParticles(witness, ParticleTypes.FLASH, true, getX(), getY() + 0.2, getZ(),
-                        1, 0.0, 0.0, 0.0, 0.0);
-                serverLevel.sendParticles(witness, ParticleTypes.ELECTRIC_SPARK, true, getX(), getY() + 0.2, getZ(),
-                        ZAP_PARTICLE_COUNT, ZAP_RADIUS * 0.2, 0.15, ZAP_RADIUS * 0.2, 0.05);
+                if (witness.distanceToSqr(this) <= 1024.0) {
+                    serverLevel.sendParticles(witness, ParticleTypes.FLASH, true, getX(), getY() + 0.2, getZ(),
+                            1, 0.0, 0.0, 0.0, 0.0);
+                    serverLevel.sendParticles(witness, ParticleTypes.ELECTRIC_SPARK, true, getX(), getY() + 0.2, getZ(),
+                            ZAP_PARTICLE_COUNT, ZAP_RADIUS * 0.2, 0.15, ZAP_RADIUS * 0.2, 0.05);
+                }
             }
         }
 
@@ -266,7 +268,9 @@ public class StormCell extends Entity {
                         awayZ = 0.0;
                         length = 1.0;
                     }
-                    victim.knockback(strength, -awayX / length, -awayZ / length);
+                    // MC knockback(strength, ratioX, ratioZ) pushes opposite to (ratioX, ratioZ);
+                    // with awayX = getX() - victim.getX(), +awayX/length shoves outward from the cell.
+                    victim.knockback(strength, awayX / length, awayZ / length);
                 },
                 author);
 

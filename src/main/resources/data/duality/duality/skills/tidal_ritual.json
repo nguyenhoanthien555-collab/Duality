@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "minecraft:block.conduit.activate",
+  "sound_id": "duality:element_water_impact",
   "particle_id": "minecraft:bubble_pop",
   "target": "AREA",
   "effects": [
@@ -60,5 +60,12 @@
       }
     ]
   },
-  "tags": ["offense", "water", "ritual", "area", "field", "displacement"]
+  "tags": [
+    "offense",
+    "water",
+    "ritual",
+    "area",
+    "field",
+    "displacement"
+  ]
 }

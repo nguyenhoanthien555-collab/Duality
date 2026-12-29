@@ -1,10 +1,14 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -128,6 +132,10 @@ public class UmbralEdgeItem extends SwordItem {
         WeaponStacks.stamp(player, KEY_COOLDOWN, now);
         DualityDamageTypes.through(target,
                 player.level().damageSources().indirectMagic(target, player), damage);
+        if (target.isAlive()) {
+            ElementAPI.addElement(target, ElementIds.DARKNESS, 80, 1,
+                    AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "umbral_edge")));
+        }
         spawnStrikeVfx(player.serverLevel(), target, missing);
 
         return super.hurtEnemy(stack, target, attacker);

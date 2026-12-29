@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:entity.phantom.swoop",
+  "sound_id": "duality:element_wind_release",
   "particle_id": "minecraft:cloud",
   "target": "CONE",
   "effects": [
@@ -39,5 +39,10 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "wind", "sigil", "cone"]
+  "tags": [
+    "offense",
+    "wind",
+    "sigil",
+    "cone"
+  ]
 }

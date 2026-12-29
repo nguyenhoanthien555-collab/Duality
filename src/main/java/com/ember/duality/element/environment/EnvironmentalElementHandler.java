@@ -18,10 +18,13 @@ import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +101,18 @@ public final class EnvironmentalElementHandler {
         List<EnvironmentalElementResolver.Entry> plan = EnvironmentalElementResolver.plan(
                 reading, element -> EnvironmentalExposureTracker.get(id, element), ticksPerLevel);
 
-        for (EnvironmentalElementResolver.Entry entry : plan) {
+        // Respect the Two-Aura Limit inside a single environmental scan so standing simultaneously
+        // in lava + water + powder snow + crops never triggers a reset loop every 10 ticks.
+        List<EnvironmentalElementResolver.Entry> toApply = plan;
+        if (plan.size() > 2) {
+            List<EnvironmentalElementResolver.Entry> ordered = new ArrayList<>(plan);
+            ordered.sort(Comparator
+                    .comparing((EnvironmentalElementResolver.Entry e) -> ElementAPI.hasElement(entity, e.element())).reversed()
+                    .thenComparingInt((EnvironmentalElementResolver.Entry e) -> e.condition().maxIntensity()).reversed());
+            toApply = ordered.subList(0, 2);
+        }
+
+        for (EnvironmentalElementResolver.Entry entry : toApply) {
             ElementAPI.apply(ElementApplication.fromEnvironment(
                     entity, entry.element(), entry.intensity(), auraDuration(),
                     entry.condition().sourceId()));
@@ -139,8 +153,12 @@ public final class EnvironmentalElementHandler {
             }
 
             // Cap at the current intensity so this can only ever lower an aura, never raise one back up.
-            int stepped = EnvironmentalExposureTracker.intensityFor(remaining, ticksPerLevel, active.intensity());
-            if (remaining > 0 && stepped < active.intensity()) {
+            // When exposure hits zero in one step, still step the live aura down to level 1 so it does
+            // not stay stuck at its peak intensity while waiting for its duration to expire.
+            int stepped = remaining <= 0
+                    ? 1
+                    : EnvironmentalExposureTracker.intensityFor(remaining, ticksPerLevel, active.intensity());
+            if (stepped < active.intensity()) {
                 ElementAPI.setIntensity(entity, element, stepped);
             }
         }
@@ -187,8 +205,9 @@ public final class EnvironmentalElementHandler {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() != null) {
-            EnvironmentalExposureTracker.forget(event.getEntity().getUUID());
+        LivingEntity entity = event.getEntity();
+        if (entity != null && entity.level() != null && !entity.level().isClientSide()) {
+            EnvironmentalExposureTracker.forget(entity.getUUID());
         }
     }
 
@@ -197,6 +216,11 @@ public final class EnvironmentalElementHandler {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living) {
             EnvironmentalExposureTracker.forget(living.getUUID());
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        EnvironmentalExposureTracker.clearAll();
     }
 
     // ═══════════════════════════════════════════
@@ -237,16 +261,30 @@ public final class EnvironmentalElementHandler {
      * field" means anyway.
      */
     private static boolean touchingVegetation(@Nonnull LivingEntity entity, @Nonnull Level level, @Nonnull BlockPos pos) {
-        int radius = vegetationScanRadius();
+        if (isVegetation(level.getBlockState(pos))) {
+            return true;
+        }
+        BlockState underfoot = level.getBlockState(pos.below());
+        if (isVegetation(underfoot)) {
+            return true;
+        }
+        // Fast-path: skip the horizontal radius scan when airborne or deep underground on bare stone/deepslate.
+        if (underfoot.isAir()
+                || (!level.canSeeSky(pos)
+                && (underfoot.is(BlockTags.BASE_STONE_OVERWORLD) || underfoot.is(BlockTags.BASE_STONE_NETHER)))) {
+            return false;
+        }
 
+        int radius = vegetationScanRadius();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
+                if (dx == 0 && dz == 0) continue;
                 if (isVegetation(level.getBlockState(pos.offset(dx, 0, dz)))) {
                     return true;
                 }
             }
         }
-        return isVegetation(level.getBlockState(pos.below()));
+        return false;
     }
 
     /**

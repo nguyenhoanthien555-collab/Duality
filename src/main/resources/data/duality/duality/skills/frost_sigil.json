@@ -15,7 +15,7 @@
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
-  "sound_id": "minecraft:block.amethyst_cluster.break",
+  "sound_id": "duality:element_ice_release",
   "particle_id": "minecraft:snowflake",
   "target": "LINE",
   "effects": [
@@ -41,5 +41,11 @@
       "count": 20
     }
   ],
-  "tags": ["offense", "ice", "sigil", "line", "crowd_control"]
+  "tags": [
+    "offense",
+    "ice",
+    "sigil",
+    "line",
+    "crowd_control"
+  ]
 }

@@ -4,8 +4,6 @@ import com.ember.duality.Duality;
 import com.ember.duality.client.ClientWorldEventState;
 import com.ember.duality.vfx.VFXContext;
 import com.ember.duality.vfx.VFXProfile;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,67 +13,67 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Applies world-level environmental effects — fog density, fog color,
- * sky tint, and weather overlay adjustments.
- *
- * Handles WORLD category. Uses Forge viewport events to modify fog
- * and rendering parameters. Effects are temporary and decay over
- * their configured duration.
+ * Applies restrained world-level environmental fog and tint effects, pruning expired entries cleanly.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class WorldEffectRenderer {
 
-    /** Active world effects: profile ID → effect state. */
     private static final Map<String, WorldState> effects = new LinkedHashMap<>();
 
     private WorldEffectRenderer() {}
 
-    // ===== APPLY =====
-
-    /** Apply a world effect. */
     public static void apply(VFXProfile profile, VFXContext context) {
         WorldParams params = resolveParams(profile.getShaderPreset());
         effects.put(profile.getId().toString(),
                 new WorldState(profile, context, params, System.currentTimeMillis()));
     }
 
-    // ===== LIVING WORLD EVENT PRESENTATION =====
+    /** Clears all active world effects. */
+    public static void clearAll() {
+        effects.clear();
+    }
+
+    private static void pruneExpired() {
+        if (effects.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        effects.values().removeIf(ws ->
+                !ws.profile.isPersistent() && (now - ws.startedAt) > Math.max(50L, ws.profile.getDurationTicks() * 50L));
+    }
 
     private static WorldParams activeEventParams() {
         String eventId = ClientWorldEventState.getActiveEvent();
         if (eventId == null) return null;
         return switch (eventId) {
-            case "blood_moon" -> new WorldParams(0.5f, 0.05f, 0.05f, 0.35f);
-            case "eclipse" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.7f);
-            case "holy_rain" -> new WorldParams(1f, 0.95f, 0.7f, 0.4f);
-            case "corruption_storm" -> new WorldParams(0.3f, 0.05f, 0.3f, 0.55f);
+            case "blood_moon" -> new WorldParams(0.5f, 0.05f, 0.05f, 0.30f);
+            case "eclipse" -> new WorldParams(0.06f, 0.05f, 0.10f, 0.50f);
+            case "holy_rain" -> new WorldParams(1f, 0.95f, 0.72f, 0.28f);
+            case "corruption_storm" -> new WorldParams(0.32f, 0.06f, 0.34f, 0.42f);
             default -> null;
         };
     }
 
-    /** Screen tint colour for the active world event, or 0 when none applies. */
+    /** Subtle edge tint colour for the active world event, or 0 when none applies. */
     public static int activeEventTint() {
         String eventId = ClientWorldEventState.getActiveEvent();
         if (eventId == null) return 0;
         return switch (eventId) {
-            case "blood_moon" -> 0x12CC0000;       // subtle crimson edge vignette (~7% opacity)
-            case "eclipse" -> 0x25000010;          // soft dark tint (~14% opacity)
-            case "holy_rain" -> 0x15FFE070;        // soft gold (~8% opacity)
-            case "corruption_storm" -> 0x18AA00FF; // soft abyssal violet (~9% opacity)
+            case "blood_moon" -> 0x12CC0000;
+            case "eclipse" -> 0x1E000010;
+            case "holy_rain" -> 0x12FFE070;
+            case "corruption_storm" -> 0x16AA00FF;
             default -> 0;
         };
     }
 
-    // ===== FOG RENDERING =====
-
     @SubscribeEvent
     public static void onRenderFog(ViewportEvent.RenderFog event) {
+        pruneExpired();
         WorldParams eventParams = activeEventParams();
         if (effects.isEmpty() && eventParams == null) return;
 
         if (eventParams != null) {
-            float newEnd = event.getFarPlaneDistance() * (1f - eventParams.fogDensity * 0.5f);
-            if (newEnd > event.getFarPlaneDistance() * 0.2f) {
+            float newEnd = event.getFarPlaneDistance() * (1f - eventParams.fogDensity * 0.45f);
+            if (newEnd > event.getFarPlaneDistance() * 0.35f) {
                 event.setFarPlaneDistance(newEnd);
             }
         }
@@ -83,11 +81,12 @@ public final class WorldEffectRenderer {
 
     @SubscribeEvent
     public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        pruneExpired();
         WorldParams eventParams = activeEventParams();
         if (effects.isEmpty() && eventParams == null) return;
 
         if (eventParams != null) {
-            float blend = 0.45f;
+            float blend = 0.38f;
             event.setRed(event.getRed() * (1f - blend) + eventParams.r * blend);
             event.setGreen(event.getGreen() * (1f - blend) + eventParams.g * blend);
             event.setBlue(event.getBlue() * (1f - blend) + eventParams.b * blend);
@@ -95,13 +94,13 @@ public final class WorldEffectRenderer {
     }
 
     private static WorldParams resolveParams(String preset) {
-        if (preset == null) return new WorldParams(0.5f, 0.5f, 0.5f, 0.2f);
+        if (preset == null) return new WorldParams(0.5f, 0.5f, 0.5f, 0.18f);
         return switch (preset) {
-            case "storm_coming" -> new WorldParams(0.2f, 0.2f, 0.3f, 0.6f);
-            case "divine_light" -> new WorldParams(1.0f, 0.9f, 0.6f, 0.3f);
-            case "deep_dark" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.8f);
-            case "blood_haze" -> new WorldParams(0.6f, 0.05f, 0.05f, 0.35f);
-            default -> new WorldParams(0.5f, 0.5f, 0.5f, 0.2f);
+            case "storm_coming" -> new WorldParams(0.2f, 0.2f, 0.3f, 0.45f);
+            case "divine_light" -> new WorldParams(1.0f, 0.9f, 0.6f, 0.24f);
+            case "deep_dark" -> new WorldParams(0.05f, 0.05f, 0.08f, 0.58f);
+            case "blood_haze" -> new WorldParams(0.6f, 0.05f, 0.05f, 0.30f);
+            default -> new WorldParams(0.5f, 0.5f, 0.5f, 0.18f);
         };
     }
 

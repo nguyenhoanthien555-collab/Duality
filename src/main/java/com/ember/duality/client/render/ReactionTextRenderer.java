@@ -1,14 +1,14 @@
 package com.ember.duality.client.render;
 
 import com.ember.duality.Duality;
-import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -16,22 +16,19 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import com.mojang.blaze3d.vertex.PoseStack;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Client-only 3D world-space billboard floating reaction text renderer.
- * Displays subtle, non-intrusive reaction labels (e.g. [MELTED], [COLLAPSE]) above target entities.
+ * Client-only 3D world-space billboard floating combat text renderer.
+ * Displays brief, subtle notices above target entities and clears cleanly on logout/dimension change.
  */
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class ReactionTextRenderer {
 
     private static final List<FloatingTextEntry> ENTRIES = new CopyOnWriteArrayList<>();
-    private static final Map<Integer, Integer> ENTITY_LABEL_COUNT = new ConcurrentHashMap<>();
 
     private ReactionTextRenderer() {}
 
@@ -49,8 +46,13 @@ public final class ReactionTextRenderer {
             this.x = pos.x;
             this.y = pos.y;
             this.z = pos.z;
-            this.ticksRemaining = 25; // 1.25 seconds lifetime
+            this.ticksRemaining = 25;
         }
+    }
+
+    /** Clears all floating text entries (called on logout and dimension change). */
+    public static void clear() {
+        ENTRIES.clear();
     }
 
     public static void addReactionText(int entityId, ResourceLocation reactionId, int color) {
@@ -63,7 +65,8 @@ public final class ReactionTextRenderer {
         addReactionText(entityId, x, y, z, reactionId, color);
     }
 
-    public static void addReactionText(int entityId, double x, double y, double z, ResourceLocation reactionId, int color) {
+    public static void addReactionText(int entityId, double x, double y, double z,
+                                       ResourceLocation reactionId, int color) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
@@ -74,19 +77,14 @@ public final class ReactionTextRenderer {
                 : new Vec3(x, y + height + 0.45, z);
 
         String path = reactionId != null ? reactionId.getPath() : "unknown";
-        Component text = Component.translatableWithFallback("reaction.duality." + path, path.replace('_', ' ').toUpperCase(java.util.Locale.ROOT));
+        Component text = Component.translatableWithFallback(
+                "reaction.duality." + path, path.replace('_', ' ').toUpperCase(java.util.Locale.ROOT));
 
         spawn(entityId, pos, text, color);
     }
 
-    /**
-     * Float an already-composed label above an entity, for callers that are not element reactions.
-     *
-     * <p>Soulreaper's "Executed" notice comes through here. It is the same billboard, the same lifetime and the
-     * same per-entity cap as a reaction label -- deliberately, because the point of routing it here rather than
-     * building a second renderer is that it should read as part of the same combat UI.
-     */
-    public static void addFloatingText(int entityId, double x, double y, double z, Component text, int color) {
+    public static void addFloatingText(int entityId, double x, double y, double z,
+                                       Component text, int color) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || text == null) return;
 
@@ -100,16 +98,11 @@ public final class ReactionTextRenderer {
     }
 
     private static void spawn(int entityId, Vec3 pos, Component text, int color) {
-        // Cap to maximum 3 active labels per entity; prune oldest if exceeded
         long activeCount = ENTRIES.stream().filter(e -> e.entityId == entityId).count();
         if (activeCount >= 3) {
             ENTRIES.stream().filter(e -> e.entityId == entityId).findFirst().ifPresent(ENTRIES::remove);
         }
-
         ENTRIES.add(new FloatingTextEntry(entityId, text, color, pos));
-
-        com.ember.duality.Duality.LOGGER.info("[DUALITY-ELEMENT-TRACE] stage=FLOATING_TEXT_SPAWNED entityId={} text={} pos={}",
-                entityId, text.getString(), pos);
     }
 
     @SubscribeEvent
@@ -121,7 +114,7 @@ public final class ReactionTextRenderer {
         if (mc.isPaused()) return;
 
         for (FloatingTextEntry entry : ENTRIES) {
-            entry.y += 0.012; // Slow upward float
+            entry.y += 0.012;
             entry.ticksRemaining--;
         }
         ENTRIES.removeIf(e -> e.ticksRemaining <= 0);
@@ -157,6 +150,7 @@ public final class ReactionTextRenderer {
 
             poseStack.popPose();
         }
-        bufferSource.endBatch();
+        // Flush only the active font sheet instead of blowing away unrelated buffers.
+        bufferSource.endLastBatch();
     }
 }

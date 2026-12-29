@@ -13,21 +13,11 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * Renderer for {@link MagmaPuddle}: a coded magma pool, drawn as additive geometry through
- * {@link ReactionRenderTypes#REACTION_GLOW} - depth-tested against the real world, so it no longer
- * reads through blocks - rather than particles, so it renders at every particle setting.
- *
- * <p>Two layers, each reading at a glance: the molten pool itself and a hotter heart where the
- * reaction landed. The 2026-09-15 owner order shrank the pool to a visual echo of the hazard's
- * radius ("cho cái vũng magma nhỏ lại tí" plus the global tone-down) and dropped the rim ring -
- * the filled pool with its bright heart is this hazard's own motif now, where the frost patch is
- * a crust ring and the vapor cloud is bare shells. The pool breathes on a sine and dims through
- * its final second as it cools. The particle palette in the puddle's client tick survives as
- * forced accents on top of this geometry.
+ * Renderer for {@link MagmaPuddle}: a dark basalt crust rimmed over a softly breathing amber
+ * fissure core that genuinely cools and fades as {@link MagmaPuddle#getRemainingTicks()} runs out.
  */
 public class MagmaPuddleRenderer extends EntityRenderer<MagmaPuddle> {
 
-    /** Never sampled - there is no model to texture. Present only to satisfy the contract. */
     private static final ResourceLocation DEFAULT_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/magma.png");
 
@@ -47,21 +37,39 @@ public class MagmaPuddleRenderer extends EntityRenderer<MagmaPuddle> {
     ) {
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
 
-        VertexConsumer consumer = buffer.getBuffer(ReactionRenderTypes.REACTION_GLOW);
         PoseStack.Pose pose = poseStack.last();
         float time = entity.tickCount + partialTicks;
 
-        // Breathing heat, dimming through the final second as the pool cools to its last pulse.
-        float fade = Mth.clamp(entity.getRemainingTicks() / 25.0f, 0.0f, 1.0f);
-        float breathe = 0.55f + 0.18f * Mth.sin(time * 0.18f);
+        float fadeIn = Mth.clamp(time / 5.0f, 0.0f, 1.0f);
+        float coolFade = Mth.clamp(entity.getRemainingTicks() / 25.0f, 0.0f, 1.0f);
+        float fade = fadeIn * coolFade;
+        float breathe = 0.55f + 0.20f * Mth.sin(time * 0.16f);
 
-        // The pool itself, a scaled echo of the hazard's own radius.
         double pool = MagmaPuddle.PUDDLE_RADIUS * MagmaPuddle.VISUAL_RADIUS_SCALE;
-        ReactionShapes.disc(pose, consumer, 0.04, pool, 22,
-                1.00f, 0.30f, 0.05f, (0.16f * breathe + 0.08f) * fade);
-        // The hotter heart where the reaction landed.
-        ReactionShapes.disc(pose, consumer, 0.06, pool * 0.38, 14,
-                1.00f, 0.62f, 0.16f, (0.14f + 0.16f * breathe) * fade);
+
+        // Pass 1: dark basalt crust underneath the molten core.
+        VertexConsumer dark = buffer.getBuffer(ReactionRenderTypes.REACTION_DARK_CORE);
+        ReactionShapes.softHaloDisc(pose, dark, 0.03, pool * 1.08, 20,
+                0.08f, 0.05f, 0.05f, 0.78f * fade);
+        ReactionShapes.softHaloRing(pose, dark, 0.035, pool * 0.72, pool * 1.12, 20,
+                0.05f, 0.03f, 0.03f, 0.62f * fade);
+
+        // Pass 2: cooling amber-orange molten core and crisp fissures.
+        VertexConsumer glow = buffer.getBuffer(ReactionRenderTypes.REACTION_GLOW);
+        ReactionShapes.softHaloDisc(pose, glow, 0.045, pool * 0.88, 18,
+                0.98f, 0.30f * (0.5f + 0.5f * coolFade), 0.04f, (0.34f + 0.10f * breathe) * fade);
+        ReactionShapes.softHaloDisc(pose, glow, 0.055, pool * 0.40, 14,
+                1.00f, 0.62f, 0.16f, (0.30f + 0.14f * breathe) * fade);
+
+        int seed = entity.getId() * 97;
+        for (int i = 0; i < 3; i++) {
+            double a = Math.PI * 2 * i / 3.0 + 0.4;
+            ReactionShapes.jaggedArc(pose, glow,
+                    Math.cos(a) * pool * 0.10, 0.06, Math.sin(a) * pool * 0.10,
+                    Math.cos(a) * pool * 0.82, 0.05, Math.sin(a) * pool * 0.82,
+                    0.055, 3, 0.10, seed + i * 19,
+                    1.00f, 0.54f, 0.10f, (0.32f + 0.12f * breathe) * fade);
+        }
     }
 
     @Nonnull

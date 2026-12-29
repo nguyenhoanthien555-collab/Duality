@@ -71,13 +71,13 @@ class SaberSourceContractTest {
     }
 
     @Test
-    @DisplayName("element & alignment mystery isolation: no ElementAPI, ReactionManager, status, or projectile")
+    @DisplayName("element & alignment mystery isolation: no ElementAPI, ReactionManager, Alignment, or projectile")
     void systemIsolation() {
         for (Path path : saberSources()) {
             String code = stripComments(read(path));
             for (String forbidden : new String[]{
                     "ElementAPI", "ElementManager", "ReactionManager", "applyElement",
-                    "MobEffect", "LightningBolt", "spawnParticle", "Projectile"
+                    "Alignment", "LightningBolt", "spawnParticle", "Projectile"
             }) {
                 assertFalse(code.contains(forbidden),
                         path.getFileName() + " must not reference " + forbidden);
@@ -111,7 +111,9 @@ class SaberSourceContractTest {
         assertContains(code, "tooltip.duality.secret_saber.element", "translatable element key");
         assertContains(code, "tooltip.duality.secret_saber.alignment", "translatable alignment key");
         assertContains(code, "tooltip.duality.secret_saber.passive.z", "Z passive key");
+        assertContains(code, "tooltip.duality.secret_saber.passive.z.desc", "Z passive desc key");
         assertContains(code, "tooltip.duality.secret_saber.passive.zx", "ZX passive key");
+        assertContains(code, "tooltip.duality.secret_saber.passive.zx.desc", "ZX passive desc key");
         assertContains(code, "Component.literal(\"???\")", "element remains ???");
         assertContains(code, "Component.literal(\"????\")", "alignment remains ????");
         assertContains(code, "getAttributeModifiers(EquipmentSlot slot, ItemStack stack)", "per-tier attributes");
@@ -143,20 +145,37 @@ class SaberSourceContractTest {
     }
 
     @Test
-    @DisplayName("combat events wire custom SFX and VFX safely with logout cleanup")
+    @DisplayName("combat events wire pure-physical passives, SFX, VFX, guards, and full cleanup safely")
     void combatAndVfxContracts() {
         String combat = stripComments(read(SABER_PACKAGE.resolve("SaberCombatEvents.java")));
         assertContains(combat, "ModSounds.SABER_IGNITE", "ignite sound on switch-to");
         assertContains(combat, "ModSounds.SABER_HIT_Z", "Z hit sound");
         assertContains(combat, "ModSounds.SABER_HIT_ZX", "ZX hit sound");
         assertContains(combat, "ModSounds.SABER_CRIT", "crit sound");
-        assertContains(combat, "DualityConfig.saberEnabled()", "respects config master switch");
+        assertContains(combat, "ModSounds.SABER_CLEAVE_Z", "Z Plasma Cleave sound");
+        assertContains(combat, "ModSounds.SABER_RUPTURE_ZX", "ZX Zero-Point Rupture sound");
+        assertContains(combat, "MobEffects.MOVEMENT_SPEED", "Z Phase Step speed buff");
+        assertContains(combat, "AttackEntityEvent", "captures attack strength before vanilla ticker reset");
+        assertContains(combat, "ShieldBlockEvent", "ZX Counter Edge shield trigger");
+        assertContains(combat, "LivingDeathEvent", "Phase Step trigger and dead-target cleanup");
+        assertContains(combat, "EntityLeaveLevelEvent", "server-side target map cleanup");
+        assertContains(combat, "event.getLevel().isClientSide", "guards leave-level cleanup to server");
+        assertContains(combat, "ServerStoppedEvent", "clears all static maps on server stop");
         assertContains(combat, "PlayerLoggedOutEvent", "cleans per-player tracking state");
+        assertContains(combat, "IN_CLEAVE", "re-entrancy guard for cleave bystanders");
+        assertContains(combat, "disableShield(true)", "ZX Rupture disables target player shield");
+        assertContains(combat, "DualityConfig.saberEnabled()", "respects config master switch");
 
         String vfx = stripComments(read(SABER_PACKAGE.resolve(Path.of("client", "SaberHitVfxRenderer.java"))));
         assertContains(vfx, "MAX_ACTIVE = 24", "bounded VFX queue");
         assertContains(vfx, "if (ACTIVE.isEmpty()) return;", "zero work when empty");
+        assertContains(vfx, "FX_CLEAVE_Z", "Z cleave arc ribbon VFX");
+        assertContains(vfx, "FX_RUPTURE_ZX", "ZX rupture fissure + shock ring VFX");
         assertContains(vfx, "public static void clear()", "logout clear hook");
+
+        String addMod = stripComments(read(MAIN.resolve(Path.of("com", "ember", "duality", "loot", "AddItemModifier.java"))));
+        assertContains(addMod, "optionalFieldOf(\"saber_tier\", \"\")", "optional saber_tier codec field");
+        assertContains(addMod, "SaberTier.fromId(this.saberTier).applyTo(stack)", "applies saber tier when present");
     }
 
     @Test

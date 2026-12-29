@@ -1,11 +1,15 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -136,6 +140,10 @@ public class LeviathanFangItem extends SwordItem {
             // Framework's phase transitions do.
             DualityDamageTypes.strike(target, player,
                     LegendaryRules.Leviathan.deepWound(target.getMaxHealth()));
+            if (target.isAlive()) {
+                ElementAPI.addElement(target, ElementIds.WATER, 100, 1,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "leviathans_fang")));
+            }
 
             // Cleared rather than decremented, and only on a proc that actually fired. A hit that finishes
             // the count while the cooldown is still running leaves the count standing at the cap, so the

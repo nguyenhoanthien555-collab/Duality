@@ -249,15 +249,21 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
                     sigils()));
         }
 
-        // ===== The Secret Saber =====
-        // One in a hundred ancient-city chests, and that is the entire acquisition surface: no recipe
-        // reveals it, no advancement announces it, and the creative tab hides it behind a config flag.
-        // The black variant is a deliberate act on top of a found green one (SaberUpgradeRecipe),
-        // never a second roll.
+        // ===== The Secret Sabers (Zero Sabers) =====
+        // Ultra-rare Ancient City drops: Z Saber at 2/500 (0.004F, 0.4%) and ZX Saber at 1/500
+        // (0.002F, 0.2%). No recipe reveals them, no advancement announces them, and the creative
+        // tab hides them behind a config flag. Found Z Sabers can also be upgraded to ZX Sabers
+        // via SaberUpgradeRecipe.
         add("secret_saber_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.SECRET_SABER.get(),
-                0.01F));
+                0.004F));
+
+        add("zx_saber_ancient_city", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
+                ModItems.SECRET_SABER.get(),
+                0.002F,
+                "black"));
     }
 
     /** The nine Sigils, in the order {@code ModItems} registers them. */

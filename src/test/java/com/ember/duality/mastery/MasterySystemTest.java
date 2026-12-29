@@ -53,9 +53,8 @@ class MasterySystemTest {
     @BeforeAll
     static void loadCatalog() {
         // The catalog is a plain static initialiser; referencing it loads it.
-        assertEquals(9, MasteryCatalog.size(), "The curated catalog is nine entries. If it "
-                + "changed, change this number with intent: the catalog is curated, and size is "
-                + "part of what 'curated, not generated' means.");
+        assertEquals(11, MasteryCatalog.size(), "The curated catalog is eleven entries (9 original + "
+                + "reaction_alchemist + focus_artificer).");
     }
 
     @BeforeEach
@@ -75,7 +74,7 @@ class MasterySystemTest {
     @DisplayName("Every requirement names a real system, and every reward is title/lore/discovery")
     void theCatalogIsCurated() {
         List<String> realSystemWords = List.of("Stage", "entries", "alignment score",
-                "Bestiary", "Chronicle", "Arbiter");
+                "Bestiary", "Chronicle", "Arbiter", "Sigil", "Ritual");
         for (MasteryCatalog.MasteryEntry entry : MasteryCatalog.all()) {
             boolean namesSomething = false;
             for (String word : realSystemWords) {

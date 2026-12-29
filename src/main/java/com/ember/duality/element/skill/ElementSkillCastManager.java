@@ -5,6 +5,7 @@ import com.ember.duality.element.skill.effect.ParticleEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -88,6 +89,25 @@ public final class ElementSkillCastManager {
         if (caster == null) return false;
         ActiveCast cast = ACTIVE_CASTS.get(caster.getUUID());
         return cast != null && cast.skill().isInterruptible();
+    }
+
+    /** Normalized [0..1] progress of the caster's live channel, or 0 when not channeling. */
+    public static float getChannelProgress(@Nonnull LivingEntity caster) {
+        if (caster == null) return 0.0f;
+        ActiveCast cast = ACTIVE_CASTS.get(caster.getUUID());
+        if (cast == null || isAbandoned(cast, caster)) return 0.0f;
+        long total = Math.max(1L, cast.endTick() - cast.startTick());
+        double elapsed = caster.level().getGameTime() - cast.startTick();
+        return (float) Math.min(1.0, Math.max(0.0, elapsed / total));
+    }
+
+    /** Skill id of the caster's live channel, or null when not channeling. */
+    @javax.annotation.Nullable
+    public static net.minecraft.resources.ResourceLocation getActiveSkillId(@Nonnull LivingEntity caster) {
+        if (caster == null) return null;
+        ActiveCast cast = ACTIVE_CASTS.get(caster.getUUID());
+        if (cast == null || isAbandoned(cast, caster)) return null;
+        return cast.skill().getId();
     }
 
     public static boolean startCast(@Nonnull ElementSkill skill, @Nonnull ElementSkillContext context) {
@@ -199,7 +219,7 @@ public final class ElementSkillCastManager {
      */
     private static final float CHANNEL_BREAK_DAMAGE = 4.0f;
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity == null || entity.level().isClientSide()) return;
