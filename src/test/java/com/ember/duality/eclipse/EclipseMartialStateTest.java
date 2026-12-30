@@ -86,10 +86,10 @@ class EclipseMartialStateTest {
         assertEquals(0.15f, s3.critChance(), 1e-6);
         assertTrue(s3.unbreakable());
 
-        assertEquals(15.5f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 1), 1e-4f);
-        assertEquals(28.5f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 2), 1e-4f);
-        assertEquals(50.0f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3), 1e-4f);
-        assertEquals(70.0f, EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3), 1e-4f);
+        assertEquals(16.5f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 1), 1e-4f);
+        assertEquals(31.0f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 2), 1e-4f);
+        assertEquals(58.0f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3), 1e-4f);
+        assertEquals(81.2f, EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3), 1e-4f);
 
         assertEquals(4.0f, EclipseMartialState.computeSolarTier3Heal(1), 1e-5f);
         assertEquals(8.0f, EclipseMartialState.computeSolarTier3Heal(10), 1e-5f);

@@ -24,6 +24,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -279,25 +280,50 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
         float pitch = sp.getXRot();
         Vec3 dir = EclipseSwordQiEntity.directionFromYawPitch(yaw, pitch);
         Vec3 origin = sp.getEyePosition().subtract(0.0, 0.25, 0.0).add(dir.scale(1.1));
-        float rollDeg = (tier == 1 ? -5.0f : (tier == 2 ? 4.0f : -6.0f));
+        float rollDeg = (tier == 1 ? -10.0f : (tier == 2 ? 14.0f : -18.0f));
 
         EclipseSwordQiEntity.spawn(sp.serverLevel(), sp, origin, yaw, pitch,
                 tier, stage, branch, false, baseDmg, stats.armorPierce(), rollDeg);
 
         sp.swing(InteractionHand.MAIN_HAND, true);
 
-        // Tier-scaled release SFX
+        EclipseVisualState vis = EclipseMartialState.visualStateForStack(stage, holyBranch, unholyBranch);
+        // Crisp muzzle cleave arc scaled by tier
+        EclipseMartialVfxPacket.broadcast(sp.serverLevel(), origin.x, origin.y, origin.z,
+                new EclipseMartialVfxPacket(
+                        EclipseMartialVfxPacket.KIND_COMBO_ARC,
+                        origin.x, origin.y, origin.z,
+                        origin.x + dir.x * 2.0, origin.y + dir.y * 2.0, origin.z + dir.z * 2.0,
+                        yaw, pitch,
+                        vis, tier >= EclipseMartialState.TIER_3 ? 3 : 0,
+                        tier == EclipseMartialState.TIER_1 ? 1.15f : (tier == EclipseMartialState.TIER_2 ? 1.65f : 2.35f)));
+
+        // Layered tier-scaled release SFX (+ shockwave flash on Tier 3)
         if (tier == EclipseMartialState.TIER_1) {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.70f, 1.25f);
+                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.75f, 1.22f);
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.55f, 1.30f);
         } else if (tier == EclipseMartialState.TIER_2) {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.90f, 0.95f);
+                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 1.00f, 0.88f);
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    ModSounds.ECLIPSE_DASH.get(), SoundSource.PLAYERS, 0.75f, 0.85f);
         } else {
+            Vec3 flash = origin.add(dir.scale(1.2));
+            EclipseMartialVfxPacket.broadcast(sp.serverLevel(), flash.x, flash.y, flash.z,
+                    new EclipseMartialVfxPacket(
+                            EclipseMartialVfxPacket.KIND_PARRY_CLASH,
+                            flash.x, flash.y, flash.z,
+                            flash.x, flash.y, flash.z,
+                            yaw, pitch,
+                            vis, tier, 1.35f));
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 1.00f, 0.75f);
+                    ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 1.25f, 0.65f);
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.ECLIPSE_DETONATE_BALANCE.get(), SoundSource.PLAYERS, 0.60f, 1.15f);
+                    ModSounds.ECLIPSE_DETONATE_BALANCE.get(), SoundSource.PLAYERS, 0.95f, 0.92f);
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    ModSounds.WD_HEAVY_SLAM.get(), SoundSource.PLAYERS, 0.60f, 1.25f);
         }
 
         // Stage III Eclipse Absolute: Song Ảnh trailing follow-up Sword Qi after 0.20s (4 ticks)

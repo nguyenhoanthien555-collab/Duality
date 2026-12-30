@@ -266,7 +266,7 @@ public final class EclipseBladeEvents {
                     new Vec3(echo.x(), echo.y(), echo.z()),
                     echo.yaw(), echo.pitch(),
                     EclipseMartialState.TIER_3, echo.stage(), echo.branch(), true,
-                    echo.baseDamage(), echo.armorPierce(), 6.0f);
+                    echo.baseDamage(), echo.armorPierce(), 18.0f);
             level.playSound(null, echo.x(), echo.y(), echo.z(),
                     ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.85f, 1.32f);
         }

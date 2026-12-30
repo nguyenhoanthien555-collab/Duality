@@ -50,8 +50,8 @@ import java.util.UUID;
  *   <li><b>Tier 1:</b> slim, stops on solid blocks, linear damage falloff {@code 1.00 -> 0.45}.</li>
  *   <li><b>Tier 2:</b> wide crescent, stops on solid blocks, linear damage falloff {@code 1.00 -> 0.55},
  *       triggers Tier 2 Trảm Thanh Ba vs Warden Dragon Sonic Roar.</li>
- *   <li><b>Tier 3:</b> monumental dual-layer crescent, <b>pierces solid blocks</b> (leaving wall-cleave
- *       sparks and ground scorch trails), <b>zero distance falloff</b> across the full 36-block flight,
+ *   <li><b>Tier 3:</b> monumental 8.8-block razor crescent, <b>pierces solid blocks</b> (leaving wall-cleave
+ *       sparks and fiery ground trenches), <b>zero distance falloff</b> across the full 40-block flight,
  *       and completely bisects Warden Dragon Sonic Roar.</li>
  * </ul>
  *
@@ -230,8 +230,12 @@ public class EclipseSwordQiEntity extends Entity {
                 sweepEnd = prevPos.add(dir.scale(Math.min(stepLen, fwdDist)));
             }
         } else {
-            // Tier 3: pierces every solid block, leaving crisp cleave sparks & ground scorch trail.
+            // Tier 3: pierces every solid block, leaving crisp cleave sparks & fiery ground trench trail.
             emitTier3WallAndGroundFx(serverLevel, nextPos, right, halfWidth);
+        }
+
+        if (tier >= EclipseMartialState.TIER_2) {
+            emitFlightWakeParticles(serverLevel, nextPos, dir, right, tier, halfWidth);
         }
 
         double segLen = prevPos.distanceTo(sweepEnd);
@@ -288,6 +292,30 @@ public class EclipseSwordQiEntity extends Entity {
                 SoundEvents.STONE_HIT, SoundSource.PLAYERS, tier >= 2 ? 0.85f : 0.65f, 1.35f);
     }
 
+    private void emitFlightWakeParticles(ServerLevel level, Vec3 pos, Vec3 dir, Vec3 right,
+                                         int tier, float halfWidth) {
+        int count = tier >= EclipseMartialState.TIER_3 ? 5 : 3;
+        int branch = getBranch();
+        for (int i = 0; i < count; i++) {
+            float u = count == 1 ? 0.0f : (i / (float) (count - 1)) * 2.0f - 1.0f;
+            float archBack = -(u * u) * (tier >= 3 ? 3.5f : 2.0f);
+            float verticalJitter = (this.random.nextFloat() - 0.5f) * (tier >= 3 ? 0.28f : 0.18f);
+            Vec3 p = pos.add(right.scale(u * halfWidth * 0.90))
+                    .add(dir.scale(archBack))
+                    .add(0.0, verticalJitter, 0.0);
+            if (tier >= EclipseMartialState.TIER_3 && (i + this.tickCount) % 3 == 0) {
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            } else {
+                var mainType = (branch == 2) ? ParticleTypes.SOUL_FIRE_FLAME
+                        : (branch == 1 ? ParticleTypes.FLAME : ParticleTypes.END_ROD);
+                level.sendParticles(mainType, p.x, p.y, p.z, 1, 0.14, 0.12, 0.14, 0.03);
+            }
+            if (tier >= EclipseMartialState.TIER_3 && (i & 1) == 0) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.22, 0.18, 0.22, 0.08);
+            }
+        }
+    }
+
     private void emitTier3WallAndGroundFx(ServerLevel level, Vec3 pos, Vec3 right, float halfWidth) {
         if (this.tickCount - this.lastWallSlashTick >= 2) {
             BlockPos centerPos = BlockPos.containing(pos);
@@ -295,34 +323,38 @@ public class EclipseSwordQiEntity extends Entity {
             if (!centerState.isAir() && !centerState.getCollisionShape(level, centerPos).isEmpty()) {
                 this.lastWallSlashTick = this.tickCount;
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z,
-                        6, Math.min(1.6, halfWidth * 0.4), 0.18, Math.min(1.6, halfWidth * 0.4), 0.14);
+                        8, Math.min(2.2, halfWidth * 0.45), 0.28, Math.min(2.2, halfWidth * 0.45), 0.16);
                 level.sendParticles(getBranch() == 2 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD,
                         pos.x, pos.y, pos.z,
-                        4, Math.min(1.2, halfWidth * 0.35), 0.12, Math.min(1.2, halfWidth * 0.35), 0.04);
+                        6, Math.min(1.8, halfWidth * 0.40), 0.18, Math.min(1.8, halfWidth * 0.40), 0.05);
                 level.playSound(null, pos.x, pos.y, pos.z,
-                        SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.60f, 1.45f);
+                        SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.70f, 1.35f);
             }
         }
-        // Subtle ground-scorch trail when flying low over solid terrain (<= 1.6 blocks above ground)
-        BlockPos feet = BlockPos.containing(pos.x, pos.y - 1.6, pos.z);
-        BlockPos mid = BlockPos.containing(pos.x, pos.y - 0.9, pos.z);
+        // Fiery ground-trench trail when flying within 2.4 blocks of solid terrain
+        BlockPos feet = BlockPos.containing(pos.x, pos.y - 2.4, pos.z);
+        BlockPos mid = BlockPos.containing(pos.x, pos.y - 1.2, pos.z);
         if (!level.getBlockState(feet).isAir() || !level.getBlockState(mid).isAir()) {
-            double lat = (this.random.nextDouble() - 0.5) * halfWidth * 1.1;
-            Vec3 gx = pos.add(right.scale(lat));
-            level.sendParticles(getBranch() == 2 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
-                    gx.x, Math.floor(pos.y) + 0.08, gx.z,
-                    2, 0.35, 0.05, 0.35, 0.03);
+            for (int k = 0; k < 3; k++) {
+                double lat = (this.random.nextDouble() - 0.5) * halfWidth * 1.4;
+                Vec3 gx = pos.add(right.scale(lat));
+                level.sendParticles(getBranch() == 2 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
+                        gx.x, Math.floor(pos.y) + 0.08, gx.z,
+                        2, 0.40, 0.08, 0.40, 0.04);
+            }
         }
     }
 
     private void emitClientGroundDust(Vec3 pos) {
-        BlockPos below = BlockPos.containing(pos.x, pos.y - 1.5, pos.z);
+        BlockPos below = BlockPos.containing(pos.x, pos.y - 2.4, pos.z);
         if (!this.level().getBlockState(below).isAir()) {
-            this.level().addParticle(ParticleTypes.SMOKE,
-                    pos.x + (this.random.nextDouble() - 0.5) * getHalfWidth() * 0.8,
-                    Math.floor(pos.y) + 0.12,
-                    pos.z + (this.random.nextDouble() - 0.5) * getHalfWidth() * 0.8,
-                    0.0, 0.04, 0.0);
+            for (int k = 0; k < 2; k++) {
+                this.level().addParticle(ParticleTypes.SMOKE,
+                        pos.x + (this.random.nextDouble() - 0.5) * getHalfWidth() * 1.1,
+                        Math.floor(pos.y) + 0.14,
+                        pos.z + (this.random.nextDouble() - 0.5) * getHalfWidth() * 1.1,
+                        0.0, 0.06, 0.0);
+            }
         }
     }
 

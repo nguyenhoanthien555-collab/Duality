@@ -13,20 +13,20 @@ final class EclipseSwordQiPhysicsTest {
 
     @Test
     void tier1And2FallOffLinearlyWhileTier3NeverFallsOff() {
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(1, 0.0, 15.0), 1e-4f);
-        assertEquals(0.725f, EclipseMartialState.computeSwordQiFalloff(1, 7.5, 15.0), 1e-4f);
-        assertEquals(0.45f, EclipseMartialState.computeSwordQiFalloff(1, 15.0, 15.0), 1e-4f);
-        assertEquals(0.45f, EclipseMartialState.computeSwordQiFalloff(1, 25.0, 15.0), 1e-4f);
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(1, 0.0, 16.0), 1e-4f);
+        assertEquals(0.725f, EclipseMartialState.computeSwordQiFalloff(1, 8.0, 16.0), 1e-4f);
+        assertEquals(0.45f, EclipseMartialState.computeSwordQiFalloff(1, 16.0, 16.0), 1e-4f);
+        assertEquals(0.45f, EclipseMartialState.computeSwordQiFalloff(1, 26.0, 16.0), 1e-4f);
 
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(2, 0.0, 22.0), 1e-4f);
-        assertEquals(0.775f, EclipseMartialState.computeSwordQiFalloff(2, 11.0, 22.0), 1e-4f);
-        assertEquals(0.55f, EclipseMartialState.computeSwordQiFalloff(2, 22.0, 22.0), 1e-4f);
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(2, 0.0, 24.0), 1e-4f);
+        assertEquals(0.775f, EclipseMartialState.computeSwordQiFalloff(2, 12.0, 24.0), 1e-4f);
+        assertEquals(0.55f, EclipseMartialState.computeSwordQiFalloff(2, 24.0, 24.0), 1e-4f);
 
-        // Tier 3 stays at 100% power across entire 36-block flight (and even beyond).
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 0.0, 36.0), 1e-4f);
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 18.0, 36.0), 1e-4f);
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 36.0, 36.0), 1e-4f);
-        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 99.0, 36.0), 1e-4f);
+        // Tier 3 stays at 100% power across entire 40-block flight (and even beyond).
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 0.0, 40.0), 1e-4f);
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 20.0, 40.0), 1e-4f);
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 40.0, 40.0), 1e-4f);
+        assertEquals(1.00f, EclipseMartialState.computeSwordQiFalloff(3, 99.0, 40.0), 1e-4f);
     }
 
     @Test

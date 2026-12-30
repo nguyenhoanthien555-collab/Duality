@@ -42,29 +42,29 @@ public final class EclipseMartialState {
     public static final int TIER_2 = 2;
     public static final int TIER_3 = 3;
 
-    public static final float TIER1_DMG_MULT = 1.55f;
-    public static final float TIER2_DMG_MULT = 2.85f;
-    public static final float TIER3_DMG_MULT = 5.00f;
+    public static final float TIER1_DMG_MULT = 1.65f;
+    public static final float TIER2_DMG_MULT = 3.10f;
+    public static final float TIER3_DMG_MULT = 5.80f;
 
     public static final double TIER1_SPEED = 1.50;
-    public static final double TIER2_SPEED = 1.80;
-    public static final double TIER3_SPEED = 2.25;
+    public static final double TIER2_SPEED = 1.65;
+    public static final double TIER3_SPEED = 1.85;
 
-    public static final float TIER1_MAX_RANGE = 15.0f;
-    public static final float TIER2_MAX_RANGE = 22.0f;
-    public static final float TIER3_MAX_RANGE = 36.0f;
+    public static final float TIER1_MAX_RANGE = 16.0f;
+    public static final float TIER2_MAX_RANGE = 24.0f;
+    public static final float TIER3_MAX_RANGE = 40.0f;
 
-    public static final float TIER1_HALF_WIDTH = 1.30f;      // 2.6b full width
-    public static final float TIER2_HALF_WIDTH = 2.10f;      // 4.2b full width
-    public static final float TIER3_HALF_WIDTH = 3.40f;      // 6.8b full width
+    public static final float TIER1_HALF_WIDTH = 1.65f;      // 3.3b full width
+    public static final float TIER2_HALF_WIDTH = 2.65f;      // 5.3b full width
+    public static final float TIER3_HALF_WIDTH = 4.40f;      // 8.8b full width
 
     public static final float TIER1_HALF_HEIGHT = 0.45f;     // 0.9b height
-    public static final float TIER2_HALF_HEIGHT = 0.60f;     // 1.2b height
-    public static final float TIER3_HALF_HEIGHT = 0.85f;     // 1.7b height
+    public static final float TIER2_HALF_HEIGHT = 0.65f;     // 1.3b height
+    public static final float TIER3_HALF_HEIGHT = 0.95f;     // 1.9b height
 
     public static final float TIER1_MIN_FALLOFF = 0.45f;     // 100% -> 45% linear
     public static final float TIER2_MIN_FALLOFF = 0.55f;     // 100% -> 55% linear
-    public static final float TIER3_MIN_FALLOFF = 1.00f;     // NO falloff across full 36 blocks!
+    public static final float TIER3_MIN_FALLOFF = 1.00f;     // NO falloff across full 40 blocks!
 
     public static final int TIER1_COOLDOWN_BASE = 20;        // 1.0s
     public static final int TIER2_COOLDOWN_BASE = 50;        // 2.5s
