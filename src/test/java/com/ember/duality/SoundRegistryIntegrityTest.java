@@ -105,7 +105,13 @@ class SoundRegistryIntegrityTest {
             "element_ritual_ice_cataclysm", "element_ritual_lightning_cataclysm",
             "element_ritual_earth_cataclysm", "element_ritual_wind_cataclysm",
             "element_ritual_nature_cataclysm", "element_ritual_light_cataclysm",
-            "element_ritual_darkness_cataclysm"));
+            "element_ritual_darkness_cataclysm",
+            // v4.0.0 Dawn & Equinox Expansion SFX (18 events).
+            "equinox_forge_start", "equinox_forge_complete",
+            "imbue_apply", "imbue_purify",
+            "staff_scythe_transform", "staff_scythe_bolt", "staff_scythe_reap", "staff_scythe_surge",
+            "wisp_ambient", "wisp_cast", "stalker_blink", "sentinel_shield", "acolyte_chant",
+            "solariel_phase", "solariel_lance", "solariel_barrage", "solariel_judgment", "solariel_aegis_shatter"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

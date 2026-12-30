@@ -1,0 +1,84 @@
+package com.ember.duality.dawnseraph;
+
+import com.ember.duality.Duality;
+import com.ember.duality.entity.mob.SolarSentinelEntity;
+import com.ember.duality.registry.ModItems;
+import com.ember.duality.worldgen.ModStructures;
+import com.ember.duality.worldgen.spire.CelestialSpireData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * Tracks Solariel &amp; Spire Sentinel defeats, marks sanctum defeat reliably via saved
+ * {@code sanctumKey}, and awards first-kill Halo + Trophy once per player (including indirect/DoT kills).
+ */
+@Mod.EventBusSubscriber(modid = Duality.MOD_ID)
+public final class DawnSeraphBossHandler {
+
+    private static final ResourceLocation ADV_SENTINEL = new ResourceLocation(Duality.MOD_ID, "slay_spire_sentinel");
+    private static final ResourceLocation ADV_SOLARIEL = new ResourceLocation(Duality.MOD_ID, "slay_dawn_seraph");
+
+    private DawnSeraphBossHandler() {}
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getEntity().level() instanceof ServerLevel sl)) return;
+
+        if (event.getEntity() instanceof SolarSentinelEntity sentinel
+                && event.getSource().getEntity() instanceof ServerPlayer player) {
+            Structure spire = sl.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ModStructures.CELESTIAL_SPIRE_KEY);
+            if (spire != null && !sl.structureManager().startsForStructure(SectionPos.of(sentinel.blockPosition()), spire).isEmpty()) {
+                var adv = sl.getServer().getAdvancements().getAdvancement(ADV_SENTINEL);
+                if (adv != null) player.getAdvancements().award(adv, "killed");
+            }
+            return;
+        }
+
+        if (!(event.getEntity() instanceof DawnSeraphEntity boss)) return;
+
+        long sanctumKey = boss.getSanctumKey();
+        if (sanctumKey != 0L) {
+            CelestialSpireData.get(sl).markDefeated(sanctumKey);
+        } else {
+            BlockPos pos = boss.blockPosition();
+            CelestialSpireData.get(sl).markDefeated(pos.asLong());
+        }
+
+        // Guaranteed repeatable crafting drops
+        boss.spawnAtLocation(new ItemStack(ModItems.SOLARIEL_FEATHER.get(), 2));
+        boss.spawnAtLocation(new ItemStack(ModItems.GILDED_ARMILLARY_CORE.get()));
+
+        // Credit killer + nearby players in the arena (protects against DoT/void/pet kills losing Trophy!)
+        Set<ServerPlayer> recipients = new LinkedHashSet<>();
+        if (event.getSource().getEntity() instanceof ServerPlayer killer) {
+            recipients.add(killer);
+        }
+        for (ServerPlayer nearby : sl.getEntitiesOfClass(ServerPlayer.class, boss.getBoundingBox().inflate(48.0))) {
+            recipients.add(nearby);
+        }
+
+        var adv = sl.getServer().getAdvancements().getAdvancement(ADV_SOLARIEL);
+        for (ServerPlayer p : recipients) {
+            if (adv == null) continue;
+            boolean first = !p.getAdvancements().getOrStartProgress(adv).isDone();
+            p.getAdvancements().award(adv, "killed");
+            if (first) {
+                boss.spawnAtLocation(new ItemStack(ModItems.ARBITER_HALO_RELIC.get()));
+                boss.spawnAtLocation(new ItemStack(ModItems.DAWN_SERAPH_TROPHY.get()));
+            }
+        }
+    }
+}

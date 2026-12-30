@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:feather"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "duality:wind_charm"
+    }
+  ],
+  "result": {
+    "item": "duality:wind_oil",
+    "count": 2
+  }
+}

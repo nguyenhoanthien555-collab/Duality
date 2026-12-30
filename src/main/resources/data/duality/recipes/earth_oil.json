@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:deepslate"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "duality:earth_charm"
+    }
+  ],
+  "result": {
+    "item": "duality:earth_oil",
+    "count": 2
+  }
+}

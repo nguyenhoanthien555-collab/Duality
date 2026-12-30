@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "EPE",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "E": {
+      "item": "duality:greater_essence"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:lightning_runestone",
+    "count": 1
+  }
+}

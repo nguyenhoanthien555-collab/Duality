@@ -1,0 +1,27 @@
+package com.ember.duality.staffscythe.client;
+
+import com.ember.duality.staffscythe.EquinoxStaffScytheItem;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+
+import java.util.function.Consumer;
+
+/** Dedicated-server-safe client extension hook for Equinox Staff-Scythe GeckoLib renderer. */
+public final class EquinoxStaffScytheClientBridge {
+
+    private EquinoxStaffScytheClientBridge() {}
+
+    public static void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private EquinoxStaffScytheRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (this.renderer == null) {
+                    this.renderer = new EquinoxStaffScytheRenderer();
+                }
+                return this.renderer;
+            }
+        });
+    }
+}

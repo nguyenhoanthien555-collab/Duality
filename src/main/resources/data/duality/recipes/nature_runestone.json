@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "EPE",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:moss_block"
+    },
+    "E": {
+      "item": "duality:greater_essence"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
+    }
+  },
+  "result": {
+    "item": "duality:nature_runestone",
+    "count": 1
+  }
+}

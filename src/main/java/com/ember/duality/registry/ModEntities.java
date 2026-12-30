@@ -195,6 +195,63 @@ public class ModEntities {
                             .build("eclipse_sword_qi")
             );
 
+    // ===== v4.0.0 — Dawn & Equinox Expansion Entities =====
+    public static final RegistryObject<EntityType<com.ember.duality.entity.mob.ElementalWispEntity>> ELEMENTAL_WISP =
+            ENTITY_TYPES.register("elemental_wisp", () ->
+                    EntityType.Builder.<com.ember.duality.entity.mob.ElementalWispEntity>of(
+                                    com.ember.duality.entity.mob.ElementalWispEntity::new, MobCategory.MONSTER)
+                            .sized(0.7f, 0.9f)
+                            .clientTrackingRange(48)
+                            .updateInterval(2)
+                            .build("elemental_wisp"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.entity.mob.UmbralStalkerEntity>> UMBRAL_STALKER =
+            ENTITY_TYPES.register("umbral_stalker", () ->
+                    EntityType.Builder.<com.ember.duality.entity.mob.UmbralStalkerEntity>of(
+                                    com.ember.duality.entity.mob.UmbralStalkerEntity::new, MobCategory.MONSTER)
+                            .sized(0.8f, 2.1f)
+                            .clientTrackingRange(48)
+                            .updateInterval(2)
+                            .build("umbral_stalker"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.entity.mob.SolarSentinelEntity>> SOLAR_SENTINEL =
+            ENTITY_TYPES.register("solar_sentinel", () ->
+                    EntityType.Builder.<com.ember.duality.entity.mob.SolarSentinelEntity>of(
+                                    com.ember.duality.entity.mob.SolarSentinelEntity::new, MobCategory.MONSTER)
+                            .sized(1.1f, 2.4f)
+                            .clientTrackingRange(48)
+                            .updateInterval(2)
+                            .build("solar_sentinel"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.entity.mob.AstralAcolyteEntity>> ASTRAL_ACOLYTE =
+            ENTITY_TYPES.register("astral_acolyte", () ->
+                    EntityType.Builder.<com.ember.duality.entity.mob.AstralAcolyteEntity>of(
+                                    com.ember.duality.entity.mob.AstralAcolyteEntity::new, MobCategory.MONSTER)
+                            .sized(0.7f, 2.0f)
+                            .clientTrackingRange(48)
+                            .updateInterval(2)
+                            .build("astral_acolyte"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.dawnseraph.DawnSeraphEntity>> DAWN_SERAPH =
+            ENTITY_TYPES.register("dawn_seraph", () ->
+                    EntityType.Builder.<com.ember.duality.dawnseraph.DawnSeraphEntity>of(
+                                    com.ember.duality.dawnseraph.DawnSeraphEntity::new, MobCategory.MONSTER)
+                            .sized(1.8f, 4.2f)
+                            .clientTrackingRange(128)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("dawn_seraph"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.dawnseraph.SolarPylonEntity>> SOLAR_PYLON =
+            ENTITY_TYPES.register("solar_pylon", () ->
+                    EntityType.Builder.<com.ember.duality.dawnseraph.SolarPylonEntity>of(
+                                    com.ember.duality.dawnseraph.SolarPylonEntity::new, MobCategory.MISC)
+                            .sized(0.9f, 2.2f)
+                            .clientTrackingRange(96)
+                            .updateInterval(2)
+                            .fireImmune()
+                            .build("solar_pylon"));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }

@@ -34,6 +34,12 @@ public class ModStructures {
     public static final ResourceKey<Structure> WARDEN_DEPTHS_KEY =
             ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "warden_depths"));
 
+    public static final RegistryObject<StructureType<com.ember.duality.worldgen.spire.CelestialSpireStructure>> CELESTIAL_SPIRE =
+            STRUCTURE_TYPES.register("celestial_spire", () -> () -> com.ember.duality.worldgen.spire.CelestialSpireStructure.CODEC);
+
+    public static final ResourceKey<Structure> CELESTIAL_SPIRE_KEY =
+            ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "celestial_spire"));
+
     public static void register(IEventBus eventBus) {
         STRUCTURE_TYPES.register(eventBus);
     }

@@ -1,0 +1,16 @@
+{
+  "name": "Celestial Spire & Solariel",
+  "icon": "duality:solariel_feather",
+  "category": "duality:world",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(l)Celestial Spire$() floats above the clouds (Y 166-208). $(bold)Shift + Right-Click$() an $(item)Equinox Compass$() in the Overworld to locate the nearest Spire. Use the golden updraft wind-rings to ascend to the $(l)Sanctum of the Arbiter$()."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Solariel, The Gilded Arbiter$() is shielded by a $(bold)Radiant Aegis$(). Break it swiftly with $(item)Eclipse Blade (Lunar / Absolute)$(), $(bold)Darkness$() reactions, or heavy strikes. Combine $(item)Sovereign Echo Heart$() + $(item)Gilded Armillary Core$() at the $(item)Equinox Forge$() to craft the $(item)Equinox Heart$()."
+    }
+  ]
+}

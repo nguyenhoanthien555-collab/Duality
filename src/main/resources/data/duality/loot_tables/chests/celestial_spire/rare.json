@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:solar_essence",
+          "weight": 24
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:radiant_crystal",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:greater_essence",
+          "weight": 18
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:prismatic_gem",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_runestone",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:holy_emblem",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

@@ -29,5 +29,11 @@ public final class ModEntityAttributes {
     public static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ModEntities.WARDEN_DRAGON.get(), WardenDragonEntity.createAttributes().build());
         event.put(ModEntities.ARBITER.get(), com.ember.duality.boss.ArbiterProxyEntity.createAttributes().build());
+        event.put(ModEntities.ELEMENTAL_WISP.get(), com.ember.duality.entity.mob.ElementalWispEntity.createAttributes().build());
+        event.put(ModEntities.UMBRAL_STALKER.get(), com.ember.duality.entity.mob.UmbralStalkerEntity.createAttributes().build());
+        event.put(ModEntities.SOLAR_SENTINEL.get(), com.ember.duality.entity.mob.SolarSentinelEntity.createAttributes().build());
+        event.put(ModEntities.ASTRAL_ACOLYTE.get(), com.ember.duality.entity.mob.AstralAcolyteEntity.createAttributes().build());
+        event.put(ModEntities.DAWN_SERAPH.get(), com.ember.duality.dawnseraph.DawnSeraphEntity.createAttributes().build());
+        event.put(ModEntities.SOLAR_PYLON.get(), com.ember.duality.dawnseraph.SolarPylonEntity.createAttributes().build());
     }
 }

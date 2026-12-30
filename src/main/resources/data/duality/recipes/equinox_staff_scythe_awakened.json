@@ -1,0 +1,26 @@
+{
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:equinox_staff_scythe"
+  },
+  "reagents": [
+    {
+      "item": "duality:equinox_heart"
+    },
+    {
+      "item": "duality:astral_prism"
+    },
+    {
+      "item": "duality:solariel_feather"
+    },
+    {
+      "item": "duality:sovereign_scale"
+    }
+  ],
+  "result": {
+    "item": "duality:equinox_staff_scythe",
+    "count": 1
+  },
+  "awakened": true,
+  "preserve_nbt": true
+}

@@ -207,6 +207,26 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_INCANTATION = register("element_ritual_incantation");
     public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_BACKLASH = register("element_ritual_backlash");
 
+    // v4.0.0 — Dawn & Equinox Expansion SFX (18 events)
+    public static final RegistryObject<SoundEvent> EQUINOX_FORGE_START = register("equinox_forge_start");
+    public static final RegistryObject<SoundEvent> EQUINOX_FORGE_COMPLETE = register("equinox_forge_complete");
+    public static final RegistryObject<SoundEvent> IMBUE_APPLY = register("imbue_apply");
+    public static final RegistryObject<SoundEvent> IMBUE_PURIFY = register("imbue_purify");
+    public static final RegistryObject<SoundEvent> STAFF_SCYTHE_TRANSFORM = register("staff_scythe_transform");
+    public static final RegistryObject<SoundEvent> STAFF_SCYTHE_BOLT = register("staff_scythe_bolt");
+    public static final RegistryObject<SoundEvent> STAFF_SCYTHE_REAP = register("staff_scythe_reap");
+    public static final RegistryObject<SoundEvent> STAFF_SCYTHE_SURGE = register("staff_scythe_surge");
+    public static final RegistryObject<SoundEvent> WISP_AMBIENT = register("wisp_ambient");
+    public static final RegistryObject<SoundEvent> WISP_CAST = register("wisp_cast");
+    public static final RegistryObject<SoundEvent> STALKER_BLINK = register("stalker_blink");
+    public static final RegistryObject<SoundEvent> SENTINEL_SHIELD = register("sentinel_shield");
+    public static final RegistryObject<SoundEvent> ACOLYTE_CHANT = register("acolyte_chant");
+    public static final RegistryObject<SoundEvent> SOLARIEL_PHASE = register("solariel_phase");
+    public static final RegistryObject<SoundEvent> SOLARIEL_LANCE = register("solariel_lance");
+    public static final RegistryObject<SoundEvent> SOLARIEL_BARRAGE = register("solariel_barrage");
+    public static final RegistryObject<SoundEvent> SOLARIEL_JUDGMENT = register("solariel_judgment");
+    public static final RegistryObject<SoundEvent> SOLARIEL_AEGIS_SHATTER = register("solariel_aegis_shatter");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

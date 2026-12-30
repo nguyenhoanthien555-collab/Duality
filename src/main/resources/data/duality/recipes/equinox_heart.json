@@ -1,0 +1,25 @@
+{
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:duality_catalyst"
+  },
+  "reagents": [
+    {
+      "item": "duality:sovereign_echo_heart"
+    },
+    {
+      "item": "duality:gilded_armillary_core"
+    },
+    {
+      "item": "duality:prismatic_gem"
+    },
+    {
+      "item": "duality:greater_essence"
+    }
+  ],
+  "result": {
+    "item": "duality:equinox_heart",
+    "count": 1
+  },
+  "preserve_nbt": false
+}

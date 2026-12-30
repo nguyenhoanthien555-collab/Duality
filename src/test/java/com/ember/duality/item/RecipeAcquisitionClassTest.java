@@ -194,8 +194,10 @@ class RecipeAcquisitionClassTest {
         for (Path recipe : shippedFiles(RECIPES)) {
             String name = recipe.getFileName().toString();
             JsonObject json = json(RECIPES + "/" + name);
-            // v3.1.0 duality:legendary_forge recipes declare input_weapon as their Duality weapon input.
-            if ("duality:legendary_forge".equals(json.get("type").getAsString())) {
+            // v3.1.0 duality:legendary_forge and v4.0.0 duality:equinox_forge declare Duality inputs
+            // under input_weapon / center+reagents rather than key/ingredients.
+            String rType = json.get("type").getAsString();
+            if ("duality:legendary_forge".equals(rType) || "duality:equinox_forge".equals(rType)) {
                 continue;
             }
             String result = resultOf(json);
@@ -203,7 +205,8 @@ class RecipeAcquisitionClassTest {
                 continue;
             }
             Map<String, Integer> counts = ingredientCounts(json);
-            boolean dualityInput = counts.keySet().stream().anyMatch(i -> i.startsWith("duality:"));
+            boolean dualityInput = counts.keySet().stream().anyMatch(i -> i.startsWith("duality:"))
+                    || json.toString().contains("\"tag\":\"duality:");
 
             if (worn.contains(result) && !dualityInput) {
                 // The entry-artifact tier: COMMON, weight 3, the weakest line the table grants.

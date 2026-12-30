@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:celestial_ingot",
+          "weight": 26
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:divine_core",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:astral_prism",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:solar_sigil",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:equinox_heart",
+          "weight": 2
+        }
+      ]
+    }
+  ]
+}

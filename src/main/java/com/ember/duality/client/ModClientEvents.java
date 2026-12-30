@@ -78,6 +78,21 @@ public final class ModClientEvents {
                 com.ember.duality.boss.client.ArbiterProxyRenderer::new);
         event.registerEntityRenderer(ModEntities.ECLIPSE_SWORD_QI.get(),
                 com.ember.duality.eclipse.client.EclipseSwordQiRenderer::new);
+        // v4.0.0 — Dawn & Equinox Expansion renderers
+        event.registerBlockEntityRenderer(com.ember.duality.registry.ModBlockEntities.EQUINOX_FORGE.get(),
+                com.ember.duality.forge.client.EquinoxForgeBlockEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.ELEMENTAL_WISP.get(),
+                com.ember.duality.entity.mob.client.ElementalWispRenderer::new);
+        event.registerEntityRenderer(ModEntities.UMBRAL_STALKER.get(),
+                com.ember.duality.entity.mob.client.UmbralStalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SOLAR_SENTINEL.get(),
+                com.ember.duality.entity.mob.client.SolarSentinelRenderer::new);
+        event.registerEntityRenderer(ModEntities.ASTRAL_ACOLYTE.get(),
+                com.ember.duality.entity.mob.client.AstralAcolyteRenderer::new);
+        event.registerEntityRenderer(ModEntities.DAWN_SERAPH.get(),
+                com.ember.duality.dawnseraph.client.DawnSeraphRenderer::new);
+        event.registerEntityRenderer(ModEntities.SOLAR_PYLON.get(),
+                com.ember.duality.dawnseraph.client.SolarPylonRenderer::new);
         Duality.LOGGER.info("Registered renderers for SkillProjectile and the reaction hazard entities (BloomCore, StormCell, MagmaPuddle, VaporCloud, FrostSpore, SporeBattery).");
     }
 
@@ -92,6 +107,10 @@ public final class ModClientEvents {
             ItemProperties.register(ModItems.STORMCHAIN.get(),
                     new ResourceLocation(Duality.MOD_ID, "overload"),
                     (stack, level, entity, seed) -> StormchainItem.isOverloaded(stack) ? 1.0f : 0.0f);
+            // Equinox Staff-Scythe stance predicate (0 = Staff, 1 = Scythe).
+            ItemProperties.register(ModItems.EQUINOX_STAFF_SCYTHE.get(),
+                    new ResourceLocation(Duality.MOD_ID, "form"),
+                    (stack, level, entity, seed) -> com.ember.duality.staffscythe.EquinoxStaffScytheItem.isScythe(stack) ? 1.0f : 0.0f);
         });
     }
 

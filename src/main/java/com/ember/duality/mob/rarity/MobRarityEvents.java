@@ -38,7 +38,9 @@ public final class MobRarityEvents {
 
     private static final Set<Class<?>> BOSS_TYPES = Set.of(
             EnderDragon.class, WitherBoss.class,
-            com.ember.duality.wardendragon.WardenDragonEntity.class
+            com.ember.duality.wardendragon.WardenDragonEntity.class,
+            com.ember.duality.dawnseraph.DawnSeraphEntity.class,
+            com.ember.duality.dawnseraph.SolarPylonEntity.class
     );
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -190,7 +192,7 @@ public final class MobRarityEvents {
         MobRarityRollCalculator.DimensionBand dim = dimensionBandOf(level);
         boolean worldEventActive = isThreatWorldEventActive(level);
 
-        return MobRarityRollCalculator.roll(
+        MobRarity rolled = MobRarityRollCalculator.roll(
                 base,
                 distanceFromSpawn,
                 dim,
@@ -199,6 +201,17 @@ public final class MobRarityEvents {
                 spawnType,
                 entity.getRandom().nextDouble()
         );
+        if (rolled == null) return null;
+        if (entity instanceof com.ember.duality.entity.mob.ElementalWispEntity && rolled.ordinal() > MobRarity.EPIC.ordinal()) {
+            return MobRarity.EPIC;
+        }
+        if ((entity instanceof com.ember.duality.entity.mob.UmbralStalkerEntity
+                || entity instanceof com.ember.duality.entity.mob.SolarSentinelEntity
+                || entity instanceof com.ember.duality.entity.mob.AstralAcolyteEntity)
+                && rolled.ordinal() > MobRarity.LEGENDARY.ordinal()) {
+            return MobRarity.LEGENDARY;
+        }
+        return rolled;
     }
 
     private static MobRarityRollCalculator.DimensionBand dimensionBandOf(Level level) {

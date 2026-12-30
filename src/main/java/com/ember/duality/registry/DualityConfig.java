@@ -121,6 +121,30 @@ public final class DualityConfig {
     public static ForgeConfigSpec.BooleanValue saberEnabled;
     public static ForgeConfigSpec.BooleanValue saberCreativeTabVisible;
 
+    // v4.0.0 — Dawn & Equinox Expansion toggles
+    public static ForgeConfigSpec.BooleanValue celestialSpireEnabled;
+    public static ForgeConfigSpec.DoubleValue customMobSpawnMultiplier;
+    public static ForgeConfigSpec.BooleanValue imbueEnabled;
+
+    public static boolean celestialSpireEnabled() {
+        return celestialSpireEnabled == null || !COMMON_SPEC.isLoaded() || celestialSpireEnabled.get();
+    }
+
+    public static float customMobSpawnMultiplier() {
+        if (customMobSpawnMultiplier == null || !COMMON_SPEC.isLoaded()) {
+            return 1.0F;
+        }
+        double value = customMobSpawnMultiplier.get();
+        if (!Double.isFinite(value)) {
+            return 1.0F;
+        }
+        return (float) Math.max(0.0, Math.min(3.0, value));
+    }
+
+    public static boolean imbueEnabled() {
+        return imbueEnabled == null || !COMMON_SPEC.isLoaded() || imbueEnabled.get();
+    }
+
     /**
      * Reads the saber master switch defensively (same contract as {@link #showAlignmentOverlay}):
      * default true, so an unloaded config never silently disarms a found saber.
@@ -339,6 +363,19 @@ public final class DualityConfig {
                         "secret, found through its own acquisition hook, not browsed next to the",
                         "other weapons. Flip this to true to hand it out in creative.")
                 .define("creative_tab_visible", false);
+        B.pop();
+
+        B.push("v4_expansion");
+        celestialSpireEnabled = B
+                .comment("Enable the Celestial Spire sky dungeon and Dawn Seraph (Solariel) encounter.")
+                .define("celestial_spire_enabled", true);
+        customMobSpawnMultiplier = B
+                .comment("Multiplier controlling natural spawn rates for v4.0 custom 3D mobs",
+                        "(Elemental Wisp, Umbral Stalker, Solar Sentinel). 0 disables natural spawns.")
+                .defineInRange("custom_mob_spawn_multiplier", 1.0, 0.0, 3.0);
+        imbueEnabled = B
+                .comment("Enable Elemental Oil & Runestone imbuing on vanilla and modded weapons.")
+                .define("imbue_enabled", true);
         B.pop();
 
         com.ember.duality.element.ElementConfig.register(B);

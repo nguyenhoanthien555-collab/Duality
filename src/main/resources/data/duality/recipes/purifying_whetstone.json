@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "QLQ",
+    " A "
+  ],
+  "key": {
+    "Q": { "item": "minecraft:quartz" },
+    "L": { "item": "duality:lunar_dust" },
+    "A": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": {
+    "item": "duality:purifying_whetstone",
+    "count": 2
+  }
+}

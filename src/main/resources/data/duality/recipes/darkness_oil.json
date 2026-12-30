@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "duality:dark_piece"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "duality:dark_piece"
+    }
+  ],
+  "result": {
+    "item": "duality:darkness_oil",
+    "count": 2
+  }
+}

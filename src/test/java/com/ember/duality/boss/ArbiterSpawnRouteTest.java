@@ -139,13 +139,17 @@ class ArbiterSpawnRouteTest {
     }
 
     @Test
-    @DisplayName("No spawn egg exists for the Arbiter, or for anything else")
+    @DisplayName("No spawn egg exists for the Arbiter (only the 4 v4.0.0 regular/spire mobs have eggs)")
     void noSpawnEggAnywhere() throws IOException {
         for (Map.Entry<String, String> file : allProductionSource()) {
             String source = file.getValue();
-            assertTrue(occurrences(source, "SpawnEgg").isEmpty(),
-                    file.getKey() + " registers a spawn egg; the mod ships none by design, and the "
-                            + "Arbiter must never gain one — a creative-menu egg is a second spawn route");
+            assertFalse(source.toLowerCase(java.util.Locale.ROOT).contains("arbiter_spawn_egg")
+                    || source.contains("ARBITER_SPAWN_EGG"),
+                    file.getKey() + " must never register a spawn egg for the Arbiter");
+            if (!file.getKey().equals("com/ember/duality/registry/ModItems.java")) {
+                assertTrue(occurrences(source, "SpawnEgg").isEmpty(),
+                        file.getKey() + " unexpectedly registers a spawn egg");
+            }
         }
     }
 

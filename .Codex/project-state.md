@@ -1,10 +1,18 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 02:24 +07:00
-**Version:** **`3.3.0`** (`mod_version=3.3.0`, network protocol **`19`** / `32` packets)
+**Last Updated:** 2026-12-31 03:13 +07:00
+**Version:** **`4.0.0`** (`mod_version=4.0.0`, network protocol **`20`** / `35` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.3.0.jar` (**20,202,891 bytes**, reobfuscated 2026-12-31 02:22:27 +07:00)
-**Tests:** JUnit **`278` suites / `2,069` tests (`2,050` passed, `19` skipped, `0` failures, `0` errors)**; live game check skipped per user request.
+**Build:** `build/libs/duality-4.0.0.jar` (**20,736,826 bytes**, rebuilt 2026-12-31 03:10 +07:00)
+**Tests:** JUnit **`282` suites / `2,079` tests (`2,060` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v40_live_*`) **PASS** (`20.000 TPS`, `0` mod errors).
+
+## Active Systems (v4.0.0 Dawn & Equinox Expansion)
+- **Celestial Spire & Dawn Seraph (Solariel):** `duality:celestial_spire` (`Y=166..208`, open ascent shafts, south sky-pad, dual updrafts, `3×3 GOLD_BLOCK` beacon rematch altar), `DawnSeraphEntity` (6-wing GeckoLib 3D boss, persisted `StaggerTicks`/`PylonCooldown`/`SanctumKey`, telegraphed attacks, Aegis shatter cancel), `SolarPylonEntity`, `DawnSeraphBossHandler`, `SolarielVfxPacket`, `Equinox Compass` Shift+RMB Spire locator, `equinox_heart` & boss drops, 3 advancements.
+- **3D Equinox Forge Pedestal:** `ModBlocks.EQUINOX_FORGE`, `ModBlockEntities`, `EquinoxForgeBlock`/`BlockEntity`/`Recipe` (`duality:equinox_forge` JEI-visible, `3.5s` ritual, re-validates at `70t`, `imbueEnabled` toggle), `EquinoxForgeVfxPacket`, `EquinoxForgeBlockEntityRenderer`.
+- **Universal Elemental Imbuing:** `9` Oils (Basic Charm recipes), `9` Runestones, `Purifying Whetstone`, `ElementalImbueHelper`/`Events`/`TooltipEvents` (`peek()` tooltip, `ThrownTrident` save-tag compat, `PLAYER_ATTACK` melee gate, pruned `ICD_MAP`).
+- **4 Custom 3D GeckoLib Mobs (No Blender):** `ElementalWisp` (7 biome variants), `UmbralStalker`, `SolarSentinel`, `AstralAcolyte`, `MobSpawnPlacements`, 3 Forge `biome_modifier` JSONs, `MobRarityEvents` caps (`Wisp <= EPIC`, others `<= LEGENDARY`).
+- **Transforming Equinox Staff-Scythe:** `EquinoxStaffScytheItem`/`Math`/`StaffScytheVfxPacket`/GeoModel/Renderer + `PlayerSkillController` & `ElementSkillCastManager` hooks; nested blade bones (`scythe_blade -> scythe_mid -> scythe_tip`) & calibrated 1P (`0.40`) / 3P (`0.58`) / GUI (`0.42`) transforms verified live.
+- **Assets, Audio, Codex & Patchouli:** `7` procedural GeckoLib 4 models, `24` animated `32×192` sprites, `18` mono `44.1 kHz` Ogg Vorbis SFX (`v4/*.ogg`, `0.74` peak cap), `en_us.json` (`1,031` keys), Patchouli `v4.0.0` (`version: 4`, 2 new entries), `CodexScreen` `v4.0`, `22` Better Combat `weapon_attributes/*.json`, `51` loot modifiers.
 
 ## Active Systems (v3.3.0 Brutal Audit Overhaul & Universal Regional Chest Loot)
 - **Packaging, Logo & Config:** `src/main/resources/duality.png` (`256×256`), `mods.toml` (`displayURL`, `issueTrackerURL`, `geckolib [4.4,5)`, no dead `playeranimator`), `jar` excludes (`**/*.pre_*`, `primordial_trident_{head,shaft}.geo.json`, `com/ember/duality/gametest/**`), `RitualCameraShake` wired to `DualityConfig.cameraShakeStrength`, `DynamicLightRenderer` (`ConcurrentHashMap` + `WeakReference`).

@@ -1,0 +1,25 @@
+{
+  "parent": "duality:enter_celestial_spire",
+  "display": {
+    "icon": {
+      "item": "duality:holy_emblem"
+    },
+    "title": {
+      "translate": "advancement.duality.slay_spire_sentinel.title"
+    },
+    "description": {
+      "translate": "advancement.duality.slay_spire_sentinel.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "rewards": {
+    "experience": 250
+  },
+  "criteria": {
+    "killed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

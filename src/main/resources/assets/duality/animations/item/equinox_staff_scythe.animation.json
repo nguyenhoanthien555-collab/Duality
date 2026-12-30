@@ -1,0 +1,193 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "idle_staff": {
+      "loop": true,
+      "animation_length": 2.4,
+      "bones": {
+        "solar_orb": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "2.4": [
+              0,
+              360,
+              0
+            ]
+          },
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "scythe_blade": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.05,
+            0.05,
+            0.05
+          ]
+        }
+      }
+    },
+    "idle_scythe": {
+      "loop": true,
+      "animation_length": 2.4,
+      "bones": {
+        "solar_orb": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "2.4": [
+              0,
+              -360,
+              0
+            ]
+          },
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        },
+        "scythe_blade": {
+          "rotation": [
+            0,
+            0,
+            -82
+          ],
+          "scale": [
+            1.15,
+            1.15,
+            1.0
+          ]
+        }
+      }
+    },
+    "transform_to_scythe": {
+      "animation_length": 0.45,
+      "bones": {
+        "solar_orb": {
+          "scale": {
+            "0.0": [
+              1,
+              1,
+              1
+            ],
+            "0.45": [
+              0.7,
+              0.7,
+              0.7
+            ]
+          }
+        },
+        "scythe_blade": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.45": [
+              0,
+              0,
+              -82
+            ]
+          },
+          "scale": {
+            "0.0": [
+              0.05,
+              0.05,
+              0.05
+            ],
+            "0.45": [
+              1.15,
+              1.15,
+              1.0
+            ]
+          }
+        }
+      }
+    },
+    "transform_to_staff": {
+      "animation_length": 0.45,
+      "bones": {
+        "solar_orb": {
+          "scale": {
+            "0.0": [
+              0.7,
+              0.7,
+              0.7
+            ],
+            "0.45": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "scythe_blade": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              -82
+            ],
+            "0.45": [
+              0,
+              0,
+              0
+            ]
+          },
+          "scale": {
+            "0.0": [
+              1.15,
+              1.15,
+              1.0
+            ],
+            "0.45": [
+              0.05,
+              0.05,
+              0.05
+            ]
+          }
+        }
+      }
+    },
+    "cast_pulse": {
+      "animation_length": 0.35,
+      "bones": {
+        "solar_orb": {
+          "scale": {
+            "0.0": [
+              1,
+              1,
+              1
+            ],
+            "0.18": [
+              1.35,
+              1.35,
+              1.35
+            ],
+            "0.35": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      }
+    }
+  }
+}

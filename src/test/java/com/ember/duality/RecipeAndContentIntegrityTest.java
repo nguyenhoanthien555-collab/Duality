@@ -104,7 +104,12 @@ public class RecipeAndContentIntegrityTest {
      */
     private static final java.util.Set<String> STACKED_MATERIALS =
             java.util.Set.of("duality:abyssal_ingot", "duality:artifact_core", "duality:astral_prism",
-                    "duality:eclipse_smithing_template", "duality:lunar_dust", "duality:solar_essence");
+                    "duality:eclipse_smithing_template", "duality:lunar_dust", "duality:solar_essence",
+                    // v4.0.0 consumable oils & purifying whetstone are crafted in pairs (x2).
+                    "duality:fire_oil", "duality:water_oil", "duality:ice_oil",
+                    "duality:lightning_oil", "duality:earth_oil", "duality:nature_oil",
+                    "duality:wind_oil", "duality:light_oil", "duality:darkness_oil",
+                    "duality:purifying_whetstone");
 
     @Test
     public void testAllEquipmentRecipesOutputCountIsOne() throws IOException {

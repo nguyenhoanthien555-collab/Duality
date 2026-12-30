@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:prismarine_crystals"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "duality:water_charm"
+    }
+  ],
+  "result": {
+    "item": "duality:water_oil",
+    "count": 2
+  }
+}

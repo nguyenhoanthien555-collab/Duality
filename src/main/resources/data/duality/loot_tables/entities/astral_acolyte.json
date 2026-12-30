@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:lunar_dust",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:radiant_crystal",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:celestial_string",
+          "weight": 25
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:solar_sigil",
+          "weight": 4
+        }
+      ]
+    }
+  ]
+}

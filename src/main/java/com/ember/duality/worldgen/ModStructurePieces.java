@@ -22,6 +22,10 @@ public class ModStructurePieces {
             STRUCTURE_PIECES.register("warden_depths_room",
                     () -> (StructurePieceType.ContextlessType) WardenDepthsPiece::new);
 
+    public static final RegistryObject<StructurePieceType> CELESTIAL_SPIRE_PIECE =
+            STRUCTURE_PIECES.register("celestial_spire_piece",
+                    () -> (StructurePieceType.ContextlessType) com.ember.duality.worldgen.spire.CelestialSpirePiece::new);
+
     public static void register(IEventBus eventBus) {
         STRUCTURE_PIECES.register(eventBus);
     }

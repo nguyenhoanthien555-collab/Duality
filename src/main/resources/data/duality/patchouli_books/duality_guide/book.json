@@ -1,7 +1,7 @@
 {
   "name": "Duality Guide",
-  "landing_text": "Welcome to $(l)Duality v3.0.0$().$(br2)This tome illuminates the path between light and darkness — featuring the $(l)Solar-Lunar Sword Art$() Eclipse Blade, 11 Faction Weapons with active skills, Awakened Elemental Tridents, 12 Resonance Sets, 36 Elemental Reactions, Element Charms, Sigils & Rituals, the Warden Depths, and the Living Codex.$(br2)Click a category to begin your journey.",
-  "version": 3,
+  "landing_text": "Welcome to $(l)Duality v4.0.0 — Dawn & Equinox Expansion$().$(br2)Explore both halves of Duality: the subterranean $(l)Warden Depths$() and the floating $(l)Celestial Spire$() ruled by Solariel, forge apex gear at the 3D $(l)Equinox Forge$(), imbue any modded weapon with $(l)Elemental Oils & Runestones$(), hunt 4 custom 3D mobs, and wield the transforming $(l)Equinox Staff-Scythe$().$(br2)Click a category to begin your journey.",
+  "version": 4,
   "use_resource_pack": true,
   "book_texture": "patchouli:textures/gui/book_purple.png",
   "model": "duality:duality_guide_book",

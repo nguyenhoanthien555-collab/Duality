@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LGD",
+    "OCO",
+    "OOO"
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    }
+  },
+  "result": {
+    "item": "duality:equinox_forge",
+    "count": 1
+  }
+}

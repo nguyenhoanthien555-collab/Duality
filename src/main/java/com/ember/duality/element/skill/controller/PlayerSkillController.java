@@ -144,6 +144,10 @@ public final class PlayerSkillController {
             if (resonanceManaMult != 1.0) {
                 manaCost *= resonanceManaMult;
             }
+            float staffManaMult = com.ember.duality.staffscythe.EquinoxStaffScytheItem.manaCostMultiplier(player);
+            if (staffManaMult != 1.0F) {
+                manaCost *= staffManaMult;
+            }
             if (state.getCurrentMana() < manaCost) {
                 com.ember.duality.Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SKILL_VALIDATION player={} skill={} result=FAIL failureCode=INSUFFICIENT_MANA reason=Not enough mana (current={} required={})",
                         player.getUUID(), skillId, state.getCurrentMana(), manaCost);
@@ -164,6 +168,10 @@ public final class PlayerSkillController {
             // needs a balance pass and a cap decided deliberately, not switched on in passing.
 
             // Execute Skill via Runtime Executor
+            boolean canUseSurge = skillId.getPath().endsWith("_sigil") || skillId.getPath().endsWith("_ritual");
+            double surgeMult = canUseSurge
+                    ? com.ember.duality.staffscythe.EquinoxStaffScytheItem.peekHarmonicSurgePowerMultiplier(player)
+                    : 1.0;
             ElementSkillContext context = ElementSkillContext.of(player, null)
                     .withElementalApplication(
                             charm.getApplicationIntensityBonus(),
@@ -181,7 +189,7 @@ public final class PlayerSkillController {
                     // cooldown, mana and aura uptime, so every rung resolved for identical damage -- the
                     // upgrade the player could feel least of all. DamageEffect and HealEffect read it
                     // through ElementSkillContext.scaledPower.
-                    .withCharmPower(charm.getPowerMultiplier())
+                    .withCharmPower(charm.getPowerMultiplier() * surgeMult)
                     // And what the rung costs in commitment. Every Charm skill is authored instant, so
                     // this is the only thing that gives an above-Basic cast a wind-up at all: the executor
                     // reads it to decide whether the cast channels, and a channel telegraphs and can be
@@ -193,6 +201,9 @@ public final class PlayerSkillController {
                     player.getUUID(), slotIndex, skillId, result.success());
 
             if (result.success()) {
+                if (surgeMult > 1.0) {
+                    com.ember.duality.staffscythe.EquinoxStaffScytheItem.clearHarmonicSurge(player);
+                }
                 // Cooldown is deliberately NOT set here. A channeled skill returns success the moment
                 // its channel starts, so setting it here charged a full cooldown for a cast that had
                 // not happened yet and could still be interrupted. ElementSkillExecutor sets the

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_piece",
+          "weight": 55
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:solar_essence",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:holy_emblem",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

@@ -1762,5 +1762,185 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "equinox_forge_start": {
+    "subtitle": "subtitles.duality.equinox_forge_start",
+    "sounds": [
+      {
+        "name": "duality:v4/equinox_forge_start",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "equinox_forge_complete": {
+    "subtitle": "subtitles.duality.equinox_forge_complete",
+    "sounds": [
+      {
+        "name": "duality:v4/equinox_forge_complete",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "imbue_apply": {
+    "subtitle": "subtitles.duality.imbue_apply",
+    "sounds": [
+      {
+        "name": "duality:v4/imbue_apply",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "imbue_purify": {
+    "subtitle": "subtitles.duality.imbue_purify",
+    "sounds": [
+      {
+        "name": "duality:v4/imbue_purify",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "staff_scythe_transform": {
+    "subtitle": "subtitles.duality.staff_scythe_transform",
+    "sounds": [
+      {
+        "name": "duality:v4/staff_scythe_transform",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "staff_scythe_bolt": {
+    "subtitle": "subtitles.duality.staff_scythe_bolt",
+    "sounds": [
+      {
+        "name": "duality:v4/staff_scythe_bolt",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "staff_scythe_reap": {
+    "subtitle": "subtitles.duality.staff_scythe_reap",
+    "sounds": [
+      {
+        "name": "duality:v4/staff_scythe_reap",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "staff_scythe_surge": {
+    "subtitle": "subtitles.duality.staff_scythe_surge",
+    "sounds": [
+      {
+        "name": "duality:v4/staff_scythe_surge",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "wisp_ambient": {
+    "subtitle": "subtitles.duality.wisp_ambient",
+    "sounds": [
+      {
+        "name": "duality:v4/wisp_ambient",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "wisp_cast": {
+    "subtitle": "subtitles.duality.wisp_cast",
+    "sounds": [
+      {
+        "name": "duality:v4/wisp_cast",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "stalker_blink": {
+    "subtitle": "subtitles.duality.stalker_blink",
+    "sounds": [
+      {
+        "name": "duality:v4/stalker_blink",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sentinel_shield": {
+    "subtitle": "subtitles.duality.sentinel_shield",
+    "sounds": [
+      {
+        "name": "duality:v4/sentinel_shield",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "acolyte_chant": {
+    "subtitle": "subtitles.duality.acolyte_chant",
+    "sounds": [
+      {
+        "name": "duality:v4/acolyte_chant",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "solariel_phase": {
+    "subtitle": "subtitles.duality.solariel_phase",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_phase",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "solariel_lance": {
+    "subtitle": "subtitles.duality.solariel_lance",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_lance",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "solariel_barrage": {
+    "subtitle": "subtitles.duality.solariel_barrage",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_barrage",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "solariel_judgment": {
+    "subtitle": "subtitles.duality.solariel_judgment",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_judgment",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "solariel_aegis_shatter": {
+    "subtitle": "subtitles.duality.solariel_aegis_shatter",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_aegis_shatter",
+        "volume": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

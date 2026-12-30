@@ -611,6 +611,24 @@ public final class ArtifactEffectRegistry {
                         .build())
                 .origin(ArtifactOrigin.BOSS).source("Boss: Warden Dragon").build());
 
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("dawn_seraph_trophy")).displayName("Dawn Seraph Trophy")
+                .rarity("MYTHIC").elementAffinity("light")
+                .description("A gilded plume-halo wrested from Solariel, The Gilded Arbiter.")
+                .alignmentWeight(AlignmentWeight.light(10))
+                .addEquipmentEffect(EquipmentEffect.builder(ExperienceBonusEffectType.ID)
+                        .trigger(EquipmentTrigger.XP_GAIN)
+                        .param("value", 0.25)
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(AmbientSparkleEffectType.ID)
+                        .trigger(EquipmentTrigger.TICK)
+                        .param("particle", "light")
+                        .param("count", 2)
+                        .param("label", "Emits Gilded Dawn Motes")
+                        .cooldownTicks(12)
+                        .build())
+                .origin(ArtifactOrigin.BOSS).source("Boss: Dawn Seraph (Solariel)").build());
+
         // ===== Low-tier relics: the rung below EPIC =====
         //
         // Every relic in the registry sat at EPIC or above, which made the relic slot a slot you
@@ -1160,6 +1178,32 @@ public final class ArtifactEffectRegistry {
                         .param("knockback", 1.1)
                         .param("particle", "shadow")
                         .param("sound", "growl")
+                        .cooldownTicks(700)
+                        .build())
+                .build());
+
+        // Arbiter Halo Relic — Light counterpart first-kill reward from Dawn Seraph (Solariel).
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("arbiter_halo_relic")).name("Arbiter Halo Relic")
+                .rarity("MYTHIC").source("Dawn Seraph (Solariel)")
+                .passiveEffect("+12% Universal Damage, -25% Sonic & Boss damage taken. Below 40% HP grants +8 Absorption and pushes attackers back.")
+                .alignmentWeight(AlignmentWeight.light(14))
+                .addEquipmentEffect(relicDamage("universal", 0.12))
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("factor", 0.75f)
+                        .condition(ConditionSpec.of(SonicOrBossDamageCondition.ID))
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(ThresholdWardEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("fraction", 0.40)
+                        .param("absorb", 0.0)
+                        .param("absorption", 8.0f)
+                        .param("duration", 0)
+                        .param("resistance", -1)
+                        .param("knockback", 1.1)
+                        .param("particle", "light")
+                        .param("sound", "chime")
                         .cooldownTicks(700)
                         .build())
                 .build());

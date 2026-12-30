@@ -1,0 +1,25 @@
+{
+  "parent": "duality:root",
+  "display": {
+    "icon": {
+      "item": "duality:solariel_feather"
+    },
+    "title": {
+      "translate": "advancement.duality.enter_celestial_spire.title"
+    },
+    "description": {
+      "translate": "advancement.duality.enter_celestial_spire.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "rewards": {
+    "experience": 100
+  },
+  "criteria": {
+    "entered": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

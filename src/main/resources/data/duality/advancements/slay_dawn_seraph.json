@@ -1,0 +1,25 @@
+{
+  "parent": "duality:slay_spire_sentinel",
+  "display": {
+    "icon": {
+      "item": "duality:gilded_armillary_core"
+    },
+    "title": {
+      "translate": "advancement.duality.slay_dawn_seraph.title"
+    },
+    "description": {
+      "translate": "advancement.duality.slay_dawn_seraph.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "rewards": {
+    "experience": 500
+  },
+  "criteria": {
+    "killed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

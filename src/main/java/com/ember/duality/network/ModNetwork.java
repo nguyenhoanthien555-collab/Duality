@@ -27,7 +27,8 @@ public final class ModNetwork {
     // Bumped from 17 when v3.0.0 packets (EclipseMartialSyncPacket, EclipseMartialVfxPacket,
     // FactionWeaponVfxPacket, TridentImpactVfxPacket) were appended.
     // Bumped from 18 when EclipseMartialSyncPacket wire format changed for v3.1.0 3-tier Sword Qi.
-    private static final String PROTOCOL_VERSION = "19"; // Increment on packet structure changes
+    // Bumped from 19 when v4.0.0 VFX packets (EquinoxForge, StaffScythe, Solariel) were appended.
+    private static final String PROTOCOL_VERSION = "20"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -119,6 +120,18 @@ public final class ModNetwork {
                 com.ember.duality.trident.TridentImpactVfxPacket::encode,
                 com.ember.duality.trident.TridentImpactVfxPacket::decode,
                 com.ember.duality.trident.TridentImpactVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.forge.EquinoxForgeVfxPacket.class,
+                com.ember.duality.forge.EquinoxForgeVfxPacket::encode,
+                com.ember.duality.forge.EquinoxForgeVfxPacket::decode,
+                com.ember.duality.forge.EquinoxForgeVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.staffscythe.StaffScytheVfxPacket.class,
+                com.ember.duality.staffscythe.StaffScytheVfxPacket::encode,
+                com.ember.duality.staffscythe.StaffScytheVfxPacket::decode,
+                com.ember.duality.staffscythe.StaffScytheVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.dawnseraph.SolarielVfxPacket.class,
+                com.ember.duality.dawnseraph.SolarielVfxPacket::encode,
+                com.ember.duality.dawnseraph.SolarielVfxPacket::decode,
+                com.ember.duality.dawnseraph.SolarielVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

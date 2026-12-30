@@ -60,8 +60,11 @@ public final class WardenDepthsLocatorEvents {
             return;
         }
 
+        boolean seekSpire = player.isShiftKeyDown();
+        var targetKey = seekSpire ? ModStructures.CELESTIAL_SPIRE_KEY : ModStructures.WARDEN_DEPTHS_KEY;
+        String targetLabel = seekSpire ? "Celestial Spire" : "Warden Depths";
         var structureReg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var holderOpt = structureReg.getHolder(ModStructures.WARDEN_DEPTHS_KEY);
+        var holderOpt = structureReg.getHolder(targetKey);
         if (holderOpt.isEmpty()) {
             return;
         }
@@ -72,10 +75,10 @@ public final class WardenDepthsLocatorEvents {
         player.getCooldowns().addCooldown(stack.getItem(), COMPASS_COOLDOWN_TICKS);
         if (found == null) {
             player.displayClientMessage(
-                    Component.literal("No Warden Depths detected within range. Travel further out.")
-                            .withStyle(ChatFormatting.DARK_AQUA), true);
+                    Component.literal("No " + targetLabel + " detected within range. Travel further out.")
+                            .withStyle(seekSpire ? ChatFormatting.GOLD : ChatFormatting.DARK_AQUA), true);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, 0.7f);
+                    SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.6f, seekSpire ? 1.25f : 0.7f);
             return;
         }
 
@@ -86,11 +89,12 @@ public final class WardenDepthsLocatorEvents {
         String dir = compassBearing(dx, dz);
 
         player.displayClientMessage(
-                Component.literal("Equinox Compass trembles: Warden Depths ~" + dist + "m " + dir
+                Component.literal("Equinox Compass trembles: " + targetLabel + " ~" + dist + "m " + dir
                                 + " (X=" + target.getX() + ", Z=" + target.getZ() + ")")
-                        .withStyle(ChatFormatting.AQUA), false);
+                        .withStyle(seekSpire ? ChatFormatting.GOLD : ChatFormatting.AQUA), false);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                ModSounds.DEPTHS_AWAKEN.get(), SoundSource.PLAYERS, 0.85f, 1.0f);
+                seekSpire ? SoundEvents.AMETHYST_CLUSTER_HIT : ModSounds.DEPTHS_AWAKEN.get(),
+                SoundSource.PLAYERS, 0.85f, seekSpire ? 1.2f : 1.0f);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
@@ -100,15 +104,47 @@ public final class WardenDepthsLocatorEvents {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         ItemStack stack = event.getItemStack();
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = player.blockPosition();
+
+        // Celestial Spire Sanctum rematch altar (main hand, targeting central Beacon only!)
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.BEACON)
+                && (stack.is(ModItems.SOLAR_ESSENCE.get()) || stack.is(ModItems.DIVINE_CORE.get()))) {
+            Structure spire = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ModStructures.CELESTIAL_SPIRE_KEY);
+            if (spire != null) {
+                for (StructureStart start : level.structureManager().startsForStructure(SectionPos.of(pos), spire)) {
+                    if (start == null || !start.isValid()) continue;
+                    for (StructurePiece piece : start.getPieces()) {
+                        if (piece instanceof com.ember.duality.worldgen.spire.CelestialSpirePiece sp
+                                && sp.getCenter().distSqr(pos) <= 30 * 30
+                                && pos.getY() >= com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Y - 3) {
+                            long key = sp.getCenter().asLong();
+                            var data = com.ember.duality.worldgen.spire.CelestialSpireData.get(level);
+                            if (data.isDefeated(key) && data.clearForRematch(key)) {
+                                if (!player.getAbilities().instabuild) stack.shrink(1);
+                                level.playSound(null, pos.getX(), pos.getY(), pos.getZ(),
+                                        ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 1.4f, 1.0f);
+                                player.displayClientMessage(
+                                        Component.literal("Solariel descends to judge you once more...")
+                                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+                                event.setCancellationResult(InteractionResult.SUCCESS);
+                                event.setCanceled(true);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (!stack.is(ModItems.ECHO_CORE.get()) && !stack.is(ModItems.WARDEN_HEART.get())) return;
 
-        ServerLevel level = player.serverLevel();
         Structure structure = level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
                 .get(ModStructures.WARDEN_DEPTHS_KEY);
         if (structure == null) return;
 
-        BlockPos pos = player.blockPosition();
         List<StructureStart> starts = level.structureManager()
                 .startsForStructure(SectionPos.of(pos), structure);
         for (StructureStart start : starts) {

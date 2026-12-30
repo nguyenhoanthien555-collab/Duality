@@ -372,6 +372,57 @@ public class ModItems {
     public static final RegistryObject<Item> SECRET_SABER =
             ITEMS.register("secret_saber", () -> new com.ember.duality.saber.SecretSaberItem(new Item.Properties()));
 
+    // ===== v4.0.0 — Dawn & Equinox Expansion Items =====
+    public static final RegistryObject<Item> EQUINOX_FORGE =
+            ITEMS.register("equinox_forge", () -> new net.minecraft.world.item.BlockItem(
+                    ModBlocks.EQUINOX_FORGE.get(), new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
+    public static final RegistryObject<Item> EQUINOX_STAFF_SCYTHE =
+            ITEMS.register("equinox_staff_scythe", com.ember.duality.staffscythe.EquinoxStaffScytheItem::new);
+
+    public static final RegistryObject<Item> SOLARIEL_FEATHER =
+            ITEMS.register("solariel_feather", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> GILDED_ARMILLARY_CORE =
+            ITEMS.register("gilded_armillary_core", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> EQUINOX_HEART =
+            ITEMS.register("equinox_heart", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> ARBITER_HALO_RELIC =
+            ITEMS.register("arbiter_halo_relic", RelicItem::new);
+    public static final RegistryObject<Item> DAWN_SERAPH_TROPHY =
+            ITEMS.register("dawn_seraph_trophy", ArtifactItem::new);
+
+    public static final RegistryObject<Item> PURIFYING_WHETSTONE =
+            ITEMS.register("purifying_whetstone", com.ember.duality.imbue.PurifyingWhetstoneItem::new);
+
+    public static final RegistryObject<Item> FIRE_OIL = ITEMS.register("fire_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.FIRE));
+    public static final RegistryObject<Item> WATER_OIL = ITEMS.register("water_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.WATER));
+    public static final RegistryObject<Item> ICE_OIL = ITEMS.register("ice_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.ICE));
+    public static final RegistryObject<Item> LIGHTNING_OIL = ITEMS.register("lightning_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.LIGHTNING));
+    public static final RegistryObject<Item> EARTH_OIL = ITEMS.register("earth_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.EARTH));
+    public static final RegistryObject<Item> NATURE_OIL = ITEMS.register("nature_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.NATURE));
+    public static final RegistryObject<Item> WIND_OIL = ITEMS.register("wind_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.WIND));
+    public static final RegistryObject<Item> LIGHT_OIL = ITEMS.register("light_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.LIGHT));
+    public static final RegistryObject<Item> DARKNESS_OIL = ITEMS.register("darkness_oil", () -> new com.ember.duality.imbue.ElementalOilItem(ElementIds.DARKNESS));
+
+    public static final RegistryObject<Item> FIRE_RUNESTONE = ITEMS.register("fire_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.FIRE));
+    public static final RegistryObject<Item> WATER_RUNESTONE = ITEMS.register("water_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.WATER));
+    public static final RegistryObject<Item> ICE_RUNESTONE = ITEMS.register("ice_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.ICE));
+    public static final RegistryObject<Item> LIGHTNING_RUNESTONE = ITEMS.register("lightning_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.LIGHTNING));
+    public static final RegistryObject<Item> EARTH_RUNESTONE = ITEMS.register("earth_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.EARTH));
+    public static final RegistryObject<Item> NATURE_RUNESTONE = ITEMS.register("nature_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.NATURE));
+    public static final RegistryObject<Item> WIND_RUNESTONE = ITEMS.register("wind_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.WIND));
+    public static final RegistryObject<Item> LIGHT_RUNESTONE = ITEMS.register("light_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.LIGHT));
+    public static final RegistryObject<Item> DARKNESS_RUNESTONE = ITEMS.register("darkness_runestone", () -> new com.ember.duality.imbue.ElementalRunestoneItem(ElementIds.DARKNESS));
+
+    public static final RegistryObject<Item> ELEMENTAL_WISP_SPAWN_EGG = ITEMS.register("elemental_wisp_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ELEMENTAL_WISP, 0x3BA6FF, 0xFFE37A, new Item.Properties()));
+    public static final RegistryObject<Item> UMBRAL_STALKER_SPAWN_EGG = ITEMS.register("umbral_stalker_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.UMBRAL_STALKER, 0x1A1028, 0xA855F7, new Item.Properties()));
+    public static final RegistryObject<Item> SOLAR_SENTINEL_SPAWN_EGG = ITEMS.register("solar_sentinel_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.SOLAR_SENTINEL, 0xEDE5D2, 0xF5B942, new Item.Properties()));
+    public static final RegistryObject<Item> ASTRAL_ACOLYTE_SPAWN_EGG = ITEMS.register("astral_acolyte_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASTRAL_ACOLYTE, 0xF5EBD4, 0xFFD966, new Item.Properties()));
+
     private static EnumMap<ElementCharmTier, RegistryObject<Item>> registerCharmVariants(
             String baseName, ResourceLocation elementId, ResourceLocation skillId, Rarity baseRarity) {
         EnumMap<ElementCharmTier, RegistryObject<Item>> variants = new EnumMap<>(ElementCharmTier.class);

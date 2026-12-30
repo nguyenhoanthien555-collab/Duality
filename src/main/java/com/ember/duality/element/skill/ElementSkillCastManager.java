@@ -133,12 +133,14 @@ public final class ElementSkillCastManager {
         }
 
         long now = caster.level().getGameTime();
-        // The effective cast time, not the authored one. A Charm above Basic buys its power partly with a
-        // wind-up, and it is the only thing that gives most Charm skills any channel at all -- every one of
-        // them is authored instant. Asked of the context rather than accepted as a parameter so this and
-        // the executor's channel branch cannot answer the question differently and strand a cast that
-        // started with a zero-length channel it would never tick out of.
-        long end = now + context.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant());
+        int rawCastTicks = context.scaledCastTimeTicks(skill.getCastTimeTicks(), skill.isInstant());
+        if (caster instanceof net.minecraft.world.entity.player.Player player && rawCastTicks > 0) {
+            float speedMult = com.ember.duality.staffscythe.EquinoxStaffScytheItem.castTimeMultiplier(player);
+            if (speedMult < 1.0F) {
+                rawCastTicks = Math.max(1, Math.round(rawCastTicks * speedMult));
+            }
+        }
+        long end = now + rawCastTicks;
         ActiveCast cast = new ActiveCast(caster, skill, context, now, end);
         ACTIVE_CASTS.put(uuid, cast);
         return true;

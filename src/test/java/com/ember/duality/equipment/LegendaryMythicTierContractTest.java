@@ -161,7 +161,7 @@ class LegendaryMythicTierContractTest {
         // That is the purest form of the contract and it is pinned directly below.
         Set<String> expectedMythics = new TreeSet<>(Set.of(
                 "dragon_essence", "origin_fragment", "relic_of_harmony", "relic_of_void",
-                "colossus", "sovereign_resonance_relic"));
+                "colossus", "sovereign_resonance_relic", "arbiter_halo_relic"));
 
         Set<String> seen = new TreeSet<>();
         for (RelicProfile relic : RelicRegistry.getAll()) {

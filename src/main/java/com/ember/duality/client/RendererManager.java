@@ -96,6 +96,9 @@ public final class RendererManager {
         com.ember.duality.client.vfx.SpellCastAnimationController.clear();
         com.ember.duality.client.vfx.SigilRitualVfxRenderer.clear();
         com.ember.duality.client.vfx.RitualCameraShake.clear();
+        com.ember.duality.forge.client.EquinoxForgeVfxRenderer.clear();
+        com.ember.duality.staffscythe.client.StaffScytheVfxRenderer.clear();
+        com.ember.duality.dawnseraph.client.DawnSeraphVfxRenderer.clear();
         shutdownRenderers();
     }
 
@@ -116,6 +119,9 @@ public final class RendererManager {
     }
 
     private static void clearClientWorldEffects() {
+        com.ember.duality.forge.client.EquinoxForgeVfxRenderer.clear();
+        com.ember.duality.staffscythe.client.StaffScytheVfxRenderer.clear();
+        com.ember.duality.dawnseraph.client.DawnSeraphVfxRenderer.clear();
         com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
         com.ember.duality.client.render.ReactionTextRenderer.clear();
         com.ember.duality.element.client.ElementAuraRenderer.clear();

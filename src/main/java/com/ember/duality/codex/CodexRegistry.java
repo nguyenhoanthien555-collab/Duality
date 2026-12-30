@@ -135,14 +135,22 @@ public final class CodexRegistry {
         registerBestiaryIfAbsent("minecraft:magma_cube", "Magma Cube");
         registerBestiaryIfAbsent("minecraft:piglin", "Piglin");
         registerBestiaryIfAbsent("minecraft:hoglin", "Hoglin");
+        // v4.0.0 Dawn & Equinox Expansion Bestiary
+        registerBestiaryIfAbsent("duality:elemental_wisp", "Elemental Wisp");
+        registerBestiaryIfAbsent("duality:umbral_stalker", "Umbral Stalker");
+        registerBestiaryIfAbsent("duality:solar_sentinel", "Solar Sentinel");
+        registerBestiaryIfAbsent("duality:astral_acolyte", "Astral Acolyte");
+        registerBestiaryIfAbsent("duality:dawn_seraph", "Solariel, The Gilded Arbiter");
 
-        // Weapons — the two forgeable legendaries. Their acquisition is already chronicled on pickup
+        // Weapons — the forgeable legendaries. Their acquisition is already chronicled on pickup
         // by LivingWorldGameplayHandler; the definitions here give the Codex a category to put those
-        // records in, and give the two ladders a home the Mastery section can link to.
+        // records in, and give the ladders a home the Mastery section can link to.
         registerWeaponIfAbsent("duality:eclipse_blade", "Eclipse Blade",
                 "Two forces bound in one blade, neither overcoming the other. Forged in three stages.");
         registerWeaponIfAbsent("duality:aethernox_bow", "Aethernox Bow",
                 "A bow that charges light and void, and reconciles them on release. Forged in three stages.");
+        registerWeaponIfAbsent("duality:equinox_staff_scythe", "Equinox Staff-Scythe",
+                "Dual-form caster-reaper: Solar Staff lowers mana costs, Lunar Scythe siphons mana back.");
 
         // Mastery — the curated challenge catalog, pre-registered so the MASTERY tab renders the
         // challenges before they are earned. MasteryManager.earn re-registers the earned entry

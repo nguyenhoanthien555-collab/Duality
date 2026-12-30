@@ -1,0 +1,25 @@
+{
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:artifact_core"
+  },
+  "reagents": [
+    {
+      "item": "duality:celestial_ingot"
+    },
+    {
+      "item": "duality:abyssal_ingot"
+    },
+    {
+      "item": "duality:solar_essence"
+    },
+    {
+      "item": "duality:void_shard"
+    }
+  ],
+  "result": {
+    "item": "duality:equinox_staff_scythe",
+    "count": 1
+  },
+  "preserve_nbt": false
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Equinox Forge, Imbuing & Staff-Scythe",
+  "icon": "duality:equinox_staff_scythe",
+  "category": "duality:items",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(item)Equinox Forge$() is a zero-GUI 3D ritual pedestal and weapon showcase. Right-click to place a center weapon, add up to 4 orbiting reagents, then empty-hand right-click to trigger the 3.5-second golden/violet forge ritual. All enchantments, names, and durability are preserved."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Elemental Imbuing$(): Craft temporary $(item)Oils$() (3 min / 60 hits) or forge permanent $(item)Runestones$() onto $(bold)any vanilla or modded weapon, bow, or crossbow$() to unleash all 36 Elemental Reactions.$(br2)$(l)Equinox Staff-Scythe$(): $(bold)Shift + RMB$() shifts between Solar Staff (-22%%/-28%% mana, +15%% cast speed, Astral Bolt) and Lunar Scythe (mana siphon cleave + Eclipse Reap pull)."
+    }
+  ]
+}

@@ -160,10 +160,10 @@ public class CodexScreen extends Screen {
         // Gothic/Celestial corner bevels (Gold TL/BR, Cyan TR/BL)
         drawCornerBevels(g, left, top, guiWidth, guiHeight, 9, COL_GOLD, COL_CYAN);
 
-        // Header Title & subtle v3.3 edition tag
+        // Header Title & subtle v4.0 edition tag
         String headerTitle = clip("LIVING CODEX & CHRONICLE", guiWidth - 76);
         g.drawString(font, headerTitle, left + 14, top + 8, COL_GOLD_SOFT, false);
-        String verTag = "v3.3";
+        String verTag = "v4.0";
         g.drawString(font, verTag, left + guiWidth - font.width(verTag) - 24, top + 8, 0xFF6FA8C8, false);
         g.drawString(font, "×", left + guiWidth - 16, top + 7, 0xFFBB7788, false);
 

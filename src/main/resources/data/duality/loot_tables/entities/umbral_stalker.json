@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:dark_piece",
+          "weight": 55
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:void_shard",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:shadow_fragment",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

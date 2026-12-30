@@ -115,9 +115,11 @@ class EconomyAndLootBalanceTest {
                 JsonObject res = json.getAsJsonObject("result");
                 if (res.has("item")) {
                     String item = res.get("item").getAsString();
-                    // Explicit v3.1.0 duality:legendary_forge rungs intentionally share their base weapon item ID
-                    // because upgrade state rides in NBT (DualityStage / DualityBranch / awakened).
-                    if (!"duality:legendary_forge".equals(json.get("type").getAsString())) {
+                    // Explicit v3.1.0 duality:legendary_forge and v4.0.0 duality:equinox_forge rungs
+                    // intentionally share their base weapon item ID because upgrade state rides in NBT.
+                    String recipeType = json.get("type").getAsString();
+                    if (!"duality:legendary_forge".equals(recipeType)
+                            && !"duality:equinox_forge".equals(recipeType)) {
                         producers.computeIfAbsent(item, k -> new ArrayList<>()).add(name);
                     }
                     if (item.startsWith("duality:") && !knownIds.contains(item)) {
@@ -240,7 +242,7 @@ class EconomyAndLootBalanceTest {
     @Test
     @DisplayName("warden_depths/boss.json and entities/warden_dragon.json only share sovereign_scale crafting material")
     void bossChestAndWardenDragonAreCompletelyDisjoint() throws IOException {
-        assertEquals(5, jsonFiles(LOOT_TABLES_DIR).size(), "Expected 5 duality loot tables");
+        assertEquals(14, jsonFiles(LOOT_TABLES_DIR).size(), "Expected 14 duality loot tables (5 base + v4.0.0 forge/spire/mobs)");
 
         Set<String> bossItems = allLootTableItems(readJson("data/duality/loot_tables/chests/warden_depths/boss.json"));
         Set<String> dragonItems = allLootTableItems(readJson("data/duality/loot_tables/entities/warden_dragon.json"));

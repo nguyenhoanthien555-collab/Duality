@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_piece",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:lunar_dust",
+          "weight": 22
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:celestial_string",
+          "weight": 18
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:dawn_ember",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:light_oil",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 12
+        }
+      ]
+    }
+  ]
+}

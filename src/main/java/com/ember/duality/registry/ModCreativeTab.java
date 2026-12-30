@@ -261,6 +261,38 @@ public class ModCreativeTab {
                         // fall behind it.
                         ModItems.allArmorPieces().forEach(piece -> output.accept(piece.get()));
 
+                        // 7b. v4.0.0 Dawn & Equinox Expansion
+                        output.accept(ModItems.EQUINOX_FORGE.get());
+                        output.accept(ModItems.EQUINOX_STAFF_SCYTHE.get());
+                        output.accept(ModItems.SOLARIEL_FEATHER.get());
+                        output.accept(ModItems.GILDED_ARMILLARY_CORE.get());
+                        output.accept(ModItems.EQUINOX_HEART.get());
+                        output.accept(ModItems.ARBITER_HALO_RELIC.get());
+                        output.accept(ModItems.DAWN_SERAPH_TROPHY.get());
+                        output.accept(ModItems.PURIFYING_WHETSTONE.get());
+                        output.accept(ModItems.FIRE_OIL.get());
+                        output.accept(ModItems.WATER_OIL.get());
+                        output.accept(ModItems.ICE_OIL.get());
+                        output.accept(ModItems.LIGHTNING_OIL.get());
+                        output.accept(ModItems.EARTH_OIL.get());
+                        output.accept(ModItems.NATURE_OIL.get());
+                        output.accept(ModItems.WIND_OIL.get());
+                        output.accept(ModItems.LIGHT_OIL.get());
+                        output.accept(ModItems.DARKNESS_OIL.get());
+                        output.accept(ModItems.FIRE_RUNESTONE.get());
+                        output.accept(ModItems.WATER_RUNESTONE.get());
+                        output.accept(ModItems.ICE_RUNESTONE.get());
+                        output.accept(ModItems.LIGHTNING_RUNESTONE.get());
+                        output.accept(ModItems.EARTH_RUNESTONE.get());
+                        output.accept(ModItems.NATURE_RUNESTONE.get());
+                        output.accept(ModItems.WIND_RUNESTONE.get());
+                        output.accept(ModItems.LIGHT_RUNESTONE.get());
+                        output.accept(ModItems.DARKNESS_RUNESTONE.get());
+                        output.accept(ModItems.ELEMENTAL_WISP_SPAWN_EGG.get());
+                        output.accept(ModItems.UMBRAL_STALKER_SPAWN_EGG.get());
+                        output.accept(ModItems.SOLAR_SENTINEL_SPAWN_EGG.get());
+                        output.accept(ModItems.ASTRAL_ACOLYTE_SPAWN_EGG.get());
+
                         // 8. Duality Manual (Patchouli Guide Book)
                         var patchouliBook = BuiltInRegistries.ITEM.get(
                                 new ResourceLocation("patchouli", "guide_book"));
