@@ -4,7 +4,6 @@ import com.ember.duality.capability.DualityCapability;
 import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.EclipseBladeEvents;
 import com.ember.duality.item.EclipseBladeItem;
-import com.ember.duality.item.WeaponTargeting;
 import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.state.DualityState;
@@ -372,7 +371,7 @@ public class EclipseSwordQiEntity extends Entity {
 
         AABB searchBox = new AABB(start, end).inflate(currentHalfWidth + 0.8, halfHeight + 0.8, currentHalfWidth + 0.8);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                e -> !this.hitEntityIds.contains(e.getId()) && WeaponTargeting.isHostile(owner, e));
+                e -> !this.hitEntityIds.contains(e.getId()) && EclipseBladeItem.isDetonatableTarget(owner, e));
         if (candidates.isEmpty()) return;
 
         long now = level.getGameTime();

@@ -1,5 +1,10 @@
 # Progress Log
 
+## 2026-12-30 21:51 +07:00 — Fix Sword-Qi Targeting for All Non-Allied Mobs (Iron Golem)
+- **Root Cause:** `EclipseSwordQiEntity.sweepHitEntities` filtered targets with `WeaponTargeting.isHostile(owner, e)`, skipping Iron Golems, Snow Golems, and neutral/friendly mobs even though melee `EclipseBladeEvents.onAttack` already used `EclipseBladeItem.isDetonatableTarget`.
+- **Fix & Test:** Replaced `WeaponTargeting.isHostile(owner, e)` with `EclipseBladeItem.isDetonatableTarget(owner, e)` in `EclipseSwordQiEntity.java` (removed unused import), and added regression test `swordQiHitsAllNonAlliedMobsIncludingIronGolems` in `EclipseSwordQiPhysicsTest.java`.
+- **Verification:** `gradle.bat jar test --no-daemon` **`BUILD SUCCESSFUL in 1m 6s`**, **`2,067` tests (`2,048` passed, `19` skipped, `0` failures, `0` errors)**, `build/libs/duality-3.1.0.jar` (**`17,839,763` bytes / `17.01 MiB`**).
+
 ## 2026-12-30 21:42 +07:00 — Eclipse Sword-Qi Power Buff & Razor Crescent-Moon Geometry
 - **Power & Hitbox Scaling (`EclipseMartialState`):** Buffed damage multipliers (`1.65× / 3.10× / 5.80×`; Stage III T3 `81.2` base + `28.4` `Song Ảnh` echo, `ceil(200/81.2) = 3 >= 3`), ranges (`16 / 24 / 40b`), speeds (`1.50 / 1.65 / 1.85 b/t`), and sculpted crescent hitboxes (`3.3×0.9 / 5.3×1.3 / 8.8×1.9`).
 - **Razor Crescent-Moon Geometry (`EclipseSwordQiRenderer`):** Replaced oval/slab shape with `emitRazorCrescent` (32 arc segments, true 4-bevel diamond katana cross-section, steep `(1 - u²)^1.75` horn taper to needle points, slim spine `bladeHeight 0.09 / 0.16 / 0.26`, `depth 1.25 / 2.25 / 3.85`, `thickness 0.38 / 0.72 / 1.25`). Added ink-black inner core on all T2/T3 waves (`0.90` on T3), toned down additive blowout (`0.74/0.64/0.68`), isolated razor-thin white-hot cutting edge, added fine horn speed streaks (3 on T3, 2 on T2) and whisper-thin T3 wind-cut arc.

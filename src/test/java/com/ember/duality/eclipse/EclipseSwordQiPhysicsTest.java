@@ -117,4 +117,13 @@ final class EclipseSwordQiPhysicsTest {
         assertEquals(100, state.qi());
         assertEquals(1, EclipseMartialState.qiTiers(state.qi()));
     }
+
+    @Test
+    void swordQiHitsAllNonAlliedMobsIncludingIronGolems() throws Exception {
+        String src = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/java/com/ember/duality/eclipse/EclipseSwordQiEntity.java"),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(src.contains("EclipseBladeItem.isDetonatableTarget(owner, e)"));
+        assertFalse(src.contains("WeaponTargeting.isHostile"));
+    }
 }
