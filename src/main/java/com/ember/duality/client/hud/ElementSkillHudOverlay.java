@@ -38,11 +38,11 @@ public final class ElementSkillHudOverlay {
     private static final int BAR_WIDTH = 136;
     private static final int BAR_HEIGHT = 5;
 
-    private static final int BADGE_SIZE = 22;
-    private static final int BADGE_GAP = 4;
-    /** Offset from screen center placing badges cleanly to the right of vanilla food/air/hotbar edges. */
-    private static final int BADGE_CENTER_OFFSET_X = 94;
-    private static final int CHANNEL_STRIP_HEIGHT = 2;
+    private static final int BADGE_SIZE = 16;
+    private static final int BADGE_GAP = 3;
+    /** Offset from screen center placing compact translucent badges neatly beside the hotbar. */
+    private static final int BADGE_CENTER_OFFSET_X = 95;
+    private static final int CHANNEL_STRIP_HEIGHT = 1;
 
     private static final float LOW_MANA_THRESHOLD = 0.20f;
     private static final float LOW_MANA_BLEND_END = 0.32f;
@@ -59,9 +59,9 @@ public final class ElementSkillHudOverlay {
     private static final int COLOR_LOW = 0xFFFFA020;
     private static final int COLOR_CRITICAL = 0xFFFF3020;
 
-    private static final int COLOR_SLATE_BG = 0xD80D131D;
-    private static final int COLOR_SLATE_BORDER = 0xFF283444;
-    private static final int COLOR_CD_MASK = 0xA805070B;
+    private static final int COLOR_SLATE_BG = 0x52090D14;
+    private static final int COLOR_SLATE_BORDER = 0x802A3648;
+    private static final int COLOR_CD_MASK = 0x7A05070B;
 
     private static float displayedFraction = -1.0f;
     private static long lastFrameNanos = 0L;
@@ -212,8 +212,9 @@ public final class ElementSkillHudOverlay {
             }
 
             if (drawBadges) {
-                float badgeAlpha = (drawMana || anyCooldown || isChanneling) ? 1.0f : 0.62f;
-                int badgeY = baseY - 7;
+                float badgeAlpha = (anyCooldown || isChanneling) ? 0.82f : 0.44f;
+                // Vertically aligned right with the hotbar row (22px tall at screenHeight - 22).
+                int badgeY = screenHeight - 19;
                 int badge0X = screenWidth / 2 + BADGE_CENTER_OFFSET_X;
                 int badge1X = badge0X + BADGE_SIZE + BADGE_GAP;
 
@@ -240,27 +241,12 @@ public final class ElementSkillHudOverlay {
         boolean equipped = slot.isEquipped();
         int elemColor = equipped ? resolveElementColor(slot.elementId()) : COLOR_SLATE_BORDER;
 
-        // Dark-slate minimalist card body + crisp element-colored rim.
+        // Translucent minimalist card body + hairline element-tinted rim.
         roundedRect(g, x, y, BADGE_SIZE, BADGE_SIZE, withAlpha(COLOR_SLATE_BG, alpha));
         drawBadgeBorder(g, x, y, BADGE_SIZE,
-                withAlpha(equipped ? elemColor : COLOR_SLATE_BORDER, alpha * (equipped ? 0.90f : 0.55f)));
+                withAlpha(equipped ? elemColor : COLOR_SLATE_BORDER, alpha * (equipped ? 0.65f : 0.40f)));
 
-        if (equipped) {
-            // Subtle element dot in bottom-right corner when ready, or faint accent behind text.
-            int dotColor = withAlpha(elemColor, alpha * (remainingCdTicks > 0.0f ? 0.45f : 0.95f));
-            g.fill(x + BADGE_SIZE - 5, y + BADGE_SIZE - 5, x + BADGE_SIZE - 2, y + BADGE_SIZE - 2, dotColor);
-        }
-
-        // Compact keycap tag in top-left corner, clearly separated from the cooldown readout below.
         var pose = g.pose();
-        pose.pushPose();
-        pose.translate(x + 2.5f, y + 2.0f, 0.0f);
-        pose.scale(0.62f, 0.62f, 1.0f);
-        int keyColor = withAlpha(equipped ? 0xFFF2F6FC : 0xFF7B8798, alpha);
-        g.drawString(mc.font, keyLabel, 0, 0, keyColor, false);
-        pose.popPose();
-
-        // Vertical cooldown sweep + compact numeric seconds readout.
         if (remainingCdTicks > 0.0f) {
             float total = Math.max(remainingCdTicks, slot.totalCooldownTicks());
             float ratio = total > 0.0f ? Mth.clamp(remainingCdTicks / total, 0.0f, 1.0f) : 1.0f;
@@ -273,16 +259,27 @@ public final class ElementSkillHudOverlay {
                     ? String.valueOf(Math.round(seconds))
                     : String.format(Locale.ROOT, "%.1f", seconds);
             pose.pushPose();
-            float scale = 0.72f;
+            float scale = 0.60f;
             float textW = mc.font.width(cdText) * scale;
-            pose.translate(x + (BADGE_SIZE - textW) * 0.5f, y + 11.5f, 0.0f);
+            pose.translate(x + (BADGE_SIZE - textW) * 0.5f, y + 6.0f, 0.0f);
             pose.scale(scale, scale, 1.0f);
-            g.drawString(mc.font, cdText, 0, 0, withAlpha(0xFFFFFFFF, alpha), true);
+            g.drawString(mc.font, cdText, 0, 0, withAlpha(0xFFFFFFFF, Math.min(1.0f, alpha + 0.14f)), true);
             pose.popPose();
-        } else if (equipped) {
-            // Subtle lower-center ready bar matching element color.
-            g.fill(x + 4, y + BADGE_SIZE - 7, x + BADGE_SIZE - 7, y + BADGE_SIZE - 5,
-                    withAlpha(elemColor, alpha * 0.75f));
+        } else {
+            // Centered translucent keycap tag + subtle element accent bar when ready.
+            pose.pushPose();
+            float scale = 0.65f;
+            float keyW = mc.font.width(keyLabel) * scale;
+            pose.translate(x + (BADGE_SIZE - keyW) * 0.5f, y + 4.5f, 0.0f);
+            pose.scale(scale, scale, 1.0f);
+            int keyColor = withAlpha(equipped ? 0xFFF2F6FC : 0xFF8A96A8, Math.min(1.0f, alpha + 0.16f));
+            g.drawString(mc.font, keyLabel, 0, 0, keyColor, true);
+            pose.popPose();
+
+            if (equipped) {
+                g.fill(x + 3, y + BADGE_SIZE - 3, x + BADGE_SIZE - 3, y + BADGE_SIZE - 2,
+                        withAlpha(elemColor, alpha * 0.85f));
+            }
         }
 
         // Thin cast-channel progress strip right beneath the badge while channeling this slot.

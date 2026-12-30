@@ -1,5 +1,12 @@
 # Progress Log
 
+## 2026-12-30 09:53 +07:00 — v2.0.1 Polish, Eclipse Blade NPE Fixes & Live VFX Verification Complete
+- **Crash fixes:** Replaced nullable Forge `LazyOptional.map()` with `.orElse(null)` + null check in `EclipseBladeItemRenderer.java:185` (user crash `09:26:23`) and `EclipseBladeItem.java:631` (`rollHolyMark`, root cause of "Eclipse Blade doesn't work or show hit effects" without relic). Verified no other nullable `LazyOptional.map()` exists across `src/main/java`.
+- **Eclipse Blade polish:** Restored original dual-tone Dark+Light+Balance DNA on 3D `poly_mesh` textures (1P `Ry=±72°`, 3P `±90°`), updated `EclipseBladeAssetsAndStateTest`, upgraded `applyMarkParticle` (4 particles + quiet chime) and `onMaxStacksReached` (6-point lock-in halo + resonate chime).
+- **HUD minimalism:** Shrunk `[G]`/`[H]` badges (`16px`, hotbar row, alpha `0.44f`) and simplified `BalanceGaugeHudOverlay` (`86×3` sleek bar, no bulky pill frame).
+- **Hazard height fix:** Fixed double-offset height bug in `SporeBatteryRenderer` (`0.95→0.14`), `SporeBattery` particles (`0.95→0.14`), and `BloomCoreRenderer` (`0.92→0.12`).
+- **Verification:** JUnit **`264/2,018/0/0/19`**, `build/libs/duality-2.0.0.jar` (**16.48 MiB**). Live client `v22`/`v23` verified **0** `NullPointerException` / `ServerboundInteractPacket` errors, crisp `☀/☾` + `READY` marks, real 3D Eclipse Burst (no-relic & Stage III Absolute), all 9 persistent element auras (left alive in `New World` at `120.5, 160, 117.5`), and readable `SporeBattery` / `BloomCore` / `Eclipse` reaction VFX.
+
 ## 2026-12-30 01:16 +07:00 — Duality v2.0.0 Visual, 3D Eclipse Blade & Economy Overhaul Complete
 - Executed 5 parallel engineering tracks (`A`: Eclipse Blade 3D + Burst buff, `B`: Bugfixes/HUD/Atmosphere/3D Curios, `C`: HD `32×32` pixel-art & `128×64` worn armor, `D`: 164 recipes + 41 GLMs + 5 loot tables + `lootRateMultiplier` + Monte Carlo, `E`: `mod_version=2.0.0`, `CodexScreen` v2.0 + 3D previews, Patchouli v2.0).
 - Coordinator integration: `ModNetwork` protocol `16` / `27` packets (`EclipseBurstVfxPacket`), `RendererManager.clear()` hooks, `WardenDepthsAtmosphereHandler.notifyDepthsCue`, 10 bespoke relic voice `.ogg` chimes (`78/78` total, `0` unshipped placeholders), updated `eclipse_blade.json` & cross-weapon/HD test contracts.

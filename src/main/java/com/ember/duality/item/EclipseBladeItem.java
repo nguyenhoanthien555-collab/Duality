@@ -1,6 +1,7 @@
 package com.ember.duality.item;
 
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.capability.PlayerDualityData;
 import com.ember.duality.eclipse.EclipseBurstVfxPacket;
 import com.ember.duality.eclipse.EclipseVisualState;
 import com.ember.duality.equipment.EquipmentRarity;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -252,31 +254,46 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
     }
 
     private void applyMarkParticle(ServerPlayer player, LivingEntity target, boolean isHoly) {
-        var particle = isHoly ? ParticleTypes.END_ROD : ParticleTypes.SOUL;
-        // 1-2 particles max directly at target center
-        for (int i = 0; i < 2; i++) {
-            double a = Math.PI * 2 * i / 2.0;
-            player.serverLevel().sendParticles(particle,
-                    target.getX() + Math.cos(a) * 0.4,
-                    target.getY() + target.getBbHeight() * 0.5,
-                    target.getZ() + Math.sin(a) * 0.4,
-                    1, 0.01, 0.01, 0.01, 0.0);
+        double cx = target.getX();
+        double cy = target.getY() + target.getBbHeight() * 0.55;
+        double cz = target.getZ();
+        var primary = isHoly ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME;
+        var accent = isHoly ? ParticleTypes.GLOW : ParticleTypes.SOUL;
+        for (int i = 0; i < 4; i++) {
+            double a = Math.PI * 0.5 * i + player.getRandom().nextDouble() * 0.35;
+            player.serverLevel().sendParticles(i % 2 == 0 ? primary : accent,
+                    cx + Math.cos(a) * 0.52,
+                    cy + (player.getRandom().nextDouble() - 0.5) * 0.32,
+                    cz + Math.sin(a) * 0.52,
+                    1, 0.02, 0.04, 0.02, 0.01);
         }
+        player.level().playSound(null, cx, cy, cz,
+                isHoly ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.SOUL_ESCAPE,
+                SoundSource.PLAYERS, 0.30f, isHoly ? 1.55f : 1.20f);
     }
 
     private void onMaxStacksReached(ServerPlayer player, LivingEntity target, int holyCount) {
         float holyRatio = (float) holyCount / MAX_MARKS;
         float unholyRatio = 1f - holyRatio;
+        double cx = target.getX();
+        double cy = target.getY() + target.getBbHeight() * 0.55;
+        double cz = target.getZ();
 
-        // Subtle 2-particle burst around target on reaching 5 stacks
-        for (int i = 0; i < 2; i++) {
-            double a = Math.PI * 2 * i / 2.0;
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                    target.getX() + Math.cos(a) * 0.6,
-                    target.getY() + target.getBbHeight() * 0.5,
-                    target.getZ() + Math.sin(a) * 0.6,
-                    1, 0.0, 0.02, 0.0, 0.0);
+        // Clean 6-point lock-in halo matching the dominant mark bias (alternating on balanced 3/2).
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2 * i / 6.0;
+            var p = holyRatio > 0.5f && unholyRatio > 0.3f
+                    ? (i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME)
+                    : (holyRatio >= 0.6f ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME);
+            player.serverLevel().sendParticles(p,
+                    cx + Math.cos(a) * 0.68,
+                    cy,
+                    cz + Math.sin(a) * 0.68,
+                    1, 0.01, 0.05, 0.01, 0.01);
         }
+        player.level().playSound(null, cx, cy, cz,
+                SoundEvents.AMETHYST_BLOCK_RESONATE,
+                SoundSource.PLAYERS, 0.45f, 1.35f);
 
         // Pre-detonation debuff, leaning to whichever side actually landed
         if (holyRatio >= 0.6f) {
@@ -628,9 +645,8 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
      * split, and a blade that keeps forcing one side cannot reach one.
      */
     private boolean rollHolyMark(ServerPlayer player, ItemStack stack) {
-        DualityState state = player.getCapability(DualityCapability.PLAYER_DUALITY_DATA)
-                .map(data -> data.hasRelicEquipped() ? data.getActiveState() : null)
-                .orElse(null);
+        PlayerDualityData data = player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).orElse(null);
+        DualityState state = (data != null && data.hasRelicEquipped()) ? data.getActiveState() : null;
 
         float holyChance;
         if (state == DualityState.HOLY) {

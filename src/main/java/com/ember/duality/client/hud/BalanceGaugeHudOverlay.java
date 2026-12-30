@@ -21,17 +21,17 @@ public final class BalanceGaugeHudOverlay {
     // Balance Gauge Top-Center HUD
     // Anchored to the top of the screen below any active boss bars.
     // Uses fixed Y offset because Minecraft GUI coordinates already respect GUI scale.
-    private static final int TOP_OFFSET_Y = 18;
+    private static final int TOP_OFFSET_Y = 10;
     private static final int BOSS_BAR_STEP_Y = 19;
     private static int activeBossBars = 0;
-    private static final int BAR_WIDTH = 128;
-    private static final int BAR_HEIGHT = 6;
-    private static final int GRADIENT_SEGMENTS = 16;
+    private static final int BAR_WIDTH = 86;
+    private static final int BAR_HEIGHT = 3;
+    private static final int GRADIENT_SEGMENTS = 14;
     private static final float LERP_SPEED_IDLE = 0.12f;
     private static final float LERP_SPEED_COMBAT = 0.35f;
     private static final float FADE_SPEED = 0.06f;
-    /** Resting opacity while the relic is equipped but nothing is happening. */
-    private static final float IDLE_ALPHA = 0.58f;
+    /** Subtle resting opacity so the top-center bar stays unobtrusive. */
+    private static final float IDLE_ALPHA = 0.44f;
 
     @SubscribeEvent
     public static void onBossOverlayPre(RenderGuiOverlayEvent.Pre event) {
@@ -87,115 +87,91 @@ public final class BalanceGaugeHudOverlay {
         BalanceZone zone = BalanceZone.fromValue(Math.round(smoothBalance));
         long tick = mc.level != null ? mc.level.getGameTime() : 0;
 
-        String darkLabel = "Dark";
-        String lightLabel = "Light";
-        int darkW = mc.font.width(darkLabel);
-        int lightW = mc.font.width(lightLabel);
+        String darkLabel = "D";
+        String lightLabel = "L";
         String balText = formatBalance(Math.round(smoothBalance));
-        int numW = mc.font.width(balText);
 
-        // Translucent dark-slate backdrop pill encompassing labels, track, and numeric readout
-        int pillLeft = barX - darkW - 12;
-        int pillRight = barX + BAR_WIDTH + lightW + 12;
-        int pillTop = barY - 5;
-        int pillBottom = barY + BAR_HEIGHT + 12;
-        int pillBgAlpha = Mth.clamp((int) (displayAlpha * 195), 0, 255);
-        int pillBorderAlpha = Mth.clamp((int) (displayAlpha * 215), 0, 255);
-        int bevelAlpha = Mth.clamp((int) (displayAlpha * 90), 0, 255);
-
+        int trackBgAlpha = Mth.clamp((int) (displayAlpha * 115), 0, 255);
+        int borderAlpha = Mth.clamp((int) (displayAlpha * 110), 0, 255);
         int borderRgb = switch (zone) {
             case LIGHT_OVERLOAD -> 0xFFD700;
             case DARK_OVERLOAD -> 0xB44CFF;
-            case PERFECT_BALANCE -> 0x8A7842;
-            default -> 0x2E3A4D;
+            case PERFECT_BALANCE -> 0xC8B064;
+            default -> 0x4A586E;
         };
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
 
-        drawRoundedPill(g, pillLeft, pillTop, pillRight - pillLeft, pillBottom - pillTop,
-                (pillBgAlpha << 24) | 0x0B1018);
-        drawPillBorder(g, pillLeft, pillTop, pillRight - pillLeft, pillBottom - pillTop,
-                (pillBorderAlpha << 24) | borderRgb);
-        // Subtle inner top bevel sheen for crisp depth in bright daylight
-        g.fill(pillLeft + 2, pillTop + 1, pillRight - 2, pillTop + 2, (bevelAlpha << 24) | 0xA8C0DC);
+        // Minimalist slim hairline track (no bulky pill box!)
+        g.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, (borderAlpha << 24) | borderRgb);
+        g.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, (trackBgAlpha << 24) | 0x05070B);
 
-        // Recessed bar track with crisp hairline outline
-        g.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, (alpha << 24) | 0x1D2634);
-        g.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, (alpha << 24) | 0x06080D);
-
-        // Subtle quadrant ticks at -50 and +50
-        int tickAlpha = Mth.clamp((int) (alpha * 0.45f), 0, 255);
-        g.fill(midX - BAR_WIDTH / 4, barY, midX - BAR_WIDTH / 4 + 1, barY + BAR_HEIGHT, (tickAlpha << 24) | 0x4A586E);
-        g.fill(midX + BAR_WIDTH / 4, barY, midX + BAR_WIDTH / 4 + 1, barY + BAR_HEIGHT, (tickAlpha << 24) | 0x4A586E);
-
-        // Dark side smooth gradient fill (left of center, negative balance)
+        // Dark side fill (left of center, negative balance)
         if (smoothBalance < -0.5f) {
             float darkRatio = Math.min(1f, Math.abs(smoothBalance) / 100f);
             int fillW = Math.max(1, (int) (darkRatio * (BAR_WIDTH / 2f)));
-            drawHorizontalGradient(g, midX - fillW, midX, barY + 1, barY + BAR_HEIGHT - 1,
+            drawHorizontalGradient(g, midX - fillW, midX, barY, barY + BAR_HEIGHT,
                     darkRatio, true, alpha);
-            // Glowing leading edge pip
-            g.fill(midX - fillW, barY, midX - fillW + 1, barY + BAR_HEIGHT, (alpha << 24) | 0xE2A8FF);
         }
 
-        // Light side smooth gradient fill (right of center, positive balance)
+        // Light side fill (right of center, positive balance)
         if (smoothBalance > 0.5f) {
             float lightRatio = Math.min(1f, smoothBalance / 100f);
             int fillW = Math.max(1, (int) (lightRatio * (BAR_WIDTH / 2f)));
-            drawHorizontalGradient(g, midX, midX + fillW, barY + 1, barY + BAR_HEIGHT - 1,
+            drawHorizontalGradient(g, midX, midX + fillW, barY, barY + BAR_HEIGHT,
                     lightRatio, false, alpha);
-            // Glowing leading edge pip
-            g.fill(midX + fillW - 1, barY, midX + fillW, barY + BAR_HEIGHT, (alpha << 24) | 0xFFF5C2);
         }
 
-        // Perfect Balance: center marker pulses radiant gold
+        // Tiny center marker tick (pulses gold in Perfect Balance)
         int centerAlpha = alpha;
         int centerColor = 0xE6ECF5;
         if (zone == BalanceZone.PERFECT_BALANCE) {
-            centerAlpha = Mth.clamp((int) (alpha * (0.72 + 0.28 * Math.sin(tick / 8.0))), 0, 255);
+            centerAlpha = Mth.clamp((int) (alpha * (0.70 + 0.30 * Math.sin(tick / 8.0))), 0, 255);
             centerColor = 0xFFD700;
-            g.fill(midX - 1, barY, midX + 2, barY + BAR_HEIGHT, ((centerAlpha / 3) << 24) | 0xFFD700);
         }
-        g.fill(midX, barY - 2, midX + 1, barY + BAR_HEIGHT + 2, (centerAlpha << 24) | centerColor);
+        g.fill(midX, barY - 1, midX + 1, barY + BAR_HEIGHT + 1, (centerAlpha << 24) | centerColor);
 
-        // Overload edge glow
-        if (zone == BalanceZone.LIGHT_OVERLOAD) {
-            int opAlpha = Mth.clamp((int) (alpha * (0.55 + 0.45 * Math.sin(tick / 5.0))), 0, 255);
-            g.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY, (opAlpha << 24) | 0xFFD700);
-            g.fill(barX - 1, barY + BAR_HEIGHT, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, (opAlpha << 24) | 0xFFD700);
-        } else if (zone == BalanceZone.DARK_OVERLOAD) {
-            int opAlpha = Mth.clamp((int) (alpha * (0.55 + 0.45 * Math.sin(tick / 5.0))), 0, 255);
-            g.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY, (opAlpha << 24) | 0xC055FF);
-            g.fill(barX - 1, barY + BAR_HEIGHT, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, (opAlpha << 24) | 0xC055FF);
-        }
-
-        // Balance Break: both sides flash
+        // Balance Break: both sides pulse subtly
         if (BalanceClientData.isBalanceBreakActive()) {
-            int flAlpha = Mth.clamp((int) (alpha * (0.5 + 0.5 * Math.sin(tick / 4.0))), 0, 255);
+            int flAlpha = Mth.clamp((int) (alpha * (0.45 + 0.55 * Math.sin(tick / 4.0))), 0, 255);
             g.fill(midX - BAR_WIDTH / 2, barY, midX, barY + BAR_HEIGHT, (flAlpha << 24) | 0x8800CC);
             g.fill(midX, barY, midX + BAR_WIDTH / 2, barY + BAR_HEIGHT, (flAlpha << 24) | 0xFFD700);
-            g.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1,
-                    (Mth.clamp((int) (flAlpha * 0.35f), 0, 255) << 24) | 0xFFFFFF);
         }
 
-        // Crisp labels with drop shadow for high daylight legibility
-        int lblAlpha = Mth.clamp((int) (displayAlpha * 245), 0, 255);
-        int darkTextRgb = smoothBalance < -0.5f ? 0xD79BFF : 0xB6A8C8;
-        int lightTextRgb = smoothBalance > 0.5f ? 0xFFE68A : 0xDECBA0;
-        int textY = barY - 1;
-        g.drawString(mc.font, darkLabel, barX - darkW - 6, textY, (lblAlpha << 24) | darkTextRgb, true);
-        g.drawString(mc.font, lightLabel, barX + BAR_WIDTH + 6, textY, (lblAlpha << 24) | lightTextRgb, true);
+        // Compact D / L markers + optional small readout only when active or non-zero
+        int lblAlpha = Mth.clamp((int) (displayAlpha * 210), 0, 255);
+        int darkTextRgb = smoothBalance < -0.5f ? 0xD79BFF : 0x9C92AD;
+        int lightTextRgb = smoothBalance > 0.5f ? 0xFFE68A : 0xC9B98F;
+        var pose = g.pose();
+        float ls = 0.65f;
+        pose.pushPose();
+        pose.translate(barX - 7, barY - 1, 0);
+        pose.scale(ls, ls, 1f);
+        g.drawString(mc.font, darkLabel, 0, 0, (lblAlpha << 24) | darkTextRgb, true);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(barX + BAR_WIDTH + 4, barY - 1, 0);
+        pose.scale(ls, ls, 1f);
+        g.drawString(mc.font, lightLabel, 0, 0, (lblAlpha << 24) | lightTextRgb, true);
+        pose.popPose();
 
-        // Numeric balance readout centered below bar with drop shadow
-        int numRgb = switch (zone) {
-            case PERFECT_BALANCE -> 0xFFE37A;
-            case LIGHT_OVERLOAD -> 0xFFD04A;
-            case DARK_OVERLOAD -> 0xD472FF;
-            default -> smoothBalance < -0.5f ? 0xCFA0F2 : (smoothBalance > 0.5f ? 0xF0D890 : 0xDCE3EE);
-        };
-        g.drawString(mc.font, balText, midX - numW / 2, barY + BAR_HEIGHT + 2, (lblAlpha << 24) | numRgb, true);
+        if (active || Math.round(smoothBalance) != 0) {
+            int numRgb = switch (zone) {
+                case PERFECT_BALANCE -> 0xFFE37A;
+                case LIGHT_OVERLOAD -> 0xFFD04A;
+                case DARK_OVERLOAD -> 0xD472FF;
+                default -> smoothBalance < -0.5f ? 0xCFA0F2 : (smoothBalance > 0.5f ? 0xF0D890 : 0xDCE3EE);
+            };
+            float ns = 0.62f;
+            float nw = mc.font.width(balText) * ns;
+            pose.pushPose();
+            pose.translate(midX - nw * 0.5f, barY + BAR_HEIGHT + 2, 0);
+            pose.scale(ns, ns, 1f);
+            g.drawString(mc.font, balText, 0, 0, (lblAlpha << 24) | numRgb, true);
+            pose.popPose();
+        }
 
         // Break screen flash
         float effAlpha = BalanceClientData.getBreakEffectAlpha();
@@ -210,23 +186,6 @@ public final class BalanceGaugeHudOverlay {
 
     private static String formatBalance(int value) {
         return value > 0 ? "+" + value : String.valueOf(value);
-    }
-
-    private static void drawRoundedPill(GuiGraphics g, int x, int y, int w, int h, int color) {
-        if (w <= 2 || h <= 2) {
-            g.fill(x, y, x + w, y + h, color);
-            return;
-        }
-        g.fill(x + 1, y, x + w - 1, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
-    }
-
-    private static void drawPillBorder(GuiGraphics g, int x, int y, int w, int h, int color) {
-        g.fill(x + 1, y, x + w - 1, y + 1, color);
-        g.fill(x + 1, y + h - 1, x + w - 1, y + h, color);
-        g.fill(x, y + 1, x + 1, y + h - 1, color);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
     private static void drawHorizontalGradient(GuiGraphics g, int x0, int x1, int y0, int y1,

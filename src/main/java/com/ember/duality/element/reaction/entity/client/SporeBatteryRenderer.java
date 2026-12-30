@@ -22,11 +22,11 @@ public class SporeBatteryRenderer extends EntityRenderer<SporeBattery> {
     private static final ResourceLocation DEFAULT_TEXTURE =
             ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/moss_block.png");
 
-    private static final float SEED_MIN = 0.075f;
-    private static final float SEED_MAX = 0.155f;
-    /** Raised above typical mob torsos so the core stays visible instead of clipping inside chests. */
-    private static final double ORBIT_HEIGHT = 0.95;
-    private static final double ORBIT_RADIUS = 0.28;
+    private static final float SEED_MIN = 0.105f;
+    private static final float SEED_MAX = 0.185f;
+    /** Entity is already spawned at mob mid-height (~0.5 * bbHeight); small offset keeps it clear. */
+    private static final double ORBIT_HEIGHT = 0.14;
+    private static final double ORBIT_RADIUS = 0.56;
 
     public SporeBatteryRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -62,8 +62,8 @@ public class SporeBatteryRenderer extends EntityRenderer<SporeBattery> {
                 ? SEED_MAX + 0.03f * primeT
                 : SEED_MIN + (SEED_MAX - SEED_MIN) * charge) + jitter;
         float alpha = priming
-                ? 0.36f + 0.12f * primeT
-                : 0.24f + 0.14f * charge;
+                ? 0.54f + 0.14f * primeT
+                : 0.42f + 0.16f * charge;
 
         // Gentle raised orbit (opposite phase to BloomCore) keeps the battery outside mob chests.
         double orbitAngle = -time * 0.09 + entity.getId() * 1.7;
@@ -90,13 +90,13 @@ public class SporeBatteryRenderer extends EntityRenderer<SporeBattery> {
                     0.0, 0.0, 0.0,
                     Math.cos(a) * arcReach, Math.sin(a * 1.3) * arcReach * 0.65, Math.sin(a) * arcReach,
                     0.028, 3, 0.055, boltSeed + i * 29,
-                    0.95f, 1.00f, 0.52f, priming ? 0.40f : 0.28f);
+                    0.95f, 1.00f, 0.52f, priming ? 0.58f : 0.44f);
         }
 
         // Camera-facing subtle electric buzz core.
         float flicker = 0.5f + 0.5f * Mth.sin(time * 2.3f);
-        ReactionShapes.billboard(pose, consumer, camRot, 0.0, 0.055f + 0.028f * flicker,
-                1.00f, 1.00f, 0.65f, (priming ? 0.34f : 0.22f) * (0.45f + 0.55f * flicker));
+        ReactionShapes.billboard(pose, consumer, camRot, 0.0, 0.075f + 0.032f * flicker,
+                1.00f, 1.00f, 0.65f, (priming ? 0.48f : 0.36f) * (0.45f + 0.55f * flicker));
         poseStack.popPose();
     }
 

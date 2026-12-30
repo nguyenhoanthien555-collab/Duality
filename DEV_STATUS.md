@@ -3,6 +3,18 @@
 
 ---
 
+## DUALITY v2.0.1 POLISH — ECLIPSE BLADE NPE FIX, DUAL-TONE ART, MINIMALIST HUD & HAZARD HEIGHT FIX (2026-12-30 09:53 +07:00)
+
+- [x] **No-Relic NPE Crash Fixes:** Replaced Forge `LazyOptional.map()` nullable returns with `.orElse(null)` + null check in `EclipseBladeItemRenderer.java:185` (user crash report `09:26:23`) and `EclipseBladeItem.java:631` (`rollHolyMark`, which previously threw `NullPointerException` on every melee hit without `The Call of God`, preventing marks, particles, and Burst!).
+- [x] **Eclipse Blade On-Hit & 5-Stack Feedback:** Upgraded `applyMarkParticle` (4 crisp Holy/Unholy particles + quiet chime) and `onMaxStacksReached` (6-point lock-in halo + resonate chime) without altering combat math.
+- [x] **Dual-Tone 3D Eclipse Blade Restored:** Regenerated `assets/duality_eclipse/**` & `duality/models/item/eclipse_blade.json` modeled directly after original `eclipse_blade.png` (obsidian-violet Dark edge, silver/gold Light edge, diamond rune-spine, obsidian moon disc inside sun-ring, gold sun-wing left, violet crescent right; 1P `Ry=±72°`, 3P `±90°`).
+- [x] **Minimalist HUD:** Shrunk `[G]`/`[H]` badges (`22→16px`, hotbar row `screenHeight - 19`, alpha `0.44f`) and simplified `BalanceGaugeHudOverlay` (`86×3` thin bar, removed bulky pill frame, compact `D`/`L` markers).
+- [x] **Hazard Height Fix:** Fixed double-offset height in `SporeBatteryRenderer` (`0.95→0.14`), `SporeBattery` particles (`0.95→0.14`), and `BloomCoreRenderer` (`0.92→0.12`) so cores orbit visibly beside mob chests.
+- [x] **Verified Live (`v22`/`v23`):** JUnit **`264/2,018/0/0/19`**, `build/libs/duality-2.0.0.jar` (**16.48 MiB**), **0** `NullPointerException` / `ServerboundInteractPacket` errors in live client log; live screenshots verified for no-relic marks (`☀/☾` + `READY`), real 3D Eclipse Burst (no-relic & Stage III Absolute), all 9 persistent element auras, and fixed `SporeBattery`/`BloomCore`/`Eclipse` reactions.
+- **Note:** `WeaponTargeting.isHostile` intentionally excludes `IronGolem`/`SnowGolem` from detonation (while `hurtEnemy` still displays marks on them — minor follow-up candidate if desired).
+
+---
+
 ## DUALITY v2.0.0 — 3D ECLIPSE BLADE, HD 32×32 PIXEL-ART & ECONOMY OVERHAUL (2026-12-30)
 
 See `docs/VISUAL_AND_ECONOMY_2_0_REPORT.md` for full details, tables, and screenshot links.

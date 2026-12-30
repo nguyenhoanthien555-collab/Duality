@@ -177,7 +177,7 @@ public class SporeBattery extends Entity {
             double angle = Math.PI * 2 * i / IDLE_PARTICLE_COUNT + this.tickCount * 0.1;
             level().addParticle(ParticleTypes.COMPOSTER, true,
                     getX() + Math.cos(angle) * radius,
-                    getY() + 0.95,
+                    getY() + 0.14,
                     getZ() + Math.sin(angle) * radius,
                     0.0, priming ? -0.01 : 0.01, 0.0);
         }
@@ -186,7 +186,7 @@ public class SporeBattery extends Entity {
             for (int i = 0; i < SPARK_PARTICLE_COUNT; i++) {
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, true,
                         getX() + (this.random.nextDouble() - 0.5) * 0.4,
-                        getY() + 0.95 + (this.random.nextDouble() - 0.5) * 0.35,
+                        getY() + 0.14 + (this.random.nextDouble() - 0.5) * 0.35,
                         getZ() + (this.random.nextDouble() - 0.5) * 0.4,
                         0.0, 0.0, 0.0);
             }
