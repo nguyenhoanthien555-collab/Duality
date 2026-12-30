@@ -1,15 +1,15 @@
 {
   "id": "duality:tidal_sigil",
   "display_name": "Tidal Sigil",
-  "description": "Lances a pressurized tidal surge straight ahead, knocking back and slowing foes in its path.",
+  "description": "Inscribes a crushing tidal corridor that hurls back, slows, and weakens enemies.",
   "element_id": "duality:water",
-  "cooldown_ticks": 36,
-  "cast_time_ticks": 10,
-  "mana_cost": 24.0,
+  "cooldown_ticks": 65,
+  "cast_time_ticks": 16,
+  "mana_cost": 38.0,
   "stamina_cost": 0.0,
-  "range": 18.0,
+  "range": 19.0,
   "radius": 0.0,
-  "base_damage": 18.5,
+  "base_damage": 15.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,17 +21,23 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 18.5
-    },
-    {
-      "type": "KNOCKBACK",
-      "value": 0.85
+      "value": 15.5
     },
     {
       "type": "STATUS",
       "status": "minecraft:slowness",
-      "duration": 60,
+      "duration": 90,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 80,
       "intensity": 0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 1.05
     },
     {
       "type": "APPLY_ELEMENT",
@@ -41,7 +47,7 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:bubble_pop",
+      "particle": "minecraft:splash",
       "count": 14
     }
   ],

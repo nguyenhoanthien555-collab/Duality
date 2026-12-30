@@ -1,32 +1,44 @@
 {
   "id": "duality:storm_ritual",
   "display_name": "Storm Ritual",
-  "description": "Fastest high-voltage sanctum: unleashes devastating lightning and rapid 0.5s pulses for 6 seconds.",
+  "description": "Calls a heavens-splitting rail-tempest thunderbolt that obliterates the target zone.",
   "element_id": "duality:lightning",
-  "cooldown_ticks": 300,
-  "cast_time_ticks": 38,
-  "mana_cost": 80.0,
+  "cooldown_ticks": 880,
+  "cast_time_ticks": 66,
+  "mana_cost": 158.0,
   "stamina_cost": 0.0,
-  "range": 14.0,
-  "radius": 7.5,
-  "base_damage": 40.0,
+  "range": 16.0,
+  "radius": 9.0,
+  "base_damage": 62.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "duality:element_lightning_impact",
+  "sound_id": "duality:element_ritual_lightning_cataclysm",
   "particle_id": "minecraft:electric_spark",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 40.0
+      "value": 62.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 100,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:glowing",
+      "duration": 180,
+      "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:lightning",
-      "duration": 340,
+      "duration": 380,
       "intensity": 3
     },
     {
@@ -37,17 +49,17 @@
   ],
   "field": {
     "duration_ticks": 120,
-    "interval_ticks": 10,
-    "radius": 6.0,
+    "interval_ticks": 15,
+    "radius": 7.5,
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 4.5
+        "value": 5.5
       },
       {
         "type": "APPLY_ELEMENT",
         "element": "duality:lightning",
-        "duration": 100,
+        "duration": 120,
         "intensity": 2
       }
     ]

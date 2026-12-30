@@ -980,127 +980,282 @@
   },
   "element_fire_charge": {
     "subtitle": "subtitles.duality.element_fire_charge",
-    "sounds": [ { "name": "duality:element/fire_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/fire_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_fire_release": {
     "subtitle": "subtitles.duality.element_fire_release",
-    "sounds": [ { "name": "duality:element/fire_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/fire_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_fire_impact": {
     "subtitle": "subtitles.duality.element_fire_impact",
-    "sounds": [ { "name": "duality:element/fire_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/fire_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_water_charge": {
     "subtitle": "subtitles.duality.element_water_charge",
-    "sounds": [ { "name": "duality:element/water_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/water_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_water_release": {
     "subtitle": "subtitles.duality.element_water_release",
-    "sounds": [ { "name": "duality:element/water_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/water_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_water_impact": {
     "subtitle": "subtitles.duality.element_water_impact",
-    "sounds": [ { "name": "duality:element/water_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/water_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_ice_charge": {
     "subtitle": "subtitles.duality.element_ice_charge",
-    "sounds": [ { "name": "duality:element/ice_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/ice_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_ice_release": {
     "subtitle": "subtitles.duality.element_ice_release",
-    "sounds": [ { "name": "duality:element/ice_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/ice_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_ice_impact": {
     "subtitle": "subtitles.duality.element_ice_impact",
-    "sounds": [ { "name": "duality:element/ice_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/ice_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_lightning_charge": {
     "subtitle": "subtitles.duality.element_lightning_charge",
-    "sounds": [ { "name": "duality:element/lightning_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/lightning_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_lightning_release": {
     "subtitle": "subtitles.duality.element_lightning_release",
-    "sounds": [ { "name": "duality:element/lightning_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/lightning_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_lightning_impact": {
     "subtitle": "subtitles.duality.element_lightning_impact",
-    "sounds": [ { "name": "duality:element/lightning_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/lightning_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_earth_charge": {
     "subtitle": "subtitles.duality.element_earth_charge",
-    "sounds": [ { "name": "duality:element/earth_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/earth_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_earth_release": {
     "subtitle": "subtitles.duality.element_earth_release",
-    "sounds": [ { "name": "duality:element/earth_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/earth_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_earth_impact": {
     "subtitle": "subtitles.duality.element_earth_impact",
-    "sounds": [ { "name": "duality:element/earth_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/earth_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_wind_charge": {
     "subtitle": "subtitles.duality.element_wind_charge",
-    "sounds": [ { "name": "duality:element/wind_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/wind_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_wind_release": {
     "subtitle": "subtitles.duality.element_wind_release",
-    "sounds": [ { "name": "duality:element/wind_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/wind_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_wind_impact": {
     "subtitle": "subtitles.duality.element_wind_impact",
-    "sounds": [ { "name": "duality:element/wind_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/wind_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_nature_charge": {
     "subtitle": "subtitles.duality.element_nature_charge",
-    "sounds": [ { "name": "duality:element/nature_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/nature_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_nature_release": {
     "subtitle": "subtitles.duality.element_nature_release",
-    "sounds": [ { "name": "duality:element/nature_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/nature_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_nature_impact": {
     "subtitle": "subtitles.duality.element_nature_impact",
-    "sounds": [ { "name": "duality:element/nature_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/nature_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_light_charge": {
     "subtitle": "subtitles.duality.element_light_charge",
-    "sounds": [ { "name": "duality:element/light_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/light_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_light_release": {
     "subtitle": "subtitles.duality.element_light_release",
-    "sounds": [ { "name": "duality:element/light_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/light_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_light_impact": {
     "subtitle": "subtitles.duality.element_light_impact",
-    "sounds": [ { "name": "duality:element/light_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/light_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_darkness_charge": {
     "subtitle": "subtitles.duality.element_darkness_charge",
-    "sounds": [ { "name": "duality:element/darkness_charge", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/darkness_charge",
+        "volume": 0.55
+      }
+    ]
   },
   "element_darkness_release": {
     "subtitle": "subtitles.duality.element_darkness_release",
-    "sounds": [ { "name": "duality:element/darkness_release", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/darkness_release",
+        "volume": 0.75
+      }
+    ]
   },
   "element_darkness_impact": {
     "subtitle": "subtitles.duality.element_darkness_impact",
-    "sounds": [ { "name": "duality:element/darkness_impact", "volume": 0.75 } ]
+    "sounds": [
+      {
+        "name": "duality:element/darkness_impact",
+        "volume": 0.75
+      }
+    ]
   },
   "element_sigil_chime": {
     "subtitle": "subtitles.duality.element_sigil_chime",
-    "sounds": [ { "name": "duality:element/sigil_chime", "volume": 0.55 } ]
+    "sounds": [
+      {
+        "name": "duality:element/sigil_chime",
+        "volume": 0.55
+      }
+    ]
   },
   "element_ritual_undertone": {
     "subtitle": "subtitles.duality.element_ritual_undertone",
-    "sounds": [ { "name": "duality:element/ritual_undertone", "volume": 0.6 } ]
+    "sounds": [
+      {
+        "name": "duality:element/ritual_undertone",
+        "volume": 0.6
+      }
+    ]
   },
   "saber_cleave_z": {
     "subtitle": "subtitles.duality.saber_cleave_z",
-    "sounds": [ { "name": "duality:saber/saber_cleave_z", "volume": 0.9 } ]
+    "sounds": [
+      {
+        "name": "duality:saber/saber_cleave_z",
+        "volume": 0.9
+      }
+    ]
   },
   "saber_rupture_zx": {
     "subtitle": "subtitles.duality.saber_rupture_zx",
-    "sounds": [ { "name": "duality:saber/saber_rupture_zx", "volume": 0.95 } ]
+    "sounds": [
+      {
+        "name": "duality:saber/saber_rupture_zx",
+        "volume": 0.95
+      }
+    ]
   },
   "saber_ignite": {
     "subtitle": "subtitles.duality.saber_ignite",
@@ -1496,6 +1651,72 @@
         "name": "duality:trident/trident_impact_abyssal",
         "volume": 0.88
       }
+    ]
+  },
+  "element_ritual_fire_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_fire_cataclysm",
+    "sounds": [
+      "duality:element/ritual_fire_cataclysm"
+    ]
+  },
+  "element_ritual_water_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_water_cataclysm",
+    "sounds": [
+      "duality:element/ritual_water_cataclysm"
+    ]
+  },
+  "element_ritual_earth_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_earth_cataclysm",
+    "sounds": [
+      "duality:element/ritual_earth_cataclysm"
+    ]
+  },
+  "element_ritual_lightning_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_lightning_cataclysm",
+    "sounds": [
+      "duality:element/ritual_lightning_cataclysm"
+    ]
+  },
+  "element_ritual_ice_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_ice_cataclysm",
+    "sounds": [
+      "duality:element/ritual_ice_cataclysm"
+    ]
+  },
+  "element_ritual_nature_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_nature_cataclysm",
+    "sounds": [
+      "duality:element/ritual_nature_cataclysm"
+    ]
+  },
+  "element_ritual_light_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_light_cataclysm",
+    "sounds": [
+      "duality:element/ritual_light_cataclysm"
+    ]
+  },
+  "element_ritual_darkness_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_darkness_cataclysm",
+    "sounds": [
+      "duality:element/ritual_darkness_cataclysm"
+    ]
+  },
+  "element_ritual_wind_cataclysm": {
+    "subtitle": "subtitles.duality.element_ritual_wind_cataclysm",
+    "sounds": [
+      "duality:element/ritual_wind_cataclysm"
+    ]
+  },
+  "element_ritual_incantation": {
+    "subtitle": "subtitles.duality.element_ritual_incantation",
+    "sounds": [
+      "duality:element/ritual_incantation"
+    ]
+  },
+  "element_ritual_backlash": {
+    "subtitle": "subtitles.duality.element_ritual_backlash",
+    "sounds": [
+      "duality:element/ritual_backlash"
     ]
   }
 }

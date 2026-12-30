@@ -2,30 +2,23 @@ package com.ember.duality.trident.client;
 
 import com.ember.duality.Duality;
 import com.ember.duality.trident.TridentAspect;
-import com.ember.duality.trident.TridentAspectRegistry;
 import com.ember.duality.trident.TridentStrikeEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * The ONE renderer behind all nine Aspects. Same model, same rig, same animation set; the only
- * per-Aspect input is the texture, chosen from the entity's synched aspect id.
- *
- * <p>Phase 3 ships two textures: the neutral Phase 1 palette and Water's cyan-accented variant of
- * it — a recolour of the same UV atlas, never a second model. The eight unimplemented Aspects fall
- * back to the neutral texture; they throw and fly like the real weapon, they just have no
- * elemental identity to show yet.
- *
- * <p>The throw orients the body along its trajectory, exactly like a vanilla trident: the tip leads
- * the flight, tracking both the throw yaw and pitch, so a trident lobbed at a zombie below points
- * down at that zombie instead of hovering flat or tumbling end over end. GeckoLib feeds a non-living
- * entity a rotationYaw of 0, so its default {@code YP(180 - yaw)} would ignore the heading entirely;
- * we override that below and feed the entity's own flight yaw and pitch, read the same way vanilla's
- * {@code ThrownTridentRenderer} reads them.
+ * The ONE renderer behind all nine thrown Primordial Tridents. Renders the redesigned sculpted
+ * silhouette, bespoke elemental material atlas, and a live additive emissive glow pass tracking
+ * every animated bone ({@code DETACH}, {@code IMPACT}, {@code RETURN}) along rigid tip-forward
+ * vanilla flight.
  */
 public final class TridentStrikeRenderer
         extends GeoEntityRenderer<TridentStrikeEntity> {
@@ -35,8 +28,6 @@ public final class TridentStrikeRenderer
 
     public TridentStrikeRenderer(EntityRendererProvider.Context context) {
         super(context, new TridentStrikeModel());
-        // The entity's shadow is the weapon's, not a full block's; the strike flies and a big
-        // blob under it reads as a bug rather than a weapon.
         this.shadowRadius = 0.35f;
     }
 
@@ -51,13 +42,29 @@ public final class TridentStrikeRenderer
     }
 
     @Override
+    public void actuallyRender(PoseStack poseStack, TridentStrikeEntity animatable, BakedGeoModel model,
+                               RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
+                               boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                               float red, float green, float blue, float alpha) {
+        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer,
+                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        if (isReRender) {
+            return;
+        }
+        if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
+            immediate.endBatch(renderType);
+        }
+        float time = TridentRenderTypes.animationTime(partialTick);
+        float pulse = animatable.getState() == TridentStrikeEntity.State.RETURNING
+                ? 0.88F + 0.12F * Mth.sin(time * 0.65F)
+                : 0.82F + 0.16F * Mth.sin(time * 0.40F);
+        TridentRenderTypes.emitModelGlow(poseStack, model, bufferSource,
+                animatable.getAspect(), 1.0F, 1.0F, 1.0F, Mth.clamp(pulse, 0.0F, 1.0F));
+    }
+
+    @Override
     protected void applyRotations(TridentStrikeEntity animatable, PoseStack poseStack,
                                   float ageInTicks, float rotationYaw, float partialTick) {
-        // Rigid, tip-forward flight (vanilla ThrownTridentRenderer parity). Deliberately does NOT
-        // call super: GeckoLib's default applies YP(180 - rotationYaw) with rotationYaw fixed at 0
-        // for a non-living entity, which pins the model to one world heading. We supply the flight
-        // yaw ourselves (GeckoLib's own 180 - yaw convention, so it tracks the throw correctly),
-        // then tilt the +Y-authored tip down the trajectory with the pitch.
         float yaw = Mth.lerp(partialTick, animatable.yRotO, animatable.getYRot());
         float pitch = Mth.lerp(partialTick, animatable.xRotO, animatable.getXRot());
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));

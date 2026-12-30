@@ -1,15 +1,15 @@
 {
   "id": "duality:solar_sigil",
   "display_name": "Solar Sigil",
-  "description": "Projects a lance of daylight down a long line, marking and weakening every foe pierced.",
+  "description": "Inscribes a blinding dawn beam that sears, marks, and strips enemy resolve.",
   "element_id": "duality:light",
-  "cooldown_ticks": 52,
-  "cast_time_ticks": 13,
-  "mana_cost": 38.0,
+  "cooldown_ticks": 92,
+  "cast_time_ticks": 20,
+  "mana_cost": 48.0,
   "stamina_cost": 0.0,
   "range": 24.0,
   "radius": 0.0,
-  "base_damage": 24.5,
+  "base_damage": 19.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,19 +21,25 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 24.5
+      "value": 19.5
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:blindness",
+      "duration": 80,
+      "intensity": 0
     },
     {
       "type": "STATUS",
       "status": "minecraft:glowing",
-      "duration": 220,
+      "duration": 160,
       "intensity": 0
     },
     {
       "type": "STATUS",
       "status": "minecraft:weakness",
-      "duration": 80,
-      "intensity": 0
+      "duration": 90,
+      "intensity": 1
     },
     {
       "type": "APPLY_ELEMENT",

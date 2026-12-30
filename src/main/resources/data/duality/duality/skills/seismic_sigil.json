@@ -1,15 +1,15 @@
 {
   "id": "duality:seismic_sigil",
   "display_name": "Seismic Sigil",
-  "description": "Shatters the stone beneath the mark, hurling foes back and sapping their attack speed.",
+  "description": "Inscribes a tectonic seal that fractures footing, slowing, tiring, and launching foes.",
   "element_id": "duality:earth",
-  "cooldown_ticks": 46,
-  "cast_time_ticks": 14,
-  "mana_cost": 30.0,
+  "cooldown_ticks": 85,
+  "cast_time_ticks": 22,
+  "mana_cost": 46.0,
   "stamina_cost": 0.0,
   "range": 12.0,
-  "radius": 5.5,
-  "base_damage": 20.0,
+  "radius": 6.5,
+  "base_damage": 17.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,28 +21,40 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 20.0
+      "value": 17.5
     },
     {
-      "type": "KNOCKBACK",
-      "value": 1.1
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 80,
+      "intensity": 2
     },
     {
       "type": "STATUS",
       "status": "minecraft:mining_fatigue",
       "duration": 100,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 90,
       "intensity": 0
+    },
+    {
+      "type": "KNOCKBACK",
+      "value": 1.25
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:earth",
-      "duration": 280,
+      "duration": 240,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
       "particle": "minecraft:crit",
-      "count": 12
+      "count": 14
     }
   ],
   "tags": [

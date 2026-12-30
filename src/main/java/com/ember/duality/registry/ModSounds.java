@@ -194,6 +194,19 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> TRIDENT_IMPACT_ARCANA = register("trident_impact_arcana");
     public static final RegistryObject<SoundEvent> TRIDENT_IMPACT_ABYSSAL = register("trident_impact_abyssal");
 
+    // v3.2.0 AAA Ritual Cataclysm & Interrupt Backlash SFX
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_FIRE_CATACLYSM = register("element_ritual_fire_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_WATER_CATACLYSM = register("element_ritual_water_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_EARTH_CATACLYSM = register("element_ritual_earth_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_LIGHTNING_CATACLYSM = register("element_ritual_lightning_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_ICE_CATACLYSM = register("element_ritual_ice_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_NATURE_CATACLYSM = register("element_ritual_nature_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_LIGHT_CATACLYSM = register("element_ritual_light_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_DARKNESS_CATACLYSM = register("element_ritual_darkness_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_WIND_CATACLYSM = register("element_ritual_wind_cataclysm");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_INCANTATION = register("element_ritual_incantation");
+    public static final RegistryObject<SoundEvent> ELEMENT_RITUAL_BACKLASH = register("element_ritual_backlash");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

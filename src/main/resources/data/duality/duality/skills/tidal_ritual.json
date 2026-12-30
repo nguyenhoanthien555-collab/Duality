@@ -1,56 +1,62 @@
 {
   "id": "duality:tidal_ritual",
   "display_name": "Tidal Ritual",
-  "description": "Calls up a roaring maelstrom that shoves foes outward and holds an undertow for 7 seconds.",
+  "description": "Summons a towering abyssal maelstrom that crushes and sweeps every foe across the basin.",
   "element_id": "duality:water",
-  "cooldown_ticks": 240,
-  "cast_time_ticks": 40,
-  "mana_cost": 66.0,
+  "cooldown_ticks": 680,
+  "cast_time_ticks": 70,
+  "mana_cost": 142.0,
   "stamina_cost": 0.0,
-  "range": 14.0,
-  "radius": 9.5,
-  "base_damage": 28.0,
+  "range": 16.0,
+  "radius": 11.5,
+  "base_damage": 46.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "duality:element_water_impact",
+  "sound_id": "duality:element_ritual_water_cataclysm",
   "particle_id": "minecraft:bubble_pop",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 28.0
+      "value": 46.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 140,
+      "intensity": 2
     },
     {
       "type": "KNOCKBACK",
-      "value": 1.6
+      "value": 2.0
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:water",
-      "duration": 340,
+      "duration": 380,
       "intensity": 3
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:bubble_pop",
-      "count": 20
+      "particle": "minecraft:splash",
+      "count": 22
     }
   ],
   "field": {
-    "duration_ticks": 140,
-    "interval_ticks": 15,
-    "radius": 7.5,
+    "duration_ticks": 160,
+    "interval_ticks": 20,
+    "radius": 9.0,
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 4.0
+        "value": 4.5
       },
       {
         "type": "KNOCKBACK",
-        "value": 0.7
+        "value": 0.8
       },
       {
         "type": "APPLY_ELEMENT",

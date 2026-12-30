@@ -76,6 +76,7 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
 
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("IDLE");
     private static final RawAnimation ANIM_COMMAND = RawAnimation.begin().thenPlayAndHold("COMMAND");
+    private static final RawAnimation ANIM_ATTACK = RawAnimation.begin().thenPlay("ATTACK_SLASH");
 
     private static final java.util.UUID EARTH_TOUGHNESS_UUID =
             java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000101");
@@ -371,18 +372,17 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, this::idleAnimation));
+        controllers.add(new AnimationController<>(this, "main", 2, this::idleAnimation));
     }
 
     protected PlayState idleAnimation(AnimationState<PrimordialTridentItem> state) {
-        boolean charging = false;
-        Entity entity = state.getData(software.bernie.geckolib.constant.DataTickets.ENTITY);
-        ItemStack stack = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
-        if (entity instanceof LivingEntity living && living.isUsingItem() && stack != null
-                && living.getUseItem() == stack) {
-            charging = true;
+        if (TridentClientAnimBridge.isCharging()) {
+            state.setAndContinue(ANIM_COMMAND);
+        } else if (TridentClientAnimBridge.isSwinging()) {
+            state.setAndContinue(ANIM_ATTACK);
+        } else {
+            state.setAndContinue(ANIM_IDLE);
         }
-        state.setAndContinue(charging ? ANIM_COMMAND : ANIM_IDLE);
         return PlayState.CONTINUE;
     }
 

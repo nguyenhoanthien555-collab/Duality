@@ -98,7 +98,14 @@ class SoundRegistryIntegrityTest {
             "bloodfire_overdrive", "stormchain_arc", "astral_lunge", "leviathan_riptide",
             "umbral_blink", "soulreaper_arc", "abyssal_sunder", "everguard_rally",
             "trident_throw", "trident_impale",
-            "trident_impact_kinetic", "trident_impact_arcana", "trident_impact_abyssal"));
+            "trident_impact_kinetic", "trident_impact_arcana", "trident_impact_abyssal",
+            // v3.2.0 AAA Ritual SFX (incantation, interrupt backlash, 9 element cataclysms).
+            "element_ritual_incantation", "element_ritual_backlash",
+            "element_ritual_fire_cataclysm", "element_ritual_water_cataclysm",
+            "element_ritual_ice_cataclysm", "element_ritual_lightning_cataclysm",
+            "element_ritual_earth_cataclysm", "element_ritual_wind_cataclysm",
+            "element_ritual_nature_cataclysm", "element_ritual_light_cataclysm",
+            "element_ritual_darkness_cataclysm"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

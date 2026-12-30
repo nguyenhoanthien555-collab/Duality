@@ -1,15 +1,15 @@
 {
   "id": "duality:frost_sigil",
   "display_name": "Frost Sigil",
-  "description": "Fires a glacial spear down a corridor, biting deep and heavily slowing every enemy struck.",
+  "description": "Inscribes a glacial lance that pierces lines with heavy slow, fatigue, and chill.",
   "element_id": "duality:ice",
-  "cooldown_ticks": 66,
-  "cast_time_ticks": 12,
-  "mana_cost": 40.0,
+  "cooldown_ticks": 88,
+  "cast_time_ticks": 19,
+  "mana_cost": 46.0,
   "stamina_cost": 0.0,
   "range": 20.0,
   "radius": 0.0,
-  "base_damage": 19.5,
+  "base_damage": 17.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,13 +21,25 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 19.5
+      "value": 17.0
     },
     {
       "type": "STATUS",
       "status": "minecraft:slowness",
       "duration": 100,
+      "intensity": 2
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:mining_fatigue",
+      "duration": 100,
       "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 80,
+      "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",

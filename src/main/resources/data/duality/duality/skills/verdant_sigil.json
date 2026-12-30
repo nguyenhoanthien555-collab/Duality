@@ -1,15 +1,15 @@
 {
   "id": "duality:verdant_sigil",
   "display_name": "Verdant Sigil",
-  "description": "Unleashes barbed thorns in a wide fan, poisoning and hampering every enemy caught.",
+  "description": "Inscribes a bramble zone that poisons, entangles, and weakens every foe inside.",
   "element_id": "duality:nature",
-  "cooldown_ticks": 38,
-  "cast_time_ticks": 13,
-  "mana_cost": 26.0,
+  "cooldown_ticks": 70,
+  "cast_time_ticks": 18,
+  "mana_cost": 38.0,
   "stamina_cost": 0.0,
   "range": 12.0,
-  "radius": 0.0,
-  "base_damage": 16.0,
+  "radius": 6.0,
+  "base_damage": 14.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -17,33 +17,39 @@
   "animation_id": "duality:cast_sigil",
   "sound_id": "duality:element_nature_release",
   "particle_id": "minecraft:spore_blossom_air",
-  "target": "CONE",
+  "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 16.0
+      "value": 14.0
     },
     {
       "type": "STATUS",
       "status": "minecraft:poison",
-      "duration": 140,
+      "duration": 100,
       "intensity": 1
     },
     {
       "type": "STATUS",
       "status": "minecraft:slowness",
-      "duration": 40,
+      "duration": 90,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 90,
       "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:nature",
-      "duration": 220,
+      "duration": 240,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:spore_blossom_air",
+      "particle": "minecraft:happy_villager",
       "count": 14
     }
   ],

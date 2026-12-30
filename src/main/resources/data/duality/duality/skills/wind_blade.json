@@ -3,13 +3,13 @@
   "display_name": "Wind Blade",
   "description": "Fires a sharp blade of compressed air, piercing through enemies and applying Wind affliction.",
   "element_id": "duality:wind",
-  "cooldown_ticks": 40,
+  "cooldown_ticks": 38,
   "cast_time_ticks": 0,
-  "mana_cost": 25.0,
+  "mana_cost": 24.0,
   "stamina_cost": 0.0,
   "range": 20.0,
   "radius": 1.0,
-  "base_damage": 10.0,
+  "base_damage": 8.0,
   "is_projectile": true,
   "is_instant": true,
   "friendly_fire": false,
@@ -25,7 +25,7 @@
     },
     {
       "type": "DAMAGE",
-      "value": 10.0
+      "value": 8.0
     },
     {
       "type": "APPLY_ELEMENT",

@@ -105,26 +105,27 @@ class ElementCharmTierTest {
      * of the dominance problem the surcharge was introduced to fix.
      */
     @Test
-    @DisplayName("Each rung buys more damage per point of mana than the rung below it")
+    @DisplayName("Charms are fast, mana-hungry burst skirmishers (high surcharge >= 2.0x, fast cast <= 8t)")
     void powerOutrunsItsOwnCost() {
         List<ElementCharmTier> ladder = walk();
-        double previousRatio = 0.0;
+        double previousMana = 0.0;
+        double previousPower = 0.0;
 
         for (ElementCharmTier tier : ladder) {
-            double ratio = tier.getPowerMultiplier() / tier.getManaCostMultiplier();
-            assertTrue(ratio > previousRatio,
-                    tier + " returns " + ratio + " damage per point of mana, which is no better than the "
-                            + "rung below it (" + previousRatio + ") -- the upgrade costs more and pays no "
-                            + "better for it");
-            previousRatio = ratio;
+            assertTrue(tier.getManaCostMultiplier() > previousMana,
+                    tier + " must burn strictly more mana than the rung below it");
+            assertTrue(tier.getPowerMultiplier() > previousPower,
+                    tier + " must grant strictly more power than the rung below it");
+            previousMana = tier.getManaCostMultiplier();
+            previousPower = tier.getPowerMultiplier();
         }
 
-        // And the surcharge has to be a real one at the top, not a rounding gesture: an upgrade that costs
-        // 1% more mana for 75% more damage is a discount wearing a surcharge's clothes.
-        assertTrue(ElementCharmTier.MASTERWORK.getManaCostMultiplier()
-                        >= ElementCharmTier.BASIC.getManaCostMultiplier() * 1.25,
-                "MASTERWORK costs only " + ElementCharmTier.MASTERWORK.getManaCostMultiplier()
-                        + "x the baseline mana, which is not a commitment the player has to plan around");
+        // Intentional v3.2.0 3-archetype separation: Charms stay fast (<= 8t) and very mana-hungry
+        // (>= 2.0x at Masterwork) so upgrading to Sigils is strongly rewarded for AoE efficiency.
+        assertTrue(ElementCharmTier.MASTERWORK.getManaCostMultiplier() >= 2.0,
+                "MASTERWORK mana multiplier must stay >= 2.0x to preserve Charm vs Sigil identity");
+        assertTrue(ElementCharmTier.MASTERWORK.getCastTimeBonusTicks() <= 8,
+                "MASTERWORK Charm must stay fast (<= 8 ticks) compared to Sigils (16-22 ticks)");
     }
 
     /**

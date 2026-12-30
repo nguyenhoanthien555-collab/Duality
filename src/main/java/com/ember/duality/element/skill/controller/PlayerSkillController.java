@@ -342,6 +342,15 @@ public final class PlayerSkillController {
      * to describe something other than what the player spent, which is precisely the defect this path
      * exists to prevent.
      */
+    /** Fraction of charged mana returned when a channel ends without resolving. */
+    public static double refundRatioFor(@Nonnull ElementSkill skill, @Nonnull String reason) {
+        if (skill.getId().getPath().endsWith("_ritual")
+                && reason != null && reason.startsWith("Interrupted:")) {
+            return 0.50;
+        }
+        return 1.0;
+    }
+
     public static void refundChannelCost(@Nonnull LivingEntity caster, @Nonnull ElementSkill skill,
                                         @Nonnull String reason) {
         if (!(caster instanceof ServerPlayer player)) return;
@@ -354,10 +363,17 @@ public final class PlayerSkillController {
                     player.getUUID(), skill.getId(), reason);
             return;
         }
+        double ratio = refundRatioFor(skill, reason);
+        double refunded = recorded * ratio;
         // setCurrentMana clamps to the pool, so a refund arriving after regen cannot overfill it.
-        state.setCurrentMana(state.getCurrentMana() + recorded);
-        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana={} reason={}",
-                player.getUUID(), skill.getId(), recorded, reason);
+        state.setCurrentMana(state.getCurrentMana() + refunded);
+        if (ratio < 1.0) {
+            player.displayClientMessage(
+                    Component.translatable("message.duality.ritual.interrupted_backlash",
+                            (int) Math.round(refunded)), true);
+        }
+        Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=CHANNEL_REFUND player={} skill={} mana={} ratio={} reason={}",
+                player.getUUID(), skill.getId(), refunded, ratio, reason);
         syncToClient(player);
     }
 

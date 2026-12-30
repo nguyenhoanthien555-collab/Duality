@@ -1,15 +1,15 @@
 {
   "id": "duality:storm_sigil",
   "display_name": "Storm Sigil",
-  "description": "Forks a crisp thunderhead discharge into every foe in front of you.",
+  "description": "Inscribes a voltaic arc that shocks, slows, reveals, and weakens enemies in front.",
   "element_id": "duality:lightning",
-  "cooldown_ticks": 84,
-  "cast_time_ticks": 14,
-  "mana_cost": 52.0,
+  "cooldown_ticks": 105,
+  "cast_time_ticks": 20,
+  "mana_cost": 54.0,
   "stamina_cost": 0.0,
-  "range": 16.0,
+  "range": 17.0,
   "radius": 0.0,
-  "base_damage": 29.0,
+  "base_damage": 22.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,12 +21,30 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 29.0
+      "value": 22.5
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 60,
+      "intensity": 1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:glowing",
+      "duration": 120,
+      "intensity": 0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 80,
+      "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:lightning",
-      "duration": 220,
+      "duration": 200,
       "intensity": 2
     },
     {

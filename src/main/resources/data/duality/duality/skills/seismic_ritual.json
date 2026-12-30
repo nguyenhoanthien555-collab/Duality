@@ -1,56 +1,68 @@
 {
   "id": "duality:seismic_ritual",
   "display_name": "Seismic Ritual",
-  "description": "Fractures bedrock across the domain, delivering heavy aftershock slams for 7 seconds.",
+  "description": "Ruptures tectonic faultlines beneath towering stone monoliths, shattering all resistance.",
   "element_id": "duality:earth",
-  "cooldown_ticks": 270,
-  "cast_time_ticks": 52,
-  "mana_cost": 70.0,
+  "cooldown_ticks": 780,
+  "cast_time_ticks": 84,
+  "mana_cost": 148.0,
   "stamina_cost": 0.0,
-  "range": 14.0,
-  "radius": 8.0,
-  "base_damage": 35.0,
+  "range": 16.0,
+  "radius": 9.5,
+  "base_damage": 52.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "duality:element_earth_impact",
+  "sound_id": "duality:element_ritual_earth_cataclysm",
   "particle_id": "minecraft:crit",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 35.0
+      "value": 52.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 140,
+      "intensity": 2
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:mining_fatigue",
+      "duration": 140,
+      "intensity": 1
     },
     {
       "type": "KNOCKBACK",
-      "value": 1.8
+      "value": 2.2
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:earth",
-      "duration": 360,
+      "duration": 400,
       "intensity": 3
     },
     {
       "type": "PARTICLE",
       "particle": "minecraft:crit",
-      "count": 20
+      "count": 22
     }
   ],
   "field": {
-    "duration_ticks": 140,
+    "duration_ticks": 160,
     "interval_ticks": 20,
-    "radius": 6.5,
+    "radius": 8.0,
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 5.5
+        "value": 6.0
       },
       {
         "type": "KNOCKBACK",
-        "value": 1.1
+        "value": 1.0
       },
       {
         "type": "APPLY_ELEMENT",

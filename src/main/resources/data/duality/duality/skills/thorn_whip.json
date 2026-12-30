@@ -3,13 +3,13 @@
   "display_name": "Thorn Whip",
   "description": "Lashes out with a vine of razor thorns, pulling the target closer and applying Nature affliction.",
   "element_id": "duality:nature",
-  "cooldown_ticks": 30,
+  "cooldown_ticks": 32,
   "cast_time_ticks": 0,
-  "mana_cost": 18.0,
+  "mana_cost": 22.0,
   "stamina_cost": 0.0,
   "range": 14.0,
   "radius": 1.5,
-  "base_damage": 9.0,
+  "base_damage": 7.5,
   "is_projectile": true,
   "is_instant": true,
   "friendly_fire": false,
@@ -25,7 +25,7 @@
     },
     {
       "type": "DAMAGE",
-      "value": 9.0
+      "value": 7.5
     },
     {
       "type": "APPLY_ELEMENT",
@@ -34,5 +34,9 @@
       "intensity": 1
     }
   ],
-  "tags": ["offense", "nature", "projectile"]
+  "tags": [
+    "offense",
+    "nature",
+    "projectile"
+  ]
 }

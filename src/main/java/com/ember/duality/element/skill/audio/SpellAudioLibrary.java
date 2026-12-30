@@ -25,6 +25,7 @@ public final class SpellAudioLibrary {
 
     private static final String SIGIL_CHIME = "duality:element_sigil_chime";
     private static final String RITUAL_UNDERTONE = "duality:element_ritual_undertone";
+    private static final String RITUAL_INCANTATION = "duality:element_ritual_incantation";
 
     private SpellAudioLibrary() {}
 
@@ -63,16 +64,19 @@ public final class SpellAudioLibrary {
                 cue(release, 0.62f, 1.00f),
                 cue(SIGIL_CHIME, 0.34f, chimePitch));
 
-        // Ritual: deeper charge + undertone, broader impact release + undertone + chime, quiet pulse.
+        // Ritual: ominous incantation build-up; monumental bespoke cataclysm release.
+        String cataclysm = "duality:element_ritual_" + slug + "_cataclysm";
         put(element, SpellAudioTier.RITUAL, Moment.CHARGE,
-                cue(charge, 0.38f, 0.86f),
-                cue(RITUAL_UNDERTONE, 0.32f, undertonePitch));
+                cue(charge, 0.45f, 0.84f),
+                cue(RITUAL_INCANTATION, 0.52f, undertonePitch),
+                cue(RITUAL_UNDERTONE, 0.38f, undertonePitch * 0.90f));
         put(element, SpellAudioTier.RITUAL, Moment.RELEASE,
-                cue(impact, 0.70f, 0.95f),
-                cue(RITUAL_UNDERTONE, 0.50f, undertonePitch * 0.94f),
-                cue(SIGIL_CHIME, 0.30f, chimePitch * 0.85f));
+                cue(cataclysm, 0.85f, 1.00f),
+                cue(RITUAL_UNDERTONE, 0.68f, undertonePitch * 0.88f),
+                cue(SIGIL_CHIME, 0.40f, chimePitch * 0.82f),
+                cue(impact, 0.58f, 0.90f));
         put(element, SpellAudioTier.RITUAL, Moment.PULSE,
-                cue(charge, 0.20f, 0.84f));
+                cue(charge, 0.24f, 0.82f));
     }
 
     @Nullable

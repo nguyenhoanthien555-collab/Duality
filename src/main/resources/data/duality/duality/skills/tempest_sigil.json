@@ -1,15 +1,15 @@
 {
   "id": "duality:tempest_sigil",
   "display_name": "Tempest Sigil",
-  "description": "Sweeps a slicing gale cone ahead, pushing enemies back with crisp wind blades.",
+  "description": "Inscribes a shearing cyclone fan that lifts, slows, and scatters enemies ahead.",
   "element_id": "duality:wind",
-  "cooldown_ticks": 46,
-  "cast_time_ticks": 10,
-  "mana_cost": 34.0,
+  "cooldown_ticks": 68,
+  "cast_time_ticks": 16,
+  "mana_cost": 40.0,
   "stamina_cost": 0.0,
-  "range": 14.0,
+  "range": 16.0,
   "radius": 0.0,
-  "base_damage": 17.5,
+  "base_damage": 15.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,11 +21,23 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 17.5
+      "value": 15.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:levitation",
+      "duration": 30,
+      "intensity": 0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 80,
+      "intensity": 0
     },
     {
       "type": "KNOCKBACK",
-      "value": 0.75
+      "value": 1.15
     },
     {
       "type": "APPLY_ELEMENT",
@@ -35,8 +47,8 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:sweep_attack",
-      "count": 8
+      "particle": "minecraft:cloud",
+      "count": 14
     }
   ],
   "tags": [

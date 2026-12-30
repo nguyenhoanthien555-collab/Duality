@@ -1,38 +1,50 @@
 {
   "id": "duality:solar_ritual",
   "display_name": "Solar Ritual",
-  "description": "Raises a dawn sanctuary for 7 seconds that sears and marks enemies while purging Darkness and Wither from allies.",
+  "description": "Casts down an orbital lance of dawn that judges enemies and purifies allies inside.",
   "element_id": "duality:light",
-  "cooldown_ticks": 310,
-  "cast_time_ticks": 50,
-  "mana_cost": 76.0,
+  "cooldown_ticks": 820,
+  "cast_time_ticks": 78,
+  "mana_cost": 152.0,
   "stamina_cost": 0.0,
-  "range": 14.0,
-  "radius": 9.0,
-  "base_damage": 36.0,
+  "range": 16.0,
+  "radius": 10.5,
+  "base_damage": 55.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
-  "sound_id": "duality:element_light_impact",
+  "sound_id": "duality:element_ritual_light_cataclysm",
   "particle_id": "minecraft:end_rod",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 36.0
+      "value": 55.0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:blindness",
+      "duration": 120,
+      "intensity": 0
     },
     {
       "type": "STATUS",
       "status": "minecraft:glowing",
-      "duration": 260,
+      "duration": 200,
       "intensity": 0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:weakness",
+      "duration": 140,
+      "intensity": 1
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:light",
-      "duration": 360,
+      "duration": 400,
       "intensity": 3
     },
     {
@@ -44,16 +56,16 @@
   "field": {
     "duration_ticks": 140,
     "interval_ticks": 20,
-    "radius": 7.5,
+    "radius": 8.5,
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 5.5
+        "value": 6.0
       },
       {
         "type": "STATUS",
         "status": "minecraft:glowing",
-        "duration": 160,
+        "duration": 80,
         "intensity": 0
       },
       {

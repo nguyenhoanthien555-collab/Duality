@@ -165,16 +165,16 @@ class RitualSkillDefinitionTest {
             ElementSkill sigil = skill(row.sigil());
 
             assertFalse(ritual.isInstant(), row.ritual() + " is instant, so it never channels at all");
-            assertTrue(ritual.getCastTimeTicks() >= 38 && ritual.getCastTimeTicks() <= 52,
+            assertTrue(ritual.getCastTimeTicks() >= 65 && ritual.getCastTimeTicks() <= 85,
                     row.ritual() + " cast time " + ritual.getCastTimeTicks() + " is outside the v3.2.0 Ritual window");
             assertTrue(ritual.getCastTimeTicks() > sigil.getCastTimeTicks() * 2,
                     row.ritual() + " does not channel meaningfully longer than " + row.sigil());
             assertTrue(ritual.getManaCost() > sigil.getManaCost(),
                     row.ritual() + " costs no more mana than " + row.sigil());
-            assertTrue(ritual.getManaCost() <= 100.0,
-                    row.ritual() + " costs more than a full mana pool, so it could never be cast");
-            assertTrue(ritual.getCooldownTicks() > sigil.getCooldownTicks() * 2,
-                    row.ritual() + " comes back nearly as fast as " + row.sigil());
+            assertTrue(ritual.getManaCost() >= 130.0 && ritual.getManaCost() <= 160.0,
+                    row.ritual() + " mana " + ritual.getManaCost() + " outside all-in Ritual window (130..160)");
+            assertTrue(ritual.getCooldownTicks() >= 600 && ritual.getCooldownTicks() > sigil.getCooldownTicks() * 2,
+                    row.ritual() + " comes back too fast for an all-in Ritual: " + ritual.getCooldownTicks());
             assertTrue(ritual.isInterruptible(),
                     row.ritual() + " cannot be interrupted, which the brief allows only with a stated reason");
         }
@@ -192,12 +192,11 @@ class RitualSkillDefinitionTest {
             double ratio = ritual.getBaseDamage() / sigil.getBaseDamage();
             // A floor as well as a ceiling since Phase 2.5: raising the Sigils closed this gap, and a
             // Ritual only a few points above a Sigil it channels five times as long for is not a tier.
-            assertTrue(ratio >= 1.3,
+            assertTrue(ratio >= 1.8,
                     row.ritual() + " hits only " + ratio + "x " + row.sigil() + " for several times the"
                             + " channel, mana and cooldown, so the tier above is not worth reaching");
-            assertTrue(ratio < 3.0,
-                    row.ritual() + " release damage is " + ratio + "x its Sigil, which is the multiplier"
-                            + " the tier is explicitly not allowed to be");
+            assertTrue(ratio < 4.0,
+                    row.ritual() + " release damage is " + ratio + "x its Sigil, exceeding the cataclysm band");
             assertTrue(ritual.hasField(),
                     row.ritual() + " has no field, so its only difference from a Sigil would be numbers");
         }
@@ -376,7 +375,7 @@ class RitualSkillDefinitionTest {
             ElementSkill sigil = skill(row.sigil());
             assertEquals(row.element(), sigil.getElementId(), row.sigil() + " changed element");
             assertFalse(sigil.isInstant(), row.sigil() + " stopped channelling");
-            assertTrue(sigil.getCastTimeTicks() >= 10 && sigil.getCastTimeTicks() <= 14,
+            assertTrue(sigil.getCastTimeTicks() >= 16 && sigil.getCastTimeTicks() <= 22,
                     row.sigil() + " cast time moved out of the v3.2.0 Sigil window: " + sigil.getCastTimeTicks());
             assertFalse(sigil.hasField(),
                     row.sigil() + " gained a field, which is the Ritual tier's own mechanic");

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " E ",
+    "ECE",
+    "ETE"
+  ],
+  "key": {
+    "E": {
+      "item": "duality:greater_essence"
+    },
+    "C": {
+      "item": "duality:superior_lightning_charm"
+    },
+    "T": {
+      "item": "duality:titanium_plate"
+    }
+  },
+  "result": {
+    "item": "duality:masterwork_lightning_charm",
+    "count": 1
+  }
+}

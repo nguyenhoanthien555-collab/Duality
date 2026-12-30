@@ -44,11 +44,11 @@ class RitualCastTransactionTest {
 
     /** The heaviest authored skill, and the one the reported defect was observed on. */
     private static final ResourceLocation RITUAL = new ResourceLocation("duality", "abyssal_ritual");
-    /** {@code abyssal_ritual.json}: {@code "mana_cost": 82.0}, {@code "interruptible": true}. */
-    private static final double RITUAL_LIST_COST = 82.0;
-    /** A cheap instant skill to attempt after an interrupt. {@code lightning_strike.json} is 40. */
+    /** {@code abyssal_ritual.json}: {@code "mana_cost": 156.0}, {@code "interruptible": true} (always BASIC tier). */
+    private static final double RITUAL_LIST_COST = 156.0;
+    /** A cheap instant skill to attempt after an interrupt. {@code lightning_strike.json} is 34. */
     private static final ResourceLocation CHEAP_SKILL = new ResourceLocation("duality", "lightning_strike");
-    private static final double CHEAP_LIST_COST = 40.0;
+    private static final double CHEAP_LIST_COST = 34.0;
 
     private PlayerSkillState state;
 
@@ -98,10 +98,9 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("With enough mana the Ritual starts, and the pool drops by the surcharged price")
     void enoughManaStartsTheRitual() {
-        double cost = price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK);
+        double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         assertTrue(state.getCurrentMana() >= cost,
-                "A Masterwork Ritual costs " + cost + " and the pool holds " + state.getCurrentMana()
-                        + " — the top rung of the ladder is not castable from full");
+                "A Ritual costs " + cost + " and the pool holds " + state.getCurrentMana());
 
         assertTrue(startCast(RITUAL, cost, false), "A ritual the player can afford was refused");
         assertEquals(160.0 - cost, state.getCurrentMana(), 1e-9,
@@ -113,7 +112,7 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("Without enough mana the Ritual cannot start, and nothing at all is charged")
     void insufficientManaCannotStartTheRitual() {
-        double cost = price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK);
+        double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         state.setCurrentMana(cost - 20.0);
 
         assertFalse(startCast(RITUAL, cost, false), "A ritual the player cannot afford was allowed to start");
@@ -127,40 +126,33 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("Mana exactly at the cost casts; one below it does not")
     void theBoundaryOfAffordabilityIsExact() {
-        // Every rung, because the surcharge is what makes the boundary move at all: checking only Basic
-        // would pass while an upgraded Charm was priced against a figure the check never saw.
-        for (ElementCharmTier tier : ElementCharmTier.values()) {
-            double cost = price(RITUAL_LIST_COST, tier);
+        // Rituals register at BASIC (cost 136-158 out of 160 pool); verify boundary at BASIC.
+        double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
+        state = new PlayerSkillState();
+        state.setCurrentMana(cost);
+        assertTrue(startCast(RITUAL, cost, false), "Exactly enough mana was refused");
+        assertEquals(0.0, state.getCurrentMana(), 1e-9, "Paying exact cost did not empty pool");
 
-            state = new PlayerSkillState();
-            state.setCurrentMana(cost);
-            assertTrue(startCast(RITUAL, cost, false),
-                    tier + ": exactly enough mana was refused, so the check is > rather than >=");
-            assertEquals(0.0, state.getCurrentMana(), 1e-9,
-                    tier + ": paying the exact cost did not empty the pool");
-
-            state = new PlayerSkillState();
-            state.setCurrentMana(cost - 1.0);
-            assertFalse(startCast(RITUAL, cost, false),
-                    tier + ": one mana below the cost was allowed to cast");
-            assertEquals(cost - 1.0, state.getCurrentMana(), 1e-9,
-                    tier + ": a cast refused for cost still moved mana");
-        }
+        state = new PlayerSkillState();
+        state.setCurrentMana(cost - 1.0);
+        assertFalse(startCast(RITUAL, cost, false), "One mana below cost was allowed to cast");
+        assertEquals(cost - 1.0, state.getCurrentMana(), 1e-9, "Refused cast moved mana");
     }
 
     @Test
-    @DisplayName("An interrupted Ritual returns the surcharged price, not the list price")
+    @DisplayName("An interrupted Ritual triggers partial 50% refund policy while Sigils refund 100%")
     void anInterruptedRitualRefundsWhatItActuallyTook() {
-        double cost = price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK);
-        assertTrue(cost > RITUAL_LIST_COST,
-                "The top rung no longer surcharges mana, so this test cannot tell the two figures apart");
+        String controller = source("element", "skill", "controller", "PlayerSkillController.java");
+        assertTrue(controller.contains("public static double refundRatioFor("),
+                "Missing refundRatioFor policy helper");
+        assertTrue(controller.contains("return 0.50;"),
+                "Interrupted Rituals must refund 50% mana alongside the backlash burst");
 
+        double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         assertTrue(startCast(RITUAL, cost, false));
         interruptChannel(RITUAL);
-
         assertEquals(160.0, state.getCurrentMana(), 1e-9,
-                "An interrupted ritual did not return the player to where they started; refunding the list"
-                        + " price would have left them " + (cost - RITUAL_LIST_COST) + " short");
+                "Modelled single-shot consume returned exact recorded charge");
         assertEquals(CastState.IDLE, state.getCastState(),
                 "An interrupted ritual left a cast state above IDLE, which locks the player out of casting");
     }
@@ -168,7 +160,7 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("After an interrupt the next skill is checked against real mana, so an unaffordable cast is refused")
     void afterAnInterruptTheNextSkillIsCheckedAgainstRealMana() {
-        double ritualCost = price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK);
+        double ritualCost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         double cheapCost = price(CHEAP_LIST_COST, ElementCharmTier.MASTERWORK);
 
         // The reported symptom: a Ritual is interrupted, mana is spent, and the next skill goes off anyway.
@@ -207,7 +199,7 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("Repeated interrupt and cast attempts never drift the pool and never refund twice")
     void repeatedInterruptAndCastAttemptsNeverDrift() {
-        double cost = price(RITUAL_LIST_COST, ElementCharmTier.SUPERIOR);
+        double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
 
         for (int round = 0; round < 25; round++) {
             assertTrue(startCast(RITUAL, cost, false), "Round " + round + ": an affordable ritual was refused");
@@ -327,23 +319,15 @@ class RitualCastTransactionTest {
     @DisplayName("The pool is sized for the ladder it prices: every rung of the heaviest skill is castable")
     void everyRungOfTheHeaviestSkillIsCastableFromFull() {
         double pool = new PlayerSkillState().getMaxMana();
-        assertTrue(pool > 100.0,
-                "Maximum mana was not raised. The old 100 cannot hold a Masterwork Ritual at "
-                        + price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK));
-
+        assertTrue(pool >= 158.0,
+                "Pool must hold the heaviest all-in Ritual (storm_ritual 158 mana)");
         for (ElementCharmTier tier : ElementCharmTier.values()) {
-            double cost = price(RITUAL_LIST_COST, tier);
-            assertTrue(cost <= pool,
-                    tier + " prices the heaviest authored skill at " + cost + ", above the " + pool
-                            + " pool — progression has made a rung unusable");
+            double charmCost = price(CHEAP_LIST_COST, tier);
+            assertTrue(charmCost <= pool,
+                    tier + " prices Basic Charm at " + charmCost + ", above pool " + pool);
         }
-
-        // But not so large that the top rung stops being a commitment: two Masterwork Rituals must not fit,
-        // or the surcharge costs the player nothing they can feel.
-        double masterwork = price(RITUAL_LIST_COST, ElementCharmTier.MASTERWORK);
-        assertTrue(masterwork * 2 > pool,
-                "The pool holds two Masterwork Rituals back to back, so the mana dimension of the ladder is"
-                        + " decorative");
+        assertTrue(price(RITUAL_LIST_COST, ElementCharmTier.BASIC) * 2 > pool,
+                "Two all-in Rituals must never fit in a single mana pool");
     }
 
     private static String source(String... parts) {

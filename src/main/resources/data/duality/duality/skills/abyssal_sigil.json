@@ -1,15 +1,15 @@
 {
   "id": "duality:abyssal_sigil",
   "display_name": "Abyssal Sigil",
-  "description": "Steeps a wide circle in void rot, inflicting Wither and shrouding enemies in Darkness.",
+  "description": "Inscribes an abyssal rift that withers, blinds, and traps every enemy inside.",
   "element_id": "duality:darkness",
-  "cooldown_ticks": 86,
-  "cast_time_ticks": 14,
-  "mana_cost": 54.0,
+  "cooldown_ticks": 110,
+  "cast_time_ticks": 22,
+  "mana_cost": 56.0,
   "stamina_cost": 0.0,
   "range": 14.0,
-  "radius": 6.0,
-  "base_damage": 27.0,
+  "radius": 6.5,
+  "base_damage": 21.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
@@ -21,29 +21,35 @@
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 27.0
+      "value": 21.0
     },
     {
       "type": "STATUS",
       "status": "minecraft:wither",
-      "duration": 100,
+      "duration": 90,
       "intensity": 1
     },
     {
       "type": "STATUS",
       "status": "minecraft:darkness",
-      "duration": 60,
+      "duration": 90,
       "intensity": 0
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:slowness",
+      "duration": 80,
+      "intensity": 1
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:darkness",
-      "duration": 260,
+      "duration": 280,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:reverse_portal",
+      "particle": "minecraft:portal",
       "count": 14
     }
   ],

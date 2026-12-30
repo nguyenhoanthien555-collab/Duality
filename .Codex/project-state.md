@@ -1,10 +1,15 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 22:58 +07:00
+**Last Updated:** 2026-12-30 23:25 +07:00
 **Version:** **`3.2.0`** (`mod_version=3.2.0`, network protocol **`19`** / `32` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.2.0.jar` (**19,012,998 bytes**, reobfuscated 2026-12-30 22:57:02 +07:00)
-**Tests:** JUnit **`2,065` tests (`2,046` passed, `19` skipped, `0` failures, `0` errors)**; `Gemini Neon (Medium)` audit: **7/7 fixed**; headless visual audits (`v35_bloodfire_aegis_3d_check.png`, `v35_tridents_contact_sheet.png`, `v35_sigils_rituals_contact_sheet.png`, zero OS focus stolen) **PASS**; live `runClientSolo` (`-I refmap-init.gradle`) **BOOT OK** (`Sound engine started`, `FPS=60`, `0` mod errors).
+**Build:** `build/libs/duality-3.2.0.jar` (**20,316,573 bytes**, reobfuscated 2026-12-30 23:25:04 +07:00)
+**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**; headless 3D trident audit (`v36_tridents_3d_all9.png`, `v36_tridents_anim_check.png`) + prior v3.2.0 visual audits **PASS**; `Gemini Neon (Medium)` audit: **7/7 fixed**.
+
+## Active Systems (v3.2.0 Post-Hotfix Delta)
+- **True 3D Primordial Tridents (10 Sculpted Models):** `tools/trident/redesign_trident_models.py` (`456–588` tris, 7 non-overlapping `512×512` UV islands, outward normals), `tools/textures/redesign_tridents.py` (10 smooth material atlases + 10 RGBA glowmaps + 9 animated `32×192` icons), `tools/trident/polish_trident_animations.py` (fixed `PRONG_L/R` flare sign & tip-joint locks), `TridentClientAnimBridge` (dedicated-server safe), `TridentRenderTypes` (additive bone-tree glow), diagonal `gui` pose (`[-45°]`).
+- **Voidforged Aegis 1P/3P Guard Pose Fix:** `AegisClientAnimBridge` (`ThreadLocal<Boolean>`), `VoidforgedAegisItem` `block` transition `2t`, `VoidforgedAegisGeoRenderer` center-pivoted `1P_RH/LH` & `3P_RH/LH` blends relative to pinned `voidforged_aegis.json`.
+- **3-Archetype Spell Chain, Rebalance & AAA Rituals:** 9 JEI `masterwork_<el>_charm.json` recipes completing `superior → masterwork → sigil → ritual` (27/27 valid); `ElementCharmTier` & 27 skill JSONs rebalanced (Charms fast/mana-hungry, Sigils AoE/multi-debuff w/ `abyssal_sigil` `280t` aura, Rituals `136–158` mana / `66–84t` cast / `31–44s` CD / `0/72` Pareto dominance); Ritual interrupt backlash (`50%` mana refund, non-lethal `<= 2.0F` recoil, `4.5b` non-griefing magic shockwave); `RitualCameraShake` (gentle, separate from `CameraImpulseRenderer`); reworked `SigilRitualVfxRenderer` (sky channeling arrays + 9 bespoke cataclysms incl. Megumin Fire sky pillar); 11 new mono `44.1 kHz` Ogg Vorbis SFX (`tools/audio/generate_ritual_aaa_sfx.py`, registered in `ModSounds`, `sounds.json`, `SoundRegistryIntegrityTest`, `SpellAudioLibrary`); 9 Ritual tooltips prefixed `§6Ritual.`.
 
 ## Active Systems (v3.2.0 Delta over v3.1.0)
 - **Eclipse Blade Sword Qi Cleanup:** Pure single crescent slash (+ Stage III T3 `Song Ảnh` echo & wall-cleave sparks); removed ground smoke/dust, wake particles, and extra muzzle `KIND_COMBO_ARC` / `KIND_PARRY_CLASH` broadcasts. `EclipseBladeItem.isDetonatableTarget` excludes `AbstractVillager`, tamed `TamableAnimal`, and tamed `AbstractHorse` while keeping `IronGolem` hittable.

@@ -305,19 +305,12 @@ public class VoidforgedAegisItem extends ShieldItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 3, this::aegisAnimation)
+        controllers.add(new AnimationController<>(this, "main", 2, this::aegisAnimation)
                 .triggerableAnim("parry_pulse", ANIM_PARRY_PULSE));
     }
 
     private PlayState aegisAnimation(AnimationState<VoidforgedAegisItem> state) {
-        boolean blocking = false;
-        net.minecraft.world.entity.Entity entity = state.getData(software.bernie.geckolib.constant.DataTickets.ENTITY);
-        ItemStack stack = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
-        if (entity instanceof LivingEntity living && living.isUsingItem() && stack != null
-                && living.getUseItem() == stack) {
-            blocking = true;
-        }
-        state.setAndContinue(blocking ? ANIM_BLOCK : ANIM_IDLE);
+        state.setAndContinue(AegisClientAnimBridge.isBlocking() ? ANIM_BLOCK : ANIM_IDLE);
         return PlayState.CONTINUE;
     }
 

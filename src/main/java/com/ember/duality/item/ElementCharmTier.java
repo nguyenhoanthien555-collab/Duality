@@ -50,10 +50,10 @@ import java.util.Locale;
  */
 public enum ElementCharmTier {
     BASIC(0, 1.00, 1.00, 1.00, 1.00, 0),
-    IMPROVED(1, 1.15, 0.94, 1.10, 1.15, 4),
-    ADVANCED(2, 1.30, 0.88, 1.22, 1.32, 8),
-    SUPERIOR(3, 1.45, 0.82, 1.34, 1.52, 12),
-    MASTERWORK(4, 1.60, 0.75, 1.45, 1.75, 16);
+    IMPROVED(1, 1.12, 0.94, 1.25, 1.10, 2),
+    ADVANCED(2, 1.24, 0.88, 1.55, 1.22, 4),
+    SUPERIOR(3, 1.36, 0.82, 1.90, 1.34, 6),
+    MASTERWORK(4, 1.48, 0.76, 2.30, 1.48, 8);
 
     private final int intensityBonus;
     private final double durationMultiplier;

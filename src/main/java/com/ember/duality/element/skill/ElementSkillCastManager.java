@@ -201,6 +201,10 @@ public final class ElementSkillCastManager {
         com.ember.duality.element.skill.controller.PlayerSkillController.refundChannelCost(
                 cast.caster(), cast.skill(), reason);
 
+        if (cast.skill().getId().getPath().endsWith("_ritual") && reason.startsWith("Interrupted:")) {
+            triggerRitualInterruptBacklash(cast);
+        }
+
         ElementSkillResult result = ElementSkillResult.failure(reason);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
                 new ElementSkillEvents.SkillFinishedEvent(cast.skill(), cast.context(), result)
@@ -362,6 +366,52 @@ public final class ElementSkillCastManager {
         }
 
         ParticleEffect.emitBurst(serverLevel, cast.skill().getParticleId(), x, y, z, 1, 0.0, 0.0);
+    }
+
+    /** Non-griefing magic backlash burst when a Ritual channel is broken by damage. */
+    private static void triggerRitualInterruptBacklash(@Nonnull ActiveCast cast) {
+        LivingEntity caster = cast.caster();
+        if (!(caster.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
+            return;
+        }
+        double cx = caster.getX();
+        double cy = caster.getY() + caster.getBbHeight() * 0.5;
+        double cz = caster.getZ();
+
+        // Mild non-lethal recoil on caster (never kills).
+        if (caster.isAlive() && caster.getHealth() > 2.5F) {
+            float recoil = Math.min(2.0F, Math.max(0.0F, caster.getHealth() - 2.0F));
+            if (recoil > 0.0F) {
+                caster.setHealth(caster.getHealth() - recoil);
+            }
+        }
+
+        // Non-griefing radial shockwave damaging & pushing back nearby hostile mobs only.
+        net.minecraft.world.phys.AABB box = caster.getBoundingBox().inflate(4.5, 2.5, 4.5);
+        for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != caster && e.isAlive()
+                        && (caster instanceof net.minecraft.world.entity.player.Player p
+                            ? com.ember.duality.item.WeaponTargeting.isHostile(p, e)
+                            : e instanceof net.minecraft.world.entity.monster.Enemy))) {
+            if (target.distanceToSqr(caster) > 4.5 * 4.5) continue;
+            net.minecraft.world.damagesource.DamageSource src = serverLevel.damageSources().indirectMagic(null, caster);
+            com.ember.duality.item.DualityDamageTypes.through(target, src, 4.0F);
+            double dx = target.getX() - cx;
+            double dz = target.getZ() - cz;
+            double len = Math.max(0.001, Math.hypot(dx, dz));
+            target.push((dx / len) * 0.70, 0.25, (dz / len) * 0.70);
+            target.hurtMarked = true;
+        }
+
+        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+                cx, cy, cz, 2, 0.4, 0.3, 0.4, 0.0);
+        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT,
+                cx, cy, cz, 10, 0.9, 0.6, 0.9, 0.18);
+        serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                cx, cy, cz, 10, 0.8, 0.4, 0.8, 0.12);
+        serverLevel.playSound(null, cx, cy, cz,
+                com.ember.duality.registry.ModSounds.ELEMENT_RITUAL_BACKLASH.get(),
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.90F, 1.0F);
     }
 
     public static void clearAll() {

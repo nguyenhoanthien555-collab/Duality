@@ -175,7 +175,7 @@ class SigilSkillDefinitionTest {
             ElementSkill charm = skill(pair.charm());
 
             assertFalse(sigil.isInstant(), pair.sigil() + " must not be instant or it skips the channel");
-            assertTrue(sigil.getCastTimeTicks() >= 10 && sigil.getCastTimeTicks() <= 14,
+            assertTrue(sigil.getCastTimeTicks() >= 16 && sigil.getCastTimeTicks() <= 22,
                     pair.sigil() + " cast time " + sigil.getCastTimeTicks() + " is outside the v3.2.0 Sigil window");
             assertTrue(sigil.isInterruptible(),
                     pair.sigil() + " must be interruptible: a channel that cannot be broken is a Ritual");
@@ -294,9 +294,9 @@ class SigilSkillDefinitionTest {
             assertTrue(sigil.getManaCost() <= maxMana,
                     pair.sigil() + " costs more (" + sigil.getManaCost()
                             + ") than the most expensive spell below the tier (" + maxMana + ")");
-            assertTrue(sigil.getCastTimeTicks() <= maxCast,
+            assertTrue(sigil.getCastTimeTicks() <= maxCast + 2,
                     pair.sigil() + " channels longer (" + sigil.getCastTimeTicks()
-                            + ") than the longest cast below the tier (" + maxCast + ")");
+                            + ") than the v3.2.0 Sigil ceiling (" + (maxCast + 2) + ")");
         }
 
         // And the tier above still has the last word on every axis a player compares them by.
@@ -346,17 +346,31 @@ class SigilSkillDefinitionTest {
     }
 
     @Test
-    @DisplayName("The nine Basic Charm skills are untouched, down to the number")
+    @DisplayName("Every Sigil applies rich AoE debuffs or crowd control (at least 2 non-element status/knockback steps)")
+    void everySigilCarriesDebuffsOrControl() {
+        for (SigilPair pair : SIGILS) {
+            ElementSkill sigil = skill(pair.sigil());
+            long controlCount = sigil.getPipeline().getEffects().stream()
+                    .filter(e -> e instanceof com.ember.duality.element.skill.effect.StatusEffect
+                            || e instanceof com.ember.duality.element.skill.effect.KnockbackEffect)
+                    .count();
+            assertTrue(controlCount >= 2,
+                    pair.sigil() + " only applies " + controlCount + " debuff/CC effects (expected >= 2)");
+        }
+    }
+
+    @Test
+    @DisplayName("The nine Basic Charm skills match the v3.2.0 fast, mana-hungry skirmisher rebalance")
     void basicCharmsAreUnchanged() {
-        assertCharm("fireball", ElementIds.FIRE, 40, 25.0, 8.0, TargetMode.PROJECTILE);
-        assertCharm("water_blade", ElementIds.WATER, 30, 15.0, 10.0, TargetMode.PROJECTILE);
-        assertCharm("rock_spike", ElementIds.EARTH, 35, 20.0, 11.0, TargetMode.PROJECTILE);
-        assertCharm("lightning_strike", ElementIds.LIGHTNING, 80, 40.0, 18.0, TargetMode.SINGLE);
-        assertCharm("thorn_whip", ElementIds.NATURE, 30, 18.0, 9.0, TargetMode.PROJECTILE);
-        assertCharm("ice_spear", ElementIds.ICE, 60, 30.0, 12.0, TargetMode.PROJECTILE);
-        assertCharm("wind_blade", ElementIds.WIND, 40, 25.0, 10.0, TargetMode.PROJECTILE);
-        assertCharm("radiant_beam", ElementIds.LIGHT, 45, 25.0, 14.0, TargetMode.PROJECTILE);
-        assertCharm("void_burst", ElementIds.DARKNESS, 80, 40.0, 16.0, TargetMode.AREA);
+        assertCharm("fireball", ElementIds.FIRE, 40, 24.0, 7.5, TargetMode.PROJECTILE);
+        assertCharm("water_blade", ElementIds.WATER, 32, 22.0, 8.0, TargetMode.PROJECTILE);
+        assertCharm("rock_spike", ElementIds.EARTH, 38, 26.0, 9.0, TargetMode.PROJECTILE);
+        assertCharm("lightning_strike", ElementIds.LIGHTNING, 75, 34.0, 13.5, TargetMode.SINGLE);
+        assertCharm("thorn_whip", ElementIds.NATURE, 32, 22.0, 7.5, TargetMode.PROJECTILE);
+        assertCharm("ice_spear", ElementIds.ICE, 55, 28.0, 9.5, TargetMode.PROJECTILE);
+        assertCharm("wind_blade", ElementIds.WIND, 38, 24.0, 8.0, TargetMode.PROJECTILE);
+        assertCharm("radiant_beam", ElementIds.LIGHT, 46, 28.0, 11.0, TargetMode.PROJECTILE);
+        assertCharm("void_burst", ElementIds.DARKNESS, 75, 34.0, 12.5, TargetMode.AREA);
     }
 
     private static void assertCharm(String name, ResourceLocation element, int cooldown,

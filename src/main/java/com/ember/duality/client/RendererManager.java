@@ -95,6 +95,7 @@ public final class RendererManager {
         com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
         com.ember.duality.client.vfx.SpellCastAnimationController.clear();
         com.ember.duality.client.vfx.SigilRitualVfxRenderer.clear();
+        com.ember.duality.client.vfx.RitualCameraShake.clear();
         shutdownRenderers();
     }
 
@@ -113,6 +114,7 @@ public final class RendererManager {
             com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
             com.ember.duality.client.vfx.SpellCastAnimationController.clear();
             com.ember.duality.client.vfx.SigilRitualVfxRenderer.clear();
+            com.ember.duality.client.vfx.RitualCameraShake.clear();
             com.ember.duality.trident.client.TridentImpactVfxRenderer.clear();
         });
     }
