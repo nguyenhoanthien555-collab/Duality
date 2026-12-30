@@ -153,8 +153,11 @@ class CreativeTabCompletenessTest {
         assertTrue(iconMatcher.find(), "Could not find the tab icon declaration");
         String icon = iconMatcher.group(1);
 
+        // Strip staged JEI-discovery upgrade variants (LegendaryStage.upgrade(...)) so uniqueness checks
+        // apply to base item registrations while allowing Stage II/III previews in the tab.
+        String stripped = tab.replaceAll("LegendaryStage\\.upgrade\\([\\s\\S]*?\\)\\);", "");
         Map<String, Integer> occurrences = new LinkedHashMap<>();
-        Matcher named = Pattern.compile("ModItems\\.([A-Z0-9_]+)\\.get\\(\\)").matcher(tab);
+        Matcher named = Pattern.compile("ModItems\\.([A-Z0-9_]+)\\.get\\(\\)").matcher(stripped);
         while (named.find()) {
             occurrences.merge(named.group(1), 1, Integer::sum);
         }

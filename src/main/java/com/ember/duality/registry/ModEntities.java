@@ -180,6 +180,21 @@ public class ModEntities {
                             .build("arbiter")
             );
 
+    /**
+     * Real traveling horizontal Sword-Qi slash fired by the v3.1.0 Eclipse Blade (Tiers 1, 2, 3
+     * and Stage III Tier 3 Song Ảnh echo). Ephemeral — never saved to disk.
+     */
+    public static final RegistryObject<EntityType<com.ember.duality.eclipse.EclipseSwordQiEntity>> ECLIPSE_SWORD_QI =
+            ENTITY_TYPES.register("eclipse_sword_qi", () ->
+                    EntityType.Builder.<com.ember.duality.eclipse.EclipseSwordQiEntity>of(
+                                    com.ember.duality.eclipse.EclipseSwordQiEntity::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .clientTrackingRange(64)
+                            .updateInterval(1)
+                            .fireImmune()
+                            .build("eclipse_sword_qi")
+            );
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }

@@ -1,0 +1,27 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:sovereign_echo_heart"
+                        },
+                        {
+                            "item":  "duality:abyssal_forge_core"
+                        },
+                        {
+                            "item":  "duality:dragon_soul"
+                        },
+                        {
+                            "item":  "duality:prismatic_gem"
+                        }
+                    ],
+    "result":  {
+                   "stage":  3,
+                   "item":  "duality:aethernox_bow"
+               },
+    "input_weapon":  {
+                         "stage":  2,
+                         "item":  "duality:aethernox_bow"
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:aethernox_bow_forge"
+}

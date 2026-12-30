@@ -201,7 +201,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     /** Squared horizontal speed above which the run cycle replaces the walk cycle. */
     private static final double RUN_SPEED_SQR = 0.0225;
     /** Degrees of yaw change in one tick above which a standing dragon reads as turning. */
-    private static final float TURN_YAW_THRESHOLD = 1.5f;
+    private static final float TURN_YAW_THRESHOLD = 3.5f;
     /**
      * Squared horizontal speed above which the server calls the dragon moving. Only separates
      * {@code IDLE} from {@code MOVING} on the state axis; it is not a gameplay number and nothing reads
@@ -228,7 +228,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * runtime. Multiplying incoming damage by 0.30F stretches that pool to ~3,413 effective HP (plus
      * armor/toughness) without inflating attributes past vanilla limits.
      */
-    static final float DAMAGE_TAKEN_MULTIPLIER = 0.30F;
+    static final float DAMAGE_TAKEN_MULTIPLIER = 0.24F;
     /**
      * Cracked outer sculk armor multiplier while Resonance Shatter is active (4.5s after breaking
      * 100 sonic poise): raises incoming damage from 0.30F to 0.65F while still yielding to
@@ -359,12 +359,12 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 10000.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.3D)
-                .add(Attributes.ATTACK_DAMAGE, 30.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.35D)
+                .add(Attributes.ATTACK_DAMAGE, 36.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 1.5D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.ARMOR, 10.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
+                .add(Attributes.ARMOR, 14.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 10.0D)
                 .add(Attributes.FOLLOW_RANGE, 110.0D)
                 // Twice vanilla gravity for colossal body weight, paired with jump/buoyancy/step overrides.
                 .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D)
@@ -1242,6 +1242,43 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         }
         if (!shattered) {
             WardenDragonPresentation.onSonicRoarBisected(this, defender);
+        }
+    }
+
+    /**
+     * Handles Eclipse Blade v3.1.0 Sword-Qi Sonic Cleave (Trảm Thanh Ba):
+     * Tier 2 interrupts follow-up and deals +20 bonus poise; Tier 3 performs a full Sonic Bisect.
+     */
+    public void onSonicRoarCleaved(LivingEntity attacker, int qiTier, float counterDamage) {
+        if (this.level().isClientSide || !this.isAlive() || attacker == null) {
+            return;
+        }
+        if (qiTier >= 3) {
+            this.interruptPendingFollowUp();
+            boolean shattered = this.applySonicPoiseDamage(
+                    com.ember.duality.eclipse.EclipseMartialState.POISE_TIER3
+                            + com.ember.duality.eclipse.EclipseMartialState.SONIC_CLEAVE_TIER3_BONUS_POISE,
+                    attacker);
+            if (counterDamage > 0.0F) {
+                DualityDamageTypes.through(this,
+                        this.level().damageSources().indirectMagic(attacker, attacker), counterDamage);
+            }
+            if (!shattered) {
+                WardenDragonPresentation.onSonicRoarBisected(this, attacker);
+            }
+            return;
+        }
+        this.interruptPendingFollowUp();
+        boolean shattered = this.applySonicPoiseDamage(
+                com.ember.duality.eclipse.EclipseMartialState.POISE_TIER2
+                        + com.ember.duality.eclipse.EclipseMartialState.SONIC_CLEAVE_TIER2_BONUS_POISE,
+                attacker);
+        if (counterDamage > 0.0F) {
+            DualityDamageTypes.through(this,
+                    this.level().damageSources().indirectMagic(attacker, attacker), counterDamage);
+        }
+        if (!shattered) {
+            WardenDragonPresentation.onSonicRoarBisected(this, attacker);
         }
     }
 

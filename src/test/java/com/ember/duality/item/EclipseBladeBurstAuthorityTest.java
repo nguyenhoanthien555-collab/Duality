@@ -12,10 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * v3.0.0 Eclipse Blade martial arts authority contract ("Nhật Nguyệt Kiếm Pháp"):
- * server-authoritative parry/charge/dash dispatch, all-mob primary target eligibility
- * ({@code isDetonatableTarget}), no-relic independence, and clean fall-through in
- * {@code interactLivingEntity}.
+ * v3.1.0 Eclipse Blade 2-button Sword-Qi authority contract:
+ * server-authoritative Hold-RMB charging & release spawning {@code EclipseSwordQiEntity},
+ * zero Parry/Shift+RMB dash, all-mob LMB combo eligibility, and optional Relic bonus only.
  */
 class EclipseBladeBurstAuthorityTest {
 
@@ -35,43 +34,37 @@ class EclipseBladeBurstAuthorityTest {
         assertTrue(fn.contains("if (target instanceof ArmorStand) return false;"));
         assertTrue(fn.contains("if (target.isAlliedTo(wielder) || wielder.isAlliedTo(target)) return false;"));
         assertTrue(fn.trim().endsWith("return true;"));
-        // Must NOT exclude passive/neutral mobs, golems, or villagers from primary combo eligibility
         assertFalse(fn.contains("WeaponTargeting.isHostile"));
 
         String eventsCode = code(EVENTS);
-        assertTrue(eventsCode.contains("EclipseBladeItem.isDetonatableTarget(player, target)"),
-                "EclipseBladeEvents.onAttack must gate primary melee combos on isDetonatableTarget");
+        assertTrue(eventsCode.contains("EclipseBladeItem.isDetonatableTarget(player, target)"));
     }
 
     @Test
-    @DisplayName("interactLivingEntity passes through to use() so right-click cleanly starts parry / Vận Công / dash")
+    @DisplayName("interactLivingEntity passes through to use() so right-click always charges Sword Qi")
     void interactLivingEntityPassesThrough() throws IOException {
         String code = code(BLADE);
         String interact = body(code, "public InteractionResult interactLivingEntity(");
-        assertEquals("return InteractionResult.PASS;", interact.trim(),
-                "interactLivingEntity must always PASS so right-clicking a mob never eats the martial input");
-        assertFalse(interact.contains("sidedSuccess"));
+        assertEquals("return InteractionResult.PASS;", interact.trim());
     }
 
     @Test
-    @DisplayName("use() and releaseUsing() are strictly server-authoritative via ServerPlayer")
-    void martialEntryPointsAreServerAuthoritative() throws IOException {
+    @DisplayName("use() and releaseUsing() are strictly server-authoritative 2-button Sword-Qi dispatch")
+    void swordQiEntryPointsAreServerAuthoritative() throws IOException {
         String code = code(BLADE);
         String use = body(code, "public InteractionResultHolder<ItemStack> use(");
         assertTrue(use.contains("if (hand != InteractionHand.MAIN_HAND)"));
-        assertTrue(use.contains("if (player.isShiftKeyDown())"));
-        assertTrue(use.contains("if (!(player instanceof ServerPlayer sp))"));
-        assertTrue(use.contains("performStanceSwapDash(sp, stack)"));
+        assertFalse(use.contains("performStanceSwapDash"), "Shift+RMB dash removed in v3.1.0");
+        assertFalse(use.contains("isShiftKeyDown"), "Only LMB + Hold RMB remain in v3.1.0");
+        assertTrue(use.contains("EclipseMartialData.beginCharge("));
         assertTrue(use.contains("player.startUsingItem(hand)"));
 
         String release = body(code, "public void releaseUsing(");
         assertTrue(release.contains("if (level.isClientSide || !(entity instanceof ServerPlayer sp)) return;"));
-        assertTrue(release.contains("EclipseMartialState.resolveReleaseTier("));
-        assertTrue(release.contains("openSoftParry(sp, state, stack, now)"));
-        assertTrue(release.contains("executeTier1Dash(sp, state, stack, now)"));
-        assertTrue(release.contains("executeTier2Wave(sp, state, stack, now)"));
-        assertTrue(release.contains("executeTier3Finisher(sp, state, stack, now, perfect, harmony)"));
-        assertTrue(release.contains("EclipseMartialData.write(sp, state);"));
+        assertTrue(release.contains("EclipseMartialState.resolveChargeTier("));
+        assertTrue(release.contains("EclipseMartialState.qiAfterHybridRelease("));
+        assertTrue(release.contains("EclipseSwordQiEntity.spawn("));
+        assertFalse(release.contains("openSoftParry"), "Parry removed in v3.1.0");
     }
 
     @Test
@@ -87,24 +80,19 @@ class EclipseBladeBurstAuthorityTest {
     }
 
     @Test
-    @DisplayName("Core martial arts flow never requires The Call of God; relic is strictly optional bonus")
+    @DisplayName("Core Sword-Qi flow never requires The Call of God; relic is strictly optional bonus")
     void relicIsOptionalBonusOnly() throws IOException {
         String eventsCode = code(EVENTS);
         String onAttack = body(eventsCode, "public static void onAttack(");
         assertOrder(onAttack,
                 "state.recordMeleeComboHit(now, hasRelic)",
-                "state.consumeRiposte(now)",
                 "if (hasRelic)");
+        assertFalse(onAttack.contains("consumeRiposte"), "Riposte removed in v3.1.0");
 
         String onHurt = body(eventsCode, "public static void onPlayerHurt(");
-        assertTrue(onHurt.contains("state.isParryActive(now)"));
-        assertTrue(onHurt.contains("dragon.isSonicRoarImpactWindow()"));
-        assertTrue(onHurt.contains("dragon.onSonicRoarBisected(player, counterDmg)"));
-        assertTrue(onHurt.contains("dragon.interruptPendingFollowUp()"));
+        assertFalse(onHurt.contains("isParryActive"), "Parry removed in v3.1.0");
         assertTrue(onHurt.contains("EclipseMartialState.triggersAegisSave("));
     }
-
-    // ===== Source helpers =====
 
     private static String code(Path file) throws IOException {
         String source = Files.readString(file).replace("\r\n", "\n");

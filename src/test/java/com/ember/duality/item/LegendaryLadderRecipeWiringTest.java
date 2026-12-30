@@ -135,20 +135,18 @@ class LegendaryLadderRecipeWiringTest {
     }
 
     @Test
-    @DisplayName("Both dynamic upgrade recipes name a serializer that is actually registered")
+    @DisplayName("Element charm dynamic recipe names its registered serializer; legendary forge recipes are explicit JSONs")
     void dynamicRecipesNameRegisteredSerialisers() throws IOException {
-        // These two ship as a bare {"type": ...} with no ingredients, because the matching lives in Java.
-        // That makes the type string the entire contract: misspell it and the recipe vanishes at load
-        // with no error a player or a build would ever see.
-        for (String recipe : new String[]{"legendary_upgrade", "element_charm_upgrade"}) {
-            JsonObject json = json(RECIPES + recipe + ".json");
-            assertEquals("duality:" + recipe, json.get("type").getAsString(),
-                    recipe + ".json names a type that does not match its own file name, so the "
-                            + "serializer registered under that name will never be reached");
-            assertFalse(json.has("ingredients"),
-                    recipe + " declares ingredients, but a dynamic recipe matches in Java -- data "
-                            + "ingredients here are ignored and would mislead anyone reading it");
-        }
+        JsonObject charm = json(RECIPES + "element_charm_upgrade.json");
+        assertEquals("duality:element_charm_upgrade", charm.get("type").getAsString());
+        assertFalse(charm.has("ingredients"));
+
+        // v3.1.0 replaced hidden legendary_upgrade.json with explicit JEI-visible duality:legendary_forge JSONs.
+        JsonObject solar = json(RECIPES + "eclipse_blade_stage2_solar.json");
+        assertEquals("duality:legendary_forge", solar.get("type").getAsString());
+        assertTrue(solar.has("input_weapon"));
+        assertTrue(solar.has("ingredients"));
+        assertTrue(solar.has("result"));
     }
 
     @Test

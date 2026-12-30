@@ -76,15 +76,15 @@ class EclipseBladeDamageBenchmarkTest {
     }
 
     @Test
-    @DisplayName("Stage III Finisher hits hard (~72.8 base) while staying boss-safe and direct-melee gated")
-    void finisherCeilingAndCorruptedEdgeGate() {
-        float stage1Finisher = EclipseMartialState.computeFinisherDamage(1, false, false, false, false);
-        float stage3Finisher = EclipseMartialState.computeFinisherDamage(3, true, true, false, false);
-        assertEquals(38.0f, stage1Finisher, 1e-4);
-        assertEquals(72.8f, stage3Finisher, 1e-4);
+    @DisplayName("Stage III Tier 3 Sword Qi hits hard (70.0 base + 24.5 echo) while staying boss-safe and direct-melee gated")
+    void swordQiCeilingAndCorruptedEdgeGate() {
+        float stage1Qi = EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3);
+        float stage3Qi = EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3);
+        assertEquals(50.0f, stage1Qi, 1e-4);
+        assertEquals(70.0f, stage3Qi, 1e-4);
 
-        // Even unbuffed Stage III Finisher requires >= 3 casts to kill the weakest vanilla boss (200 HP)
-        assertTrue(Math.ceil(WEAKEST_VANILLA_BOSS_HEALTH / stage3Finisher) >= 3);
+        // Even unbuffed Stage III Tier 3 Sword Qi requires >= 3 casts to kill the weakest vanilla boss (200 HP)
+        assertTrue(Math.ceil(WEAKEST_VANILLA_BOSS_HEALTH / stage3Qi) >= 3);
 
         // Optional Corrupted Edge softened to -10% Holy / +50% Unholy and remains direct-melee only
         assertEquals(0.10f, constFloat(events, "HOLY_MAX_PENALTY"), 1e-6);

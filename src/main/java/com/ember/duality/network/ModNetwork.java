@@ -26,7 +26,8 @@ public final class ModNetwork {
     // Bumped from 16 when AethernoxVfxPacket (ID 27 / index 27) was appended.
     // Bumped from 17 when v3.0.0 packets (EclipseMartialSyncPacket, EclipseMartialVfxPacket,
     // FactionWeaponVfxPacket, TridentImpactVfxPacket) were appended.
-    private static final String PROTOCOL_VERSION = "18"; // Increment on packet structure changes
+    // Bumped from 18 when EclipseMartialSyncPacket wire format changed for v3.1.0 3-tier Sword Qi.
+    private static final String PROTOCOL_VERSION = "19"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),

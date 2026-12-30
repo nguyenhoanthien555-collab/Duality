@@ -46,11 +46,11 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The protocol version is 18")
-    void protocolVersionIsEighteen() {
-        assertTrue(source().contains("PROTOCOL_VERSION = \"18\""),
-                "ModNetwork must declare protocol version 18");
-        assertFalse(source().contains("PROTOCOL_VERSION = \"17\""));
+    @DisplayName("The protocol version is 19")
+    void protocolVersionIsNineteen() {
+        assertTrue(source().contains("PROTOCOL_VERSION = \"19\""),
+                "ModNetwork must declare protocol version 19");
+        assertFalse(source().contains("PROTOCOL_VERSION = \"18\""));
     }
 
     @Test

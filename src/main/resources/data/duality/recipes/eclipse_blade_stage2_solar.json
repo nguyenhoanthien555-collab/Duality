@@ -1,0 +1,28 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:divine_core"
+                        },
+                        {
+                            "item":  "duality:celestial_ingot"
+                        },
+                        {
+                            "item":  "duality:dragon_soul"
+                        },
+                        {
+                            "item":  "duality:dawnblade_sigil"
+                        }
+                    ],
+    "result":  {
+                   "branch":  "holy",
+                   "item":  "duality:eclipse_blade",
+                   "stage":  2
+               },
+    "input_weapon":  {
+                         "stage":  1,
+                         "item":  "duality:eclipse_blade"
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:eclipse_blade_forge"
+}

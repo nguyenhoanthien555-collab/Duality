@@ -22,6 +22,9 @@ public final class ModRecipeSerializers {
     public static final RegistryObject<RecipeSerializer<LegendaryUpgradeRecipe>> LEGENDARY_UPGRADE =
             SERIALIZERS.register("legendary_upgrade", () -> new SimpleCraftingRecipeSerializer<>(LegendaryUpgradeRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<com.ember.duality.item.LegendaryForgeRecipe>> LEGENDARY_FORGE =
+            SERIALIZERS.register("legendary_forge", com.ember.duality.item.LegendaryForgeRecipe.Serializer::new);
+
     public static final RegistryObject<RecipeSerializer<com.ember.duality.saber.SaberUpgradeRecipe>> SABER_UPGRADE =
             SERIALIZERS.register("saber_upgrade", () -> new SimpleCraftingRecipeSerializer<>(com.ember.duality.saber.SaberUpgradeRecipe::new));
 

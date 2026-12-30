@@ -34,7 +34,7 @@ class WardenDragonPoiseAndEclipseTest {
         assertFalse(poise.applyPoiseDamage(45.0F, combat));
         assertEquals(95.0F, poise.poise(), EPS);
         assertFalse(poise.isShattered());
-        assertEquals(0.30F, poise.resolveDamageMultiplier(combat.state(), false), EPS);
+        assertEquals(0.24F, poise.resolveDamageMultiplier(combat.state(), false), EPS);
 
         // Push across 100 -> Resonance Shatter!
         assertTrue(poise.applyPoiseDamage(10.0F, combat), "crossing 100 poise must break");
@@ -48,20 +48,20 @@ class WardenDragonPoiseAndEclipseTest {
         assertEquals(48, WardenDragonTimings.of("WD_HIT_STAGGER").lengthTicks());
 
         // Damage multiplier precedence during shatter
-        assertEquals(0.65F, poise.resolveDamageMultiplier(WardenDragonState.HIT, false), EPS,
-                "shattered outer armor takes 0.65F damage");
+        assertEquals(0.62F, poise.resolveDamageMultiplier(WardenDragonState.HIT, false), EPS,
+                "shattered outer armor takes 0.62F damage");
         assertEquals(0.90F, poise.resolveDamageMultiplier(WardenDragonState.ATTACKING, true), EPS,
                 "Core Vent 0.90F remains higher than shatter");
         assertEquals(0.15F, poise.resolveDamageMultiplier(WardenDragonState.PHASE_TRANSITION, false), EPS,
                 "PHASE_TRANSITION 0.15F MUST still win even while shattered");
 
-        // After 90 ticks, shatter ends and outer armor returns to 0.30F
+        // After 90 ticks, shatter ends and outer armor returns to 0.24F
         for (int i = 0; i < 90; i++) {
             poise.tick();
         }
         assertFalse(poise.isShattered());
         assertEquals(0, poise.shatterTicks());
-        assertEquals(0.30F, poise.resolveDamageMultiplier(WardenDragonState.IDLE, false), EPS);
+        assertEquals(0.24F, poise.resolveDamageMultiplier(WardenDragonState.IDLE, false), EPS);
     }
 
     @Test

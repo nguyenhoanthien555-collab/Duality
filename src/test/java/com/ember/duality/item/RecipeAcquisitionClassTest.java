@@ -194,6 +194,10 @@ class RecipeAcquisitionClassTest {
         for (Path recipe : shippedFiles(RECIPES)) {
             String name = recipe.getFileName().toString();
             JsonObject json = json(RECIPES + "/" + name);
+            // v3.1.0 duality:legendary_forge recipes declare input_weapon as their Duality weapon input.
+            if ("duality:legendary_forge".equals(json.get("type").getAsString())) {
+                continue;
+            }
             String result = resultOf(json);
             if (result == null || !result.startsWith("duality:")) {
                 continue;

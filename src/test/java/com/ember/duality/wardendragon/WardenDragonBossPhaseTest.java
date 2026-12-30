@@ -76,10 +76,10 @@ class WardenDragonBossPhaseTest {
             previousRelief = phase.cadenceReliefTicks();
             previousSpeed = phase.approachSpeed();
         }
-        assertEquals(0, WardenDragonBossPhase.AWAKENED.cadenceReliefTicks());
-        assertEquals(1.0D, WardenDragonBossPhase.AWAKENED.approachSpeed(), 1.0e-9);
-        assertEquals(12, WardenDragonBossPhase.ENRAGED.cadenceReliefTicks());
-        assertEquals(1.15D, WardenDragonBossPhase.ENRAGED.approachSpeed(), 1.0e-9);
+        assertEquals(2, WardenDragonBossPhase.AWAKENED.cadenceReliefTicks());
+        assertEquals(1.08D, WardenDragonBossPhase.AWAKENED.approachSpeed(), 1.0e-9);
+        assertEquals(14, WardenDragonBossPhase.ENRAGED.cadenceReliefTicks());
+        assertEquals(1.32D, WardenDragonBossPhase.ENRAGED.approachSpeed(), 1.0e-9);
     }
 
     @Test

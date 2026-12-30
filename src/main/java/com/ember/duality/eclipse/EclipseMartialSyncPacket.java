@@ -11,39 +11,40 @@ import net.minecraftforge.network.PacketDistributor;
 import java.util.function.Supplier;
 
 /**
- * S2C packet syncing the wielding player's Eclipse Blade martial arts state (Kiếm Ý, stance,
- * combo step, Hòa Khí, Sát Long, and effective charge ticks) for the minimalist crosshair HUD
- * and dynamic blade visual palette.
+ * S2C packet syncing the wielding player's v3.1.0 Eclipse Blade state (Qi 0..300, combo step,
+ * active Hold-RMB charge tier 0..3, charge progress 0..100, cooldown ticks, and Sát Long flag).
  */
 public final class EclipseMartialSyncPacket {
 
     public final int qi;
-    public final byte stance;
     public final byte comboStep;
-    public final boolean harmonyActive;
+    public final byte activeChargeTier;
+    public final byte chargeProgress;
+    public final int cooldownRemainingTicks;
+    public final int cooldownTotalTicks;
     public final boolean dragonSlayerActive;
-    public final int chargeTicks;
 
-    public EclipseMartialSyncPacket(int qi, int stance, int comboStep,
-                                    boolean harmonyActive, boolean dragonSlayerActive,
-                                    int chargeTicks) {
+    public EclipseMartialSyncPacket(int qi, int comboStep,
+                                    int activeChargeTier, int chargeProgress,
+                                    int cooldownRemainingTicks, int cooldownTotalTicks,
+                                    boolean dragonSlayerActive) {
         this.qi = EclipseMartialState.clampQi(qi);
-        this.stance = (byte) (stance == EclipseMartialState.STANCE_LUNAR
-                ? EclipseMartialState.STANCE_LUNAR
-                : EclipseMartialState.STANCE_SOLAR);
         this.comboStep = (byte) Math.max(0, Math.min(EclipseMartialState.COMBO_STEPS - 1, comboStep));
-        this.harmonyActive = harmonyActive;
+        this.activeChargeTier = (byte) Math.max(0, Math.min(EclipseMartialState.MAX_QI_TIERS, activeChargeTier));
+        this.chargeProgress = (byte) Math.max(0, Math.min(100, chargeProgress));
+        this.cooldownRemainingTicks = Math.max(0, cooldownRemainingTicks);
+        this.cooldownTotalTicks = Math.max(0, cooldownTotalTicks);
         this.dragonSlayerActive = dragonSlayerActive;
-        this.chargeTicks = Math.max(0, chargeTicks);
     }
 
     public static void encode(EclipseMartialSyncPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.qi);
-        buf.writeByte(msg.stance);
         buf.writeByte(msg.comboStep);
-        buf.writeBoolean(msg.harmonyActive);
+        buf.writeByte(msg.activeChargeTier);
+        buf.writeByte(msg.chargeProgress);
+        buf.writeVarInt(msg.cooldownRemainingTicks);
+        buf.writeVarInt(msg.cooldownTotalTicks);
         buf.writeBoolean(msg.dragonSlayerActive);
-        buf.writeVarInt(msg.chargeTicks);
     }
 
     public static EclipseMartialSyncPacket decode(FriendlyByteBuf buf) {
@@ -51,44 +52,51 @@ public final class EclipseMartialSyncPacket {
                 buf.readVarInt(),
                 buf.readByte(),
                 buf.readByte(),
-                buf.readBoolean(),
-                buf.readBoolean(),
-                buf.readVarInt());
+                buf.readByte(),
+                buf.readVarInt(),
+                buf.readVarInt(),
+                buf.readBoolean());
     }
 
     public static void handle(EclipseMartialSyncPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                 EclipseMartialClientState.update(
-                        msg.qi, msg.stance, msg.comboStep,
-                        msg.harmonyActive, msg.dragonSlayerActive, msg.chargeTicks)));
+                        msg.qi, msg.comboStep,
+                        msg.activeChargeTier, msg.chargeProgress,
+                        msg.cooldownRemainingTicks, msg.cooldownTotalTicks,
+                        msg.dragonSlayerActive)));
         ctx.get().setPacketHandled(true);
     }
 
-    public static void send(ServerPlayer player, int qi, int stance, int comboStep,
-                            boolean harmonyActive, boolean dragonSlayerActive, int chargeTicks) {
+    public static void send(ServerPlayer player, int qi, int comboStep,
+                            int activeChargeTier, int chargeProgress,
+                            int cooldownRemainingTicks, int cooldownTotalTicks,
+                            boolean dragonSlayerActive) {
         if (player == null) return;
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new EclipseMartialSyncPacket(qi, stance, comboStep,
-                        harmonyActive, dragonSlayerActive, chargeTicks));
+                new EclipseMartialSyncPacket(qi, comboStep,
+                        activeChargeTier, chargeProgress,
+                        cooldownRemainingTicks, cooldownTotalTicks,
+                        dragonSlayerActive));
     }
 
-    /**
-     * Syncs only when the packed state differs from the last value sent to {@code player}.
-     */
     public static void sendIfChanged(ServerPlayer player, EclipseMartialState state,
-                                     long now, int chargeTicks) {
+                                     long now, int displayedQi,
+                                     int activeChargeTier, int chargeProgress) {
         if (player == null) return;
-        boolean harmony = state.isHarmonyActive(now);
+        int cdRem = state.cooldownRemainingTicks(now);
+        int cdTot = cdRem > 0 ? state.skillCooldownTotalTicks() : 0;
         boolean dragonSlayer = state.isDragonSlayerActive(now);
-        int hash = state.qi()
-                | (state.stance() << 9)
-                | (state.comboStep() << 11)
-                | (harmony ? (1 << 14) : 0)
-                | (dragonSlayer ? (1 << 15) : 0)
-                | (Math.min(chargeTicks, 255) << 16);
+        int hash = displayedQi * 31
+                ^ (state.comboStep() << 10)
+                ^ (activeChargeTier << 13)
+                ^ (chargeProgress << 16)
+                ^ (cdRem << 23)
+                ^ (dragonSlayer ? 1 : 0);
         if (EclipseMartialData.getLastSyncHash(player) == hash) return;
         EclipseMartialData.setLastSyncHash(player, hash);
-        send(player, state.qi(), state.stance(), state.comboStep(), harmony, dragonSlayer, chargeTicks);
+        send(player, displayedQi, state.comboStep(), activeChargeTier, chargeProgress,
+                cdRem, cdTot, dragonSlayer);
     }
 }

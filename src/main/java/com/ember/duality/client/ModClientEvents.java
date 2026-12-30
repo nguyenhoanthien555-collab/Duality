@@ -76,6 +76,8 @@ public final class ModClientEvents {
         // own log line below so renderer registration stays one block.
         event.registerEntityRenderer(ModEntities.ARBITER.get(),
                 com.ember.duality.boss.client.ArbiterProxyRenderer::new);
+        event.registerEntityRenderer(ModEntities.ECLIPSE_SWORD_QI.get(),
+                com.ember.duality.eclipse.client.EclipseSwordQiRenderer::new);
         Duality.LOGGER.info("Registered renderers for SkillProjectile and the reaction hazard entities (BloomCore, StormCell, MagmaPuddle, VaporCloud, FrostSpore, SporeBattery).");
     }
 

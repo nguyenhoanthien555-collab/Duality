@@ -115,7 +115,11 @@ class EconomyAndLootBalanceTest {
                 JsonObject res = json.getAsJsonObject("result");
                 if (res.has("item")) {
                     String item = res.get("item").getAsString();
-                    producers.computeIfAbsent(item, k -> new ArrayList<>()).add(name);
+                    // Explicit v3.1.0 duality:legendary_forge rungs intentionally share their base weapon item ID
+                    // because upgrade state rides in NBT (DualityStage / DualityBranch / awakened).
+                    if (!"duality:legendary_forge".equals(json.get("type").getAsString())) {
+                        producers.computeIfAbsent(item, k -> new ArrayList<>()).add(name);
+                    }
                     if (item.startsWith("duality:") && !knownIds.contains(item)) {
                         invalidRefs.add(name + " RESULT -> " + item);
                     }

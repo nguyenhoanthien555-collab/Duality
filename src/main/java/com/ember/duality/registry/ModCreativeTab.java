@@ -49,10 +49,27 @@ public class ModCreativeTab {
                     .title(Component.translatable("itemGroup.duality"))
                     .icon(() -> new ItemStack(ModItems.THE_CALL_OF_GOD.get()))
                     .displayItems((params, output) -> {
-                        // 1. Primordial Relic & Legendary Weapons
+                        // 1. Primordial Relic & Legendary Weapons (staged variants exposed so JEI shows every rung!)
                         output.accept(ModItems.THE_CALL_OF_GOD.get());
                         output.accept(ModItems.ECLIPSE_BLADE.get());
+                        output.accept(com.ember.duality.item.LegendaryStage.upgrade(
+                                new ItemStack(ModItems.ECLIPSE_BLADE.get()),
+                                com.ember.duality.item.LegendaryStage.STAGE_ADVANCED,
+                                com.ember.duality.item.LegendaryStage.BRANCH_HOLY));
+                        output.accept(com.ember.duality.item.LegendaryStage.upgrade(
+                                new ItemStack(ModItems.ECLIPSE_BLADE.get()),
+                                com.ember.duality.item.LegendaryStage.STAGE_ADVANCED,
+                                com.ember.duality.item.LegendaryStage.BRANCH_UNHOLY));
+                        output.accept(com.ember.duality.item.LegendaryStage.upgrade(
+                                new ItemStack(ModItems.ECLIPSE_BLADE.get()),
+                                com.ember.duality.item.LegendaryStage.STAGE_ABSOLUTE, null));
                         output.accept(ModItems.AETHERNOX_BOW.get());
+                        output.accept(com.ember.duality.item.LegendaryStage.upgrade(
+                                new ItemStack(ModItems.AETHERNOX_BOW.get()),
+                                com.ember.duality.item.LegendaryStage.STAGE_ADVANCED, null));
+                        output.accept(com.ember.duality.item.LegendaryStage.upgrade(
+                                new ItemStack(ModItems.AETHERNOX_BOW.get()),
+                                com.ember.duality.item.LegendaryStage.STAGE_ABSOLUTE, null));
                         output.accept(ModItems.ECLIPSE_SMITHING_TEMPLATE.get());
                         output.accept(ModItems.LIGHT_PIECE.get());
                         output.accept(ModItems.DARK_PIECE.get());

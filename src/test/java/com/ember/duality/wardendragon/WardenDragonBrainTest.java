@@ -42,11 +42,11 @@ class WardenDragonBrainTest {
 
         brain.onAttackBegan(WardenDragonAttack.BITE, 100, WardenDragonBossPhase.AWAKENED);
         assertSame(WardenDragonAttack.BITE, brain.lastUsed());
-        assertEquals(100 + 48 + 1 + 18, brain.nextDecisionAge(),
-                "The bite's clip plus its gap, from the machine's clock");
+        assertEquals(100 + 48 + 1 + (18 - 2), brain.nextDecisionAge(),
+                "The bite's clip plus its relieved gap (18 - 2), from the machine's clock");
         assertNull(brain.pendingFollowUpClip());
         assertSame(WardenDragonAttack.CLAW_L,
-                decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 167),
+                decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 165),
                 "The rotation resumes one past the last attack used");
     }
 
@@ -55,18 +55,18 @@ class WardenDragonBrainTest {
         WardenDragonBrain brain = new WardenDragonBrain();
         brain.onAttackBegan(WardenDragonAttack.BITE, 100, WardenDragonBossPhase.AWAKENED);
 
-        assertNull(decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 166),
+        assertNull(decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 164),
                 "The bite has no chain, so nothing may be decided before the cadence elapses");
-        assertFalse(brain.mayDecideOrChain(166));
-        assertTrue(brain.mayDecideOrChain(167));
-        assertNotNull(decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 167));
+        assertFalse(brain.mayDecideOrChain(164));
+        assertTrue(brain.mayDecideOrChain(165));
+        assertNotNull(decide(brain, WardenDragonBossPhase.AWAKENED, 0.0, 165));
     }
 
     @Test
     void chainsFireInsideTheCadenceOnlyWhileThePartnerIsUsable() {
         WardenDragonBrain brain = new WardenDragonBrain();
         brain.onAttackBegan(WardenDragonAttack.CLAW_L, 0, WardenDragonBossPhase.AWAKENED);
-        assertEquals(0 + 56 + 1 + 18, brain.nextDecisionAge());
+        assertEquals(0 + 56 + 1 + (18 - 2), brain.nextDecisionAge());
         assertTrue(brain.mayDecideOrChain(10), "A chain is worth gathering the situation for");
 
         assertSame(WardenDragonAttack.CLAW_R,
@@ -142,12 +142,11 @@ class WardenDragonBrainTest {
                 decide(brain, WardenDragonBossPhase.WRATH, 0.0, 100, 2, 0.0),
                 "Two in the melee band is a crowd");
 
-        // A crowd outside the sweep's reach is answered by the rotation instead: the wing slam does
-        // not reach for players it cannot hit.
-        assertSame(WardenDragonAttack.SONIC_ROAR,
+        // Beyond melee band (10b), Predator AI opens with a gap-closer (DASH) when not fleeing.
+        assertSame(WardenDragonAttack.DASH,
                 decide(new WardenDragonBrain(), WardenDragonBossPhase.WRATH,
                         10.0 * 10.0, 100, 2, 0.0),
-                "Beyond the sweep the rotation's own ranged answer is the answer");
+                "Beyond melee band Predator AI sprints/gap-closes rather than casting ranged");
 
         // And the crowd answer outranks the rotation: with the bite just used and the cadence paid,
         // a crowd gets the wing slam, not the next claw in line.
@@ -201,13 +200,15 @@ class WardenDragonBrainTest {
         assertEquals(EnumSet.of(WardenDragonAttack.HIND_CLAW_L, WardenDragonAttack.HIND_CLAW_R,
                 WardenDragonAttack.TAIL_SWEEP_L, WardenDragonAttack.TAIL_SWEEP_R), rear,
                 "The rear bearing reaches the rear course");
-        assertEquals(16, frontal.size(),
-                "The frontal bearing reaches the sixteen attacks that are not rear arcs");
+        // In v3.1.0 Predator AI, melee mode strictly locks out the 4 ranged punishers (SONIC_ROAR,
+        // ELEMENTAL_BREATH, SCULK_TENDRIL_CAST, CRYSTAL_ERUPTION) -> 16 - 4 = 12 frontal melee attacks.
+        assertEquals(12, frontal.size(),
+                "Melee mode reaches the 12 non-rear non-ranged attacks");
 
         Set<WardenDragonAttack> everything = new HashSet<>(frontal);
         everything.addAll(rear);
-        assertEquals(WardenDragonAttack.values().length - 1, everything.size(),
-                "Between both pools the rotation reaches every selectable attack exactly once");
+        assertEquals(WardenDragonAttack.values().length - 5, everything.size(),
+                "Melee + rear cover all 16 non-ranged selectable attacks (excluding DIVE_IMPACT and 4 ranged)");
     }
 
     /**
@@ -337,16 +338,16 @@ class WardenDragonBrainTest {
     void onAttackBeganPaysTheClipAndTheRelievedGapWithAFloor() {
         // The same bite, paid in each phase: the clip is fixed, the gap is relieved by the phase, and
         // the relief never takes the gap below the floor.
-        assertEquals(48 + 1 + 18, cadenceFor(WardenDragonBossPhase.AWAKENED), "No relief in Phase I");
-        assertEquals(48 + 1 + 14, cadenceFor(WardenDragonBossPhase.WRATH));
-        assertEquals(48 + 1 + 10, cadenceFor(WardenDragonBossPhase.WARDENS_FURY));
-        assertEquals(48 + 1 + 6, cadenceFor(WardenDragonBossPhase.ENRAGED),
-                "Relief meets the floor exactly at the vanilla melee gap");
+        assertEquals(48 + 1 + 16, cadenceFor(WardenDragonBossPhase.AWAKENED), "2t relief in Phase I");
+        assertEquals(48 + 1 + 12, cadenceFor(WardenDragonBossPhase.WRATH));
+        assertEquals(48 + 1 + 8, cadenceFor(WardenDragonBossPhase.WARDENS_FURY));
+        assertEquals(48 + 1 + 4, cadenceFor(WardenDragonBossPhase.ENRAGED),
+                "Relief meets the v3.1.0 floor of 4 ticks");
 
         // The ultimate's rarity is the one number that controls it.
         WardenDragonBrain brain = new WardenDragonBrain();
         brain.onAttackBegan(WardenDragonAttack.WORLD_BREAK, 0, WardenDragonBossPhase.ENRAGED);
-        assertEquals(152 + 1 + (320 - 12), brain.nextDecisionAge());
+        assertEquals(152 + 1 + (320 - 14), brain.nextDecisionAge());
     }
 
     @Test
@@ -364,10 +365,9 @@ class WardenDragonBrainTest {
             assertNull(decision, attack + " must not be selectable before " + attack.minPhase());
         }
 
-        // And an attack is never chosen from beyond where it can land: the breath selects at its own
-        // 18-block reach, and nothing in the kit selects at 30.
+        // At 17b (> 16b ranged threshold), DASH is prioritized first as gap-closer while off cooldown.
         WardenDragonBrain brain = new WardenDragonBrain();
-        assertSame(WardenDragonAttack.ELEMENTAL_BREATH,
+        assertSame(WardenDragonAttack.DASH,
                 decide(brain, WardenDragonBossPhase.WRATH, 17.0 * 17.0, 100));
         assertNull(decide(new WardenDragonBrain(), WardenDragonBossPhase.ENRAGED,
                 30.0 * 30.0, 100),

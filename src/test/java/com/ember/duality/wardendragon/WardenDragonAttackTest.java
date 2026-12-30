@@ -139,8 +139,8 @@ class WardenDragonAttackTest {
                         1.0e-9, attack + " is chosen only where it can land");
             }
         }
-        assertEquals(16.0, WardenDragonAttack.DASH.selectionReach(BB_WIDTH), 1.0e-9);
-        assertEquals(14.0, WardenDragonAttack.DIVE_RISE.selectionReach(BB_WIDTH), 1.0e-9);
+        assertEquals(18.0, WardenDragonAttack.DASH.selectionReach(BB_WIDTH), 1.0e-9);
+        assertEquals(18.0, WardenDragonAttack.DIVE_RISE.selectionReach(BB_WIDTH), 1.0e-9);
         assertEquals(28.0, WardenDragonAttack.SCULK_TENDRIL_CAST.selectionReach(BB_WIDTH), 1.0e-9);
         assertEquals(24.0, WardenDragonAttack.CRYSTAL_ERUPTION.selectionReach(BB_WIDTH), 1.0e-9);
     }
@@ -220,9 +220,9 @@ class WardenDragonAttackTest {
 
     @Test
     void declaredReachesStayIntentional() {
-        assertEquals(5.25, WardenDragonAttack.BITE.horizontalReach(BB_WIDTH));
-        assertEquals(6.25, WardenDragonAttack.CLAW_L.horizontalReach(BB_WIDTH));
-        assertEquals(6.25, WardenDragonAttack.CLAW_R.horizontalReach(BB_WIDTH));
+        assertEquals(5.95, WardenDragonAttack.BITE.horizontalReach(BB_WIDTH), 1.0e-9);
+        assertEquals(7.15, WardenDragonAttack.CLAW_L.horizontalReach(BB_WIDTH), 1.0e-9);
+        assertEquals(7.15, WardenDragonAttack.CLAW_R.horizontalReach(BB_WIDTH), 1.0e-9);
         assertEquals(7.75, WardenDragonAttack.GROUND_POUND.horizontalReach(BB_WIDTH));
         assertEquals(9.25, WardenDragonAttack.DIVE_IMPACT.horizontalReach(BB_WIDTH));
         assertEquals(15.0, WardenDragonAttack.SONIC_ROAR.horizontalReach(BB_WIDTH));
@@ -241,7 +241,7 @@ class WardenDragonAttackTest {
 
     @Test
     void sonicAndDisplacementNumbersStayVanillaOrNamed() {
-        assertEquals(10.0F, WardenDragonAttack.SONIC_DAMAGE);
+        assertEquals(13.0F, WardenDragonAttack.SONIC_DAMAGE);
         assertEquals(5.0F, WardenDragonAttack.SONIC_SECONDARY_DAMAGE);
         assertEquals(1.2, WardenDragonAttack.SONIC_PUSH_HORIZONTAL);
         assertEquals(0.4, WardenDragonAttack.SONIC_SECONDARY_PUSH_HORIZONTAL);

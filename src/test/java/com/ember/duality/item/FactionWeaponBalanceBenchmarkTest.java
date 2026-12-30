@@ -216,8 +216,8 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(80, stormCooldown);
         assertEquals(60, umbralCooldown);
         assertEquals(240, cleaverCooldown);
-        assertEquals(70, eclipseCooldown);
-        assertEquals(56, eclipseAbsoluteCooldown);
+        assertEquals(120, eclipseCooldown);
+        assertEquals(100, eclipseAbsoluteCooldown);
         assertEquals(25, bowCooldown);
 
         assertTrue(leviathanCooldown > LegendaryRules.Leviathan.WINDOW_TICKS,

@@ -2,13 +2,13 @@ package com.ember.duality.eclipse.client;
 
 import com.ember.duality.capability.DualityCapability;
 import com.ember.duality.eclipse.EclipseMartialClientState;
-import com.ember.duality.eclipse.EclipseMartialState;
 import com.ember.duality.eclipse.EclipseVisualState;
 import com.ember.duality.item.EclipseBladeItem;
 import com.ember.duality.item.LegendaryStage;
 import com.ember.duality.state.DualityState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -86,6 +86,23 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
         this.cachedAuraBone = null;
         this.cachedCrownBone = null;
 
+        // Subtle horizontal draw pose while holding Right-Click in first-person
+        int chargeTier = 0;
+        boolean isFirstPerson = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                || this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+        Minecraft mc = Minecraft.getInstance();
+        if (isFirstPerson && mc.player != null && mc.player.isUsingItem()
+                && mc.player.getUseItem().getItem() instanceof EclipseBladeItem) {
+            chargeTier = EclipseMartialClientState.activeChargeTier();
+            float sign = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0f : 1.0f;
+            float tierLerp = 0.72f + 0.12f * chargeTier;
+            // Draw back diagonally into a clear horizontal-slash stance (negative Z leans away from upright).
+            poseStack.translate(-sign * 0.08f * tierLerp, -0.06f * tierLerp, 0.08f * tierLerp);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(-sign * 28.0f * tierLerp));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-18.0f * tierLerp));
+            poseStack.mulPose(Axis.YP.rotationDegrees(sign * 14.0f * tierLerp));
+        }
+
         // Pass 1: HILT through stock lit pipeline (energy bones captured in renderRecursively).
         super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer,
                 isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
@@ -118,6 +135,9 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
                 case LegendaryStage.STAGE_ADVANCED -> 0.72F;
                 default -> 0.56F;
             };
+            if (chargeTier > 0) {
+                baseAura = Math.max(baseAura, 0.60F + 0.12F * chargeTier);
+            }
             float pulseAmp = this.activeStage >= LegendaryStage.STAGE_ABSOLUTE ? 0.12F : 0.08F;
             float pulseSpeed = this.activeStage >= LegendaryStage.STAGE_ABSOLUTE ? 0.22F : 0.16F;
             float auraAlpha = Mth.clamp(baseAura + pulseAmp * Mth.sin(time * pulseSpeed), 0.35F, 0.96F);
@@ -175,36 +195,27 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
     }
 
     private static EclipseVisualState resolveState(@Nullable ItemStack stack, ItemDisplayContext ctx) {
+        if (stack != null && !stack.isEmpty()) {
+            int stage = LegendaryStage.of(stack);
+            if (stage >= LegendaryStage.STAGE_ABSOLUTE) {
+                return EclipseVisualState.BALANCED;
+            }
+            if (stage == LegendaryStage.STAGE_ADVANCED) {
+                if (LegendaryStage.isHolyBranch(stack)) return EclipseVisualState.SOLAR;
+                if (LegendaryStage.isUnholyBranch(stack)) return EclipseVisualState.LUNAR;
+            }
+        }
         boolean inHand = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 || ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                 || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                 || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-
         if (inHand) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
-                int stage = (stack != null && !stack.isEmpty())
-                        ? LegendaryStage.of(stack) : LegendaryStage.STAGE_BASE;
-                if (stage >= LegendaryStage.STAGE_ABSOLUTE && EclipseMartialClientState.harmonyActive()) {
-                    return EclipseVisualState.BALANCED;
-                }
-                if (EclipseMartialClientState.qi() > 0 || EclipseMartialClientState.harmonyActive()
-                        || EclipseMartialClientState.stance() == EclipseMartialState.STANCE_LUNAR) {
-                    return EclipseMartialClientState.stance() == EclipseMartialState.STANCE_LUNAR
-                            ? EclipseVisualState.LUNAR : EclipseVisualState.SOLAR;
-                }
                 var data = mc.player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).orElse(null);
                 DualityState active = (data != null && data.hasRelicEquipped()) ? data.getActiveState() : null;
                 if (active == DualityState.HOLY) return EclipseVisualState.SOLAR;
                 if (active == DualityState.UNHOLY) return EclipseVisualState.LUNAR;
-            }
-        }
-
-        if (stack != null && !stack.isEmpty()) {
-            int stage = LegendaryStage.of(stack);
-            if (stage == LegendaryStage.STAGE_ADVANCED) {
-                if (LegendaryStage.isHolyBranch(stack)) return EclipseVisualState.SOLAR;
-                if (LegendaryStage.isUnholyBranch(stack)) return EclipseVisualState.LUNAR;
             }
         }
         return EclipseVisualState.BALANCED;

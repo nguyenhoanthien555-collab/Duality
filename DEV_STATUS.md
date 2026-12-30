@@ -3,6 +3,18 @@
 
 ---
 
+## DUALITY v3.1.0 — ECLIPSE 3-TIER SWORD QI, JEI-VISIBLE FORGE & WARDEN DRAGON PREDATOR AI (2026-12-30 21:24 +07:00)
+
+See `docs/DUALITY_3_1_ECLIPSE_SWORD_QI_AND_WARDEN_DRAGON_AI_PLAN.md` for full design specification.
+- [x] **Eclipse Blade — 2-Button Sword Qi (`EclipseSwordQiEntity` + `EclipseSwordQiRenderer`):** Removed Parry, Riposte, `Shift+RMB` dash, Harmony, Perfect Timing, and AOE burst. Kept LMB 4-hit combo (`+20/+24/+26/+30 Qi` = `+1 Stack` per cycle) + Hold RMB hybrid charge (self-charges directly from `0 → 1 → 2 → 3` stacks at `12t/stack`, or `6t/stack` for stacks built via LMB). Releasing spends only the released tier's stacks with scaled cooldown (`1.0s/2.5s/6.0s`, Stage III `0.8s/2.0s/5.0s`).
+- [x] **3-Tier Real Traveling Horizontal Slashes:** Tier 1 (`15b`, `2.6w`, `1.55× AD`, stops on blocks, fades `100%→45%`), Tier 2 (`22b`, `4.2w`, `2.85× AD`, stops on blocks, fades `100%→55%`, cleaves Sonic Roar), Tier 3 (`36b`, `6.8w`, `5.00× AD`, **pierces solid blocks** w/ wall-cleave sparks & ground scorch, **zero falloff**, bisects Sonic Roar). Stage I/II Solar/II Lunar/III Absolute palettes + Stage III Tier 3 `Song Ảnh` trailing echo (`+35%` dmg, `4t` delay).
+- [x] **Restrained Charge Feel & Compact Tooltip:** Tilted 1P horizontal draw stance (`-28° Z`), simple ground charge ring (zero camera occlusion), minimalist 3-pip Kiếm Ý HUD + thin charge/cooldown bar, and compact tooltip showing **current Forge Stage only** (fits cleanly at `854×480`, zero recipe clutter).
+- [x] **JEI-Visible Legendary Forge (`LegendaryForgeRecipe`):** Replaced hidden `duality:legendary_upgrade` (`CustomRecipe`) with `duality:legendary_forge` (`isSpecial() == false`) + **17 explicit JSON recipes** (6 Eclipse Blade, 2 Aethernox Bow, 9 Awakened Tridents). Preserves enchantments/custom name/damage/repair cost; staged variants exposed in `ModCreativeTab` (`Loaded 72 advancements`).
+- [x] **Warden Dragon Predator AI & Balanced Buff:** Removed old standoff/orbit ring (which stalled at `8.35b` outside `BITE`/`CLAW` reach). Switched to direct pursuit + lead intercept + Single Yaw Authority + anti-stuck/anti-pillar-cheese. Strict 3-mode `WardenDragonBrain` (locks ranged skills in melee & pursuit; unlocks ranged punishers only when fleeing/elevated/stuck/`>16b`). Buffed: `0.24F` eHP (~4,266), Shatter `0.62F`, `Armor 14 / Toughness 10`, `36 AD`, `13 Sonic`, `MOVEMENT_SPEED 0.35`, `approachSpeed 1.08→1.32`, `cadenceRelief 2→14`, `BITE 2.2 / CLAW 3.4 / STONE_GRAB 3.6`, `DASH 18.0/1.05`.
+- [x] **Neon Audit + Build + Live Verification:** `Gemini Neon (Medium)` found 8 real bugs (incl. `PathNavigation` `8.35b` stall & client-server cooldown desync) — all 8 fixed + regression tests added. **`2,066/2,066` JUnit passed (`0` failures, `0` errors, `19` skipped)**; `build/libs/duality-3.1.0.jar` (**`17,838,478` bytes / `17.01 MiB`**); live `v32_*`/`v33_*` screenshots **PASS** (`0` `ERROR`/`Exception`/`StackOverflowError`/`NullPointerException`, `0` recipe errors, `Loaded 72 advancements`).
+
+---
+
 ## DUALITY v3.0.0 — FULL MASTER REWORK (2026-12-30 20:18 +07:00)
 
 See `docs/DUALITY_3_0_MASTER_REWORK_PLAN.md` for full audit and design specification.

@@ -33,26 +33,26 @@ public enum WardenDragonBossPhase {
      * Phase I - the base language. Every attack is readable, frontal or radial, and teaches the
      * telegraph grammar every later phase assumes: something glows and rumbles, then it lands.
      */
-    AWAKENED(0, null, BossEvent.BossBarColor.PURPLE, 0, 1.00D),
+    AWAKENED(0, null, BossEvent.BossBarColor.PURPLE, 2, 1.08D),
 
     /**
      * Phase II - escalation. The wing slam, the breath stream, the dash and the dive arrive; the
      * dragon begins answering crowds and gaps rather than only what stands in front of it.
      */
-    WRATH(1, "WD_TERRITORIAL_ROAR", BossEvent.BossBarColor.PINK, 4, 1.05D),
+    WRATH(1, "WD_TERRITORIAL_ROAR", BossEvent.BossBarColor.PINK, 6, 1.16D),
 
     /**
      * Phase III - arena control. Ground zones, the grab, and the core vent arrive; the fight stops
      * being about the dragon's body and starts being about where standing is safe.
      */
-    WARDENS_FURY(2, "WD_PRIMORDIAL_ROAR", BossEvent.BossBarColor.RED, 8, 1.10D),
+    WARDENS_FURY(2, "WD_PRIMORDIAL_ROAR", BossEvent.BossBarColor.RED, 10, 1.24D),
 
     /**
      * The final phase. Deterministic, visually unmistakable, and terminal in every sense but the
      * machine's: it does not scale anything infinitely, it adds exactly one skill - the ultimate -
      * and it relieves cadence by the largest bounded amount the table defines.
      */
-    ENRAGED(3, "WD_CORE_VENT", BossEvent.BossBarColor.WHITE, 12, 1.15D);
+    ENRAGED(3, "WD_CORE_VENT", BossEvent.BossBarColor.WHITE, 14, 1.32D);
 
     private final int syncId;
     private final String transitionClip;

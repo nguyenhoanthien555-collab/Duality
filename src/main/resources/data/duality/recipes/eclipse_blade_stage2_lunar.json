@@ -1,0 +1,25 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:corrupted_core"
+                        },
+                        {
+                            "item":  "duality:void_shard"
+                        },
+                        {
+                            "item":  "duality:withered_heart"
+                        }
+                    ],
+    "result":  {
+                   "branch":  "unholy",
+                   "item":  "duality:eclipse_blade",
+                   "stage":  2
+               },
+    "input_weapon":  {
+                         "stage":  1,
+                         "item":  "duality:eclipse_blade"
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:eclipse_blade_forge"
+}

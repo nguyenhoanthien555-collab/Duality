@@ -121,8 +121,7 @@ class EclipseBladeResourceWiringTest {
         assertTrue(src.contains("ModItems.ECLIPSE_WHETSTONE.get()"));
         assertTrue(src.contains("ModSounds.ECLIPSE_QI_CHARGE.get()"));
         assertTrue(src.contains("ModSounds.ECLIPSE_PERFECT_PING.get()"));
-        assertTrue(src.contains("ModSounds.ECLIPSE_DASH.get()"));
         assertTrue(src.contains("ModSounds.ECLIPSE_WAVE.get()"));
-        assertTrue(src.contains("ModSounds.ECLIPSE_SHEATHE_POP.get()"));
+        assertTrue(src.contains("ModSounds.ECLIPSE_DETONATE_BALANCE.get()"));
     }
 }

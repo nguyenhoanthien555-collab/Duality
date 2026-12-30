@@ -186,26 +186,21 @@ class WardenDragonTelegraphOverlayContractTest {
     }
 
     @Test
-    @DisplayName("the hunt is a ring: stand-off, orbit steps, and the flip per committed clip")
-    void theHuntIsARingNotABeeline() throws IOException {
+    @DisplayName("v3.1.0 Predator AI uses direct pursuit, lead intercept, and single yaw authority (no orbit ring)")
+    void theHuntIsDirectPredatorPursuit() throws IOException {
         String goal = Files.readString(GOAL);
-        assertTrue(goal.contains("STANDOFF_BLOCKS = 6.75D"),
-                "the dragon fights from a named ring radius (bbWidth/2 + 3.0) for the 7.5x7.5 box");
+        assertTrue(goal.contains("MELEE_ENGAGE_DISTANCE = 4.6D"),
+                "direct pursuit closes straight inside BITE (5.95b) and CLAW (7.15b)");
         assertTrue(goal.contains("WardenDragonHitVolume.mouthOrigin("),
                 "mouth-emitted decisions evaluate distance and bearing from mouthOrigin");
-        assertTrue(goal.contains("ORBIT_STEP_DEGREES = 36.0D"));
-        assertTrue(goal.contains("this.orbitDirection = -this.orbitDirection;"),
-                "every committed clip flips the circle: strike, then pace the ring the other way");
-        assertTrue(goal.contains("standoffPoint"),
-                "the approach walks to a point on the ring, never the target's own position");
-        assertTrue(goal.contains("targetBearing("),
+        assertFalse(goal.contains("STANDOFF_BLOCKS"), "old circling standoff ring removed");
+        assertFalse(goal.contains("ORBIT_STEP_DEGREES"), "old orbit stepping removed");
+        assertTrue(goal.contains("bearingFrom("),
                 "the goal gathers the signed bearing the brain's arc honesty needs");
 
         String brain = Files.readString(BRAIN);
         assertTrue(brain.contains("REAR_BEARING_DEGREES = 104.5"));
         assertTrue(brain.contains("RECENT_MEMORY = 3"));
-        assertTrue(brain.contains("arcCovers"),
-                "selection asks the same arc question the impact volume asks, so the dragon never "
-                        + "swings at a lane nothing stands in");
+        assertTrue(brain.contains("arcCovers"));
     }
 }

@@ -64,19 +64,16 @@ class ForgeStepDisclosureTest {
     }
 
     @Test
-    @DisplayName("Both weapons render the next-forge block, and only those two")
+    @DisplayName("Aethernox Bow keeps ForgeTooltip while Eclipse Blade delegates forge recipes cleanly to JEI")
     void bothWeaponsTeachTheirRungs() throws IOException {
-        for (String path : new String[]{
-                "src/main/java/com/ember/duality/item/EclipseBladeItem.java",
-                "src/main/java/com/ember/duality/item/AethernoxBowItem.java"}) {
-            String source = code(path);
-            assertTrue(source.contains("ForgeTooltip.appendNextForge(tooltip, stack)"),
-                    path + " does not render the next-forge block; its stage line claims a path the "
-                            + "tooltip never shows the door to");
-        }
+        String bowSrc = code("src/main/java/com/ember/duality/item/AethernoxBowItem.java");
+        assertTrue(bowSrc.contains("ForgeTooltip.appendNextForge(tooltip, stack)"),
+                "AethernoxBowItem renders the next-forge block");
 
-        // The block is additive at the top stage: nextRungs is empty there, so the call must be
-        // self-suppressing rather than guarded by a stage check at each call site.
+        String eclipseSrc = code("src/main/java/com/ember/duality/item/EclipseBladeItem.java");
+        assertFalse(eclipseSrc.contains("ForgeTooltip.appendNextForge(tooltip, stack)"),
+                "v3.1.0 EclipseBladeItem keeps tooltip clean and exposes all 6 forge rungs in JEI");
+
         String tooltip = code(TOOLTIP);
         assertTrue(tooltip.contains("if (rungs.isEmpty()) return;"),
                 "the block must add nothing once the ladder is finished");

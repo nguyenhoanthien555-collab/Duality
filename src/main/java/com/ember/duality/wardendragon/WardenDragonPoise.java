@@ -27,10 +27,10 @@ public final class WardenDragonPoise {
     public static final int DECAY_DELAY_TICKS = 120;
     public static final float DECAY_PER_TICK = 0.25F;
     public static final int SHATTER_DURATION_TICKS = 90;
-    public static final float DEFAULT_DAMAGE_MULTIPLIER = 0.30F;
+    public static final float DEFAULT_DAMAGE_MULTIPLIER = 0.24F;
     public static final float PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F;
     public static final float CORE_VENT_DAMAGE_MULTIPLIER = 0.90F;
-    public static final float SHATTER_DAMAGE_MULTIPLIER = 0.65F;
+    public static final float SHATTER_DAMAGE_MULTIPLIER = 0.62F;
     public static final int SONIC_ROAR_IMPACT_WINDOW_START = 36;
     public static final int SONIC_ROAR_IMPACT_WINDOW_END = 62;
     public static final float SONIC_ROAR_BISECT_POISE_DAMAGE = 45.0F;

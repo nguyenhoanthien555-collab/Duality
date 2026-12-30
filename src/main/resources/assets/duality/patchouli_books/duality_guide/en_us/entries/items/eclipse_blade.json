@@ -6,63 +6,33 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.0.0$(), the blade wields the $(l)Solar-Lunar Sword Art (Nhật Nguyệt Kiếm Pháp)$() with custom 3D solar-lunar geometry evolving across Stage I–III. It hits for $(o)9$() where Netherite hits for $(o)8$(), swings faster, is $(o)Epic$(), and is fireproof.$(br2)Equip $(l)The Call of God$() to awaken its full relic passives and charge synergy."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.1.0$(), the blade uses a streamlined $(l)2-button Sword-Qi$() moveset: $(o)LMB 4-hit combo$() and $(o)Hold RMB$() to charge and unleash traveling horizontal Sword-Qi waves across 3 tiers."
     },
     {
       "type": "patchouli:crafting",
       "title": "Eclipse Fragment",
       "recipe": "duality:eclipse_fragment",
-      "text": "One $(l)Artifact Core$() in the middle, one $(l)Light Piece$() and one $(l)Dark Piece$() flanking it, one $(l)Divine Core$() above and one $(l)Corrupted Core$() below. The shape is fixed: sun over moon, light against dark.$(br2)Both of those cores cost an Artifact Core of their own, so the fragment is three deep. It also turns up whole in $(o)2%$() of End City treasure — findable, but not something to farm. The forge is the route you can plan.$(br2)The $(l)Eclipse Smithing Template$() is not crafted. It appears in $(o)3%$() of dungeon chests and $(o)3%$() of ancient city chests, and nowhere else."
+      "text": "One $(l)Artifact Core$() in the middle, one $(l)Light Piece$() and one $(l)Dark Piece$() flanking it, one $(l)Divine Core$() above and one $(l)Corrupted Core$() below.$(br2)The $(l)Eclipse Smithing Template$() appears in dungeon and ancient city chests, and can also be duplicated."
     },
     {
       "type": "patchouli:text",
-      "title": "Eclipse Marks",
-      "text": "Every hit lands a mark on that target, up to $(o)five$(). Which mark you get is a roll:$(br)$(li)$(6)Holy$() state — $(o)75%$() chance of $(6)☀$()$(li)$(5)Unholy$() state — $(o)75%$() chance of $(5)☾$()$(li)No relic equipped — an even $(o)50/50$()$(br2)Marks sit on the $(l)target$(), not on you, and fade $(o)15 seconds$() after the last hit. Stop swinging and they lapse.$(br2)At five, the target is already suffering: three or more ☀ apply $(l)Weakness$(), three or more ☾ apply $(l)Slowness$(), both deeper at four or five."
+      "title": "Sword-Qi Controls (2 Buttons)",
+      "text": "$(li)$(l)LMB x4$(): Melee combo building $(o)Nội Công$() (1 full cycle = +1 Stack, max 3).$(li)$(l)Hold RMB$(): Self-charges straight from $(o)0 → 1 → 2 → 3 Stacks$() without needing prior hits! Each stack already built with LMB charges twice as fast ($(o)0.30s$() vs $(o)0.60s$()).$(br2)Releasing spends only the released tier's stacks with matching cooldown: $(o)1.0s / 2.5s / 6.0s$() (Stage III: $(o)0.8s / 2.0s / 5.0s$())."
     },
     {
       "type": "patchouli:text",
-      "title": "Eclipse Detonation",
-      "text": "$(l)Right-click$() a fully marked target within $(o)10 blocks$(), in line of sight — the blade will not detonate through a wall. Cooldown is $(o)1.5 seconds$(); with fewer than five marks it simply tells you so.$(br2)The buffed Eclipse Burst hits hard: Base burst is $(o)20$(). All five marks on one side amplify it $(o)x2.25$() to $(o)45$() (rising to $(o)50.4$() at Stage II and $(o)56.25$() at Stage III).$(br2)The target takes the full blast; other hostiles nearby take $(o)60%$() splash damage."
+      "title": "3-Tier Sword Qi",
+      "text": "$(li)$(l)Tier 1 (1 Stack)$(): Thin slash ($(o)15b$(), $(o)1.55x AD$(), stops on blocks, fades to 45% at max range).$(li)$(l)Tier 2 (2 Stacks)$(): Wide crescent ($(o)22b$(), $(o)2.85x AD$(), stops on blocks, fades to 55% at max range, cleaves Sonic Roar).$(li)$(l)Tier 3 (3 Stacks)$(): Monumental dual-layer slash ($(o)36b$(), $(o)5.00x AD$(), $(6)pierces walls & blocks$(), $(6)zero falloff$(), bisects Sonic Roar)."
     },
     {
       "type": "patchouli:text",
-      "title": "Shaping The Blast",
-      "text": "The mark split picks the shape.$(br2)$(li)More $(6)☀$() and the blast $(l)widens$() — up to $(o)4 blocks$() — and Weakness runs longer.$(li)More $(5)☾$() and it $(l)tightens$() to $(o)2 blocks$(), but Slowness stacks once per ☾ that landed.$(br2)Players, pets, villagers and allies are $(l)never$() touched, whatever the shape, and every kill credits $(l)you$() — so detonating into a crowd is safe and still counts."
+      "title": "Forge Stages (JEI Visible)",
+      "text": "All 6 Eclipse Blade crafting upgrades are fully visible in $(l)JEI$() (search $(o)Eclipse$() or inspect the Crafting Table recipes):$(br2)$(li)$(6)Stage II Solar$(): Solar Scorch (-20% armor + DoT), Tier 3 heals & cleanses.$(li)$(5)Stage II Lunar$(): Lifesteal & Execute (+35% vs <40% HP).$(li)$(d)Stage III Absolute$(): Both gifts, Unbreakable, +15% Crit, Aegis Save, and Tier 3 $(l)Song Ảnh$() trailing wave (+35%)."
     },
     {
       "type": "patchouli:text",
-      "title": "The Second Forge",
-      "text": "Stage 2 is an $(o)exclusive$() fork — durability, enchantments and name carry over, and the blade's $(l)3D silhouette evolves$() with your chosen branch:$(br2)$(6)Ascendant Eclipse$() (Stage II Solar) — $(o)Divine Core$(), $(o)Celestial Ingot$(), $(o)Dragon Soul$().$(br)$(li)$(o)+15%$() chance of ☀$(li)Holy blasts widen a further block$(li)A mostly-☀ detonation $(l)heals you$(), and half as much to allies nearby"
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Descendant Eclipse",
-      "text": "$(5)Descendant Eclipse$() — $(o)Corrupted Core$(), $(o)Void Shard$(), $(o)Withered Heart$().$(br)$(li)$(o)+15%$() chance of ☾$(li)Slowness one stack deeper$(li)Detonations $(l)drain life back$() — 15% of what they dealt$(br2)The two branches are mirror images with one real difference: Ascendant's healing reaches your allies, Descendant's only reaches you. Fight in company or fight alone."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Eclipse Absolute",
-      "text": "Either branch converges at Stage III: $(o)Abyssal Forge Core$(), $(o)two Prismatic Gems$() and a $(o)Vial of Twilight$(). The blade reaches its full solar-lunar eclipse form, and whichever Stage II gift you took $(l)carries over$().$(br2)$(li)Marks last $(o)30 seconds$()$(li)Cooldown drops to $(o)1 second$()$(li)The forge bias is $(l)dropped on purpose$()$(br2)That last line is the reward, not a loss. See overleaf."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Equilibrium Collapse",
-      "text": "Five marks can never split evenly, so $(o)3/2$() is as close to a true eclipse as the blade gets — and only Absolute can read it, as the $(d)Equilibrium Collapse$():$(br2)$(li)$(o)x2$() damage ($(o)50$() at Stage III)$(li)A $(o)5 block$() blast — wider than any Holy one$(li)$(l)Both$() curses at their deepest, at once$(br2)A blade still forcing one side could never roll it. That is why Stage 3 gives the tilt back."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Solar-Lunar Sword Art",
-      "text": "The blade's $(l)Nhật Nguyệt Kiếm Pháp$() moveset replaces idle swinging with a four-beat rhythm:$(br2)$(li)$(l)LMB x4$(): $(o)Khởi → Thừa → Chuyển → Hợp$() — the 4th strike launches a $(l)Sword-Qi wave$().$(li)$(l)RMB Tap$(): Deflect incoming blows with high DR; a successful parry resets the cooldown.$(li)$(l)RMB Hold$(): Charge $(o)T1 / T2 / T3$() with armor pierce; hit the $(6)Perfect$() release window at $(o)1.30–1.55s$().$(li)$(l)Shift+RMB$(): Stance Dash & Harmony shift."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Dragonslayer & v3 Branches",
-      "text": "Against the $(d)Warden Dragon$(), the blade unlocks $(l)Sonic Bisect$() and $(l)Resonance Poise Break$() to crack its armor cadence.$(br2)$(li)$(6)Ascendant Solar$(): Team Heal + Solar Scorch + Solar Speed$(li)$(5)Descendant Lunar$(): Lifesteal + Execute + Shadow Step$(li)$(d)Absolute$(): Dual Echo, Harmony Finisher, Aegis Save, Unbreakable$(br2)Stage III now calls for the $(d)Sovereign Echo Heart$() dropped exclusively by the Warden Dragon."
-    },
-    {
-      "type": "patchouli:text",
-      "title": "Relic Passives",
-      "text": "These three need $(l)The Call of God$() equipped and an active state.$(br2)$(li)$(o)Corrupted Edge$() — melee only. In $(5)Unholy$(), damage climbs to $(o)+50%$() at 100 corruption. In $(6)Holy$(), it $(4)falls$() to $(o)-25%$() at the same corruption.$(li)$(o)Soul Harvest$() — a $(6)Holy$() kill cleanses $(o)15$() corruption; an $(5)Unholy$() kill heals $(o)2 hearts$() and adds $(o)5$().$(li)$(o)Eclipse Presence$() — a $(o)6 block$() aura. $(6)Holy$() grants allies Haste; $(5)Unholy$() slows enemies. One or the other, never both.$(br2)Corrupted Edge is the edge alone. The detonation is not melee and does not scale with it."
+      "title": "Relic Bonus",
+      "text": "Equipping $(l)The Call of God$() is optional and adds:$(br2)$(li)$(o)+15% LMB Stack Gain$()$(li)$(o)Corrupted Edge$(): up to +50% Unholy / -10% Holy$(li)$(o)Soul Harvest$() & $(o)Eclipse Presence$() aura."
     }
   ]
 }

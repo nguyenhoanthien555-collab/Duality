@@ -1,0 +1,27 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:sovereign_scale"
+                        },
+                        {
+                            "item":  "duality:sovereign_scale"
+                        },
+                        {
+                            "item":  "duality:seismic_sigil"
+                        },
+                        {
+                            "item":  "duality:duality_catalyst"
+                        }
+                    ],
+    "result":  {
+                   "item":  "duality:earth_trident",
+                   "awakened":  true
+               },
+    "input_weapon":  {
+                         "item":  "duality:earth_trident",
+                         "awakened":  false
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:trident_awakening"
+}

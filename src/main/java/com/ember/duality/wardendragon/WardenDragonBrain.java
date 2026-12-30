@@ -96,7 +96,34 @@ public final class WardenDragonBrain {
      * exists so a late phase's relief cannot reduce the decision gap to nothing - a dragon that
      * decides every tick is a dragon with no rhythm, whatever the phase.
      */
-    private static final int MIN_DECISION_GAP_TICKS = 6;
+    private static final int MIN_DECISION_GAP_TICKS = 4;
+
+    /** Inside this horizontal distance (and not elevated) the dragon fights strictly melee. */
+    public static final double MELEE_ZONE_RADIUS = 8.0D;
+
+    /** Beyond this horizontal distance ranged punishers unlock unconditionally. */
+    public static final double RANGED_DISTANCE_THRESHOLD = 16.0D;
+
+    /** Target movement/positioning snapshot supplied by {@link WardenDragonAttackGoal}. */
+    public record TargetBehavior(
+            boolean playerFleeing,
+            boolean targetElevated,
+            boolean stuckPursuing,
+            int ticksOutOfMelee) {
+        public static final TargetBehavior MELEE_ENGAGED = new TargetBehavior(false, false, false, 0);
+    }
+
+    private static final WardenDragonAttack[] GAP_CLOSERS = {
+            WardenDragonAttack.DASH,
+            WardenDragonAttack.DIVE_RISE
+    };
+
+    private static final WardenDragonAttack[] RANGED_PUNISHERS = {
+            WardenDragonAttack.SCULK_TENDRIL_CAST,
+            WardenDragonAttack.SONIC_ROAR,
+            WardenDragonAttack.ELEMENTAL_BREATH,
+            WardenDragonAttack.CRYSTAL_ERUPTION
+    };
 
     /**
      * How far around the body, in degrees off the facing, a target still counts as a flanker for the
@@ -183,11 +210,39 @@ public final class WardenDragonBrain {
                                      double bbWidth, int targetsInMeleeBand,
                                      int age,
                                      Predicate<WardenDragonAttack> ready) {
-        // A two-clip sequence is in flight. The entity owns the second half's start; a second decision
-        // here would be the dragon changing its mind about a dive it is already committed to.
+        return this.decide(phase, targetDistanceSqr, targetBearingDegrees,
+                mouthDistanceSqr, mouthBearingDegrees, bbWidth, targetsInMeleeBand,
+                age, ready, TargetBehavior.MELEE_ENGAGED);
+    }
+
+    /**
+     * Full Predator AI decision entry point enforcing three explicit combat modes:
+     * <ol>
+     *   <li><b>Melee ({@code <= 8.0b} &amp; not elevated):</b> strictly locks out all ranged skills.</li>
+     *   <li><b>Active Pursuit ({@code 8.0..16.0b} &amp; not fleeing/elevated/stuck):</b> sprints in
+     *       and uses gap-closers only; ranged skills remain locked.</li>
+     *   <li><b>Anti-Kite / Ranged Punish (fleeing, elevated, stuck, or {@code > 16.0b}):</b> prefers
+     *       gap-closers first when reachable, then unlocks ranged punishers.</li>
+     * </ol>
+     */
+    public WardenDragonAttack decide(WardenDragonBossPhase phase,
+                                     double targetDistanceSqr,
+                                     double targetBearingDegrees,
+                                     double mouthDistanceSqr,
+                                     double mouthBearingDegrees,
+                                     double bbWidth, int targetsInMeleeBand,
+                                     int age,
+                                     Predicate<WardenDragonAttack> ready,
+                                     TargetBehavior behavior) {
+        TargetBehavior ctx = behavior != null ? behavior : TargetBehavior.MELEE_ENGAGED;
         if (this.pendingFollowUpClip != null) {
             return null;
         }
+
+        double distance = Math.sqrt(Math.max(0.0D, targetDistanceSqr));
+        boolean inMeleeMode = distance <= MELEE_ZONE_RADIUS && !ctx.targetElevated();
+        boolean inPunishMode = ctx.playerFleeing() || distance > RANGED_DISTANCE_THRESHOLD
+                || ctx.targetElevated() || ctx.stuckPursuing();
 
         WardenDragonAttack chained = chainedSuccessor(phase, targetDistanceSqr, targetBearingDegrees,
                 mouthDistanceSqr, mouthBearingDegrees, bbWidth, age, ready);
@@ -199,8 +254,32 @@ public final class WardenDragonBrain {
             return null;
         }
 
-        // The crowd answer, from the phase that has one. A single player must never be wing-slammed
-        // for company they do not have.
+        // Mode 3: Anti-Kite / Fleeing / Elevated / Stuck -> Gap-closers first, then Ranged Punishers.
+        if (inPunishMode) {
+            if (!ctx.targetElevated() && distance <= 18.0D) {
+                WardenDragonAttack gap = firstUsable(GAP_CLOSERS, phase, targetDistanceSqr,
+                        targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready);
+                if (gap != null) {
+                    return gap;
+                }
+            }
+            WardenDragonAttack ranged = firstUsable(RANGED_PUNISHERS, phase, targetDistanceSqr,
+                    targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready);
+            if (ranged != null) {
+                return ranged;
+            }
+            if (!inMeleeMode) {
+                return null;
+            }
+        }
+
+        // Mode 2: Active Pursuit (8..16b, player NOT fleeing) -> ONLY gap-closers; NO ranged spam!
+        if (!inMeleeMode) {
+            return firstUsable(GAP_CLOSERS, phase, targetDistanceSqr, targetBearingDegrees,
+                    mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready);
+        }
+
+        // Mode 1: Strict Melee (<= 8.0b, not elevated) -> HARD BLOCK all ranged skills!
         if (phase.atLeast(WardenDragonBossPhase.WRATH) && targetsInMeleeBand >= CROWD_THRESHOLD) {
             WardenDragonAttack sweep = usable(WardenDragonAttack.PUNISHMENT_SWEEP, phase,
                     targetDistanceSqr, targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees,
@@ -211,8 +290,6 @@ public final class WardenDragonBrain {
             }
         }
 
-        // The rear answer. Not a correctness gate - the dragon can simply turn - but a priority: a
-        // flanker meets the tail before the dragon bothers to face them.
         if (Math.abs(targetBearingDegrees) >= REAR_BEARING_DEGREES) {
             WardenDragonAttack rear = firstUsable(REAR_ANSWERS, phase, targetDistanceSqr,
                     targetBearingDegrees, mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready);
@@ -221,15 +298,14 @@ public final class WardenDragonBrain {
             }
         }
 
-        // The rotation: every usable attack in declaration order, starting one past the last one used.
-        // The first pass skips the recent memory - which is what carries the walk past the claw course
-        // and into the rest of the kit - and the second pass ignores the memory, because variety is a
-        // preference and starvation would be a lock.
         WardenDragonAttack[] all = WardenDragonAttack.values();
         int start = this.lastUsed == null ? 0 : (this.lastUsed.ordinal() + 1) % all.length;
         for (int pass = 0; pass < 2; pass++) {
             for (int i = 0; i < all.length; i++) {
                 WardenDragonAttack candidate = all[(start + i) % all.length];
+                if (candidate.isRangedPunish()) {
+                    continue;
+                }
                 if (candidate == this.lastUsed
                         || (pass == 0 && this.isInRecentMemory(candidate))) {
                     continue;
@@ -241,10 +317,8 @@ public final class WardenDragonBrain {
             }
         }
 
-        // Nothing new is usable. The last attack, if it is ready and still reaches, is preferable to
-        // standing still - but it is the fallback, not the rule, so the rotation still exercises the
-        // whole kit.
         if (this.lastUsed != null
+                && !this.lastUsed.isRangedPunish()
                 && usable(this.lastUsed, phase, targetDistanceSqr, targetBearingDegrees,
                         mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)) {
             return this.lastUsed;

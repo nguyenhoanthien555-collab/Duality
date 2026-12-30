@@ -1,0 +1,31 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:sovereign_echo_heart"
+                        },
+                        {
+                            "item":  "duality:abyssal_forge_core"
+                        },
+                        {
+                            "item":  "duality:prismatic_gem"
+                        },
+                        {
+                            "item":  "duality:prismatic_gem"
+                        },
+                        {
+                            "item":  "duality:greater_essence"
+                        }
+                    ],
+    "result":  {
+                   "stage":  3,
+                   "item":  "duality:eclipse_blade"
+               },
+    "input_weapon":  {
+                         "branch":  "holy",
+                         "item":  "duality:eclipse_blade",
+                         "stage":  2
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:eclipse_blade_forge"
+}

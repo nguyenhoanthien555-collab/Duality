@@ -1,0 +1,27 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "duality:sovereign_scale"
+                        },
+                        {
+                            "item":  "duality:sovereign_scale"
+                        },
+                        {
+                            "item":  "duality:tidal_sigil"
+                        },
+                        {
+                            "item":  "duality:duality_catalyst"
+                        }
+                    ],
+    "result":  {
+                   "item":  "duality:water_trident",
+                   "awakened":  true
+               },
+    "input_weapon":  {
+                         "item":  "duality:water_trident",
+                         "awakened":  false
+                     },
+    "type":  "duality:legendary_forge",
+    "category":  "equipment",
+    "group":  "duality:trident_awakening"
+}

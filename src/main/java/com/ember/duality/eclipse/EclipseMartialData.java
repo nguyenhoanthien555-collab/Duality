@@ -11,33 +11,28 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Forge persistent-data serialization for {@link EclipseMartialState}, delayed martial triggers
- * (Stage III {@code Song Ảnh} dual echo &amp; {@code Sheathe Pop} detonation), Solar Scorch, and
- * Lunar {@code Dạ Hành} de-aggro.
+ * Forge persistent-data serialization for {@link EclipseMartialState}, active Hold-RMB charge
+ * snapshot, Stage III Tier 3 {@code Song Ảnh} follow-up wave echo, and Solar Scorch debuff.
  *
- * <p>Uses {@code entity.getPersistentData()} exclusively — zero static player/entity maps, so state
- * survives restarts, travels across dimensions, and never leaks memory.
+ * <p>Uses {@code entity.getPersistentData()} exclusively — zero static player/entity maps.
  */
 public final class EclipseMartialData {
 
     public static final String ROOT_KEY = "duality_eclipse_martial";
-    public static final String KEY_PENDING_ECHO = "pending_echo";
-    public static final String KEY_PENDING_SHEATHE = "pending_sheathe";
+    public static final String KEY_PENDING_WAVE_ECHO = "pending_wave_echo";
     public static final String KEY_SOLAR_SCORCH = "duality_eclipse_solar_scorch";
-    public static final String KEY_DEAGGRO_UNTIL = "duality_eclipse_deaggro_until";
 
-    private static final String KEY_PERFECT_PINGED = "perfect_pinged";
+    private static final String KEY_CHARGE_INIT_STACKS = "charge_init_stacks";
+    private static final String KEY_CHARGE_INIT_QI = "charge_init_qi";
+    private static final String KEY_LAST_TIER_PING = "last_tier_ping";
     private static final String KEY_LAST_SYNC_HASH = "last_sync_hash";
 
     /** Deterministic UUID for Solar Scorch (-20% armor debuff on victim). */
     public static final UUID SOLAR_SCORCH_ARMOR_UUID =
             UUID.fromString("9c8d2a11-4f3b-4c62-a801-7e5f0d1b3e42");
-    /** Deterministic UUID for Stage II Solar Quang Trạch (+10% movement speed on wielder). */
+    /** Deterministic UUID for Stage II Solar / Stage III Quang Trạch (+10% movement speed). */
     public static final UUID QUANG_TRACH_SPEED_UUID =
             UUID.fromString("4a71c3e2-91b5-4d8a-92e4-6f3c8b201a77");
-
-    public static final int SHEATHE_KIND_LUNAR = 1;
-    public static final int SHEATHE_KIND_ABSOLUTE = 2;
 
     private EclipseMartialData() {}
 
@@ -46,50 +41,65 @@ public final class EclipseMartialData {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
         if (root.isEmpty()) return state;
         state.setQi(root.getInt("qi"));
-        state.setStance(root.getInt("stance"));
         state.setComboStep(root.getInt("comboStep"));
         state.setComboExpireTick(root.getLong("comboExpire"));
         state.setLastCombatTick(root.getLong("lastCombat"));
         state.setLastDecayTick(root.getLong("lastDecay"));
-        state.setParryActiveUntilTick(root.getLong("parryUntil"));
-        state.setParryCooldownUntilTick(root.getLong("parryCd"));
-        state.setRiposteUntilTick(root.getLong("riposteUntil"));
-        state.setHarmonyUntilTick(root.getLong("harmonyUntil"));
         state.setDragonSlayerUntilTick(root.getLong("dragonSlayerUntil"));
         state.setAegisSaveCooldownUntilTick(root.getLong("aegisCd"));
-        state.setDashCooldownUntilTick(root.getLong("dashCd"));
-        state.setDashIFramesUntilTick(root.getLong("dashIFrames"));
         state.setSkillCooldownUntilTick(root.getLong("skillCd"));
+        state.setSkillCooldownTotalTicks(root.getInt("skillCdTotal"));
         return state;
     }
 
     public static void write(Player player, EclipseMartialState state) {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
         root.putInt("qi", state.qi());
-        root.putInt("stance", state.stance());
         root.putInt("comboStep", state.comboStep());
         root.putLong("comboExpire", state.comboExpireTick());
         root.putLong("lastCombat", state.lastCombatTick());
         root.putLong("lastDecay", state.lastDecayTick());
-        root.putLong("parryUntil", state.parryActiveUntilTick());
-        root.putLong("parryCd", state.parryCooldownUntilTick());
-        root.putLong("riposteUntil", state.riposteUntilTick());
-        root.putLong("harmonyUntil", state.harmonyUntilTick());
         root.putLong("dragonSlayerUntil", state.dragonSlayerUntilTick());
         root.putLong("aegisCd", state.aegisSaveCooldownUntilTick());
-        root.putLong("dashCd", state.dashCooldownUntilTick());
-        root.putLong("dashIFrames", state.dashIFramesUntilTick());
         root.putLong("skillCd", state.skillCooldownUntilTick());
+        root.putInt("skillCdTotal", state.skillCooldownTotalTicks());
         player.getPersistentData().put(ROOT_KEY, root);
     }
 
-    public static boolean isPerfectPinged(Player player) {
-        return player.getPersistentData().getCompound(ROOT_KEY).getBoolean(KEY_PERFECT_PINGED);
+    // ===== Active Hold-RMB Charge Snapshot =====
+
+    public static void beginCharge(Player player, int initialQi) {
+        CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
+        int clamped = EclipseMartialState.clampQi(initialQi);
+        root.putInt(KEY_CHARGE_INIT_QI, clamped);
+        root.putInt(KEY_CHARGE_INIT_STACKS, EclipseMartialState.qiTiers(clamped));
+        root.putInt(KEY_LAST_TIER_PING, 0);
+        player.getPersistentData().put(ROOT_KEY, root);
     }
 
-    public static void setPerfectPinged(Player player, boolean pinged) {
+    public static int getChargeInitQi(Player player) {
+        return player.getPersistentData().getCompound(ROOT_KEY).getInt(KEY_CHARGE_INIT_QI);
+    }
+
+    public static int getChargeInitStacks(Player player) {
+        return player.getPersistentData().getCompound(ROOT_KEY).getInt(KEY_CHARGE_INIT_STACKS);
+    }
+
+    public static int getLastTierPing(Player player) {
+        return player.getPersistentData().getCompound(ROOT_KEY).getInt(KEY_LAST_TIER_PING);
+    }
+
+    public static void setLastTierPing(Player player, int tier) {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        root.putBoolean(KEY_PERFECT_PINGED, pinged);
+        root.putInt(KEY_LAST_TIER_PING, tier);
+        player.getPersistentData().put(ROOT_KEY, root);
+    }
+
+    public static void clearCharge(Player player) {
+        CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
+        root.remove(KEY_CHARGE_INIT_QI);
+        root.remove(KEY_CHARGE_INIT_STACKS);
+        root.remove(KEY_LAST_TIER_PING);
         player.getPersistentData().put(ROOT_KEY, root);
     }
 
@@ -104,90 +114,41 @@ public final class EclipseMartialData {
         player.getPersistentData().put(ROOT_KEY, root);
     }
 
-    // ===== Pending Song Ảnh (Stage III Dual Echo) =====
+    // ===== Pending Stage III Tier 3 Song Ảnh (Trailing Sword-Qi Echo) =====
 
-    public record PendingEcho(long triggerTick, int targetId, float damage, int stance, float poise) {}
-
-    public static void scheduleEcho(Player player, long triggerTick, int targetId,
-                                    float damage, int stance, float poise) {
-        CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        CompoundTag tag = new CompoundTag();
-        tag.putLong("tick", triggerTick);
-        tag.putInt("target", targetId);
-        tag.putFloat("dmg", damage);
-        tag.putInt("stance", stance);
-        tag.putFloat("poise", poise);
-        root.put(KEY_PENDING_ECHO, tag);
-        player.getPersistentData().put(ROOT_KEY, root);
-    }
-
-    @Nullable
-    public static PendingEcho readPendingEcho(Player player) {
-        CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        if (!root.contains(KEY_PENDING_ECHO)) return null;
-        CompoundTag tag = root.getCompound(KEY_PENDING_ECHO);
-        return new PendingEcho(
-                tag.getLong("tick"),
-                tag.getInt("target"),
-                tag.getFloat("dmg"),
-                tag.getInt("stance"),
-                tag.getFloat("poise"));
-    }
-
-    public static void clearPendingEcho(Player player) {
-        CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        root.remove(KEY_PENDING_ECHO);
-        player.getPersistentData().put(ROOT_KEY, root);
-    }
-
-    // ===== Pending Sheathe Pop (Stage II Lunar & Stage III Absolute Finisher) =====
-
-    public record PendingSheathePop(
+    public record PendingWaveEcho(
             long triggerTick,
-            int kind,
             double x, double y, double z,
             float yaw, float pitch,
-            float damage,
+            float baseDamage,
             float armorPierce,
-            double radius,
-            boolean harmony,
-            boolean perfect,
             int stage,
-            boolean holyBranch,
-            boolean unholyBranch,
-            int[] targetIds) {}
+            int branch) {}
 
-    public static void scheduleSheathePop(Player player, PendingSheathePop pop) {
+    public static void scheduleWaveEcho(Player player, PendingWaveEcho echo) {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
         CompoundTag tag = new CompoundTag();
-        tag.putLong("tick", pop.triggerTick());
-        tag.putInt("kind", pop.kind());
-        tag.putDouble("x", pop.x());
-        tag.putDouble("y", pop.y());
-        tag.putDouble("z", pop.z());
-        tag.putFloat("yaw", pop.yaw());
-        tag.putFloat("pitch", pop.pitch());
-        tag.putFloat("dmg", pop.damage());
-        tag.putFloat("pierce", pop.armorPierce());
-        tag.putDouble("radius", pop.radius());
-        tag.putBoolean("harmony", pop.harmony());
-        tag.putBoolean("perfect", pop.perfect());
-        tag.putInt("stage", pop.stage());
-        tag.putBoolean("holyBranch", pop.holyBranch());
-        tag.putBoolean("unholyBranch", pop.unholyBranch());
-        tag.putIntArray("targets", pop.targetIds());
-        root.put(KEY_PENDING_SHEATHE, tag);
+        tag.putLong("tick", echo.triggerTick());
+        tag.putDouble("x", echo.x());
+        tag.putDouble("y", echo.y());
+        tag.putDouble("z", echo.z());
+        tag.putFloat("yaw", echo.yaw());
+        tag.putFloat("pitch", echo.pitch());
+        tag.putFloat("dmg", echo.baseDamage());
+        tag.putFloat("pierce", echo.armorPierce());
+        tag.putInt("stage", echo.stage());
+        tag.putInt("branch", echo.branch());
+        root.put(KEY_PENDING_WAVE_ECHO, tag);
         player.getPersistentData().put(ROOT_KEY, root);
     }
 
     @Nullable
-    public static PendingSheathePop readPendingSheathePop(Player player) {
+    public static PendingWaveEcho readPendingWaveEcho(Player player) {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        if (!root.contains(KEY_PENDING_SHEATHE)) return null;
-        CompoundTag tag = root.getCompound(KEY_PENDING_SHEATHE);
-        return new PendingSheathePop(
+        if (!root.contains(KEY_PENDING_WAVE_ECHO)) return null;
+        CompoundTag tag = root.getCompound(KEY_PENDING_WAVE_ECHO);
+        return new PendingWaveEcho(
                 tag.getLong("tick"),
-                tag.getInt("kind"),
                 tag.getDouble("x"),
                 tag.getDouble("y"),
                 tag.getDouble("z"),
@@ -195,18 +156,13 @@ public final class EclipseMartialData {
                 tag.getFloat("pitch"),
                 tag.getFloat("dmg"),
                 tag.getFloat("pierce"),
-                tag.getDouble("radius"),
-                tag.getBoolean("harmony"),
-                tag.getBoolean("perfect"),
                 tag.getInt("stage"),
-                tag.getBoolean("holyBranch"),
-                tag.getBoolean("unholyBranch"),
-                tag.getIntArray("targets"));
+                tag.getInt("branch"));
     }
 
-    public static void clearPendingSheathePop(Player player) {
+    public static void clearPendingWaveEcho(Player player) {
         CompoundTag root = player.getPersistentData().getCompound(ROOT_KEY);
-        root.remove(KEY_PENDING_SHEATHE);
+        root.remove(KEY_PENDING_WAVE_ECHO);
         player.getPersistentData().put(ROOT_KEY, root);
     }
 
@@ -237,7 +193,7 @@ public final class EclipseMartialData {
         }
     }
 
-    // ===== Quang Trạch (+10% Move Speed in SOLAR Stance) =====
+    // ===== Quang Trạch (+10% Move Speed on Stage II Solar / Stage III) =====
 
     public static void setQuangTrachSpeed(Player player, boolean active) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);

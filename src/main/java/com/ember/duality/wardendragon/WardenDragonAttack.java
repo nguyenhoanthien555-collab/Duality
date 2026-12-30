@@ -51,7 +51,7 @@ public enum WardenDragonAttack {
      * <em>lands</em>, and a head that bites a player has come down to the player; a band centred at 0.85 of
      * an eight-block dragon would sit almost three blocks above the tallest thing it is trying to eat.
      */
-    BITE("WD_BITE", ReachBasis.BODY_SURFACE, 1.5, Arc.CONE, 0.0f, 0.30, 2.5,
+    BITE("WD_BITE", ReachBasis.BODY_SURFACE, 2.2, Arc.CONE, 0.0f, 0.30, 2.5,
             DamageKind.MELEE, Gap.MELEE),
 
     /**
@@ -61,11 +61,11 @@ public enum WardenDragonAttack {
      * positive yaw offset ({@code directionFromRotation(0, +45)} = (-0.707, +0.707)). Opens the authored
      * claw-claw-bite chain.
      */
-    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, 45.0f, 0.35, 3.0,
+    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, 45.0f, 0.35, 3.0,
             DamageKind.MELEE, Gap.MELEE),
 
     /** The right forelimb sweep: {@link #CLAW_L} mirrored, and the middle link of the claw chain. */
-    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.HALF_PLANE, -45.0f, 0.35, 3.0,
+    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, -45.0f, 0.35, 3.0,
             DamageKind.MELEE, Gap.MELEE, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
@@ -143,7 +143,7 @@ public enum WardenDragonAttack {
      */
     DASH("WD_CHARGE_START_COMBAT", ReachBasis.ENTITY_CENTRE, 10.0, Arc.LINE, 0.0f, 0.40, 2.5,
             DamageKind.MELEE, Gap.DASH,
-            Kit.dash(WardenDragonBossPhase.WRATH, 16.0, 0.8)),
+            Kit.dash(WardenDragonBossPhase.WRATH, 18.0, 1.05)),
 
     /**
      * The dive wind-up: a marker-less rise that exists to be the first half of one skill. It captures
@@ -153,7 +153,7 @@ public enum WardenDragonAttack {
      */
     DIVE_RISE("WD_CHARGE_START", ReachBasis.ENTITY_CENTRE, 0.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 0.0,
             DamageKind.MELEE, Gap.DIVE,
-            Kit.followUp(WardenDragonBossPhase.WRATH, "WD_CHARGE_IMPACT", 14.0)),
+            Kit.followUp(WardenDragonBossPhase.WRATH, "WD_CHARGE_IMPACT", 18.0)),
 
     /**
      * The dive impact: the committed second half of the dive. Started only by its own wind-up's follow-up
@@ -211,7 +211,7 @@ public enum WardenDragonAttack {
      * two markers is the window the grabbed player has to break out - movement, ender pearls and
      * knockback resistance all work, because nothing here is a lock.
      */
-    STONE_GRAB("WD_STONE_GRAB", ReachBasis.BODY_SURFACE, 3.0, Arc.CONE, 0.0f, 0.35, 3.0,
+    STONE_GRAB("WD_STONE_GRAB", ReachBasis.BODY_SURFACE, 3.6, Arc.CONE, 0.0f, 0.35, 3.0,
             DamageKind.MELEE, Gap.GRAB, Kit.grab(WardenDragonBossPhase.WARDENS_FURY)),
 
     /**
@@ -309,8 +309,8 @@ public enum WardenDragonAttack {
     // paths is not the same hit, and 30 unarmoured-equivalent damage is three times the melee value
     // against anything wearing armour.
 
-    /** Vanilla sonic boom damage (primary marker). */
-    public static final float SONIC_DAMAGE = 10.0F;
+    /** Tuned sonic boom damage (primary marker) — punishes fleeing/pillar-cheese. */
+    public static final float SONIC_DAMAGE = 13.0F;
     /** Reduced secondary shockwave damage to break the Phase I sonic knockback treadmill. */
     public static final float SONIC_SECONDARY_DAMAGE = 5.0F;
     /** Primary sonic boom horizontal push, tuned down from vanilla 2.5 so players can close distance. */
@@ -596,6 +596,19 @@ public enum WardenDragonAttack {
      */
     public boolean isRearArc() {
         return Math.abs(this.axisOffsetDegrees) > 90.0F;
+    }
+
+    /** True for ranged punishers unlocked only when the player flees, climbs high, or sits far away. */
+    public boolean isRangedPunish() {
+        return this == SONIC_ROAR
+                || this == ELEMENTAL_BREATH
+                || this == SCULK_TENDRIL_CAST
+                || this == CRYSTAL_ERUPTION;
+    }
+
+    /** True for gap-closers prioritized during active pursuit and anti-kite pressure. */
+    public boolean isGapCloser() {
+        return this == DASH || this == DIVE_RISE;
     }
 
     /**

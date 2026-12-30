@@ -71,12 +71,12 @@ class WardenDragonHostileCombatRegressionTest {
         assertTrue(source.contains("this.xpReward = 2500"));
 
         // The neighbours of the edit are the encounter's parity numbers and updated traversal/armor stats.
-        assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.3D)"));
-        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 30.0D)"));
+        assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.35D)"));
+        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 36.0D)"));
         assertTrue(source.contains(".add(Attributes.ATTACK_KNOCKBACK, 1.5D)"));
         assertTrue(source.contains(".add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)"));
-        assertTrue(source.contains(".add(Attributes.ARMOR, 10.0D)"));
-        assertTrue(source.contains(".add(Attributes.ARMOR_TOUGHNESS, 6.0D)"));
+        assertTrue(source.contains(".add(Attributes.ARMOR, 14.0D)"));
+        assertTrue(source.contains(".add(Attributes.ARMOR_TOUGHNESS, 10.0D)"));
         assertTrue(source.contains(".add(Attributes.FOLLOW_RANGE, 110.0D)"));
         assertTrue(source.contains(".add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 1.5D)"));
         assertTrue(source.contains("protected float getJumpPower()"));

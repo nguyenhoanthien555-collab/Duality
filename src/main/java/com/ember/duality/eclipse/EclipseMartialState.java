@@ -1,134 +1,120 @@
 package com.ember.duality.eclipse;
 
 /**
- * Pure, Minecraft-free martial arts state and combat math for the v3.0.0 Eclipse Blade
- * ("Nhật Nguyệt Kiếm Pháp" — Where Winds Meet Martial Arts Rework + Anti-Warden Dragon Weapon).
+ * Pure, Minecraft-free state and combat math for the v3.1.0 Eclipse Blade:
+ * streamlined 2-button Sword-Qi gameplay ("LMB 4-Hit Combo + Hold RMB 3-Tier Sword Qi").
  *
- * <p>Deliberately free of Minecraft/Forge imports so every combo step, Kiếm Ý gain/decay rule,
- * parry window/reset, charge tier, Perfect Timing window, Hòa Khí synergy, stage-scaled stat line,
- * and Warden Dragon Sonic Poise calculation can be exhaustively verified in plain JUnit tests.
+ * <p>Deliberately free of Minecraft/Forge imports so every combo gain, hybrid charge threshold
+ * (including self-charging from 0 stacks), stack consumption, cooldown scaling, distance falloff,
+ * block-pierce rule, stage stat line, and Warden Dragon Sonic Poise calculation can be verified
+ * exhaustively in plain JUnit tests.
  */
 public final class EclipseMartialState {
 
-    // ===== Stances =====
+    // ===== Stances (kept only as visual fallback constant for legacy VFX packets) =====
     public static final int STANCE_SOLAR = 0;
     public static final int STANCE_LUNAR = 1;
 
-    // ===== Kiếm Ý (Sword Intent / Qi) =====
+    // ===== Nội Công (Qi / Stacks: 0..300 -> 0..3 Stacks) =====
     public static final int MAX_QI = 300;
     public static final int QI_PER_TIER = 100;
     public static final int MAX_QI_TIERS = 3;
-    public static final int QI_DECAY_DELAY_TICKS = 120;      // 6.0s out of combat
+    public static final int QI_DECAY_DELAY_TICKS = 160;      // 8.0s out of combat
     public static final int QI_DECAY_INTERVAL_TICKS = 60;    // every 3.0s
     public static final int QI_DECAY_AMOUNT = 25;
-    public static final int TIER2_EMPOWER_QI_COST = 50;      // 0.5 tier for +40% width & dmg
-    public static final float TIER2_EMPOWER_MULT = 1.40f;
 
-    // ===== Relic Resonance Bonuses (The Call of God — optional bonus only) =====
-    public static final float RELIC_CHARGE_SPEED_BONUS = 0.15f; // +15% Vận Công speed
-    public static final float RELIC_QI_GAIN_MULT = 1.20f;       // +20% Kiếm Ý gain
+    // ===== Optional Relic Resonance (The Call of God — bonus only, never required) =====
+    public static final float RELIC_QI_GAIN_MULT = 1.15f;    // +15% LMB Qi gain
 
-    // ===== 4-Hit Martial Combo (Khởi -> Thừa -> Chuyển -> Hợp) =====
+    // ===== 4-Hit Melee Combo (Khởi -> Thừa -> Chuyển -> Hợp) =====
     public static final int COMBO_STEPS = 4;
     public static final int COMBO_WINDOW_TICKS = 24;         // 1.2s between swings
-    private static final float[] COMBO_MULTIPLIERS = {1.00f, 1.10f, 1.20f, 1.45f};
-    private static final int[] COMBO_QI_GAINS = {36, 54, 66, 90}; // 12%, 18%, 22%, 30% of 300
-    public static final double COMBO4_WAVE_RANGE = 5.0;
-    public static final float COMBO4_WAVE_DMG_MULT = 0.75f;
+    private static final float[] COMBO_MULTIPLIERS = {1.00f, 1.10f, 1.22f, 1.45f};
+    private static final int[] COMBO_QI_GAINS = {20, 24, 26, 30}; // Full 4-hit cycle = +100 Qi = +1 Stack
 
-    // ===== Hóa Kình (Soft Parry / Deflect) & Phản Kiếm (Riposte) =====
-    public static final int PARRY_TAP_MAX_TICKS = 7;         // < 7t (0.35s) release triggers deflect
-    public static final int PARRY_WINDOW_TICKS = 8;          // 0.40s active deflect window
-    public static final int PARRY_COOLDOWN_TICKS = 16;       // 0.80s CD; resets to 0 on success!
-    public static final float PARRY_DR_BASE = 0.85f;         // 85% negated on Stage I / II
-    public static final float PARRY_DR_ABSOLUTE = 1.00f;     // 100% negated on Stage III
-    public static final int PARRY_QI_GAIN = 100;             // +1 tier
-    public static final int RIPOSTE_WINDOW_TICKS = 30;       // 1.5s Phản Kiếm window
-    public static final float RIPOSTE_DAMAGE_MULT = 1.80f;   // x1.8 next attack
+    // ===== Hybrid Hold-RMB Charge Timing (Self-charge works even from 0 stacks!) =====
+    public static final int EXISTING_STACK_TICKS = 6;        // 0.30s per tier already backed by an LMB stack
+    public static final int SELF_CHARGE_STACK_TICKS = 12;    // 0.60s per tier self-charged from empty
 
-    // ===== Vận Công / Tụ Kình (3 Charge Tiers + Perfect Timing) =====
-    public static final int TIER_PARRY = 0;
-    public static final int TIER_1_DASH = 1;
-    public static final int TIER_2_WAVE = 2;
-    public static final int TIER_3_FINISHER = 3;
+    // ===== 3-Tier Horizontal Traveling Sword Qi =====
+    public static final int TIER_NONE = 0;
+    public static final int TIER_1 = 1;
+    public static final int TIER_2 = 2;
+    public static final int TIER_3 = 3;
 
-    public static final int TIER1_MIN_TICKS = 8;             // 0.40s (7..16 maps cleanly)
-    public static final int TIER1_MAX_TICKS = 16;            // 0.84s
-    public static final int TIER2_MIN_TICKS = 17;            // 0.85s
-    public static final int TIER2_MAX_TICKS = 26;            // 1.34s (26 enters Perfect Timing!)
-    public static final int TIER3_MIN_TICKS = 27;            // 1.35s standard threshold
-    public static final int PERFECT_WINDOW_START = 26;       // 1.30s Điểm Hoàn Mỹ start
-    public static final int PERFECT_WINDOW_END = 31;         // 1.55s Điểm Hoàn Mỹ end
+    public static final float TIER1_DMG_MULT = 1.55f;
+    public static final float TIER2_DMG_MULT = 2.85f;
+    public static final float TIER3_DMG_MULT = 5.00f;
 
-    public static final int TIER1_COOLDOWN_TICKS = 24;       // 1.2s
-    public static final int TIER2_COOLDOWN_TICKS = 40;       // 2.0s
-    public static final int TIER3_COOLDOWN_BASE = 70;        // 3.5s
-    public static final int TIER3_COOLDOWN_ABSOLUTE = 56;    // 2.8s
+    public static final double TIER1_SPEED = 1.50;
+    public static final double TIER2_SPEED = 1.80;
+    public static final double TIER3_SPEED = 2.25;
 
-    public static final float TIER1_DMG_MULT = 1.80f;
-    public static final double TIER1_DASH_DISTANCE = 5.0;
-    public static final float TIER2_DMG_MULT = 2.60f;
-    public static final double TIER2_WAVE_RANGE = 12.0;
-    public static final int TIER2_MAX_TARGETS = 5;
+    public static final float TIER1_MAX_RANGE = 15.0f;
+    public static final float TIER2_MAX_RANGE = 22.0f;
+    public static final float TIER3_MAX_RANGE = 36.0f;
 
-    public static final float TIER3_MULT_STAGE1 = 3.80f;     // Nhật Nguyệt Trảm
-    public static final float TIER3_MULT_SOLAR = 4.20f;      // Đại Nhật Phần Thiên
-    public static final float TIER3_MULT_LUNAR = 4.50f;      // U Nguyệt Đoạn Hồn
-    public static final float TIER3_MULT_ABSOLUTE = 5.20f;   // Nhật Thực Quy Nguyên
+    public static final float TIER1_HALF_WIDTH = 1.30f;      // 2.6b full width
+    public static final float TIER2_HALF_WIDTH = 2.10f;      // 4.2b full width
+    public static final float TIER3_HALF_WIDTH = 3.40f;      // 6.8b full width
 
-    public static final float PERFECT_TIMING_DMG_MULT = 1.35f; // +35% dmg + echo slash
-    public static final float CHARGE_FRONTAL_DR = 0.20f;       // 20% frontal DR while charging
+    public static final float TIER1_HALF_HEIGHT = 0.45f;     // 0.9b height
+    public static final float TIER2_HALF_HEIGHT = 0.60f;     // 1.2b height
+    public static final float TIER3_HALF_HEIGHT = 0.85f;     // 1.7b height
 
-    // ===== Thân Pháp Đổi Thế (Stance Swap Dash) & Hòa Khí (Harmony) =====
-    public static final double DASH_DISTANCE = 4.5;
-    public static final int DASH_IFRAMES_TICKS = 4;          // 0.20s i-frames
-    public static final int DASH_COOLDOWN_BASE = 50;         // 2.5s
-    public static final int DASH_COOLDOWN_ABSOLUTE = 36;     // 1.8s
-    public static final int HARMONY_DURATION_TICKS = 70;     // 3.5s
-    public static final float HARMONY_CHARGE_SPEED_BONUS = 0.20f; // +20% charge speed
-    public static final int HARMONY_DASH_CD_REDUCTION = 16;  // -0.8s dash CD
-    public static final float HARMONY_FINISHER_BONUS_MULT = 1.25f; // +25% Stage III dual-tone Finisher
+    public static final float TIER1_MIN_FALLOFF = 0.45f;     // 100% -> 45% linear
+    public static final float TIER2_MIN_FALLOFF = 0.55f;     // 100% -> 55% linear
+    public static final float TIER3_MIN_FALLOFF = 1.00f;     // NO falloff across full 36 blocks!
+
+    public static final int TIER1_COOLDOWN_BASE = 20;        // 1.0s
+    public static final int TIER2_COOLDOWN_BASE = 50;        // 2.5s
+    public static final int TIER3_COOLDOWN_BASE = 120;       // 6.0s
+
+    public static final int TIER1_COOLDOWN_ABSOLUTE = 16;    // 0.8s
+    public static final int TIER2_COOLDOWN_ABSOLUTE = 40;    // 2.0s
+    public static final int TIER3_COOLDOWN_ABSOLUTE = 100;   // 5.0s
+
+    public static final float CHARGE_FRONTAL_DR = 0.20f;     // 20% frontal DR while charging
 
     // ===== Stage II & III Passives =====
-    public static final float SOLAR_HEAL_SELF = 4.0f;
-    public static final float SOLAR_HEAL_ALLY = 3.0f;
-    public static final double SOLAR_ALLY_RADIUS = 7.0;
-    public static final int SOLAR_SCORCH_DURATION_TICKS = 80; // 4.0s
-    public static final float SOLAR_SCORCH_ARMOR_REDUCTION = -0.20f; // -20% armor
+    public static final float SOLAR_HEAL_BASE = 4.0f;
+    public static final float SOLAR_HEAL_PER_EXTRA_HIT = 1.0f;
+    public static final float SOLAR_HEAL_CAP = 8.0f;
+    public static final int SOLAR_SCORCH_DURATION_TICKS = 80;      // 4.0s
+    public static final float SOLAR_SCORCH_ARMOR_REDUCTION = -0.20f;
     public static final float SOLAR_SCORCH_DOT_PER_SEC = 2.5f;
-    public static final float SOLAR_MOVE_SPEED_BONUS = 0.10f; // +10% move speed in SOLAR stance
+    public static final float SOLAR_MOVE_SPEED_BONUS = 0.10f;      // +10% move speed
 
     public static final float LUNAR_MELEE_LIFESTEAL = 0.10f;
-    public static final float LUNAR_FINISHER_LIFESTEAL = 0.18f;
-    public static final float LUNAR_FINISHER_LIFESTEAL_CAP = 8.0f;
+    public static final float LUNAR_MELEE_LIFESTEAL_CAP = 4.0f;
+    public static final float LUNAR_QI_LIFESTEAL = 0.15f;
+    public static final float LUNAR_QI_LIFESTEAL_CAP = 8.0f;
     public static final float LUNAR_EXECUTE_HP_THRESHOLD = 0.40f;
-    public static final float LUNAR_EXECUTE_DMG_MULT = 1.35f; // +35% dmg below 40% HP
-    public static final int LUNAR_EXECUTE_SLOW_TICKS = 60;    // 3.0s Slowness II
-    public static final int LUNAR_DEAGGRO_TICKS = 16;         // 0.8s aggro drop on parry
+    public static final float LUNAR_EXECUTE_DMG_MULT = 1.35f;      // +35% dmg below 40% HP
+    public static final int LUNAR_EXECUTE_SLOW_TICKS = 60;         // 3.0s Slowness II
 
-    public static final float ABSOLUTE_CRIT_CHANCE = 0.15f;   // +15% Crit chance
-    public static final float ABSOLUTE_CRIT_MULT = 1.50f;     // 1.5x Crit damage
-    public static final int DUAL_ECHO_DELAY_TICKS = 4;        // ~0.20-0.22s delayed echo strike
-    public static final float DUAL_ECHO_DMG_MULT = 0.50f;     // 50% dmg opposite-aspect echo
-    public static final int SHEATHE_POP_DELAY_TICKS = 6;      // 0.30s quiet sheathe pause
+    public static final float ABSOLUTE_CRIT_CHANCE = 0.15f;        // +15% Crit chance
+    public static final float ABSOLUTE_CRIT_MULT = 1.50f;          // 1.5x Crit damage
+    public static final int STAGE3_ECHO_DELAY_TICKS = 4;           // 0.20s Song Ảnh follow-up wave
+    public static final float STAGE3_ECHO_DMG_MULT = 0.35f;        // +35% damage echo wave
+    public static final float STAGE3_ECHO_WIDTH_SCALE = 0.70f;     // 70% width of primary Tier 3 wave
+
     public static final float AEGIS_TRIGGER_HP_FRACTION = 0.35f;
     public static final float AEGIS_HEAL_FRACTION = 0.30f;
     public static final double AEGIS_KNOCKBACK_RADIUS = 6.0;
-    public static final int AEGIS_COOLDOWN_TICKS = 900;       // 45.0s
+    public static final int AEGIS_COOLDOWN_TICKS = 900;            // 45.0s
 
     // ===== Anti-Warden Dragon Integration =====
-    public static final float POISE_COMBO_4 = 18.0f;
-    public static final float POISE_TIER2_WAVE = 24.0f;
-    public static final float POISE_TIER3_FINISHER = 40.0f;
-    public static final float POISE_PERFECT_BONUS = 20.0f;
-    public static final float POISE_DUAL_ECHO = 12.0f;
-    public static final float POISE_PARRY = 28.0f;
-    public static final float POISE_SONIC_BISECT = 45.0f;
-    public static final int SONIC_BISECT_QI_GAIN = 150;       // +1.5 tiers
-    public static final float SONIC_BISECT_COUNTER_MULT = 2.40f;
-    public static final int SCULK_RESONANCE_QI_GAIN = 105;    // +35% of 300
-    public static final int DRAGON_SLAYER_DURATION_TICKS = 100; // 5.0s
-    public static final float DRAGON_SLAYER_DMG_MULT = 1.20f; // +20% vs Warden Dragon & Warden
+    public static final float POISE_TIER1 = 12.0f;
+    public static final float POISE_TIER2 = 28.0f;
+    public static final float POISE_TIER3 = 55.0f;
+    public static final float POISE_ECHO = 15.0f;
+    public static final float SONIC_CLEAVE_TIER2_BONUS_POISE = 20.0f;
+    public static final float SONIC_CLEAVE_TIER3_BONUS_POISE = 25.0f;
+    public static final float SONIC_CLEAVE_TIER3_COUNTER_MULT = 1.80f;
+    public static final int SCULK_RESONANCE_QI_GAIN = 100;         // +1 stack
+    public static final int DRAGON_SLAYER_DURATION_TICKS = 100;    // 5.0s
+    public static final float DRAGON_SLAYER_DMG_MULT = 1.20f;      // +20% vs Warden Dragon & Warden
 
     // ===== Stage-Scaled Stat Profiles =====
     public record StageStats(
@@ -151,20 +137,14 @@ public final class EclipseMartialState {
 
     // ===== Instance State (for headless simulation & NBT hydration) =====
     private int qi;
-    private int stance = STANCE_SOLAR;
     private int comboStep;
     private long comboExpireTick;
     private long lastCombatTick;
     private long lastDecayTick;
-    private long parryActiveUntilTick;
-    private long parryCooldownUntilTick;
-    private long riposteUntilTick;
-    private long harmonyUntilTick;
     private long dragonSlayerUntilTick;
     private long aegisSaveCooldownUntilTick;
-    private long dashCooldownUntilTick;
-    private long dashIFramesUntilTick;
     private long skillCooldownUntilTick;
+    private int skillCooldownTotalTicks;
 
     public EclipseMartialState() {}
 
@@ -201,89 +181,205 @@ public final class EclipseMartialState {
         return Math.max(0, Math.min(MAX_QI, qi));
     }
 
-    public static int toggleStance(int stance) {
-        return stance == STANCE_SOLAR ? STANCE_LUNAR : STANCE_SOLAR;
-    }
-
-    public static EclipseVisualState visualStateForStance(int stance, boolean harmonyActive, int stage) {
-        if (stage >= 3 && harmonyActive) return EclipseVisualState.BALANCED;
-        return stance == STANCE_LUNAR ? EclipseVisualState.LUNAR : EclipseVisualState.SOLAR;
+    public static int qiCostForTier(int tier) {
+        return Math.max(0, Math.min(MAX_QI_TIERS, tier)) * QI_PER_TIER;
     }
 
     /**
-     * Scales raw hold ticks by Hòa Khí (+20%) and The Call of God (+15%).
+     * Exact ticks needed to unlock {@code targetTier} (1..3) given how many full LMB stacks
+     * ({@code initialStacks}, 0..3) the player already held when starting to hold RMB.
+     *
+     * <ul>
+     *   <li>0 stacks: T1 = 12t, T2 = 24t, T3 = 36t</li>
+     *   <li>1 stack:  T1 =  6t, T2 = 18t, T3 = 30t</li>
+     *   <li>2 stacks: T1 =  6t, T2 = 12t, T3 = 24t</li>
+     *   <li>3 stacks: T1 =  6t, T2 = 12t, T3 = 18t</li>
+     * </ul>
      */
-    public static int effectiveChargeTicks(int rawTicks, boolean harmonyActive, boolean hasRelic) {
-        if (rawTicks <= 0) return 0;
-        float mult = 1.0f;
-        if (harmonyActive) mult += HARMONY_CHARGE_SPEED_BONUS;
-        if (hasRelic) mult += RELIC_CHARGE_SPEED_BONUS;
-        return Math.round(rawTicks * mult);
-    }
-
-    /**
-     * Returns true if {@code effectiveTicks} sits in the exact Perfect Timing window (26..31t).
-     */
-    public static boolean isPerfectTiming(int effectiveTicks) {
-        return effectiveTicks >= PERFECT_WINDOW_START && effectiveTicks <= PERFECT_WINDOW_END;
-    }
-
-    /**
-     * Classifies a release into Parry tap (< 7 raw ticks), Tier 1, Tier 2, or Tier 3.
-     * Reaching {@link #PERFECT_WINDOW_START} (26t) enters Tier 3 so releasing right on the
-     * Perfect Timing ping always fires a Perfect Tier 3 Finisher.
-     */
-    public static int resolveReleaseTier(int rawTicks, int effectiveTicks) {
-        if (rawTicks < PARRY_TAP_MAX_TICKS) return TIER_PARRY;
-        if (effectiveTicks >= PERFECT_WINDOW_START) return TIER_3_FINISHER;
-        if (effectiveTicks >= TIER2_MIN_TICKS) return TIER_2_WAVE;
-        return TIER_1_DASH;
-    }
-
-    public static float tier3BaseMultiplier(int stage, boolean holyBranch, boolean unholyBranch) {
-        if (stage >= 3) return TIER3_MULT_ABSOLUTE;
-        if (stage == 2) {
-            if (unholyBranch && !holyBranch) return TIER3_MULT_LUNAR;
-            return TIER3_MULT_SOLAR;
+    public static int chargeThresholdTicks(int targetTier, int initialStacks) {
+        int clampedTier = Math.max(0, Math.min(MAX_QI_TIERS, targetTier));
+        int clampedStacks = Math.max(0, Math.min(MAX_QI_TIERS, initialStacks));
+        int total = 0;
+        for (int i = 1; i <= clampedTier; i++) {
+            total += (i <= clampedStacks) ? EXISTING_STACK_TICKS : SELF_CHARGE_STACK_TICKS;
         }
-        return TIER3_MULT_STAGE1;
+        return total;
     }
 
-    public static int tier3Cooldown(int stage) {
-        return stage >= 3 ? TIER3_COOLDOWN_ABSOLUTE : TIER3_COOLDOWN_BASE;
-    }
-
-    public static int dashCooldown(int stage, boolean harmonyActive) {
-        int base = stage >= 3 ? DASH_COOLDOWN_ABSOLUTE : DASH_COOLDOWN_BASE;
-        if (harmonyActive) {
-            base = Math.max(16, base - HARMONY_DASH_CD_REDUCTION);
+    /**
+     * Resolves which Sword-Qi tier (0..3) is reached after holding RMB for {@code holdTicks}
+     * with {@code initialStacks} already stored from melee hits.
+     */
+    public static int resolveChargeTier(int holdTicks, int initialStacks) {
+        if (holdTicks <= 0) return TIER_NONE;
+        for (int tier = MAX_QI_TIERS; tier >= TIER_1; tier--) {
+            if (holdTicks >= chargeThresholdTicks(tier, initialStacks)) {
+                return tier;
+            }
         }
-        return base;
+        return TIER_NONE;
     }
 
-    public static float parryDamageNegation(int stage) {
-        return stage >= 3 ? PARRY_DR_ABSOLUTE : PARRY_DR_BASE;
+    /**
+     * Returns smooth 0..100 progress toward the next unlockable tier (100 once Tier 3 is full).
+     */
+    public static int chargeProgressPercent(int holdTicks, int initialStacks) {
+        if (holdTicks <= 0) return 0;
+        int currentTier = resolveChargeTier(holdTicks, initialStacks);
+        if (currentTier >= MAX_QI_TIERS) return 100;
+        int prevThreshold = currentTier == 0 ? 0 : chargeThresholdTicks(currentTier, initialStacks);
+        int nextThreshold = chargeThresholdTicks(currentTier + 1, initialStacks);
+        int span = Math.max(1, nextThreshold - prevThreshold);
+        float frac = (holdTicks - prevThreshold) / (float) span;
+        return Math.max(0, Math.min(100, Math.round(frac * 100.0f)));
     }
 
-    public static float computeFinisherDamage(int stage, boolean holyBranch, boolean unholyBranch,
-                                              boolean perfectTiming, boolean harmonyActive) {
+    /**
+     * Computes live displayed Qi (0..300) for the 3-pip crosshair HUD while holding RMB,
+     * smoothly filling self-charged tiers beyond {@code initialQi}.
+     */
+    public static int effectiveDisplayedQiWhileCharging(int initialQi, int initialStacks, int holdTicks) {
+        int baseQi = clampQi(initialQi);
+        if (holdTicks <= 0) return baseQi;
+        int reachedTier = resolveChargeTier(holdTicks, initialStacks);
+        if (reachedTier >= MAX_QI_TIERS) return MAX_QI;
+        int targetFloor = reachedTier * QI_PER_TIER;
+        int pct = chargeProgressPercent(holdTicks, initialStacks);
+        int chargingQi = targetFloor + pct;
+        return clampQi(Math.max(baseQi, chargingQi));
+    }
+
+    /**
+     * Remaining Qi after releasing a {@code releasedTier} (1..3) Sword Qi slash.
+     * Releasing early with surplus stacks preserves leftover stacks cleanly:
+     * <ul>
+     *   <li>300 (3 stacks), release T1 -> 200 (2 stacks left)</li>
+     *   <li>300 (3 stacks), release T2 -> 100 (1 stack left)</li>
+     *   <li>300 (3 stacks), release T3 -> 0</li>
+     *   <li>0 (0 stacks), self-charge to T1/T2/T3 and release -> 0</li>
+     * </ul>
+     */
+    public static int qiAfterHybridRelease(int initialQi, int releasedTier) {
+        int clampedQi = clampQi(initialQi);
+        if (releasedTier <= TIER_NONE) return clampedQi;
+        return Math.max(0, clampedQi - qiCostForTier(releasedTier));
+    }
+
+    public static float swordQiDamageMultiplier(int tier) {
+        return switch (tier) {
+            case TIER_3 -> TIER3_DMG_MULT;
+            case TIER_2 -> TIER2_DMG_MULT;
+            case TIER_1 -> TIER1_DMG_MULT;
+            default -> 0.0f;
+        };
+    }
+
+    public static double swordQiSpeed(int tier) {
+        return switch (tier) {
+            case TIER_3 -> TIER3_SPEED;
+            case TIER_2 -> TIER2_SPEED;
+            default -> TIER1_SPEED;
+        };
+    }
+
+    public static float swordQiMaxRange(int tier) {
+        return switch (tier) {
+            case TIER_3 -> TIER3_MAX_RANGE;
+            case TIER_2 -> TIER2_MAX_RANGE;
+            default -> TIER1_MAX_RANGE;
+        };
+    }
+
+    public static float swordQiHalfWidth(int tier) {
+        return switch (tier) {
+            case TIER_3 -> TIER3_HALF_WIDTH;
+            case TIER_2 -> TIER2_HALF_WIDTH;
+            default -> TIER1_HALF_WIDTH;
+        };
+    }
+
+    public static float swordQiHalfHeight(int tier) {
+        return switch (tier) {
+            case TIER_3 -> TIER3_HALF_HEIGHT;
+            case TIER_2 -> TIER2_HALF_HEIGHT;
+            default -> TIER1_HALF_HEIGHT;
+        };
+    }
+
+    public static boolean swordQiPiercesBlocks(int tier) {
+        return tier >= TIER_3;
+    }
+
+    /**
+     * Distance falloff multiplier for traveling Sword Qi:
+     * <ul>
+     *   <li>Tier 1: linear {@code 1.00 -> 0.45} over {@code maxRange}</li>
+     *   <li>Tier 2: linear {@code 1.00 -> 0.55} over {@code maxRange}</li>
+     *   <li>Tier 3: constant {@code 1.00} across entire flight (no falloff!)</li>
+     * </ul>
+     */
+    public static float computeSwordQiFalloff(int tier, double distanceTraveled, double maxRange) {
+        if (tier >= TIER_3) return TIER3_MIN_FALLOFF;
+        if (maxRange <= 0.0) return 1.0f;
+        float t = (float) Math.max(0.0, Math.min(1.0, distanceTraveled / maxRange));
+        float minScale = (tier == TIER_2) ? TIER2_MIN_FALLOFF : TIER1_MIN_FALLOFF;
+        return 1.0f + (minScale - 1.0f) * t;
+    }
+
+    public static int swordQiCooldownTicks(int tier, int stage) {
+        boolean absolute = stage >= 3;
+        return switch (tier) {
+            case TIER_3 -> absolute ? TIER3_COOLDOWN_ABSOLUTE : TIER3_COOLDOWN_BASE;
+            case TIER_2 -> absolute ? TIER2_COOLDOWN_ABSOLUTE : TIER2_COOLDOWN_BASE;
+            case TIER_1 -> absolute ? TIER1_COOLDOWN_ABSOLUTE : TIER1_COOLDOWN_BASE;
+            default -> 0;
+        };
+    }
+
+    public static float swordQiPoise(int tier) {
+        return switch (tier) {
+            case TIER_3 -> POISE_TIER3;
+            case TIER_2 -> POISE_TIER2;
+            case TIER_1 -> POISE_TIER1;
+            default -> 0.0f;
+        };
+    }
+
+    public static float computeSwordQiBaseDamage(int stage, boolean holyBranch, boolean unholyBranch, int tier) {
+        if (tier < TIER_1 || tier > TIER_3) return 0.0f;
         StageStats stats = statsFor(stage, holyBranch, unholyBranch);
-        float mult = tier3BaseMultiplier(stage, holyBranch, unholyBranch);
-        if (perfectTiming) mult *= PERFECT_TIMING_DMG_MULT;
-        if (stage >= 3 && harmonyActive) mult *= HARMONY_FINISHER_BONUS_MULT;
-        return (float) (stats.attackDamage() * mult);
+        return (float) (stats.attackDamage() * swordQiDamageMultiplier(tier));
     }
 
-    public static float computeFinisherPoise(boolean perfectTiming) {
-        return POISE_TIER3_FINISHER + (perfectTiming ? POISE_PERFECT_BONUS : 0.0f);
+    public static float computeSolarTier3Heal(int targetsHit) {
+        if (targetsHit <= 0) return 0.0f;
+        return Math.min(SOLAR_HEAL_CAP, SOLAR_HEAL_BASE + (targetsHit - 1) * SOLAR_HEAL_PER_EXTRA_HIT);
     }
 
-    public static float computeLunarLifesteal(float damageDealt, boolean isFinisher) {
+    public static float computeLunarLifesteal(float damageDealt, boolean isSwordQi) {
         if (damageDealt <= 0.0f) return 0.0f;
-        if (isFinisher) {
-            return Math.min(LUNAR_FINISHER_LIFESTEAL_CAP, damageDealt * LUNAR_FINISHER_LIFESTEAL);
+        if (isSwordQi) {
+            return Math.min(LUNAR_QI_LIFESTEAL_CAP, damageDealt * LUNAR_QI_LIFESTEAL);
         }
-        return damageDealt * LUNAR_MELEE_LIFESTEAL;
+        return Math.min(LUNAR_MELEE_LIFESTEAL_CAP, damageDealt * LUNAR_MELEE_LIFESTEAL);
+    }
+
+    public static EclipseVisualState visualStateForStack(int stage, boolean holyBranch, boolean unholyBranch) {
+        if (stage >= 3) return EclipseVisualState.BALANCED;
+        if (stage == 2) {
+            if (unholyBranch && !holyBranch) return EclipseVisualState.LUNAR;
+            if (holyBranch && !unholyBranch) return EclipseVisualState.SOLAR;
+        }
+        return EclipseVisualState.BALANCED;
+    }
+
+    public static int branchCodeForStack(int stage, boolean holyBranch, boolean unholyBranch) {
+        if (stage >= 3) return 0; // Dual-tone Eclipse Absolute
+        if (stage == 2) {
+            if (holyBranch && !unholyBranch) return 1; // Solar
+            if (unholyBranch && !holyBranch) return 2; // Lunar
+        }
+        return 0; // Neutral Platinum-Eclipse
     }
 
     public static boolean triggersAegisSave(int stage, float currentHp, float maxHp,
@@ -299,7 +395,9 @@ public final class EclipseMartialState {
     // ===== Stateful Operations =====
 
     /**
-     * Advances the 4-hit combo on a melee strike and returns the step index executed (0..3).
+     * Advances the 4-hit melee combo and adds Qi (+20 / +24 / +26 / +30, +15% with Relic).
+     *
+     * @return combo step index executed (0..3)
      */
     public int recordMeleeComboHit(long now, boolean hasRelic) {
         int executed;
@@ -320,15 +418,24 @@ public final class EclipseMartialState {
         this.qi = clampQi(this.qi + delta);
     }
 
-    public boolean spendQi(int cost) {
-        if (cost <= 0) return true;
-        if (this.qi < cost) return false;
-        this.qi -= cost;
-        return true;
+    public void startCooldown(long now, int tier, int stage) {
+        int cd = swordQiCooldownTicks(tier, stage);
+        this.skillCooldownTotalTicks = cd;
+        this.skillCooldownUntilTick = now + cd;
+        this.lastCombatTick = now;
+        this.lastDecayTick = now;
+    }
+
+    public boolean isOnCooldown(long now) {
+        return now < this.skillCooldownUntilTick;
+    }
+
+    public int cooldownRemainingTicks(long now) {
+        return (int) Math.max(0L, this.skillCooldownUntilTick - now);
     }
 
     /**
-     * Decays Kiếm Ý by -25 every 60 ticks once 120 ticks have elapsed since last combat.
+     * Decays Kiếm Ý by -25 every 60 ticks once 160 ticks (8s) have elapsed since last combat.
      *
      * @return true if Qi changed
      */
@@ -339,72 +446,6 @@ public final class EclipseMartialState {
         this.qi = Math.max(0, this.qi - QI_DECAY_AMOUNT);
         this.lastDecayTick = now;
         return true;
-    }
-
-    /**
-     * Opens the active Hóa Kình deflect window (8t) and sets parry cooldown (16t).
-     *
-     * @return true if parry was off cooldown and opened
-     */
-    public boolean tryOpenParry(long now) {
-        if (now < this.parryCooldownUntilTick) return false;
-        this.parryActiveUntilTick = now + PARRY_WINDOW_TICKS;
-        this.parryCooldownUntilTick = now + PARRY_COOLDOWN_TICKS;
-        return true;
-    }
-
-    public boolean isParryActive(long now) {
-        return now <= this.parryActiveUntilTick && this.parryActiveUntilTick > 0L;
-    }
-
-    /**
-     * Handles a successful Hóa Kình deflect: resets parry CD to 0 immediately, opens Phản Kiếm
-     * (30t riposte window), and grants Kiếm Ý (+100 normal, +150 Sonic Bisect).
-     */
-    public void onParrySuccess(long now, boolean sonicBisect, boolean hasRelic) {
-        this.parryActiveUntilTick = 0L;
-        this.parryCooldownUntilTick = 0L; // Immediate CD reset for chaining dragon strikes!
-        this.riposteUntilTick = now + RIPOSTE_WINDOW_TICKS;
-        this.lastCombatTick = now;
-        this.lastDecayTick = now;
-        int gain = sonicBisect ? SONIC_BISECT_QI_GAIN : PARRY_QI_GAIN;
-        addQi(scaleQiGain(gain, hasRelic));
-    }
-
-    public boolean consumeRiposte(long now) {
-        if (now <= this.riposteUntilTick && this.riposteUntilTick > 0L) {
-            this.riposteUntilTick = 0L;
-            return true;
-        }
-        return false;
-    }
-
-    public boolean isRiposteActive(long now) {
-        return now <= this.riposteUntilTick && this.riposteUntilTick > 0L;
-    }
-
-    /**
-     * Executes Thân Pháp Đổi Thế (Shift+RMB): toggles stance, grants Hòa Khí (70t),
-     * sets 4t i-frames and stage/harmony-adjusted dash cooldown.
-     */
-    public boolean tryStanceSwapDash(long now, int stage) {
-        if (now < this.dashCooldownUntilTick) return false;
-        boolean hadHarmony = isHarmonyActive(now);
-        this.stance = toggleStance(this.stance);
-        this.dashCooldownUntilTick = now + dashCooldown(stage, hadHarmony);
-        this.dashIFramesUntilTick = now + DASH_IFRAMES_TICKS;
-        this.harmonyUntilTick = now + HARMONY_DURATION_TICKS;
-        this.lastCombatTick = now;
-        this.lastDecayTick = now;
-        return true;
-    }
-
-    public boolean isHarmonyActive(long now) {
-        return now <= this.harmonyUntilTick && this.harmonyUntilTick > 0L;
-    }
-
-    public boolean isDashIFramesActive(long now) {
-        return now <= this.dashIFramesUntilTick && this.dashIFramesUntilTick > 0L;
     }
 
     public void grantSculkResonance(long now, boolean hasRelic) {
@@ -430,9 +471,6 @@ public final class EclipseMartialState {
     public int qi() { return this.qi; }
     public void setQi(int qi) { this.qi = clampQi(qi); }
 
-    public int stance() { return this.stance; }
-    public void setStance(int stance) { this.stance = (stance == STANCE_LUNAR) ? STANCE_LUNAR : STANCE_SOLAR; }
-
     public int comboStep() { return this.comboStep; }
     public void setComboStep(int comboStep) { this.comboStep = Math.max(0, Math.min(COMBO_STEPS - 1, comboStep)); }
 
@@ -445,30 +483,15 @@ public final class EclipseMartialState {
     public long lastDecayTick() { return this.lastDecayTick; }
     public void setLastDecayTick(long tick) { this.lastDecayTick = tick; }
 
-    public long parryActiveUntilTick() { return this.parryActiveUntilTick; }
-    public void setParryActiveUntilTick(long tick) { this.parryActiveUntilTick = tick; }
-
-    public long parryCooldownUntilTick() { return this.parryCooldownUntilTick; }
-    public void setParryCooldownUntilTick(long tick) { this.parryCooldownUntilTick = tick; }
-
-    public long riposteUntilTick() { return this.riposteUntilTick; }
-    public void setRiposteUntilTick(long tick) { this.riposteUntilTick = tick; }
-
-    public long harmonyUntilTick() { return this.harmonyUntilTick; }
-    public void setHarmonyUntilTick(long tick) { this.harmonyUntilTick = tick; }
-
     public long dragonSlayerUntilTick() { return this.dragonSlayerUntilTick; }
     public void setDragonSlayerUntilTick(long tick) { this.dragonSlayerUntilTick = tick; }
 
     public long aegisSaveCooldownUntilTick() { return this.aegisSaveCooldownUntilTick; }
     public void setAegisSaveCooldownUntilTick(long tick) { this.aegisSaveCooldownUntilTick = tick; }
 
-    public long dashCooldownUntilTick() { return this.dashCooldownUntilTick; }
-    public void setDashCooldownUntilTick(long tick) { this.dashCooldownUntilTick = tick; }
-
-    public long dashIFramesUntilTick() { return this.dashIFramesUntilTick; }
-    public void setDashIFramesUntilTick(long tick) { this.dashIFramesUntilTick = tick; }
-
     public long skillCooldownUntilTick() { return this.skillCooldownUntilTick; }
     public void setSkillCooldownUntilTick(long tick) { this.skillCooldownUntilTick = tick; }
+
+    public int skillCooldownTotalTicks() { return this.skillCooldownTotalTicks; }
+    public void setSkillCooldownTotalTicks(int ticks) { this.skillCooldownTotalTicks = Math.max(0, ticks); }
 }

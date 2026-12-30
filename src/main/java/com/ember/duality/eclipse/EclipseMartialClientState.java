@@ -1,47 +1,49 @@
 package com.ember.duality.eclipse;
 
 /**
- * Pure client-side mirror of the local player's Eclipse Blade martial state, updated exclusively
+ * Pure client-side mirror of the local player's v3.1.0 Eclipse Blade state, updated exclusively
  * by {@link EclipseMartialSyncPacket} and cleared on client logout.
- *
- * <p>Kept free of Minecraft/Forge classes so headless tests can exercise it safely.
  */
 public final class EclipseMartialClientState {
 
     private static volatile int qi;
-    private static volatile int stance = EclipseMartialState.STANCE_SOLAR;
     private static volatile int comboStep;
-    private static volatile boolean harmonyActive;
+    private static volatile int activeChargeTier;
+    private static volatile int chargeProgress;
+    private static volatile int cooldownRemainingTicks;
+    private static volatile int cooldownTotalTicks;
     private static volatile boolean dragonSlayerActive;
-    private static volatile int chargeTicks;
 
     private EclipseMartialClientState() {}
 
-    public static void update(int newQi, int newStance, int newComboStep,
-                              boolean newHarmony, boolean newDragonSlayer, int newChargeTicks) {
+    public static void update(int newQi, int newComboStep,
+                              int newChargeTier, int newChargeProgress,
+                              int newCdRemaining, int newCdTotal,
+                              boolean newDragonSlayer) {
         qi = EclipseMartialState.clampQi(newQi);
-        stance = (newStance == EclipseMartialState.STANCE_LUNAR)
-                ? EclipseMartialState.STANCE_LUNAR
-                : EclipseMartialState.STANCE_SOLAR;
         comboStep = Math.max(0, Math.min(EclipseMartialState.COMBO_STEPS - 1, newComboStep));
-        harmonyActive = newHarmony;
+        activeChargeTier = Math.max(0, Math.min(EclipseMartialState.MAX_QI_TIERS, newChargeTier));
+        chargeProgress = Math.max(0, Math.min(100, newChargeProgress));
+        cooldownRemainingTicks = Math.max(0, newCdRemaining);
+        cooldownTotalTicks = Math.max(0, newCdTotal);
         dragonSlayerActive = newDragonSlayer;
-        chargeTicks = Math.max(0, newChargeTicks);
     }
 
     public static void clear() {
         qi = 0;
-        stance = EclipseMartialState.STANCE_SOLAR;
         comboStep = 0;
-        harmonyActive = false;
+        activeChargeTier = 0;
+        chargeProgress = 0;
+        cooldownRemainingTicks = 0;
+        cooldownTotalTicks = 0;
         dragonSlayerActive = false;
-        chargeTicks = 0;
     }
 
     public static int qi() { return qi; }
-    public static int stance() { return stance; }
     public static int comboStep() { return comboStep; }
-    public static boolean harmonyActive() { return harmonyActive; }
+    public static int activeChargeTier() { return activeChargeTier; }
+    public static int chargeProgress() { return chargeProgress; }
+    public static int cooldownRemainingTicks() { return cooldownRemainingTicks; }
+    public static int cooldownTotalTicks() { return cooldownTotalTicks; }
     public static boolean dragonSlayerActive() { return dragonSlayerActive; }
-    public static int chargeTicks() { return chargeTicks; }
 }

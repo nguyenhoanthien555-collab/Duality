@@ -1,10 +1,15 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 20:18 +07:00
-**Version:** **`3.0.0`** (`mod_version=3.0.0`, network protocol **`18`** / `32` packets)
+**Last Updated:** 2026-12-30 21:24 +07:00
+**Version:** **`3.1.0`** (`mod_version=3.1.0`, network protocol **`19`** / `32` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.0.0.jar` (**17,819,597 bytes / 16.99 MiB**, reobfuscated 2026-12-30)
-**Tests:** JUnit **`2,053/2,053 passed / 0 failures / 0 errors / 19 skipped`**; `134/134` shaped recipes valid; Live `v30_*`/`v31_*` **PASS** (`0` `ERROR`/`NullPointerException`/`StackOverflowError` in `latest.log`, `35` content entries `0` errors, `ReactionLoadReport: 0`, `ResistanceLoadReport: 0`, `54` advancements).
+**Build:** `build/libs/duality-3.1.0.jar` (**17,838,478 bytes / 17.01 MiB**, reobfuscated 2026-12-30)
+**Tests:** JUnit **`2,066/2,066 passed / 0 failures / 0 errors / 19 skipped`**; Live `v32_*`/`v33_*` **PASS** (`0` `ERROR`/`Exception`/`NullPointerException`/`StackOverflowError` in `latest.log`, `35` content entries `0` errors, `ReactionLoadReport: 0`, `ResistanceLoadReport: 0`, `72` advancements).
+
+## Active Systems (v3.1.0 Delta over v3.0.0)
+- **Eclipse Blade (2-Button 3-Tier Sword Qi):** LMB 4-hit combo (`+20/+24/+26/+30 Qi` = `+1 Stack`/cycle) + Hold RMB hybrid charge (self-charges from `0→1→2→3` stacks at `12t/stack`, `6t/stack` for pre-built LMB stacks). Spawns real traveling `EclipseSwordQiEntity` + `EclipseSwordQiRenderer` (T1 `15b` block-stopped fade `100%→45%`, T2 `22b` block-stopped fade `100%→55%` + Sonic Cleave, T3 `36b` **block-piercing** w/ wall-cleave sparks & ground scorch, **zero falloff**, full Sonic Bisect + Stage III `Song Ảnh` `+35%` trailing echo). Tilted 1P draw pose, minimalist 3-pip HUD + charge/CD bar, compact Stage-only tooltip (`854×480` safe).
+- **JEI-Visible Legendary Forge:** `LegendaryForgeRecipe` (`duality:legendary_forge`, `isSpecial() == false`) replaces hidden `legendary_upgrade.json` with 17 explicit JSONs (6 Eclipse Blade, 2 Aethernox Bow, 9 Awakened Tridents). Preserves enchantments/name/damage; staged variants exposed in `ModCreativeTab`.
+- **Warden Dragon Predator AI & Balanced Buff:** Orbit/standoff ring removed; direct pursuit (bugfix: removed `pullBack` so `PathNavigation` no longer stalls at `8.35b`) + lead intercept + Single Yaw Authority + anti-stuck/anti-pillar-cheese. Strict 3-mode `WardenDragonBrain` (locks ranged in melee/pursuit; unlocks ranged when fleeing/elevated/stuck/`>16b`). `0.24F` eHP (~4,266), Shatter `0.62F`, `Armor 14 / Toughness 10`, `36 AD`, `13 Sonic`, `MOVEMENT_SPEED 0.35`, `approachSpeed 1.08→1.32`, `cadenceRelief 2→14`.
 
 ## Active Systems (v3.0.0)
 - **Eclipse Blade (*Nhật Nguyệt Kiếm Pháp*):** Stage I (`10/1.8`), Stage II Ascendant Solar (`12/1.9`) & Descendant Lunar (`12/1.95`), Stage III Absolute (`14/2.0`, `+15%` crit, unbreakable), 4-hit combo, `Hóa Kình` soft parry (`0` CD reset, `×1.8` riposte), 3-tier `Vận Công` + Perfect Timing (`26..31t`), `Shift+RMB Thân Pháp` + `Hòa Khí`, Stage III `Song Ảnh` & `Nhật Thực Hộ Mệnh`, `0.3s` sheathe pop → 7-layer burst, Sonic Bisect / `sonicPoise` break (`WD_HIT_STAGGER` + `0.65F` cracked shell), minimalist 3-pip Kiếm Ý HUD, re-entrancy guarded (`IN_MARTIAL_SKILL` + `PLAYER_ATTACK`).
