@@ -85,6 +85,7 @@ public final class RendererManager {
         com.ember.duality.worldgen.client.WardenDepthsVfxRenderer.clear();
         com.ember.duality.saber.client.SaberHitVfxRenderer.clear();
         com.ember.duality.eclipse.client.EclipseBurstVfxRenderer.clear();
+        com.ember.duality.aethernox.client.AethernoxVfxRenderer.clear();
         com.ember.duality.client.render.curio.DualityCurioOrbitRenderer.clear();
         com.ember.duality.worldgen.wardendepths.client.WardenDepthsAtmosphereHandler.clear();
         com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();

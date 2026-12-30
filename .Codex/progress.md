@@ -1,5 +1,11 @@
 # Progress Log
 
+## 2026-12-30 13:23 +07:00 — v2.0.2 Eclipse All-Mob Stacks, 7-Layer Burst & AAA Aethernox Bow VFX/SFX Complete
+- **Eclipse Blade:** Enabled stacks & direct detonation on every non-player, non-armor-stand, non-allied mob via `isDetonatableTarget` (splash AoE still guarded by `WeaponTargeting.isHostile`). Upgraded `EclipseBurstVfxRenderer` to 7-layer Celestial Eclipse Burst (feathered penumbra core, prominence flares, Baily's Beads, twin 3-tier crescents, 3D astrolabe rings, double ground sigil, zenith/nadir lances, star shards).
+- **Aethernox Bow (zero model/texture/balance changes):** Added `AethernoxVfxPacket` (protocol `17`, `28` packets), `AethernoxRenderTypes`, `AethernoxVfxRenderer` (10 coded-geometry cues, `clear()` in `RendererManager`), `TRACKED_ARROWS` 20Hz comet trails, draw tension cues, escalating mark audio, fixed missing Eternal Echo release audio, `EXECUTION_ARM`/`DETONATE` replacing `GENERIC_EXPLODE`, `EQUILIBRIUM_COLLAPSE`, and `FIELD_PULSE` 5-block domain ring. Added `AethernoxVfxContractTest`.
+- **Refinement caught in live `v24`:** Shrunk & moved `RELEASE_BURST` muzzle mandala (`1.55m` forward, `-0.22m` down, bypassed `camOffset`) so it cleanly frames the crosshair without obstructing aim.
+- **Verification:** JUnit **`265/2,021/0/0/19`**, `build/libs/duality-2.0.0.jar` (**16.50 MiB**). Live `v24`/`v25` verified **0** `NullPointerException`/`ServerboundInteractPacket` errors across `IronGolem` & `Husk` `SOLAR`/`LUNAR`/`ABSOLUTE` bursts and Aethernox `HOLY` Lance + Chain Beams + Field Ring (9 persistent element mobs left alive in `New World`).
+
 ## 2026-12-30 09:53 +07:00 — v2.0.1 Polish, Eclipse Blade NPE Fixes & Live VFX Verification Complete
 - **Crash fixes:** Replaced nullable Forge `LazyOptional.map()` with `.orElse(null)` + null check in `EclipseBladeItemRenderer.java:185` (user crash `09:26:23`) and `EclipseBladeItem.java:631` (`rollHolyMark`, root cause of "Eclipse Blade doesn't work or show hit effects" without relic). Verified no other nullable `LazyOptional.map()` exists across `src/main/java`.
 - **Eclipse Blade polish:** Restored original dual-tone Dark+Light+Balance DNA on 3D `poly_mesh` textures (1P `Ry=±72°`, 3P `±90°`), updated `EclipseBladeAssetsAndStateTest`, upgraded `applyMarkParticle` (4 particles + quiet chime) and `onMaxStacksReached` (6-point lock-in halo + resonate chime).

@@ -3,6 +3,17 @@
 
 ---
 
+## DUALITY v2.0.2 — ECLIPSE ALL-MOB STACKS, 7-LAYER BURST & AAA AETHERNOX BOW VFX/SFX (2026-12-30 13:23 +07:00)
+
+- [x] **Eclipse Blade Works on Every Living Mob:** Replaced `WeaponTargeting.isHostile` primary-target gating with `isDetonatableTarget` in `hurtEnemy`, `interactLivingEntity`, `selectAimedHostile`, and primary `triggerEclipse` so stacks & detonation work on every non-player, non-armor-stand, non-allied mob (including `IronGolem`, `SnowGolem`, neutral mobs, villagers, and bosses), while secondary splash AoE stays protected by `WeaponTargeting.isHostile`.
+- [x] **7-Layer Celestial Eclipse Burst (`EclipseBurstVfxRenderer`):** Feathered midnight-indigo totality disc + penumbra + dark void cleave, diamond-ring corona + prominence petals + Baily's Beads star flashes, 3-tier sweeping twin crescent blade-cleaves, counter-rotating 3D astrolabe orbital rings, grounded double shockwave sigil w/ 8 compass ticks, zenith/nadir lances, and swirling star shards (`SOLAR` / `LUNAR` / `ABSOLUTE` verified live!).
+- [x] **AAA Aethernox Bow Mechanics, VFX & SFX (ZERO appearance/model/balance changes):**
+  - Added `AethernoxVfxPacket` (protocol `17`, `28` packets), `AethernoxRenderTypes` (`SRC_ALPHA, ONE`, `NO_LIGHTMAP`, `NO_CULL`), and `AethernoxVfxRenderer` (`MAX_ACTIVE = 32`, `clear()` in `RendererManager`).
+  - Lightweight 20Hz live-arrow comet trails (`TRACKED_ARROWS`, cleared on `ServerStoppedEvent`), mid-draw 50% tension chime, 100% `DRAW_READY` astral halo, compact bowstring `RELEASE_BURST` mandala (no crosshair obstruction!), escalating mark-stack audio + 3/3 lock-in chime, `LANCE_IMPACT` heavenly pillar + `LANCE_CHAIN` 3D beams, `EXECUTION_ARM` 40t countdown ring w/ heartbeat ticks + `EXECUTION_DETONATE` singularity implosion, `EQUILIBRIUM_COLLAPSE` astrolabe + `EQUILIBRIUM_SEED`, `FIELD_PULSE` 5-block celestial domain ring, and restored missing Eternal Echo release audio.
+- [x] **Verified Live (`v24`/`v25`):** JUnit **`265/2,021/0/0/19`**, `build/libs/duality-2.0.0.jar` (**16.50 MiB**), **0** `NullPointerException` / `ServerboundInteractPacket` errors in live client log; live screenshots verified for `IronGolem` & `Husk` `SOLAR`/`LUNAR`/`ABSOLUTE` 7-layer bursts and Aethernox `RELEASE_BURST` + `LANCE_IMPACT` + `LANCE_CHAIN` + `FIELD_PULSE`.
+
+---
+
 ## DUALITY v2.0.1 POLISH — ECLIPSE BLADE NPE FIX, DUAL-TONE ART, MINIMALIST HUD & HAZARD HEIGHT FIX (2026-12-30 09:53 +07:00)
 
 - [x] **No-Relic NPE Crash Fixes:** Replaced Forge `LazyOptional.map()` nullable returns with `.orElse(null)` + null check in `EclipseBladeItemRenderer.java:185` (user crash report `09:26:23`) and `EclipseBladeItem.java:631` (`rollHolyMark`, which previously threw `NullPointerException` on every melee hit without `The Call of God`, preventing marks, particles, and Burst!).

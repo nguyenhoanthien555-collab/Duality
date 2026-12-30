@@ -1,13 +1,14 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 09:53 +07:00
-**Version:** **`2.0.0`** (`mod_version=2.0.0`, network protocol **`16`** / `27` packets)
+**Last Updated:** 2026-12-30 13:23 +07:00
+**Version:** **`2.0.0`** (`mod_version=2.0.0`, network protocol **`17`** / `28` packets)
 **Branch:** `master` (safely pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-2.0.0.jar` (**16.48 MiB**, reobfuscated 2026-12-30 09:45:04 +07:00)
-**Tests:** JUnit `264 suites / 2,018 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`; Live `v22`/`v23` **PASS** (`0` NPE/packet errors).
+**Build:** `build/libs/duality-2.0.0.jar` (**16.50 MiB**, reobfuscated 2026-12-30)
+**Tests:** JUnit `265 suites / 2,021 tests / 0 failures / 0 errors / 19 skipped`; GameTest `29/29 passed`; Live `v24`/`v25` **PASS** (`0` NPE/packet errors).
 
 ## Active Systems
-- **Eclipse Blade (v2.0.0 Flagship + v2.0.1 Polish):** Dual-tone Dark+Light+Balance 3D `poly_mesh` (2,122 tris, 1P `±72°`, 3P `±90°`, `animations: {}`), fixed no-relic NPEs in renderer & `rollHolyMark`, crisp hit/5-stack mark VFX + chimes, buffed Burst (`20` base, `45`/`50.4`/`56.25` Full Align, `50` Equilibrium Collapse, `32.4 DPS` Stage I), `EclipseBurstVfxPacket`/`Renderer`.
+- **Eclipse Blade (v2.0.2):** Dual-tone Dark+Light+Balance 3D `poly_mesh` (2,122 tris, 1P `±72°`, 3P `±90°`), all-mob stacks & direct detonation (friendly splash protected), 7-layer Celestial Eclipse Burst VFX (`SOLAR`/`LUNAR`/`ABSOLUTE`), crisp hit/5-stack feedback, buffed Burst (`20`/`45`/`50.4`/`56.25`/`50` Eq).
+- **Aethernox Bow (v2.0.2):** Untouched appearance & balance constants; AAA `AethernoxVfxPacket`/`Renderer` (10 coded-geometry cues), 20Hz comet arrow trails, escalating draw/mark audio, fixed Eternal Echo release audio, `EXECUTION_ARM`/`DETONATE`, `EQUILIBRIUM_COLLAPSE`, and 5-block `FIELD_PULSE` domain ring.
 - **Zero Sabers (Z / ZX):** 1P/3P fixed, distinct pure-physical passives (**Z** `2/500 = 0.004F`, **ZX** `1/500 = 0.002F`).
 - **HD `32×32` Pixel-Art & `128×64` Armor:** `241/241` item PNGs at `32×32` (9 redesigned diagonal elemental tridents, 46 charms, 10 sigils, 9 rituals, 44 armor icons, 50 relics/cores), `92/92` worn armor sheets at `128×64`.
 - **Warden Depths, Warden Dragon, Elements (9), Reactions (36), Hazards (6):** Overhauled, raised `BloomCore`/`SporeBattery` orbits, `WardenDepthsAtmosphereHandler` sculk fog, `DualityCurioOrbitRenderer`, `78/78` bespoke `.ogg` (incl. 10 relic voice chimes, `0` placeholders).

@@ -1,10 +1,12 @@
 package com.ember.duality.item;
 
 import com.ember.duality.Duality;
+import com.ember.duality.aethernox.AethernoxVfxPacket;
 import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.alignment.DualityStateResolver;
 import com.ember.duality.capability.PlayerDualityData;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.state.DualityState;
 import net.minecraft.ChatFormatting;
@@ -34,15 +36,19 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Aethernox Bow — Legendary bow built around one projectile per release.
@@ -271,6 +277,59 @@ public class AethernoxBowItem extends BowItem {
      */
     private static final Map<UUID, Long> FIELD_GENERATION = new ConcurrentHashMap<>();
 
+    /** Lightweight live-arrow list driving silky 20Hz comet trails with zero idle world scans. */
+    private static final List<WeakReference<AbstractArrow>> TRACKED_ARROWS = new CopyOnWriteArrayList<>();
+
+    private static void sendVfx(ServerLevel level, double x, double y, double z, AethernoxVfxPacket pkt) {
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(x, y, z, 64.0, level.dimension())),
+                pkt);
+    }
+
+    private static void trackArrow(AbstractArrow arrow) {
+        if (TRACKED_ARROWS.size() < 64) {
+            TRACKED_ARROWS.add(new WeakReference<>(arrow));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || TRACKED_ARROWS.isEmpty()) return;
+        for (WeakReference<AbstractArrow> ref : TRACKED_ARROWS) {
+            AbstractArrow arrow = ref.get();
+            if (arrow == null || arrow.isRemoved() || arrow.onGround() || !(arrow.level() instanceof ServerLevel level)) {
+                TRACKED_ARROWS.remove(ref);
+                continue;
+            }
+            String shot = arrow.getPersistentData().getString(TAG_SHOT);
+            double x = arrow.getX(), y = arrow.getY(), z = arrow.getZ();
+            switch (shot) {
+                case SHOT_BOLT_LIGHT -> level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+                case SHOT_BOLT_VOID -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+                case SHOT_LANCE -> {
+                    level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
+                    level.sendParticles(ParticleTypes.GLOW, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+                case SHOT_EXECUTION -> {
+                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
+                    level.sendParticles(ParticleTypes.DRAGON_BREATH, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+                case SHOT_EQUILIBRIUM -> {
+                    boolean flip = (arrow.tickCount & 1) == 0;
+                    level.sendParticles(flip ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
+                            x, y, z, 2, 0.05, 0.05, 0.05, 0.01);
+                }
+                default -> {}
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        TRACKED_ARROWS.clear();
+        FIELD_GENERATION.clear();
+    }
+
     // ═══════════════════════════════════════════
     // NBT KEYS
     // ═══════════════════════════════════════════
@@ -423,12 +482,25 @@ public class AethernoxBowItem extends BowItem {
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingTicks) {
         super.onUseTick(level, entity, stack, remainingTicks);
         if (level.isClientSide) return;
-        if (getUseDuration(stack) - remainingTicks != chargeTicks(stack)) return;
+        int drawn = getUseDuration(stack) - remainingTicks;
+        int threshold = chargeTicks(stack);
+
+        // Subtle mid-draw harmonic tension cue so charging feels tactile and alive.
+        if (drawn == threshold / 2) {
+            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.30f, 1.15f);
+            return;
+        }
+        if (drawn != threshold) return;
 
         level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                ModSounds.AETHERNOX_CHARGE_READY.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
+                ModSounds.AETHERNOX_CHARGE_READY.get(), SoundSource.PLAYERS, 0.85f, 1.0f);
         if (level instanceof ServerLevel serverLevel && entity instanceof Player player) {
             spawnDrawRing(serverLevel, player, resolveState(player));
+            sendVfx(serverLevel, player.getX(), player.getY() + 0.9, player.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_DRAW_READY,
+                            player.getX(), player.getY() + 0.9, player.getZ(),
+                            resolveState(player).ordinal(), 3, LegendaryStage.of(stack)));
         }
     }
 
@@ -509,10 +581,14 @@ public class AethernoxBowItem extends BowItem {
                 power * BOLT_VELOCITY, BOLT_INACCURACY);
         level.addFreshEntity(bolt);
 
-        // Vanilla's own release pitch, which rises with the draw: the shot sounds like what it cost.
+        // Vanilla's release pitch rises with the draw; near-full bolts add a crisp harmonic glint.
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT,
                 SoundSource.PLAYERS, 1.0f,
                 1.0f / (level.getRandom().nextFloat() * 0.4f + 1.2f) + power * 0.5f);
+        if (power >= BOLT_CRIT_POWER) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.PLAYERS, 0.35f, 1.85f);
+        }
     }
 
     private static double boltBaseDamage(ItemStack bow) {
@@ -554,7 +630,12 @@ public class AethernoxBowItem extends BowItem {
 
         playReleaseSound(level, player, state);
         if (level instanceof ServerLevel serverLevel) {
-            spawnReleaseVfx(serverLevel, player, state, LegendaryStage.of(bow));
+            int stage = LegendaryStage.of(bow);
+            spawnReleaseVfx(serverLevel, player, state, stage);
+            Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(1.55)).add(0.0, -0.22, 0.0);
+            sendVfx(serverLevel, muzzle.x, muzzle.y, muzzle.z,
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_RELEASE_BURST,
+                            muzzle.x, muzzle.y, muzzle.z, state.ordinal(), 3, stage));
         }
 
         if (LegendaryStage.of(bow) >= LegendaryStage.STAGE_ABSOLUTE && level instanceof ServerLevel serverLevel) {
@@ -612,7 +693,18 @@ public class AethernoxBowItem extends BowItem {
         server.tell(new TickTask(server.getTickCount() + SECOND_DISCHARGE_DELAY, () -> {
             if (player.isRemoved() || player.level() != level) return;
             launchChargedShot(level, player, bow, state, null, SECOND_DISCHARGE_MULT, nearestAimed(player));
+            // Echo release audio (ethereal softer tail) + 3D astral mandala burst.
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    switch (state) {
+                        case HOLY -> ModSounds.AETHERNOX_HOLY_RELEASE.get();
+                        case UNHOLY -> ModSounds.AETHERNOX_UNHOLY_RELEASE.get();
+                        case BALANCED -> ModSounds.AETHERNOX_BALANCE_RELEASE.get();
+                    }, SoundSource.PLAYERS, 0.72f, 1.22f);
             spawnReleaseVfx(level, player, state, LegendaryStage.STAGE_BASE);
+            Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(1.55)).add(0.0, -0.22, 0.0);
+            sendVfx(level, muzzle.x, muzzle.y, muzzle.z,
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_RELEASE_BURST,
+                            muzzle.x, muzzle.y, muzzle.z, state.ordinal(), 2, LegendaryStage.STAGE_BASE));
         }));
     }
 
@@ -665,8 +757,19 @@ public class AethernoxBowItem extends BowItem {
      */
     private static void onLightBolt(Player player, LivingEntity target) {
         addMark(target, player, MARK_LIGHT, MARK_DURATION, MAX_MARKS);
+        int stacks = getMark(target, player, MARK_LIGHT);
         target.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK_DURATION, 0, false, false));
         spawnPurificationVfx(target);
+        if (target.level() instanceof ServerLevel level) {
+            double midY = target.getY() + Math.max(1.8, target.getBbHeight()) * 0.55;
+            sendVfx(level, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_MARK_HIT,
+                            target.getX(), midY, target.getZ(), 0, stacks, 1));
+            if (stacks >= MAX_MARKS) {
+                level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE,
+                        SoundSource.PLAYERS, 0.55f, 1.65f);
+            }
+        }
     }
 
     /**
@@ -690,13 +793,27 @@ public class AethernoxBowItem extends BowItem {
         }
     }
 
-    /** The Void mark. Brief darkness so the player can see the mark took, and nothing more. */
+    /** The Void mark: brief darkness, 3D void sigil, and deepening abyssal chime per stack. */
     private static void onVoidBolt(Player player, LivingEntity target) {
         addMark(target, player, MARK_VOID, MARK_DURATION, MAX_MARKS);
+        int stacks = getMark(target, player, MARK_VOID);
         target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
         spawnParticles(target, ParticleTypes.SOUL, 8);
+        if (target.level() instanceof ServerLevel level) {
+            double midY = target.getY() + target.getBbHeight() * 0.55;
+            sendVfx(level, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_MARK_HIT,
+                            target.getX(), midY, target.getZ(), 1, stacks, 1));
+        }
+        float pitch = 1.05f - 0.16f * Math.max(0, stacks - 1);
         target.level().playSound(null, target.blockPosition(), SoundEvents.SOUL_ESCAPE,
-                SoundSource.PLAYERS, 0.4f, 1.0f);
+                SoundSource.PLAYERS, 0.65f, pitch);
+        target.level().playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.35f, Math.max(0.55f, pitch * 0.85f));
+        if (stacks >= MAX_MARKS) {
+            target.level().playSound(null, target.blockPosition(), SoundEvents.SCULK_CLICKING,
+                    SoundSource.PLAYERS, 0.55f, 0.65f);
+        }
     }
 
     // ── HOLY: JUDGEMENT LANCE ──
@@ -729,13 +846,26 @@ public class AethernoxBowItem extends BowItem {
             other.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK_DURATION, 0, false, false));
             if (target.level() instanceof ServerLevel serverLevel) {
                 drawChain(serverLevel, target, other);
+                sendVfx(serverLevel, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                        new AethernoxVfxPacket(AethernoxVfxPacket.KIND_LANCE_CHAIN,
+                                target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                                other.getX(), other.getY() + other.getBbHeight() * 0.55, other.getZ(),
+                                0, Math.max(1, marks), stage));
             }
             branded++;
         }
 
-        spawnParticles(target, ParticleTypes.FIREWORK, 20);
+        if (target.level() instanceof ServerLevel serverLevel) {
+            double midY = target.getY() + target.getBbHeight() * 0.55;
+            sendVfx(serverLevel, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_LANCE_IMPACT,
+                            target.getX(), midY, target.getZ(), 0, Math.max(1, marks), stage));
+        }
+        spawnParticles(target, ParticleTypes.END_ROD, 12);
         target.level().playSound(null, target.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
-                SoundSource.PLAYERS, 0.6f, 2.0f);
+                SoundSource.PLAYERS, 0.72f, 1.85f);
+        target.level().playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THUNDER,
+                SoundSource.PLAYERS, 0.36f, 1.90f);
     }
 
     // ── UNHOLY: ABYSSAL EXECUTION ──
@@ -756,9 +886,23 @@ public class AethernoxBowItem extends BowItem {
         addMark(target, player, MARK_VOID, MARK_DURATION + EXECUTION_DELAY, MAX_MARKS);
         target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, EXECUTION_DELAY + 40, 0, false, false));
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, EXECUTION_DELAY + 40, 0, false, false));
-        spawnParticles(target, ParticleTypes.SOUL, 25);
+        spawnParticles(target, ParticleTypes.SOUL, 16);
+        if (target.level() instanceof ServerLevel serverLevel) {
+            double midY = target.getY() + target.getBbHeight() * 0.55;
+            sendVfx(serverLevel, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_EXECUTION_ARM,
+                            target.getX(), midY, target.getZ(), 1,
+                            Math.max(1, getMark(target, player, MARK_VOID)), 1));
+        }
         target.level().playSound(null, target.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
-                SoundSource.PLAYERS, 0.6f, 0.3f);
+                SoundSource.PLAYERS, 0.45f, 0.42f);
+        // Accelerating abyssal heartbeat ticks telegraphing the upcoming detonation.
+        afterTicks(target, EXECUTION_DELAY / 2, () ->
+                target.level().playSound(null, target.blockPosition(), SoundEvents.SOUL_ESCAPE,
+                        SoundSource.PLAYERS, 0.55f, 0.85f));
+        afterTicks(target, (EXECUTION_DELAY * 4) / 5, () ->
+                target.level().playSound(null, target.blockPosition(), SoundEvents.SCULK_CLICKING,
+                        SoundSource.PLAYERS, 0.65f, 1.45f));
 
         afterTicks(target, EXECUTION_DELAY, () -> detonateVoid(player, target));
     }
@@ -773,9 +917,17 @@ public class AethernoxBowItem extends BowItem {
 
         clearMark(target, MARK_VOID);
         target.removeEffect(MobEffects.DARKNESS);
-        spawnParticles(target, ParticleTypes.DRAGON_BREATH, 20);
-        target.level().playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE,
-                SoundSource.PLAYERS, 0.9f, 0.4f);
+        if (target.level() instanceof ServerLevel serverLevel) {
+            double midY = target.getY() + target.getBbHeight() * 0.55;
+            sendVfx(serverLevel, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_EXECUTION_DETONATE,
+                            target.getX(), midY, target.getZ(), 1, stacks, 2));
+        }
+        spawnParticles(target, ParticleTypes.SOUL_FIRE_FLAME, 14);
+        target.level().playSound(null, target.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM,
+                SoundSource.PLAYERS, 0.55f, 0.58f);
+        target.level().playSound(null, target.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK,
+                SoundSource.PLAYERS, 0.70f, 0.55f);
         hurtLater(target, player, amount, 1);
     }
 
@@ -812,17 +964,33 @@ public class AethernoxBowItem extends BowItem {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1, false, false));
 
             hurtLater(target, player, collapse, 1);
-            spawnParticles(target, ParticleTypes.EXPLOSION, 6);
-            target.level().playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE,
-                    SoundSource.PLAYERS, 1.0f, 0.5f);
+            if (target.level() instanceof ServerLevel serverLevel) {
+                double midY = target.getY() + target.getBbHeight() * 0.55;
+                sendVfx(serverLevel, target.getX(), midY, target.getZ(),
+                        AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_EQUILIBRIUM_COLLAPSE,
+                                target.getX(), midY, target.getZ(), 2, Math.min(3, Math.max(1, total / 2)), 3));
+            }
+            spawnParticles(target, ParticleTypes.END_ROD, 10);
+            target.level().playSound(null, target.blockPosition(), SoundEvents.BELL_RESONATE,
+                    SoundSource.PLAYERS, 0.85f, 1.35f);
+            target.level().playSound(null, target.blockPosition(), SoundEvents.BEACON_POWER_SELECT,
+                    SoundSource.PLAYERS, 0.70f, 0.90f);
+            target.level().playSound(null, target.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL,
+                    SoundSource.PLAYERS, 0.32f, 1.65f);
             return;
         }
 
         event.setAmount(event.getAmount() * EQUILIBRIUM_UNMARKED_MULT);
         addMark(target, player, light > 0 ? MARK_VOID : MARK_LIGHT, MARK_DURATION, MAX_MARKS);
+        if (target.level() instanceof ServerLevel serverLevel) {
+            double midY = target.getY() + target.getBbHeight() * 0.55;
+            sendVfx(serverLevel, target.getX(), midY, target.getZ(),
+                    AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_EQUILIBRIUM_SEED,
+                            target.getX(), midY, target.getZ(), 2, 1, 1));
+        }
         spawnParticles(target, ParticleTypes.ENCHANT, 10);
         target.level().playSound(null, target.blockPosition(), SoundEvents.BELL_BLOCK,
-                SoundSource.PLAYERS, 0.5f, 1.6f);
+                SoundSource.PLAYERS, 0.65f, 1.6f);
     }
 
     // ═══════════════════════════════════════════
@@ -922,6 +1090,15 @@ public class AethernoxBowItem extends BowItem {
             }
         }
         spawnFieldVfx(level, state, center);
+        sendVfx(level, center.x, center.y, center.z,
+                AethernoxVfxPacket.point(AethernoxVfxPacket.KIND_FIELD_PULSE,
+                        center.x, center.y, center.z, state.ordinal(), 2, 3));
+        level.playSound(null, center.x, center.y, center.z,
+                switch (state) {
+                    case HOLY -> SoundEvents.AMETHYST_BLOCK_CHIME;
+                    case UNHOLY -> SoundEvents.SOUL_ESCAPE;
+                    case BALANCED -> SoundEvents.BELL_RESONATE;
+                }, SoundSource.PLAYERS, 0.22f, state.ordinal() == 1 ? 0.78f : 1.55f);
     }
 
     // ═══════════════════════════════════════════
@@ -958,6 +1135,9 @@ public class AethernoxBowItem extends BowItem {
         data.putLong(TAG_EXPIRE, level.getGameTime() + ARROW_LIFETIME_TICKS);
         data.putString(TAG_SHOT, shot);
         data.putInt(TAG_STAGE, LegendaryStage.of(bow));
+        if (!level.isClientSide) {
+            trackArrow(arrow);
+        }
         return arrow;
     }
 

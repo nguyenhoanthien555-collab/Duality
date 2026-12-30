@@ -222,6 +222,7 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
 
         int[] marks = readMarks(target);
         int stage = LegendaryStage.of(stack);
+        if (!isDetonatableTarget(player, target)) return super.hurtEnemy(stack, target, attacker);
 
         // At the cap the hit adds no mark, but it must still wind the clock. writeMarks is the only
         // writer of the expiry stamp, and this used to return before reaching it: once a target hit five
@@ -360,8 +361,28 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResult.PASS;
-        if (!WeaponTargeting.isHostile(player, target)) return InteractionResult.PASS;
+        if (!isDetonatableTarget(player, target)) return InteractionResult.PASS;
         return detonate(sp, target, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
+
+    /**
+     * Explicit primary-target eligibility for Eclipse Blade marks and direct detonation.
+     *
+     * <p>Eclipse stacks work on every living non-player mob the wielder deliberately strikes
+     * (including golems, neutral mobs, test dummies, villagers, and bosses), while never marking
+     * players, armor stands, the wielder, or allied team members. Secondary splash AoE in
+     * {@link #triggerEclipse} stays gated on {@link WeaponTargeting#isHostile} so allies and
+     * bystanders are never harmed accidentally.
+     */
+    private static boolean isDetonatableTarget(Player wielder, LivingEntity target) {
+        if (target == null || !target.isAlive() || target.isSpectator()) return false;
+        if (target instanceof Player) return false;
+        if (target instanceof net.minecraft.world.entity.decoration.ArmorStand) return false;
+        if (wielder != null) {
+            if (target == wielder) return false;
+            if (target.isAlliedTo(wielder) || wielder.isAlliedTo(target)) return false;
+        }
+        return true;
     }
 
     /**
@@ -458,7 +479,7 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
 
         AABB area = target.getBoundingBox().inflate(radius);
         List<LivingEntity> hit = target.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> WeaponTargeting.isHostile(player, e));
+                e -> e == target || WeaponTargeting.isHostile(player, e));
 
         // Attributed to the wielder rather than to anonymous magic. damageSources().magic() returns a
         // cached entity-less source, so getEntity() was null for every detonation kill and the whole
@@ -715,7 +736,7 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
 
         AABB searchBox = player.getBoundingBox().inflate(DETONATE_RANGE);
         List<LivingEntity> candidates = player.level().getEntitiesOfClass(LivingEntity.class, searchBox,
-                e -> WeaponTargeting.isHostile(player, e) && player.hasLineOfSight(e) && requirement.test(e));
+                e -> isDetonatableTarget(player, e) && player.hasLineOfSight(e) && requirement.test(e));
         if (candidates.isEmpty()) return null;
 
         List<AABB> boxes = new ArrayList<>(candidates.size());
