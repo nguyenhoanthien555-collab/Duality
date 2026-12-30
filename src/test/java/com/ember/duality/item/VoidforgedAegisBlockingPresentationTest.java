@@ -468,6 +468,17 @@ class VoidforgedAegisBlockingPresentationTest {
         }
     }
 
+    @Test
+    @DisplayName("Voidforged Aegis Item.Properties does not chain stacksTo after durability")
+    void aegisPropertiesDoNotChainStacksToAfterDurability() throws IOException {
+        String source = javaSource(AEGIS_SOURCE);
+        assertTrue(source.contains(".durability(2400)"),
+                "VoidforgedAegisItem should keep .durability(2400)");
+        assertFalse(java.util.regex.Pattern.compile("(?s)\\.durability\\([^)]*\\)\\s*\\.stacksTo\\(")
+                        .matcher(source).find(),
+                "Item.Properties.stacksTo() after durability() throws 'Unable to have damage AND stack.' during RegisterEvent");
+    }
+
     private static String javaSource(String relativePath) throws IOException {
         Path file = Path.of("src", "main", "java").resolve(relativePath);
         assertTrue(Files.isRegularFile(file), "Missing source file: " + file);

@@ -1,5 +1,10 @@
 # Progress Log
 
+## 2026-12-30 22:58 +07:00 — Fix VoidforgedAegisItem Boot Crash & Live Client Launch Verified
+- **Root Cause:** First live `runClientSolo` launch (with `-I refmap-init.gradle`) caught `RuntimeException: Unable to have damage AND stack.` in `VoidforgedAegisItem.<init>` (line 210) caused by chaining `.stacksTo(1)` after `.durability(2400)`. Full `src/main/java` scan confirmed no other item chains `.durability(...)` before `.stacksTo(...)`.
+- **Fix & Regression Test:** Removed `.stacksTo(1)` from `VoidforgedAegisItem.java:210` and added `aegisPropertiesDoNotChainStacksToAfterDurability` in `VoidforgedAegisBlockingPresentationTest.java`.
+- **Verification:** `gradle.bat jar test --no-daemon` **`BUILD SUCCESSFUL in 47s`**, **`2,065` tests (`2,046` passed, `19` skipped, `0` failures, `0` errors)**, `build/libs/duality-3.2.0.jar` (**`19,012,998` bytes**, `12/30/2026 22:57:02`). Live `runClientSolo` (`-I refmap-init.gradle`, `task-3212`) booted cleanly (`Sound engine started`, all 12 atlases & Warden Dragon G1 mesh loaded, `Duality Client Bootstrap initialized`, `FPS=60`, `0` mod errors).
+
 ## 2026-12-30 22:48 +07:00 — Duality v3.2.0 Complete (8-Track Master Rework + Neon Audit + Visual Checks)
 - **Plan & Version:** Wrote `docs/DUALITY_3_2_MASTER_REWORK_PLAN.md`; bumped `mod_version=3.2.0`.
 - **Track 1 — Eclipse Blade Sword Qi:** Removed ground smoke/dust, wake particles, and extra `KIND_COMBO_ARC`/`KIND_PARRY_CLASH` broadcasts; preserved clean single crescent (+ Stage III T3 `Song Ảnh` echo & wall-cleave sparks).

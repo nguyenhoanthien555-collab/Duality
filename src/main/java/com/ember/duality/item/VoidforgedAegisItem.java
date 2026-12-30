@@ -207,7 +207,7 @@ public class VoidforgedAegisItem extends ShieldItem implements GeoItem {
      */
     public VoidforgedAegisItem() {
         super(new Item.Properties()
-                .durability(2400).stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+                .durability(2400).rarity(Rarity.EPIC).fireResistant());
     }
 
     /** Expose the vanilla shield use presentation explicitly. */

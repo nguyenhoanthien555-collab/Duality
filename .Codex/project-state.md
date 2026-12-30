@@ -1,10 +1,10 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 22:48 +07:00
+**Last Updated:** 2026-12-30 22:58 +07:00
 **Version:** **`3.2.0`** (`mod_version=3.2.0`, network protocol **`19`** / `32` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.2.0.jar` (**19,013,015 bytes**, reobfuscated 2026-12-30)
-**Tests:** JUnit **`2,064` tests (`2,045` passed, `19` skipped, `0` failures, `0` errors)**; `Gemini Neon (Medium)` audit: **7/7 fixed**; headless visual audits (`v35_bloodfire_aegis_3d_check.png`, `v35_tridents_contact_sheet.png`, `v35_sigils_rituals_contact_sheet.png`, zero OS focus stolen) **PASS**.
+**Build:** `build/libs/duality-3.2.0.jar` (**19,012,998 bytes**, reobfuscated 2026-12-30 22:57:02 +07:00)
+**Tests:** JUnit **`2,065` tests (`2,046` passed, `19` skipped, `0` failures, `0` errors)**; `Gemini Neon (Medium)` audit: **7/7 fixed**; headless visual audits (`v35_bloodfire_aegis_3d_check.png`, `v35_tridents_contact_sheet.png`, `v35_sigils_rituals_contact_sheet.png`, zero OS focus stolen) **PASS**; live `runClientSolo` (`-I refmap-init.gradle`) **BOOT OK** (`Sound engine started`, `FPS=60`, `0` mod errors).
 
 ## Active Systems (v3.2.0 Delta over v3.1.0)
 - **Eclipse Blade Sword Qi Cleanup:** Pure single crescent slash (+ Stage III T3 `Song Ảnh` echo & wall-cleave sparks); removed ground smoke/dust, wake particles, and extra muzzle `KIND_COMBO_ARC` / `KIND_PARRY_CLASH` broadcasts. `EclipseBladeItem.isDetonatableTarget` excludes `AbstractVillager`, tamed `TamableAnimal`, and tamed `AbstractHorse` while keeping `IronGolem` hittable.
