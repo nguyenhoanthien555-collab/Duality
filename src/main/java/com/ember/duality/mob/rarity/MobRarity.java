@@ -4,22 +4,21 @@ import net.minecraft.ChatFormatting;
 
 public enum MobRarity {
 
-    // Sprint 36: Weights are now live config values, not duplicates. This enum still carries them
-    // because ThreatTier delegates stat multipliers through the backing MobRarity, and because
-    // MobRarity.roll(double) exists as a legacy static roll helper. MobRarityEvents.rollRarity()
-    // is the real spawn path and reads from DualityConfig, so these values are only used when
-    // something calls MobRarity.roll(double) directly — which currently nothing does.
-    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 59.68,
+    // v3.0.0 base Overworld spawn weights (sum = 100.00). MobRarityEvents.rollRarity() reads
+    // live DualityConfig values (which default to these exact numbers) and layers contextual
+    // scaling through MobRarityRollCalculator; ThreatTier delegates stat multipliers and default
+    // weights through the backing MobRarity.
+    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 78.00,
             1.0, 1.0,  1.0,  1.0,  1.0,  1,  0),
-    UNCOMMON("Uncommon", ChatFormatting.GREEN,     0x55FF55, 24.0,
+    UNCOMMON("Uncommon", ChatFormatting.GREEN,     0x55FF55, 15.00,
             1.2, 1.15, 1.05, 1.02, 1.0,  2,  1),
-    RARE("Rare", ChatFormatting.BLUE,           0x5555FF, 10.0,
+    RARE("Rare", ChatFormatting.BLUE,           0x5555FF, 5.20,
             1.5, 1.35, 1.08, 1.05, 1.05, 5,  2),
-    EPIC("Epic", ChatFormatting.DARK_PURPLE,    0xAA00AA, 5.0,
+    EPIC("Epic", ChatFormatting.DARK_PURPLE,    0xAA00AA, 1.55,
             2.5, 1.75, 1.10, 1.10, 1.1,  10, 3),
-    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 1.2,
+    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 0.23,
             5.0, 2.5,  1.15, 1.18, 1.15, 25, 4),
-    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.12,
+    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.02,
             15.0,6.0,  1.35, 1.40, 1.50, 200,5);
 
     private final String displayName;

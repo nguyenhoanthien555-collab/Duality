@@ -1,6 +1,7 @@
 package com.ember.duality.capability;
 
 import com.ember.duality.Duality;
+import com.ember.duality.item.CombatState;
 import com.ember.duality.item.EclipseBladeItem;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.ModSounds;
@@ -28,6 +29,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -271,9 +273,12 @@ public final class DualityCapability {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         LivingEntity target = event.getEntity();
 
+        // Always track combat activity regardless of whether The Call of God is equipped.
+        CombatState.markCombat(player);
+
         player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
-            if (!data.hasRelicEquipped()) return;
             data.setLastCombatTime(player.level().getGameTime());
+            if (!data.hasRelicEquipped()) return;
 
             DualityState state = data.getActiveState();
             if (state == null) return;
@@ -466,12 +471,23 @@ public final class DualityCapability {
     @SubscribeEvent
     public static void onPlayerHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            // Always record damage & combat timestamps even when no relic is equipped.
+            CombatState.markDamage(player);
+            long now = player.level().getGameTime();
             player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
-                if (data.hasRelicEquipped()) {
-                    data.setLastDamageTime(player.level().getGameTime());
-                    data.setLastCombatTime(player.level().getGameTime());
-                }
+                data.setLastDamageTime(now);
+                data.setLastCombatTime(now);
             });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerShieldBlock(ShieldBlockEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            // Shield blocks count as active combat even without a relic equipped.
+            CombatState.markCombat(player);
+            long now = player.level().getGameTime();
+            player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> data.setLastCombatTime(now));
         }
     }
 

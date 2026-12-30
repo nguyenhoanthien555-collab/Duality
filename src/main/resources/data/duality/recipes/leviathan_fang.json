@@ -1,25 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "FXF",
-    "PAP",
-    " N "
+    "HCS",
+    " W ",
+    " D "
   ],
   "key": {
-    "F": {
-      "item": "duality:light_piece"
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
     },
-    "X": {
-      "item": "duality:warden_heart"
+    "C": {
+      "item": "duality:celestial_ingot"
     },
-    "P": {
-      "item": "duality:sacred_alloy"
+    "S": {
+      "item": "duality:dawnblade_sigil"
     },
-    "A": {
-      "item": "duality:artifact_core"
+    "W": {
+      "item": "duality:astral_fang"
     },
-    "N": {
-      "item": "minecraft:netherite_ingot"
+    "D": {
+      "item": "duality:sovereign_scale"
     }
   },
   "result": {

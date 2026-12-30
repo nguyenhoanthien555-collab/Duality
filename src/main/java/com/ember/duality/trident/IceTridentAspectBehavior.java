@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.WeaponStacks;
 
 /**
@@ -74,14 +75,16 @@ public final class IceTridentAspectBehavior implements TridentAspectBehavior {
 
     private static void shatter(ServerPlayer owner, LivingEntity target) {
         ServerLevel level = owner.serverLevel();
-        // Direct damage with a normal hurt() call: the shatter is a moment of force, not an
-        // entity — nothing is spawned, nothing is frozen, no block is ever touched.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), SHATTER_DAMAGE)) {
-            level.sendParticles(ParticleTypes.SNOWFLAKE,
-                    target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
-                    6, 0.3, 0.45, 0.3, 0.05);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7f, 0.8f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), SHATTER_DAMAGE);
+        level.sendParticles(ParticleTypes.SNOWFLAKE,
+                target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
+                6, 0.3, 0.45, 0.3, 0.05);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7f, 0.8f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.ICE.accentColor(),
+                TridentImpactVfxPacket.STYLE_RING,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

@@ -1,7 +1,9 @@
 package com.ember.duality.item;
 
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.registry.ModItems;
 import com.ember.duality.registry.ModRecipeSerializers;
+import com.ember.duality.trident.PrimordialTridentItem;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -107,7 +109,7 @@ public final class LegendaryUpgradeRecipe extends CustomRecipe {
      */
     @Override
     public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 4;
+        return width * height >= 2;
     }
 
     @Override
@@ -117,17 +119,25 @@ public final class LegendaryUpgradeRecipe extends CustomRecipe {
 
     private static ItemStack findUpgrade(CraftingContainer container) {
         ItemStack weapon = ItemStack.EMPTY;
+        ItemStack trident = ItemStack.EMPTY;
         Map<Item, Integer> materials = new HashMap<>();
 
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty()) continue;
             if (stack.getItem() instanceof EclipseBladeItem || stack.getItem() instanceof AethernoxBowItem) {
-                if (!weapon.isEmpty()) return ItemStack.EMPTY; // two weapons is not a rung
+                if (!weapon.isEmpty() || !trident.isEmpty()) return ItemStack.EMPTY; // two weapons is not a rung
                 weapon = stack;
+            } else if (stack.getItem() instanceof PrimordialTridentItem) {
+                if (!trident.isEmpty() || !weapon.isEmpty()) return ItemStack.EMPTY;
+                trident = stack;
             } else {
                 materials.merge(stack.getItem(), 1, Integer::sum);
             }
+        }
+
+        if (!trident.isEmpty()) {
+            return findTridentAwakening(trident, materials);
         }
 
         if (weapon.isEmpty() || materials.isEmpty()) return ItemStack.EMPTY;
@@ -146,43 +156,85 @@ public final class LegendaryUpgradeRecipe extends CustomRecipe {
         return ItemStack.EMPTY;
     }
 
+    private static ItemStack findTridentAwakening(ItemStack trident, Map<Item, Integer> materials) {
+        if (PrimordialTridentItem.isAwakened(trident)) return ItemStack.EMPTY;
+        if (!(trident.getItem() instanceof PrimordialTridentItem tridentItem)) return ItemStack.EMPTY;
+        Item sigil = sigilForElement(tridentItem.getAspect().elementId());
+        if (sigil == null) return ItemStack.EMPTY;
+        Map<Item, Integer> expected = Map.of(
+                ModItems.SOVEREIGN_SCALE.get(), 2,
+                sigil, 1,
+                ModItems.DUALITY_CATALYST.get(), 1
+        );
+        if (!expected.equals(materials)) return ItemStack.EMPTY;
+        ItemStack copy = trident.copy();
+        copy.setCount(1);
+        PrimordialTridentItem.setAwakened(copy, true);
+        return copy;
+    }
+
+    @Nullable
+    private static Item sigilForElement(ResourceLocation elementId) {
+        if (ElementIds.FIRE.equals(elementId)) return ModItems.INFERNAL_SIGIL.get();
+        if (ElementIds.WATER.equals(elementId)) return ModItems.TIDAL_SIGIL.get();
+        if (ElementIds.EARTH.equals(elementId)) return ModItems.SEISMIC_SIGIL.get();
+        if (ElementIds.LIGHTNING.equals(elementId)) return ModItems.STORM_SIGIL.get();
+        if (ElementIds.ICE.equals(elementId)) return ModItems.FROST_SIGIL.get();
+        if (ElementIds.NATURE.equals(elementId)) return ModItems.VERDANT_SIGIL.get();
+        if (ElementIds.LIGHT.equals(elementId)) return ModItems.SOLAR_SIGIL.get();
+        if (ElementIds.DARKNESS.equals(elementId)) return ModItems.ABYSSAL_SIGIL.get();
+        if (ElementIds.WIND.equals(elementId)) return ModItems.TEMPEST_SIGIL.get();
+        return null;
+    }
+
     private static List<Step> steps() {
         List<Step> local = steps;
         if (local != null) return local;
 
         Item blade = ModItems.ECLIPSE_BLADE.get();
         Item bow = ModItems.AETHERNOX_BOW.get();
-        local = new ArrayList<>(5);
+        local = new ArrayList<>(7);
 
         // Eclipse Stage 2 — the two exclusive branches. Divine and corrupted cores are the fork.
         local.add(new Step(blade, LegendaryStage.STAGE_BASE, null,
                 LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_HOLY,
                 Map.of(ModItems.DIVINE_CORE.get(), 1,
                         ModItems.CELESTIAL_INGOT.get(), 1,
-                        ModItems.DRAGON_SOUL.get(), 1)));
+                        ModItems.DRAGON_SOUL.get(), 1,
+                        ModItems.DAWNBLADE_SIGIL.get(), 1)));
         local.add(new Step(blade, LegendaryStage.STAGE_BASE, null,
                 LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_UNHOLY,
                 Map.of(ModItems.CORRUPTED_CORE.get(), 1,
                         ModItems.VOID_SHARD.get(), 1,
                         ModItems.WITHERED_HEART.get(), 1)));
 
-        // Eclipse Stage 3 — Eclipse Absolute. Either branch converges here; no new item is minted for
-        // the rung, so the cost is drawn entirely from materials that already have sources.
+        // Eclipse Stage 2 — Branch Swap (Ascendant <-> Descendant) via Transcendent Essence.
+        local.add(new Step(blade, LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_HOLY,
+                LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_UNHOLY,
+                Map.of(ModItems.TRANSCENDENT_ESSENCE.get(), 1)));
+        local.add(new Step(blade, LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_UNHOLY,
+                LegendaryStage.STAGE_ADVANCED, LegendaryStage.BRANCH_HOLY,
+                Map.of(ModItems.TRANSCENDENT_ESSENCE.get(), 1)));
+
+        // Eclipse Stage 3 — Eclipse Absolute (Sovereign-Slayer capstone forged with Sovereign Echo Heart).
         local.add(new Step(blade, LegendaryStage.STAGE_ADVANCED, null,
                 LegendaryStage.STAGE_ABSOLUTE, null,
-                Map.of(ModItems.ABYSSAL_FORGE_CORE.get(), 1,
+                Map.of(ModItems.SOVEREIGN_ECHO_HEART.get(), 1,
+                        ModItems.ABYSSAL_FORGE_CORE.get(), 1,
                         ModItems.PRISMATIC_GEM.get(), 2,
                         ModItems.GREATER_ESSENCE.get(), 1)));
 
         // Aethernox Resonant, then Eternal. The bow has no branch to choose.
         local.add(new Step(bow, LegendaryStage.STAGE_BASE, null,
                 LegendaryStage.STAGE_ADVANCED, null,
-                Map.of(ModItems.AETHERIC_WEAVE.get(), 2,
+                Map.of(ModItems.DUSK_FLETCHING.get(), 1,
+                        ModItems.AETHERIC_WEAVE.get(), 1,
                         ModItems.CELESTIAL_INGOT.get(), 1,
-                        ModItems.CHRONO_FRAGMENT.get(), 2)));
+                        ModItems.CHRONO_FRAGMENT.get(), 1)));
         local.add(new Step(bow, LegendaryStage.STAGE_ADVANCED, null,
                 LegendaryStage.STAGE_ABSOLUTE, null,
-                Map.of(ModItems.ABYSSAL_FORGE_CORE.get(), 1,
+                Map.of(ModItems.SOVEREIGN_ECHO_HEART.get(), 1,
+                        ModItems.ABYSSAL_FORGE_CORE.get(), 1,
                         ModItems.DRAGON_SOUL.get(), 1,
                         ModItems.PRISMATIC_GEM.get(), 1)));
 

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "duality:nature_charm",
+    "duality:improved_nature_charm",
+    "duality:advanced_nature_charm",
+    "duality:superior_nature_charm",
+    "duality:masterwork_nature_charm"
+  ]
+}

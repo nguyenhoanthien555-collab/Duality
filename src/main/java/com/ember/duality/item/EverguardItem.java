@@ -2,8 +2,25 @@ package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -11,6 +28,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -124,9 +143,98 @@ public class EverguardItem extends SwordItem {
      * brought, has to be paid for in six hits taken, and buys nothing at all in the first second of a fight.
      * Two different answers to pressure rather than two sizes of the same one.
      */
+    /** v3.0.0 stat line, 200t Brace window (no-relic safe), and Bastion Rally active skill tuning. */
+    public static final float ATTACK_DAMAGE = 8.5f;
+    public static final float ATTACK_SPEED = 1.7f;
+    public static final int BRACE_COMBAT_WINDOW = 200;
+    public static final int RALLY_COOLDOWN_TICKS = 120;
+    public static final double RALLY_RADIUS = 6.0D;
+    public static final float RALLY_ABSORPTION_PER_STACK = 2.0f;
+    public static final float RALLY_MAX_ABSORPTION = 12.0f;
+
     public EverguardItem() {
-        super(Tiers.NETHERITE, 3, -2.4F, new Item.Properties()
+        super(Tiers.NETHERITE, 4, -2.3F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    /** Pure helper: Bastion Rally absorption grant (+2 per Brace stack, max 12). */
+    public static float rallyAbsorptionFor(int stacks) {
+        int clamped = Math.max(0, Math.min(MAX_STACKS, stacks));
+        return Math.min(RALLY_MAX_ABSORPTION, Math.max(RALLY_ABSORPTION_PER_STACK, clamped * RALLY_ABSORPTION_PER_STACK));
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (attacker instanceof Player player && !player.level().isClientSide()) {
+            CombatState.markCombat(player);
+        }
+        return super.hurtEnemy(stack, target, attacker);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performBastionRally(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, RALLY_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performBastionRally(ServerLevel level, ServerPlayer player) {
+        int stacks = EverguardEvents.stacks(player);
+        WeaponStacks.clear(player, KEY_BRACE, player.getUUID());
+        EverguardEvents.reconcile(player, 0);
+        CombatState.markCombat(player);
+
+        float absorption = rallyAbsorptionFor(stacks);
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), absorption));
+
+        AABB box = player.getBoundingBox().inflate(RALLY_RADIUS);
+        Vec3 center = player.position();
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (entity == player) continue;
+            if (WeaponTargeting.isAlly(player, entity)) {
+                entity.setAbsorptionAmount(Math.max(entity.getAbsorptionAmount(), absorption));
+            } else if (WeaponTargeting.isHostile(player, entity)) {
+                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, true, true));
+                Vec3 push = entity.position().subtract(center);
+                double len = push.horizontalDistance();
+                if (len > 0.1D) {
+                    entity.setDeltaMovement(entity.getDeltaMovement().add(push.x / len * 0.4D, 0.14D, push.z / len * 0.4D));
+                    entity.hurtMarked = true;
+                }
+            }
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.EVERGUARD_RALLY.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_EVERGUARD_RALLY,
+                player.getX(), player.getY() + 0.15D, player.getZ(),
+                player.getYRot(), 1.0f, Math.max(1, stacks)));
     }
 
     /**

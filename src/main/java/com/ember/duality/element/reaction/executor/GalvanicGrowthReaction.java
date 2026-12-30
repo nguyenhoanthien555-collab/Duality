@@ -1,6 +1,7 @@
 package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -14,18 +15,15 @@ import java.util.List;
 
 /**
  * Built-in executor for Galvanic Growth reaction (Lightning + Nature).
- * Emits 2.0 base direct reaction damage - the victim takes the zap on contact, as resistance-scaled
- * magic damage - and plants one Spore Battery at the contact point: a seed that charges for ~3
- * seconds, then discharges the same zap as a chain to the nearest foes around it, capped and
- * resistance-read exactly like every splash. The direct hit is unchanged; the battery is the
- * reaction's area, arriving late on purpose - the trade the Design Bible gives this pairing is area
- * later in exchange for area now. Both Lightning and Nature are consumed.
+ * Emits 1.0 base direct Lightning reaction damage and plants one Spore Battery at the contact point
+ * (charges for 2.0s / 40t, then discharges 1.5 Lightning to up to 3 nearby hostiles; 2.5 total).
+ * Both Lightning and Nature are consumed.
  */
 public final class GalvanicGrowthReaction implements ReactionExecutor {
 
     public static final GalvanicGrowthReaction INSTANCE = new GalvanicGrowthReaction();
 
-    private static final float ZAP_DAMAGE = 2.0f;
+    private static final float ZAP_DAMAGE = 1.0f;
 
     private GalvanicGrowthReaction() {}
 
@@ -36,13 +34,8 @@ public final class GalvanicGrowthReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Exactly one battery. ReactionManager calls the executor once per triggered match and
-            // breaks out of both loops after consumption, and PROCESSING_ENTITIES blocks
-            // re-entrancy, so a single spawn here is structurally guaranteed. It spawns at chest
-            // height like the Bloom seed - the battery is a charging orb, not a ground patch.
             SporeBattery battery = new SporeBattery(target.level());
             battery.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
-            // The author of the triggering element never gets zapped by their own chain.
             battery.setAuthorId(context.source() == null ? null : context.source().entityId());
             target.level().addFreshEntity(battery);
 
@@ -51,7 +44,7 @@ public final class GalvanicGrowthReaction implements ReactionExecutor {
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(ZAP_DAMAGE),
+                ReactionEffects.damage(ElementIds.LIGHTNING, ZAP_DAMAGE),
                 ReactionEffects.metadata("galvanic_growth", true)
         );
 

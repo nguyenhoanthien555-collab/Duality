@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "item": "duality:warden_heart"
+    },
+    "title": {
+      "translate": "advancements.duality.slay_warden_dragon.title"
+    },
+    "description": {
+      "translate": "advancements.duality.slay_warden_dragon.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:slay_cathedral_warden",
+  "criteria": {
+    "slay_warden_dragon": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "duality:warden_dragon"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 1000
+  }
+}

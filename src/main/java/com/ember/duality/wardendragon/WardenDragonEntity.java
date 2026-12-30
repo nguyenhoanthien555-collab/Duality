@@ -1,5 +1,7 @@
 package com.ember.duality.wardendragon;
 
+import com.ember.duality.boss.WardenDragonBossHandler;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.wardendragon.WardenDragonTimings.Clip;
 
@@ -33,6 +35,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -118,6 +121,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     public static final String TRIGGER_HIT = "hit";
     public static final String TRIGGER_HIT_HEAVY = "hit_heavy";
+    public static final String TRIGGER_HIT_STAGGER = "hit_stagger";
     public static final String TRIGGER_TERRITORIAL_ROAR = "territorial_roar";
     public static final String TRIGGER_PRIMORDIAL_ROAR = "primordial_roar";
     public static final String TRIGGER_CORE_VENT = "core_vent";
@@ -179,9 +183,11 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * when a real {@code WD_DEATH} clip is authored, {@link #CLIP_DEATH} changes to it and this one stays.
      */
     private static final String CLIP_HIT_HEAVY = "WD_HIT_HEAVY";
+    private static final String CLIP_HIT_STAGGER = "WD_HIT_STAGGER";
     private static final String CLIP_DEATH = "WD_HIT_HEAVY";
     private static final RawAnimation ANIM_HIT = RawAnimation.begin().thenPlay(CLIP_HIT_LIGHT);
     private static final RawAnimation ANIM_HIT_HEAVY = RawAnimation.begin().thenPlay(CLIP_HIT_HEAVY);
+    private static final RawAnimation ANIM_HIT_STAGGER = RawAnimation.begin().thenPlay(CLIP_HIT_STAGGER);
 
     /**
      * Death plays {@code WD_HIT_HEAVY} and holds its last frame, because <em>the E4 asset contains no
@@ -224,6 +230,12 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     static final float DAMAGE_TAKEN_MULTIPLIER = 0.30F;
     /**
+     * Cracked outer sculk armor multiplier while Resonance Shatter is active (4.5s after breaking
+     * 100 sonic poise): raises incoming damage from 0.30F to 0.65F while still yielding to
+     * {@link #PHASE_TRANSITION_DAMAGE_MULTIPLIER} (0.15F) and {@link #CORE_VENT_VULNERABILITY} (0.90F).
+     */
+    static final float RESONANCE_SHATTER_DAMAGE_MULTIPLIER = WardenDragonPoise.SHATTER_DAMAGE_MULTIPLIER;
+    /**
      * Phase-roar armor: 85% reduction during phase transition roars so players cannot melt through
      * multiple phases during the 16.2s of uninterruptible roar transitions.
      */
@@ -243,6 +255,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public static final int VFX_ATTACK_IMPACT = 1;
     public static final int VFX_PHASE_TRANSITION = 2;
     public static final int VFX_DEATH = 3;
+    public static final int VFX_RESONANCE_SHATTER = 4;
     private static final String TAG_BOSS_PHASE = "WardenDragonBossPhase";
     private static final String TAG_COMBAT_AGE = "WardenDragonCombatAge";
     private static final String TAG_COMBAT_DEAD = "WardenDragonCombatDead";
@@ -250,6 +263,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     private static final String TAG_BRAIN_LAST = "WardenDragonBrainLast";
     private static final String TAG_BRAIN_RECENT = "WardenDragonBrainRecent";
     private static final String TAG_BRAIN_NEXT_DECISION = "WardenDragonBrainNextDecisionAge";
+    private static final String TAG_SONIC_POISE = "WardenDragonSonicPoise";
+    private static final String TAG_RESONANCE_SHATTER_TICKS = "WardenDragonResonanceShatterTicks";
     private static final int PHASE_BASE = 0;
     private static final int PHASE_HEAVY = 1;
     private static final int PHASE_ENRAGED = 2;
@@ -278,6 +293,10 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> VFX_EVENT_START_TICK =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> SONIC_POISE =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> RESONANCE_SHATTER_TICKS =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
 
     /**
      * The "nothing is landing anywhere" sentinel. Negative-infinity x is not a coordinate a captured
@@ -304,6 +323,9 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     private final WardenDragonBrain brain = new WardenDragonBrain();
 
+    /** Server-side Sonic Poise and Resonance Shatter tracker, synced via entityData. */
+    private final WardenDragonPoise poise = new WardenDragonPoise();
+
     /**
      * The position the current skill captured at cast, or null. A dashing skill steers at it and an
      * anchored volume is measured on it; it is written once per cast and never re-acquired, which is
@@ -319,7 +341,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         // known persistence issue tracked as B3: an entity that never despawns cannot lose its own
         // progression state by despawning.
         this.setPersistenceRequired();
-        this.xpReward = 500;
+        this.xpReward = 2500;
     }
 
     /**
@@ -399,6 +421,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.define(VFX_EVENT_TYPE, VFX_NONE);
         this.entityData.define(VFX_EVENT_ATTACK, 0);
         this.entityData.define(VFX_EVENT_START_TICK, 0);
+        this.entityData.define(SONIC_POISE, 0.0F);
+        this.entityData.define(RESONANCE_SHATTER_TICKS, 0);
     }
 
     public boolean isHeavyStance() {
@@ -436,6 +460,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                         this::locomotion)
                         .triggerableAnim(TRIGGER_HIT, ANIM_HIT)
                         .triggerableAnim(TRIGGER_HIT_HEAVY, ANIM_HIT_HEAVY)
+                        .triggerableAnim(TRIGGER_HIT_STAGGER, ANIM_HIT_STAGGER)
                         .triggerableAnim(TRIGGER_TERRITORIAL_ROAR,
                                 ANIM_TERRITORIAL_ROAR)
                         .triggerableAnim(TRIGGER_PRIMORDIAL_ROAR,
@@ -598,6 +623,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         }
         this.bossEvent.setProgress(this.getMaxHealth() <= 0.0F
                 ? 0.0F : this.getHealth() / this.getMaxHealth());
+        this.poise.tick();
+        this.syncPoiseData();
         this.advanceBossPhase();
         this.combat.setMoving(this.getDeltaMovement().horizontalDistanceSqr() > MOVING_SPEED_SQR);
 
@@ -816,6 +843,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.bossEvent.setColor(phase.barColor());
         this.publishVfxEvent(VFX_PHASE_TRANSITION, null);
         WardenDragonPresentation.onPhaseTransition(this, phase);
+        WardenDragonBossHandler.syncPhaseTransition(this, phase);
         this.triggerAnim(CONTROLLER_MAIN, triggerKey);
     }
 
@@ -845,6 +873,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         }
         tag.put(TAG_BRAIN_RECENT, recentList);
         tag.putInt(TAG_BRAIN_NEXT_DECISION, this.brain.nextDecisionAge());
+        tag.putFloat(TAG_SONIC_POISE, this.poise.poise());
+        tag.putInt(TAG_RESONANCE_SHATTER_TICKS, this.poise.shatterTicks());
     }
 
     @Override
@@ -880,14 +910,17 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             }
         }
         this.brain.restore(last, recent, tag.getInt(TAG_BRAIN_NEXT_DECISION));
+        this.poise.restore(tag.getFloat(TAG_SONIC_POISE), tag.getInt(TAG_RESONANCE_SHATTER_TICKS));
 
         if (savedDead) {
+            this.poise.reset();
             this.bossEvent.setProgress(0.0F);
             this.bossEvent.removeAllPlayers();
             this.entityData.set(TELEGRAPH_ATTACK, 0);
             this.entityData.set(TELEGRAPH_PROGRESS, 0.0F);
             this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
         }
+        this.syncPoiseData();
     }
 
     @Nullable
@@ -935,6 +968,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 amount *= PHASE_TRANSITION_DAMAGE_MULTIPLIER;
             } else if (this.isCoreVentWindowOpen()) {
                 amount *= CORE_VENT_VULNERABILITY;
+            } else if (this.isResonanceShattered()) {
+                amount *= RESONANCE_SHATTER_DAMAGE_MULTIPLIER;
             } else {
                 amount *= DAMAGE_TAKEN_MULTIPLIER;
             }
@@ -1009,6 +1044,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     @Override
     public void die(DamageSource cause) {
         if (!this.level().isClientSide && this.combat.die()) {
+            this.poise.reset();
+            this.syncPoiseData();
             this.bossEvent.setProgress(0.0F);
             this.bossEvent.removeAllPlayers();
             this.brain.clearPendingFollowUp();
@@ -1122,6 +1159,95 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     public WardenDragonBrain combatBrain() {
         return this.brain;
+    }
+
+    /** Server-side poise and Resonance Shatter tracker. */
+    public WardenDragonPoise poiseTracker() {
+        return this.poise;
+    }
+
+    // ===== ANTI-ECLIPSE COMBAT MECHANICS (POISE, SHATTER, PARRY INTERRUPT, SONIC BISECT) =====
+
+    /**
+     * Applies Sonic Poise damage to the Warden Dragon.
+     *
+     * <p>When accumulated poise reaches {@code 100.0F}, resets poise to {@code 0}, interrupts any
+     * active non-phase-transition attack into {@code WD_HIT_STAGGER} (48 ticks), opens the
+     * {@code 90}-tick (4.5s) Resonance Shatter vulnerability window ({@code 0.30F -> 0.65F}),
+     * and plays the sculk-crystal shatter VFX & sound.
+     *
+     * @return {@code true} if this hit triggered a Resonance Shatter break
+     */
+    public boolean applySonicPoiseDamage(float amount, @Nullable Entity source) {
+        if (this.level().isClientSide || !this.isAlive() || amount <= 0.0F) {
+            return false;
+        }
+        boolean broken = this.poise.applyPoiseDamage(amount, this.combat);
+        this.syncPoiseData();
+        if (broken) {
+            this.brain.clearPendingFollowUp();
+            this.clearImpactAnchor();
+            this.triggerAnim(CONTROLLER_MAIN, TRIGGER_HIT_STAGGER);
+            this.publishVfxEvent(VFX_RESONANCE_SHATTER, null);
+            WardenDragonPresentation.onResonanceShatter(this);
+        }
+        return broken;
+    }
+
+    /** Returns true while outer sculk armor is cracked by Resonance Shatter (4.5s window). */
+    public boolean isResonanceShattered() {
+        return this.entityData.get(RESONANCE_SHATTER_TICKS) > 0;
+    }
+
+    /** Current synced Sonic Poise value in {@code 0.0F..100.0F}. */
+    public float getSonicPoise() {
+        return this.entityData.get(SONIC_POISE);
+    }
+
+    /** Remaining ticks of Resonance Shatter vulnerability ({@code 0..90}). */
+    public int getResonanceShatterTicks() {
+        return this.entityData.get(RESONANCE_SHATTER_TICKS);
+    }
+
+    /**
+     * Interrupts any armed melee/two-clip follow-up on the dragon's combat brain (called when
+     * Eclipse Blade's Hua Jin / deflect parries a melee strike).
+     */
+    public void interruptPendingFollowUp() {
+        this.brain.clearPendingFollowUp();
+    }
+
+    /**
+     * Returns true when the dragon is actively executing {@code WD_SONIC_ROAR} inside its impact
+     * bisect window ({@code 36..62} ticks, covering primary impact 42 and secondary impact 56).
+     */
+    public boolean isSonicRoarImpactWindow() {
+        return WardenDragonPoise.isSonicRoarImpactWindow(this.combat);
+    }
+
+    /**
+     * Handles a successful Eclipse Blade Sonic Bisect deflect against {@code WD_SONIC_ROAR}:
+     * applies heavy Sonic Poise (+45F), deals reflected Eclipse counter damage through i-frames,
+     * and plays bisect/shatter feedback.
+     */
+    public void onSonicRoarBisected(LivingEntity defender, float counterDamage) {
+        if (this.level().isClientSide || !this.isAlive() || defender == null) {
+            return;
+        }
+        boolean shattered = this.applySonicPoiseDamage(
+                WardenDragonPoise.SONIC_ROAR_BISECT_POISE_DAMAGE, defender);
+        if (counterDamage > 0.0F) {
+            DualityDamageTypes.through(this,
+                    this.level().damageSources().indirectMagic(defender, defender), counterDamage);
+        }
+        if (!shattered) {
+            WardenDragonPresentation.onSonicRoarBisected(this, defender);
+        }
+    }
+
+    private void syncPoiseData() {
+        this.entityData.set(SONIC_POISE, this.poise.poise());
+        this.entityData.set(RESONANCE_SHATTER_TICKS, this.poise.shatterTicks());
     }
 
     /** Records the target's position for a skill that dashes at or anchors on where the target stood. */

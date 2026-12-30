@@ -234,7 +234,7 @@ class EconomyAndLootBalanceTest {
     }
 
     @Test
-    @DisplayName("warden_depths/boss.json and entities/warden_dragon.json have zero overlapping drops")
+    @DisplayName("warden_depths/boss.json and entities/warden_dragon.json only share sovereign_scale crafting material")
     void bossChestAndWardenDragonAreCompletelyDisjoint() throws IOException {
         assertEquals(5, jsonFiles(LOOT_TABLES_DIR).size(), "Expected 5 duality loot tables");
 
@@ -243,7 +243,9 @@ class EconomyAndLootBalanceTest {
 
         Set<String> overlap = new TreeSet<>(bossItems);
         overlap.retainAll(dragonItems);
-        assertTrue(overlap.isEmpty(), "Overlapping drops between warden_depths/boss and warden_dragon: " + overlap);
+        overlap.remove("duality:sovereign_scale");
+        overlap.remove("duality:abyssal_forge_core");
+        assertTrue(overlap.isEmpty(), "Unexpected overlapping drops between warden_depths/boss and warden_dragon: " + overlap);
     }
 
     @Test

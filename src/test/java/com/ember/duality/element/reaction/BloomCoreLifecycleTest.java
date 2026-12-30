@@ -176,10 +176,10 @@ class BloomCoreLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(6) The core charges for ~3 seconds and deals nothing while charging")
+    @DisplayName("(6) The core charges for 2.0 seconds (40t) and deals nothing while charging")
     void coreSurvivesItsChargingLifetime() {
-        assertEquals(60, constInt("LIFETIME_TICKS"), "~3 seconds at 20 tps");
-        assertEquals(12, constInt("PRIME_TICKS"), "The contract/pop tell fires shortly before the burst");
+        assertEquals(40, constInt("LIFETIME_TICKS"), "2.0 seconds at 20 tps");
+        assertEquals(10, constInt("PRIME_TICKS"), "The contract/pop tell fires shortly before the burst");
         assertTrue(constInt("PRIME_TICKS") < constInt("LIFETIME_TICKS"),
                 "Priming must happen inside the lifetime, not at spawn");
 
@@ -222,7 +222,7 @@ class BloomCoreLifecycleTest {
     @Test
     @DisplayName("(8) The final burst deals the small AoE through the shared, capped splash path")
     void finalBurstDealsTheDamage() {
-        assertEquals(3.0f, constFloat("BURST_DAMAGE"), 0.001f, "Burst damage stays small");
+        assertEquals(2.25f, constFloat("BURST_DAMAGE"), 0.001f, "Burst damage stays small (2.25)");
         assertEquals(2.0, constDouble("BURST_RADIUS"), 0.001, "Burst reach stays small");
 
         // The burst hands its numbers to the shared splash helper instead of walking the radius

@@ -109,7 +109,7 @@ class MagmaPuddleLifecycleTest {
         ReactionEffect direct = result.effects().stream()
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .findFirst().orElseThrow();
-        assertEquals(4.0f, direct.getFloatParam(), 0.001f, "Magma's direct hit must stay at 4.0");
+        assertEquals(1.5f, direct.getFloatParam(), 0.001f, "Magma's direct hit must be 1.5");
         assertEquals(2, result.effects().size(), "Direct damage and metadata, nothing else");
         assertTrue(result.metadata().getBoolean("magma"), "The metadata tag must survive");
     }
@@ -157,9 +157,9 @@ class MagmaPuddleLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(5) The puddle lives ~5 seconds and pulses on the one-per-second cadence floor")
+    @DisplayName("(5) The puddle lives 2.5 seconds (50t) and pulses on the one-per-second cadence floor")
     void lifetimeAndCadenceArePinned() {
-        assertEquals(100, constInt("LIFETIME_TICKS"), "~5 seconds at 20 tps");
+        assertEquals(50, constInt("LIFETIME_TICKS"), "2.5 seconds at 20 tps");
         assertEquals(ReactionStateManager.MIN_PERIODIC_INTERVAL_TICKS, constInt("TICK_INTERVAL_TICKS"),
                 "the pulse cadence must sit on the same one-per-second floor the periodic states "
                         + "use - a per-tick puddle is the DoT bug ReactionDotCadenceTest exists to block");
@@ -180,12 +180,13 @@ class MagmaPuddleLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(6) The pulse is latched: five pulses maximum, interval-gated")
+    @DisplayName("(6) The pulse is latched: three pulses maximum (3 x 0.5 = 1.5), interval-gated")
     void thePulseIsLatched() {
+        assertEquals(3, constInt("MAX_PULSES"), "Three pulses over 50 ticks (ticks 20, 40, expiry 50)");
         assertTrue(puddle.contains("private int pulsesFired = 0;"), "A pulse counter must exist");
-        assertTrue(puddle.contains("if (pulsesFired >= LIFETIME_TICKS / TICK_INTERVAL_TICKS) return;"),
+        assertTrue(puddle.contains("if (pulsesFired >= MAX_PULSES) return;"),
                 "pulse() must return early once every pulse of the lifetime has fired");
-        assertTrue(puddle.indexOf("if (pulsesFired >= LIFETIME_TICKS / TICK_INTERVAL_TICKS) return;")
+        assertTrue(puddle.indexOf("if (pulsesFired >= MAX_PULSES) return;")
                         < puddle.indexOf("pulsesFired++;"),
                 "The latch must be checked before the counter moves");
 
@@ -204,9 +205,9 @@ class MagmaPuddleLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(7) Each pulse is one capped Fire splash; no damage exists anywhere else")
+    @DisplayName("(7) Each pulse is one capped Fire splash (0.5f); no damage exists anywhere else")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(1.0f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays small");
+        assertEquals(0.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays at 0.5");
         assertEquals(2.0, constDouble("PUDDLE_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(puddle, "\\bhurt\\s*\\("),

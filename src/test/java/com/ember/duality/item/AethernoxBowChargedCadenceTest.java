@@ -137,24 +137,13 @@ class AethernoxBowChargedCadenceTest {
     }
 
     /**
-     * Eclipse Blade's sustained damage per second at full alignment — the repository's Legendary
-     * melee benchmark, computed from its own constants.
-     *
-     * <p>Melee is the swing itself; the burst is its mark payoff, paced by how long five marks take
-     * to land rather than by its own cooldown, which is shorter than that and so never the binding
-     * constraint.
+     * Eclipse Blade's v3.0.0 Stage III bare melee sustained damage per second — read directly from
+     * {@link com.ember.duality.eclipse.EclipseMartialState#STAGE_3_ABSOLUTE_STATS} since the v3.0.0
+     * martial-arts rework replaced the legacy mark/burst constants.
      */
     private static double eclipseBladeDps() {
-        double[] weapon = swordDeclaration();
-        double swingsPerSecond = VANILLA_BASE_ATTACK_SPEED + weapon[1];
-        double hit = NETHERITE_TIER_DAMAGE + weapon[0] + VANILLA_BASE_ATTACK_DAMAGE;
-        double melee = hit * swingsPerSecond;
-
-        int marks = constInt(blade, "MAX_MARKS");
-        double burst = constFloat(blade, "BASE_BURST_DMG") * constFloat(blade, "BURST_MULT_FULL_ALIGN");
-        double secondsToFillBoard = marks / swingsPerSecond;
-        double burstCooldown = constInt(blade, "COOLDOWN_TICKS") / 20.0;
-        return melee + burst / Math.max(secondsToFillBoard, burstCooldown);
+        var stage3 = com.ember.duality.eclipse.EclipseMartialState.STAGE_3_ABSOLUTE_STATS;
+        return stage3.attackDamage() * stage3.attackSpeed();
     }
 
     /** {@code Tiers.NETHERITE.getAttackDamageBonus()}. Vanilla, so pinned rather than read. */
@@ -268,16 +257,16 @@ class AethernoxBowChargedCadenceTest {
     @DisplayName("(5) The fastest sustained rotation lands under the Legendary melee benchmark")
     void sustainedOutputStaysUnderTheMeleeBenchmark() {
         double benchmark = eclipseBladeDps();
-        assertEquals(32.4, benchmark, 0.1,
-                "Eclipse Blade's full-alignment output moved, so the number this bow was balanced "
-                        + "against is no longer the number in the source. Re-derive the bow's ceiling "
+        assertEquals(28.0, benchmark, 0.1,
+                "Eclipse Blade's v3.0.0 Stage III bare melee output moved, so the number this bow was balanced "
+                        + "against is no longer the number in EclipseMartialState. Re-derive the bow's ceiling "
                         + "before changing this expectation.");
 
         double shipped = holyDps(3, constInt(bow, "COOLDOWN_CHARGED"), constDouble(bow, "LANCE_BASE_DAMAGE"));
         assertEquals(20.0, shipped, 0.15, "Max-forge sustained Holy output");
         assertTrue(shipped < benchmark,
                 "Max-forge charged spam is worth " + round(shipped) + " damage per second against the "
-                        + round(benchmark) + " a Legendary melee weapon does at full alignment. A bow "
+                        + round(benchmark) + " a Legendary melee weapon does in bare Stage III melee. A bow "
                         + "that fights at range must sit below it, not above.");
     }
 
@@ -309,10 +298,10 @@ class AethernoxBowChargedCadenceTest {
         double shippedGap = 1.0 - shipped / benchmark;
         double untrimmedGap = 1.0 - untrimmed / benchmark;
 
-        assertEquals(0.3827, shippedGap, 0.01,
-                "The shipped bow must give up a substantial margin of the buffed v2.0.0 melee Legendary's output for the "
+        assertEquals(1.0 - 20.0 / 28.0, shippedGap, 0.01,
+                "The shipped bow must give up a substantial margin of the v3.0.0 melee Legendary's output for the "
                         + "privilege of never being in range of it");
-        assertEquals(0.3179, untrimmedGap, 0.01,
+        assertEquals(1.0 - 22.1 / 28.0, untrimmedGap, 0.01,
                 "The un-trimmed hypothetical's margin. If this has moved, either the bow's bases or the "
                         + "blade's numbers changed and both gaps need re-deriving together.");
         assertTrue(shippedGap > untrimmedGap * 1.15,

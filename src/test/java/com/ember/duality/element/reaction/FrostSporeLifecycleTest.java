@@ -161,9 +161,9 @@ class FrostSporeLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(5) The patch lives ~4 seconds and pulses on the one-per-second cadence floor")
+    @DisplayName("(5) The patch lives 2.0 seconds (40t) and pulses on the one-per-second cadence floor")
     void lifetimeAndCadenceArePinned() {
-        assertEquals(80, constInt("LIFETIME_TICKS"), "~4 seconds at 20 tps");
+        assertEquals(40, constInt("LIFETIME_TICKS"), "2.0 seconds at 20 tps");
         assertEquals(ReactionStateManager.MIN_PERIODIC_INTERVAL_TICKS, constInt("TICK_INTERVAL_TICKS"),
                 "the pulse cadence must sit on the same one-per-second floor the periodic states "
                         + "use - a per-tick patch is the DoT bug ReactionDotCadenceTest exists to block");
@@ -208,9 +208,9 @@ class FrostSporeLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(7) Each pulse is one capped Ice splash; no damage exists anywhere else")
+    @DisplayName("(7) Each pulse is one capped Ice splash (0.5f); no damage exists anywhere else")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(1.0f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays small");
+        assertEquals(0.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays at 0.5 (2x0.5 = 1.0)");
         assertEquals(2.5, constDouble("SPORE_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(patch, "\\bhurt\\s*\\("),
@@ -236,21 +236,13 @@ class FrostSporeLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(8) Each pulse that damages a victim also slows them and re-seeds the Ice aura")
+    @DisplayName("(8) Each pulse applies Slowness I (25t) without re-seeding infinite Ice auras")
     void thePulseReseedsTheIceAura() {
-        assertEquals(40, constInt("SLOW_TICKS"), "The chill is a tease - two seconds, not a freeze");
-        assertEquals(60, constInt("SEED_DURATION_TICKS"), "The seed outlives the pulse that planted it");
+        assertEquals(25, constInt("SLOW_TICKS"), "Slowness I lasts 25 ticks (1.25s)");
         assertTrue(patch.contains("MobEffects.MOVEMENT_SLOWDOWN"),
                 "The chill rides the shared splash's onHit, not its own loop");
-        assertTrue(patch.contains("ElementManager.applyElement(victim, ElementIds.ICE, SEED_DURATION_TICKS, 1,"),
-                "The seeding must re-apply the Ice aura - this is the spread the interim swirl "
-                        + "used to do, delivered by the zone instead");
-        assertTrue(patch.contains("AfflictionSource.reaction(REACTION_ID)"),
-                "The seed must be attributed to the reaction, not to the patch or the author");
-        assertTrue(patch.contains("new ResourceLocation(Duality.MOD_ID, \"frost_spore\")"),
-                "The patch's reaction id must name the reaction it seeds for");
-        assertEquals(1, count(patch, Pattern.quote("ElementManager.applyElement(")),
-                "Exactly one seeding call may exist - it rides the pulse, it is not the pulse");
+        assertFalse(patch.contains("ElementManager.applyElement("),
+                "FrostSpore must NOT re-seed Ice auras to prevent permastun / endless reaction loops");
     }
 
     // ------------------------------------------------------------------

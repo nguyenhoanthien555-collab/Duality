@@ -23,6 +23,7 @@ import java.util.UUID;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.WeaponStacks;
 
 /**
@@ -124,9 +125,9 @@ public final class WaterTridentAspectBehavior implements TridentAspectBehavior {
         if (!target.isAlive() || target.isDeadOrDying()) return;
 
         // Drowning pressure at 3+.
-        if (stacks >= SOAK_DOT_THRESHOLD && target.hurt(target.damageSources().magic(),
-                SOAK_DOT_BASE * (1.0f + stacks / 10.0f))) {
-            // A hurt() that returns false was blocked (invulnerable frames, resistance) — no bubble.
+        if (stacks >= SOAK_DOT_THRESHOLD) {
+            DualityDamageTypes.through(target, target.damageSources().magic(),
+                    SOAK_DOT_BASE * (1.0f + stacks / 10.0f));
             level.sendParticles(ParticleTypes.BUBBLE, target.getX(), target.getEyeY(), target.getZ(),
                     4, 0.2, 0.3, 0.2, 0.02);
         }
@@ -143,16 +144,17 @@ public final class WaterTridentAspectBehavior implements TridentAspectBehavior {
 
     private static void waterArc(ServerPlayer owner, LivingEntity target) {
         ServerLevel level = owner.serverLevel();
-        // Direct damage with a normal hurt() call: no LightningBolt entity is ever spawned — a real
-        // bolt sets fire, breaks blocks it strikes and converts villagers, none of which a trident
-        // proc is allowed to do. The particles carry the identity instead.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), ARC_DAMAGE)) {
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                    target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
-                    6, 0.25, 0.35, 0.25, 0.08);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.5f, 1.6f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), ARC_DAMAGE);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
+                6, 0.25, 0.35, 0.25, 0.08);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.5f, 1.6f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.WATER.accentColor(),
+                TridentImpactVfxPacket.STYLE_RING,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 
     /**

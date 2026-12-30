@@ -28,8 +28,8 @@ public final class OvergrowthReaction implements ReactionExecutor {
 
     public static final OvergrowthReaction INSTANCE = new OvergrowthReaction();
 
-    /** 1.5 seconds of being held in place. */
-    private static final int ROOT_TICKS = 30;
+    /** 1.25 seconds (25t) of being held in place with a 1.20x Earth amp window. */
+    private static final int ROOT_TICKS = 25;
     /** 1 - 0.15 * (amp + 1) clamps to 0 at this amplifier: vanilla's own hard stop. */
     private static final int ROOT_SLOW_AMPLIFIER = 6;
 

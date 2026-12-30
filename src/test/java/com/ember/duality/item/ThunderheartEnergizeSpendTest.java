@@ -194,9 +194,11 @@ class ThunderheartEnergizeSpendTest {
         assertTrue(hurt > 0, "hurtEnemy is gone");
 
         int spend = source.indexOf("if (isEnergized(stack)) {", hurt);
-        int gain = source.indexOf("int gained = ENERGIZE_PER_HIT_MIN", hurt);
+        int gain = source.indexOf("int after = LegendaryRules.Thunderheart.energizeAfterHit(before, ENERGIZE_PER_HIT);", hurt);
         assertTrue(spend > 0, "The spend branch is gone from hurtEnemy");
-        assertTrue(gain > 0, "The charge gain is gone from hurtEnemy");
+        assertTrue(gain > 0, "The deterministic charge gain is gone from hurtEnemy");
+        assertTrue(source.contains("public static final int ENERGIZE_PER_HIT = 25;"),
+                "v3.0.0 Thunderheart must use deterministic 4-hit ENERGIZE_PER_HIT = 25");
         assertTrue(spend < gain,
                 "The gain now runs before the spend check, so one swing can fill the heart and spend it in "
                         + "the same hit and the armed state has no duration a player could see");

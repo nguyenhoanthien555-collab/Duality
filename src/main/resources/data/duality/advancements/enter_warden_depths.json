@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:sculk_shrieker"
+    },
+    "title": {
+      "translate": "advancements.duality.enter_warden_depths.title"
+    },
+    "description": {
+      "translate": "advancements.duality.enter_warden_depths.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:root",
+  "criteria": {
+    "entered_warden_depths": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "duality:warden_depths"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

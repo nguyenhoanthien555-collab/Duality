@@ -2,9 +2,11 @@ package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.Duality;
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.effect.ReactionEffects;
 import com.ember.duality.element.reaction.entity.VaporCloud;
@@ -14,15 +16,17 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Steam reaction (Fire + Water).
- * Produces the direct steam damage effects it always did, and raises one Vapor Cloud at the
- * contact point: a ~4 second lingering cloud that obscures and chips whatever stands in it once
- * per second. The direct hit is unchanged - the cloud is additive, and the executor's own effect
- * list still emits only the burst. Both Fire and Water are consumed.
+ * Built-in executor for Steam (Vaporize) reaction (Fire + Water) — 1.65x Obvious Opposite.
+ * Amplifies the triggering hit by 1.65x (bonus capped at +10.0, or 4.0 burst if aura-triggered),
+ * and raises a thin 2.0s (40t) Vapor Cloud with 0.0 damage for light visual cover.
+ * Both Fire and Water are consumed.
  */
 public final class SteamReaction implements ReactionExecutor {
 
     public static final SteamReaction INSTANCE = new SteamReaction();
+
+    public static final float TRIGGER_MULTIPLIER = 1.65f;
+    public static final float MAX_BONUS_CAP = 10.0f;
 
     private SteamReaction() {}
 
@@ -46,10 +50,13 @@ public final class SteamReaction implements ReactionExecutor {
                     target.getUUID(), cloud.getX(), cloud.getY(), cloud.getZ(), VaporCloud.LIFETIME_TICKS);
         }
 
-        float dmg = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 2.5f;
+        float fallbackBurst = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 4.0f;
+        float dmg = ReactionStateManager.resolveAmplifiedBonus(
+                target, context.source(), TRIGGER_MULTIPLIER, fallbackBurst, MAX_BONUS_CAP);
+
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(dmg),
-                ReactionEffects.knockback(0.4),
+                ReactionEffects.damage(ElementIds.FIRE, dmg),
+                ReactionEffects.knockback(ElementIds.WATER, 0.35),
                 ReactionEffects.metadata("steam", true)
         );
 

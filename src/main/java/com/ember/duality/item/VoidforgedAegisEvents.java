@@ -89,6 +89,9 @@ public final class VoidforgedAegisEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(event.getEntity().getUseItem().getItem() instanceof VoidforgedAegisItem)) return;
 
+        // v3.0.0: Shield blocks keep CombatState alive even without The Call of God equipped.
+        CombatState.markCombat(player);
+
         int before = stacks(player);
         int after = WeaponStacks.add(player, VoidforgedAegisItem.KEY_WARD, player.getUUID(),
                 player.level().getGameTime(), VoidforgedAegisItem.MAX_STACKS,
@@ -130,6 +133,8 @@ public final class VoidforgedAegisEvents {
     public static void onPerfectParry(CombatFeelEvents.PerfectParryTriggered event) {
         if (!(event.getContext().getPlayer() instanceof ServerPlayer player)) return;
         if (!(player.getUseItem().getItem() instanceof VoidforgedAegisItem)) return;
+
+        CombatState.markCombat(player);
 
         int before = stacks(player);
         int after = WeaponStacks.add(player, VoidforgedAegisItem.KEY_WARD, player.getUUID(),

@@ -1,0 +1,37 @@
+{
+  "display": {
+    "icon": {
+      "item": "duality:echo_core"
+    },
+    "title": {
+      "translate": "advancements.duality.slay_cathedral_warden.title"
+    },
+    "description": {
+      "translate": "advancements.duality.slay_cathedral_warden.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "duality:enter_warden_depths",
+  "criteria": {
+    "slay_cathedral_warden": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "minecraft:warden",
+              "location": {
+                "structure": "duality:warden_depths"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

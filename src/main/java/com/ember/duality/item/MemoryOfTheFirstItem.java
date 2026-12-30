@@ -55,6 +55,14 @@ public class MemoryOfTheFirstItem extends Item {
         super(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
+    /** Persistent flag granting permanent +2% Universal Damage Mastery after first reading. */
+    public static final String KEY_MEMORY_MASTERY = "duality_memory_of_the_first_mastery";
+    public static final float MASTERY_DAMAGE_BONUS = 0.02f;
+
+    public static boolean hasMemoryMastery(Player player) {
+        return player != null && player.getPersistentData().getBoolean(KEY_MEMORY_MASTERY);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -70,6 +78,12 @@ public class MemoryOfTheFirstItem extends Item {
                         () -> sp.sendSystemMessage(Component.literal("The Arbiter: \"" + line + "\"")
                                 .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC))));
             }
+            if (!sp.getPersistentData().getBoolean(KEY_MEMORY_MASTERY)) {
+                sp.getPersistentData().putBoolean(KEY_MEMORY_MASTERY, true);
+                sp.getServer().tell(new TickTask(sp.getServer().getTickCount() + MEMORY_LINES.length * LINE_SPACING_TICKS,
+                        () -> sp.sendSystemMessage(Component.literal("Chronicle Mastery Unlocked: +2% Permanent Universal Damage")
+                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))));
+            }
             player.getCooldowns().addCooldown(this, USE_COOLDOWN_TICKS);
         }
         return InteractionResultHolder.success(stack);
@@ -77,9 +91,11 @@ public class MemoryOfTheFirstItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Unique").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+        tooltip.add(Component.literal("Unique Chronicle Relic").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
         tooltip.add(Component.literal("Use to hear the First Wielder's memory.")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("First reading permanently grants +2% Universal Damage.")
+                .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("\"It remembers what it was.\"")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }

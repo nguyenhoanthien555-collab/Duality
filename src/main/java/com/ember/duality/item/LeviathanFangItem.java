@@ -6,6 +6,9 @@ import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -13,7 +16,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -21,6 +31,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -115,9 +126,84 @@ public class LeviathanFangItem extends SwordItem {
      * advantage is conditional rather than flat. 14.0 melee against the blade's 16.2 is that difference
      * stated honestly.
      */
+    /** v3.0.0 stat line & Maelstrom Riptide active skill tuning. */
+    public static final float ATTACK_DAMAGE = 9.5f;
+    public static final float ATTACK_SPEED = 2.0f;
+    public static final int RIPTIDE_COOLDOWN_TICKS = 100;
+    public static final double RIPTIDE_RADIUS = 6.0D;
+    public static final int RIPTIDE_DETONATE_STACKS = 4;
+
     public LeviathanFangItem() {
-        super(Tiers.NETHERITE, 2, -2.0F, new Item.Properties()
+        super(Tiers.NETHERITE, 5, -2.0F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performMaelstromRiptide(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, RIPTIDE_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performMaelstromRiptide(ServerLevel level, ServerPlayer player) {
+        long now = level.getGameTime();
+        Vec3 center = player.position();
+        AABB box = player.getBoundingBox().inflate(RIPTIDE_RADIUS);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            Vec3 pull = center.subtract(target.position());
+            double len = pull.horizontalDistance();
+            if (len > 0.3D) {
+                target.setDeltaMovement(target.getDeltaMovement().add(pull.x / len * 0.65D, 0.16D, pull.z / len * 0.65D));
+                target.hurtMarked = true;
+            }
+            int stacks = WeaponStacks.stacks(target, KEY_HITS, player.getUUID(), now);
+            if (stacks >= RIPTIDE_DETONATE_STACKS) {
+                DualityDamageTypes.strike(target, player,
+                        LegendaryRules.Leviathan.deepWound(target.getMaxHealth()));
+                if (target.isAlive()) {
+                    ElementAPI.addElement(target, ElementIds.WATER, 100, 1,
+                            AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "leviathan_fang")));
+                }
+                WeaponStacks.clear(target, KEY_HITS, player.getUUID());
+                spawnProcVfx(level, target);
+                level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                        ModSounds.LEVIATHAN_PIERCE.get(), SoundSource.PLAYERS, 0.85f, 1.1f);
+            } else if (target.isAlive()) {
+                ElementAPI.addElement(target, ElementIds.WATER, 80, 1,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "leviathan_fang")));
+            }
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.LEVIATHAN_RIPTIDE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_LEVIATHAN_RIPTIDE,
+                player.getX(), player.getY() + 0.1D, player.getZ(), player.getYRot(), 1.0f, 5));
     }
 
     @Override
@@ -142,7 +228,7 @@ public class LeviathanFangItem extends SwordItem {
                     LegendaryRules.Leviathan.deepWound(target.getMaxHealth()));
             if (target.isAlive()) {
                 ElementAPI.addElement(target, ElementIds.WATER, 100, 1,
-                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "leviathans_fang")));
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "leviathan_fang")));
             }
 
             // Cleared rather than decremented, and only on a proc that actually fired. A hit that finishes

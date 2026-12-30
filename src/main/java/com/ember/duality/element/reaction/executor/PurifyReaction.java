@@ -13,30 +13,31 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
 /**
- * Built-in executor for Purify reaction (Light + Fire).
- * Emits 3.5 base direct reaction damage, applied as resistance-scaled magic damage.
- * On allies or players, cleanses one negative vanilla debuff (Wither, Poison, Weakness, or Blindness).
- * Against dark-aligned or undead enemies (or targets afflicted by Darkness, Blight, Abyssal Decay,
- * or Hoarfrost Curse), applies a brief Glowing mark and Weakness shred. Both Light and Fire are consumed.
+ * Built-in executor for Purify reaction (Light + Fire) — Team-Aware Cleanse & Anti-Dark Purge.
+ * Allies / players have one negative debuff cleansed with 0.0 damage.
+ * Dark/Undead hostiles take 1.0 Light damage + Weakness I (35t) + Glowing (35t); other hostiles
+ * take 0.5 Light damage. Both Light and Fire are consumed.
  */
 public final class PurifyReaction implements ReactionExecutor {
 
     public static final PurifyReaction INSTANCE = new PurifyReaction();
 
-    private static final int MARK_TICKS = 60;
-    private static final int SHRED_TICKS = 40;
+    public static final float DARK_HOSTILE_DAMAGE = 1.0f;
+    public static final float HOSTILE_DAMAGE = 0.5f;
+    private static final int MARK_TICKS = 35;
+    private static final int SHRED_TICKS = 35;
 
     private static List<MobEffect> cleansePriority() {
         return List.of(
                 MobEffects.WITHER,
                 MobEffects.POISON,
                 MobEffects.WEAKNESS,
-                MobEffects.BLINDNESS
+                MobEffects.BLINDNESS,
+                MobEffects.MOVEMENT_SLOWDOWN
         );
     }
 
@@ -47,14 +48,13 @@ public final class PurifyReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("purify", true);
 
-        float dmg = 3.5f;
+        boolean isAlly = false;
+        float dmg = DARK_HOSTILE_DAMAGE;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
-            boolean isAlly = target instanceof Player
-                    || (author != null && target.isAlliedTo(author))
-                    || target.getType().getCategory().isFriendly();
+            isAlly = ReactionSupportTargeting.isSupportAlly(author, target);
             if (isAlly) {
                 for (MobEffect debuff : cleansePriority()) {
                     if (target.removeEffect(debuff)) {
@@ -72,14 +72,19 @@ public final class PurifyReaction implements ReactionExecutor {
                     target.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK_TICKS, 0));
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, SHRED_TICKS, 0));
                     tag.putBoolean("purged_dark", true);
+                    dmg = DARK_HOSTILE_DAMAGE;
+                } else {
+                    dmg = HOSTILE_DAMAGE;
                 }
             }
         }
 
-        List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(dmg),
-                ReactionEffects.metadata("purify", true)
-        );
+        List<ReactionEffect> effects = isAlly
+                ? List.of(ReactionEffects.metadata("purify", true))
+                : List.of(
+                        ReactionEffects.damage(ElementIds.LIGHT, dmg),
+                        ReactionEffects.metadata("purify", true)
+                );
 
         return ReactionResult.of(
                 true,  // triggered

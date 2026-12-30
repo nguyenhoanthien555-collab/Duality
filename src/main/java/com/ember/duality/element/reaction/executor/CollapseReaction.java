@@ -1,6 +1,7 @@
 package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -15,15 +16,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * Built-in executor for Collapse reaction (Darkness + Earth).
- * Deals 6.0 burst reaction damage (config-backed) with knockback, a brief gravity slow,
- * and a downward tug on airborne targets. Both Darkness and Earth are consumed.
+ * Built-in executor for Collapse reaction (Darkness + Earth) — Gravity Slam.
+ * Deals 4.0 burst reaction damage (config-backed) with radial knockback, 0.75s (15t) Slowness I,
+ * and a downward gravity pull on airborne targets. Both Darkness and Earth are consumed.
  */
 public final class CollapseReaction implements ReactionExecutor {
 
     public static final CollapseReaction INSTANCE = new CollapseReaction();
 
-    private static final int GRAVITY_SLOW_TICKS = 20;
+    private static final int GRAVITY_SLOW_TICKS = 15;
     private static final double AIRBORNE_PULL_Y = -0.35;
 
     private CollapseReaction() {}
@@ -43,12 +44,12 @@ public final class CollapseReaction implements ReactionExecutor {
             }
         }
 
-        float dmg = ElementConfig.collapseDamage != null ? ElementConfig.collapseDamage.get().floatValue() : 6.0f;
+        float dmg = ElementConfig.collapseDamage != null ? ElementConfig.collapseDamage.get().floatValue() : 4.0f;
         double kb = ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5;
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(dmg),
-                ReactionEffects.knockback(kb),
+                ReactionEffects.damage(ElementIds.DARKNESS, dmg),
+                ReactionEffects.knockback(ElementIds.EARTH, kb),
                 ReactionEffects.metadata("collapse", true)
         );
 

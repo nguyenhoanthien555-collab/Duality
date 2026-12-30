@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" O ", "ECE", "   "],
+  "pattern": [
+    " O ",
+    "ECE"
+  ],
   "key": {
-    "O": { "item": "minecraft:obsidian" },
-    "E": { "item": "minecraft:echo_shard" },
-    "C": { "item": "duality:artifact_core" }
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "E": {
+      "item": "minecraft:echo_shard"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    }
   },
-  "result": { "item": "duality:shadow_fragment", "count": 1 }
+  "result": {
+    "item": "duality:shadow_fragment",
+    "count": 1
+  }
 }

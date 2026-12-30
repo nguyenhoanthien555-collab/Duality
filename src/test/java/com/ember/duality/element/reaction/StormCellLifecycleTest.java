@@ -199,10 +199,10 @@ class StormCellLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(7) The cell lives ~4 seconds and discharges every ~2 of them")
+    @DisplayName("(7) The cell lives 2.5 seconds (50t) and discharges every 25 ticks")
     void lifetimeAndCadenceArePinned() {
-        assertEquals(80, constInt("LIFETIME_TICKS"), "~4 seconds at 20 tps");
-        assertEquals(40, constInt("DISCHARGE_INTERVAL_TICKS"), "two discharges per cell, ~2 seconds apart");
+        assertEquals(50, constInt("LIFETIME_TICKS"), "2.5 seconds at 20 tps");
+        assertEquals(25, constInt("DISCHARGE_INTERVAL_TICKS"), "two discharges per cell, 25 ticks apart");
         assertTrue(constInt("DISCHARGE_INTERVAL_TICKS") < constInt("LIFETIME_TICKS"),
                 "The mid-life discharge must happen inside the lifetime, not at spawn");
 
@@ -243,9 +243,9 @@ class StormCellLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(9) Each discharge is one capped Lightning splash; no damage exists anywhere else")
+    @DisplayName("(9) Each discharge is one capped Lightning splash (1.25f); no damage exists anywhere else")
     void theDischargeUsesTheSharedSplash() {
-        assertEquals(2.0f, constFloat("ZAP_DAMAGE"), 0.001f, "Per-discharge damage stays small");
+        assertEquals(1.25f, constFloat("ZAP_DAMAGE"), 0.001f, "Per-discharge damage stays at 1.25 (2x1.25 = 2.5)");
         assertEquals(3.0, constDouble("ZAP_RADIUS"), 0.001, "Discharge reach stays small");
 
         assertEquals(0, count(cell, "\\bhurt\\s*\\("),

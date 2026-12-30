@@ -258,6 +258,63 @@ public final class ResonanceManager {
                 .addBonusEffect("Attack & spell damage +8%").addBonusEffect("Max health +2")
                 .hidden(false).build());
 
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("solar_vanguard")).displayName("Solar Vanguard")
+                .description("Sacred fire and steel answer a relentless vanguard.")
+                .addRequiredItem(id("sunfire_emblem")).addRequiredItem(id("holy_crest"))
+                .addRequiredItem(id("relic_of_sol"))
+                .addBonusEffect("Attack & spell damage +12%").addBonusEffect("Armor +4")
+                .addBonusEffect("Max health +2").hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("stormborn")).displayName("Stormborn")
+                .description("Conducted lightning accelerates every step and strike.")
+                .addRequiredItem(id("lightning_orb")).addRequiredItem(id("relic_of_storms"))
+                .addRequiredItem(id("relic_of_lightning"))
+                .addBonusEffect("Attack & spell damage +10%").addBonusEffect("Movement speed +12%")
+                .hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("frostbound")).displayName("Frostbound")
+                .description("Deep winter hardens armor against every advance.")
+                .addRequiredItem(id("frost_crystal")).addRequiredItem(id("relic_of_frost"))
+                .addRequiredItem(id("abyssal_talisman"))
+                .addBonusEffect("Armor +6").addBonusEffect("Armor toughness +2")
+                .addBonusEffect("Knockback resistance +25%").hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("blood_pact")).displayName("Blood Pact")
+                .description("Crimson vows trade restraint for lethal vitality.")
+                .addRequiredItem(id("void_heart")).addRequiredItem(id("relic_of_blood"))
+                .addRequiredItem(id("dark_amulet"))
+                .addBonusEffect("Attack & spell damage +12%").addBonusEffect("Max health +4")
+                .hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("chrono_weaver")).displayName("Chrono Weaver")
+                .description("Fractured seconds bend motion around the wielder.")
+                .addRequiredItem(id("chrono_pendant")).addRequiredItem(id("relic_of_time"))
+                .addRequiredItem(id("phantom_mirror"))
+                .addBonusEffect("Attack & spell damage +10%").addBonusEffect("Movement speed +10%")
+                .hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("sovereigns_echo")).displayName("Sovereign's Echo")
+                .description("The resonance of the Fallen Sovereign endures through you.")
+                .addRequiredItem(id("sovereign_resonance_relic")).addRequiredItem(id("darkness_core"))
+                .addRequiredItem(id("warden_heart"))
+                .addBonusEffect("Attack & spell damage +15%").addBonusEffect("Armor +6")
+                .addBonusEffect("Max health +6").addBonusEffect("Knockback resistance +40%")
+                .hidden(false).build());
+
+        ResonanceRegistry.register(ResonanceProfile.builder()
+                .resonanceId(id("equilibrium_triad")).displayName("Equilibrium Triad")
+                .description("Crown, harmony, and treaty held in effortless balance.")
+                .addRequiredItem(id("equinox_crown")).addRequiredItem(id("relic_of_harmony"))
+                .addRequiredItem(id("concord_seal"))
+                .addBonusEffect("Attack & spell damage +12%").addBonusEffect("Armor +4")
+                .addBonusEffect("Max health +4").hidden(false).build());
+
         // Dynamic Elemental Pair Resonances (equipped [G] & [H] Charm/Sigil/Ritual slots).
         ResonanceRegistry.register(ResonanceProfile.builder()
                 .resonanceId(ATTUNED_FOCUS).displayName("Attuned Focus")

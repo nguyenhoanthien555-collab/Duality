@@ -128,6 +128,27 @@
           "weight": 2
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.3
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:chrono_fragment",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:aetheric_weave",
+          "weight": 3
+        }
+      ]
     }
   ]
 }

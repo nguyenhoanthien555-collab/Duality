@@ -6,6 +6,9 @@ import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -13,10 +16,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -139,9 +150,105 @@ public class StormchainItem extends SwordItem {
      * the lowest of the Light weapons, which is correct -- what the buff bought is the crowd figure, and a
      * crowd is the only place this weapon is supposed to lead.
      */
+    /** v3.0.0 stat line & Tempest Tether active skill tuning. */
+    public static final float ATTACK_DAMAGE = 8.5f;
+    public static final float ATTACK_SPEED = 1.85f;
+    public static final int TETHER_COOLDOWN_TICKS = 70;
+    public static final int TETHER_MAX_TARGETS = 6;
+    public static final float TETHER_DAMAGE = 14.0f;
+
     public StormchainItem() {
-        super(Tiers.DIAMOND, 3, -2.2F, new Item.Properties()
-                .stacksTo(1).rarity(Rarity.RARE));
+        super(Tiers.DIAMOND, 4, -2.15F, new Item.Properties()
+                .stacksTo(1).rarity(Rarity.EPIC));
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    /** Whether Stormchain is holding full Overload charge (100/100) for {@code duality:overload} and RMB Tempest Tether. */
+    public static boolean isOverloaded(ItemStack stack) {
+        return charge(stack) >= CHARGE_FULL;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (!isOverloaded(stack) || player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            setCharge(stack, 0);
+            stack.getOrCreateTag().putLong(KEY_COOLDOWN, level.getGameTime());
+            performTempestTether(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, TETHER_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performTempestTether(ServerLevel level, ServerPlayer player) {
+        AABB reach = player.getBoundingBox().inflate(CHAIN_JUMP_RANGE + 1.0D);
+        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,
+                e -> WeaponTargeting.isHostile(player, e));
+        if (candidates.isEmpty()) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, 0.85f, 1.25f);
+            FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
+                    FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER,
+                    player.getX(), player.getEyeY() - 0.2D, player.getZ(),
+                    player.getX() + player.getLookAngle().x * 5.0D,
+                    player.getEyeY() - 0.2D + player.getLookAngle().y * 5.0D,
+                    player.getZ() + player.getLookAngle().z * 5.0D,
+                    player.getYRot(), 1.0f, 1));
+            return;
+        }
+
+        // Seed from closest hostile near aim line.
+        candidates.sort((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)));
+        List<UUID> visited = new ArrayList<>();
+        LivingEntity node = candidates.get(0);
+        visited.add(node.getUUID());
+        Vec3 fromPos = player.getEyePosition().add(0, -0.2D, 0);
+
+        for (int link = 0; link < TETHER_MAX_TARGETS; link++) {
+            if (link > 0) {
+                LivingEntity next = nearestUnvisited(level, player, node, visited);
+                if (next == null) break;
+                fromPos = node.getBoundingBox().getCenter();
+                node = next;
+                visited.add(node.getUUID());
+            }
+            Vec3 toPos = node.getBoundingBox().getCenter();
+            DualityDamageTypes.through(node, level.damageSources().indirectMagic(node, player), TETHER_DAMAGE);
+            if (node.isAlive()) {
+                ElementAPI.addElement(node, ElementIds.LIGHTNING, 80, 1,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "stormchain")));
+            }
+            FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
+                    FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER,
+                    fromPos.x, fromPos.y, fromPos.z, toPos.x, toPos.y, toPos.z,
+                    player.getYRot(), 1.0f, link + 1));
+            burst(level, node);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, 1.0f, 1.05f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.STORMCHAIN_DISCHARGE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
     }
 
     // ---- Charge store ----
@@ -186,9 +293,16 @@ public class StormchainItem extends SwordItem {
             return super.hurtEnemy(stack, target, attacker);
         }
 
+        int prev = charge(stack);
+        if (prev >= CHARGE_FULL) {
+            // v3.0.0: Hold Overload at 100 so stormchain_overload sprite and isFoil stay active
+            // until the player discharges Tempest Tether with RMB (still triggers a chain bolt on hit).
+            return super.hurtEnemy(stack, target, attacker);
+        }
+
         int gained = CHARGE_PER_HIT_MIN
                 + player.getRandom().nextInt(CHARGE_PER_HIT_MAX - CHARGE_PER_HIT_MIN + 1);
-        int charge = charge(stack) + gained;
+        int charge = prev + gained;
 
         if (charge < CHARGE_FULL) {
             setCharge(stack, charge);
@@ -196,12 +310,12 @@ public class StormchainItem extends SwordItem {
             return super.hurtEnemy(stack, target, attacker);
         }
 
-        // Reset to zero rather than carrying the overflow. A roll of 25 into a bar at 90 would otherwise
-        // bank 15 toward the next discharge, which quietly shortens every fill after the first and makes the
-        // advertised four-to-ten range wrong.
-        setCharge(stack, 0);
+        // Reach 100 charge -> HOLD Overload state for RMB Tempest Tether AND trigger passive chain arc!
+        setCharge(stack, CHARGE_FULL);
         stack.getOrCreateTag().putLong(KEY_COOLDOWN, now);
         discharge(player, target);
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.PLAYERS, 0.9f, 1.55f);
 
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -238,9 +352,9 @@ public class StormchainItem extends SwordItem {
                 node = next;
             }
 
-            // Asked of LegendaryRules by index rather than carried in a local that multiplies down. Same
-            // arithmetic, but the number the game deals is now the number a test can read.
-            node.hurt(bolt, LegendaryRules.Stormchain.linkDamage(link));
+            // Asked of LegendaryRules by index and wrapped in DualityDamageTypes.through so link 0
+            // is never swallowed by the melee hit's invulnerability frames.
+            DualityDamageTypes.through(node, bolt, LegendaryRules.Stormchain.linkDamage(link));
             if (link == 0 && node.isAlive()) {
                 ElementAPI.addElement(node, ElementIds.LIGHTNING, 80, 1,
                         AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "stormchain")));
@@ -361,7 +475,7 @@ public class StormchainItem extends SwordItem {
      */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return charge(stack) >= CHARGE_FULL || super.isFoil(stack);
+        return isOverloaded(stack) || super.isFoil(stack);
     }
 
     private static String plain(float value) {

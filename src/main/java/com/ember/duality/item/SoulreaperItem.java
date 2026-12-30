@@ -4,6 +4,9 @@ import com.ember.duality.alignment.Affinity;
 import com.ember.duality.element.combat.CombatFeedbackManager;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -13,15 +16,22 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -86,9 +96,86 @@ public class SoulreaperItem extends SwordItem {
      * that a runner does not escape at one heart, two hearts per finish, and a threshold that
      * grows with the bosses it has killed.
      */
+    /** v3.0.0 stat line & Soul Harvest Arc active skill tuning. */
+    public static final float ATTACK_DAMAGE = 9.5f;
+    public static final float ATTACK_SPEED = 1.75f;
+    public static final int HARVEST_COOLDOWN_TICKS = 100;
+    public static final double HARVEST_RADIUS = 5.0D;
+    public static final float HARVEST_ARC_DAMAGE = 7.5f;
+    public static final float HARVEST_KILL_HEAL = 4.0f;
+
     public SoulreaperItem() {
-        super(Tiers.NETHERITE, 3, -2.3F, new Item.Properties()
+        super(Tiers.NETHERITE, 5, -2.25F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performSoulHarvestArc(serverLevel, serverPlayer, stack);
+        }
+        player.getCooldowns().addCooldown(this, HARVEST_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performSoulHarvestArc(ServerLevel level, ServerPlayer player, ItemStack stack) {
+        int currentSouls = souls(stack);
+        int harvested = 0;
+        AABB box = player.getBoundingBox().inflate(HARVEST_RADIUS);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            if (isExecutable(stack, target)) {
+                if (tryExecute(player, target, currentSouls)) {
+                    harvested++;
+                }
+            } else {
+                DualityDamageTypes.through(target,
+                        level.damageSources().indirectMagic(target, player), HARVEST_ARC_DAMAGE);
+                if (target.isAlive() && isExecutable(stack, target)) {
+                    if (tryExecute(player, target, currentSouls)) {
+                        harvested++;
+                    }
+                }
+            }
+        }
+        if (harvested > 0) {
+            player.heal(harvested * HARVEST_KILL_HEAL);
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.SOULREAPER_ARC.get(), SoundSource.PLAYERS, 1.0f, 0.92f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_SOULREAPER_ARC,
+                player.getX(), player.getY() + 0.95D, player.getZ(),
+                player.getYRot(), 1.0f, Math.max(1, currentSouls)));
+    }
+
+    /** True if {@code entity} holds a Totem of Undying in either hand (PvP/entity totem safety). */
+    public static boolean holdsTotem(LivingEntity entity) {
+        return entity.getMainHandItem().is(Items.TOTEM_OF_UNDYING)
+                || entity.getOffhandItem().is(Items.TOTEM_OF_UNDYING);
     }
 
     /** Soul Reaped stacks on {@code stack}, clamped on the way out so a hand-edited tag cannot exceed the cap. */
@@ -222,10 +309,21 @@ public class SoulreaperItem extends SwordItem {
 
         @Override
         public void kill() {
+            // Totem safety: route targets holding a Totem of Undying through lethal vanilla damage
+            // so Totem death protection fires instead of being bypassed by setHealth(0).
+            if (holdsTotem(target)) {
+                float lethal = target.getMaxHealth() + target.getAbsorptionAmount() + 20.0f;
+                DualityDamageTypes.through(target, player.damageSources().playerAttack(player), lethal);
+                if (target.isAlive()) {
+                    target.getPersistentData().remove(KEY_EXECUTED);
+                } else {
+                    player.heal(SOUL_HEAL);
+                }
+                return;
+            }
             // Not a damage event. A damage instance large enough to be certain would still be a damage
-            // instance: absorption hearts would eat it, Resistance would scale it, a totem would answer it,
-            // and an execute that any of those can survive is not an execute. The health goes to zero and the
-            // ordinary death pipeline runs from there -- LivingDeathEvent, drops, experience, advancements.
+            // instance: absorption hearts would eat it, Resistance would scale it, and an execute that
+            // any of those can survive is not an execute.
             target.setLastHurtByMob(player);
             target.setLastHurtByPlayer(player);
             target.setHealth(0f);

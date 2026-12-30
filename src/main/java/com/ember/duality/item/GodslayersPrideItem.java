@@ -8,13 +8,28 @@ import com.ember.duality.elite.EliteProfile;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.threat.ThreatAPI;
 import com.ember.duality.threat.ThreatTier;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.ember.duality.weapon3d.client.FactionWeaponGeoRenderer;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -22,10 +37,18 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Godslayer Pride -- the mod MYTHIC capstone, and the only weapon that gets permanently stronger through play
@@ -52,7 +75,7 @@ import java.util.List;
  *
  * @see GodslayersPrideEvents for trophy recording and the damage bonus
  */
-public class GodslayersPrideItem extends SwordItem {
+public class GodslayersPrideItem extends SwordItem implements GeoItem {
 
     /**
      * Trophy ceiling, damage rates and stage thresholds are aliases of {@link GodslayerRules}, the
@@ -63,6 +86,18 @@ public class GodslayersPrideItem extends SwordItem {
     public static final float BONUS_PER_TROPHY = GodslayerRules.BONUS_PER_TROPHY;
     public static final float MAX_BONUS_PER_HIT = GodslayerRules.MAX_BONUS_PER_HIT;
 
+    /** v3.0.0 base -> max trophy stat line (12.0/1.7 -> 15.5/1.85). */
+    public static final float BASE_ATTACK_DAMAGE = 12.0f;
+    public static final float MAX_ATTACK_DAMAGE = 15.5f;
+    public static final float BASE_ATTACK_SPEED = 1.7f;
+    public static final float MAX_ATTACK_SPEED = 1.85f;
+
+    /** v3.0.0 Deicide Cleave active skill parameters. */
+    public static final int CLEAVE_COOLDOWN_TICKS = 120;
+    public static final double CLEAVE_RANGE = 9.0D;
+    public static final float CLEAVE_PIERCE_FRACTION = 0.35f;
+    public static final float CLEAVE_BONUS_PER_TROPHY = 0.03f;
+
     /** The lowest Threat tier whose death is worth a trophy. */
     public static final ThreatTier MIN_TIER = ThreatTier.LEGENDARY;
 
@@ -70,19 +105,112 @@ public class GodslayersPrideItem extends SwordItem {
 
     private static final String TAG_TROPHIES = "DualityGodslayerTrophies";
 
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     /**
-     * 8.0 damage at 1.6 swings a second -- 12.8 melee bare, which is exactly a vanilla netherite sword.
-     *
-     * <p>Deliberately unremarkable as crafted. A MYTHIC weapon that were also the strongest thing in the mod on
-     * the day it was forged would make its own progression pointless, and the extreme recipe is already the
-     * price of admission. At the {@value #MAX_TROPHIES}-trophy cap it swings for 11.0 and reaches 17.6 -- below
-     * the Aethernox Bow 20.0 and the Eclipse Blade 24.84, because those two convert their output through procs
-     * and this one is a flat, unconditional, permanent multiplier that also applies to everything else the
-     * wielder is carrying.
+     * v3.0.0 MYTHIC Capstone: starts at 12.0 damage / 1.7 speed and scales linearly to
+     * 15.5 damage / 1.85 speed at 15 distinct trophies. Trophy bonuses apply MAIN-HAND only.
      */
     public GodslayersPrideItem() {
-        super(Tiers.NETHERITE, 3, -2.4F, new Item.Properties()
+        super(Tiers.NETHERITE, 7, -2.3F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    /** Linear damage scaling from {@value #BASE_ATTACK_DAMAGE} to {@value #MAX_ATTACK_DAMAGE}. */
+    public static float attackDamageFor(int trophies) {
+        float t = Math.max(0, Math.min(MAX_TROPHIES, trophies)) / (float) MAX_TROPHIES;
+        return BASE_ATTACK_DAMAGE + (MAX_ATTACK_DAMAGE - BASE_ATTACK_DAMAGE) * t;
+    }
+
+    /** Linear attack-speed scaling from {@value #BASE_ATTACK_SPEED} to {@value #MAX_ATTACK_SPEED}. */
+    public static float attackSpeedFor(int trophies) {
+        float t = Math.max(0, Math.min(MAX_TROPHIES, trophies)) / (float) MAX_TROPHIES;
+        return BASE_ATTACK_SPEED + (MAX_ATTACK_SPEED - BASE_ATTACK_SPEED) * t;
+    }
+
+    /** Deicide Cleave total damage before armor mitigation split (35% true pierce). */
+    public static float cleaveDamageFor(int trophies) {
+        int clamped = Math.max(0, Math.min(MAX_TROPHIES, trophies));
+        return attackDamageFor(clamped) * (1.0f + CLEAVE_BONUS_PER_TROPHY * clamped);
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        int count = trophies(stack);
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                attackDamageFor(count) - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                attackSpeedFor(count) - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (attacker instanceof ServerPlayer player && !player.level().isClientSide()) {
+            player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    com.ember.duality.registry.ModSounds.GODSLAYER_HIT.get(),
+                    SoundSource.PLAYERS, 0.85f, 0.95f + player.getRandom().nextFloat() * 0.12f);
+        }
+        return super.hurtEnemy(stack, target, attacker);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performDeicideCleave(serverLevel, serverPlayer, stack);
+        }
+        player.getCooldowns().addCooldown(this, CLEAVE_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performDeicideCleave(ServerLevel level, ServerPlayer player, ItemStack stack) {
+        int count = trophies(stack);
+        float totalDmg = cleaveDamageFor(count);
+        float pierceDmg = totalDmg * CLEAVE_PIERCE_FRACTION;
+        float physDmg = totalDmg - pierceDmg;
+
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        AABB box = player.getBoundingBox().inflate(CLEAVE_RANGE);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e));
+
+        for (LivingEntity target : targets) {
+            Vec3 delta = target.getBoundingBox().getCenter().subtract(eye);
+            double dist = delta.length();
+            if (dist < 1.0e-4 || dist > CLEAVE_RANGE) continue;
+            if (delta.scale(1.0 / dist).dot(look) < 0.45D) continue;
+
+            DualityDamageTypes.through(target, player.damageSources().playerAttack(player), physDmg);
+            if (target.isAlive() && pierceDmg > 0.0f) {
+                DualityDamageTypes.strike(target, player, pierceDmg);
+            }
+            level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                    com.ember.duality.registry.ModSounds.GODSLAYER_HIT.get(),
+                    SoundSource.PLAYERS, 0.7f, 1.0f);
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                com.ember.duality.registry.ModSounds.GODSLAYER_CLEAVE.get(),
+                SoundSource.PLAYERS, 1.0f, 0.92f + count * 0.01f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_GODSLAYER_CLEAVE,
+                player.getX(), player.getY() + 1.05D, player.getZ(),
+                player.getYRot(), 1.0f + count * 0.015f, Math.max(1, count)));
     }
 
     // ------------------------------------------------------------------
@@ -194,8 +322,31 @@ public class GodslayersPrideItem extends SwordItem {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        // Glows only once it is finished. The one unmistakable signal that there is nothing left to collect.
-        return trophies(stack) >= MAX_TROPHIES;
+        // Glows once the collection is finished, while still preserving vanilla enchantment glint.
+        return trophies(stack) >= MAX_TROPHIES || super.isFoil(stack);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private final BlockEntityWithoutLevelRenderer renderer =
+                    new FactionWeaponGeoRenderer<>("godslayers_pride");
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return this.renderer;
+            }
+        });
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Static 3D GeoItem driven by vanilla swings + coded 3D slash wave VFX.
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
     }
 
     @Override

@@ -1,10 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:frost_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:frost_sigil"
+    },
+    {
+      "item": "minecraft:blue_ice"
+    },
+    {
+      "item": "duality:prismatic_gem"
+    },
+    {
+      "item": "duality:titanium_plate"
+    }
   ],
-  "result": { "item": "duality:frost_ritual", "count": 1 }
+  "result": {
+    "item": "duality:frost_ritual",
+    "count": 1
+  }
 }

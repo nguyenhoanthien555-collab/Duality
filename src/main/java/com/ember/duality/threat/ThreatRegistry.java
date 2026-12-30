@@ -1,5 +1,6 @@
 package com.ember.duality.threat;
 
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -11,15 +12,16 @@ import java.util.Map;
 /**
  * Central registry for predefined ThreatTier classifications.
  *
- * Vanilla bosses receive fixed ThreatTiers as specified by 04_THREAT_FRAMEWORK.md Ã‚Â§5.2:
- *   Warden Ã¢â€ â€™ Legendary
- *   Wither Ã¢â€ â€™ Legendary
- *   Ender Dragon Ã¢â€ â€™ Legendary
+ * Predefined boss ThreatTiers:
+ *   Warden → Legendary
+ *   Wither → Legendary
+ *   Ender Dragon → Legendary
+ *   Warden Dragon → Godlike
  *
  * Future bosses register their ThreatTier here during mod initialization.
  *
  * This registry eliminates scattered instanceof checks. All Threat queries
- * go through ThreatAPI Ã¢â€ â€™ ThreatRegistry.
+ * go through ThreatAPI → ThreatRegistry.
  */
 public final class ThreatRegistry {
 
@@ -29,6 +31,7 @@ public final class ThreatRegistry {
         PREDEFINED.put(Warden.class, ThreatTier.LEGENDARY);
         PREDEFINED.put(WitherBoss.class, ThreatTier.LEGENDARY);
         PREDEFINED.put(EnderDragon.class, ThreatTier.LEGENDARY);
+        PREDEFINED.put(WardenDragonEntity.class, ThreatTier.GODLIKE);
     }
 
     private ThreatRegistry() {}

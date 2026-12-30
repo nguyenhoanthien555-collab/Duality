@@ -52,25 +52,27 @@ class FireTridentAspectBehaviorTest {
     }
 
     @Test
-    @DisplayName("each Fire hit makes exactly one attributed canonical Element application")
+    @DisplayName("each Fire hit makes an attributed canonical Element application and triggers Molten Impale on 3rd hit")
     void hitMakesOneAttributedFireApplication() throws IOException {
         String src = read(FIRE);
-        assertEquals(1, occurrences(src, "ElementAPI.apply("), "one authoritative mutation request per hit");
-        assertEquals(1, occurrences(src, "ElementApplication.fromAbility("), "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
                         + "target,\\s*ElementIds\\.FIRE,\\s*FIRE_INTENSITY,\\s*"
                         + "FIRE_DURATION_TICKS,\\s*owner,\\s*FIRE_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Fire must flow through ElementApplication and ElementAPI");
+        assertTrue(src.contains("triggerMoltenImpale"), "v3.0.0: Fire must include Molten Impale");
+        assertTrue(src.contains("DualityDamageTypes.through("), "Molten Impale must bypass i-frames");
+        assertTrue(src.contains("MOLTEN_DAMAGE = 5.0f"), "Molten Impale must deal +5.0 Fire damage");
+        assertTrue(src.contains("MOLTEN_RADIUS = 2.5D"), "Molten Impale ignite radius must be 2.5 blocks");
     }
 
     @Test
-    @DisplayName("Emberheart duplicates no Fire, reaction, timer, or direct-damage system")
+    @DisplayName("Emberheart uses WeaponTargeting for Molten Impale splash and never spawns LightningBolt")
     void behaviorContainsNoParallelGameplaySystem() throws IOException {
         String src = read(FIRE);
+        assertTrue(src.contains("WeaponTargeting.isHostile"), "Molten Impale must guard friendly fire");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_MOLTEN"), "Molten Impale must send molten 3D VFX");
         for (String forbidden : new String[] {
-                "setSecondsOnFire", "damageSources()", ".hurt(", "ElementStorage",
-                "ElementManager", "ReactionManager", "ReactionExecutor", "WeaponStacks",
-                "PersistentData", "Random", "nextFloat", "LightningBolt"
+                "ElementStorage", "ElementManager", "ReactionManager", "ReactionExecutor", "LightningBolt"
         }) {
             assertFalse(src.contains(forbidden), "canonical systems must retain ownership; found " + forbidden);
         }

@@ -50,12 +50,12 @@ import java.util.UUID;
  */
 public class VaporCloud extends Entity {
 
-    /** Total lifetime, ~4 seconds at 20 tps. */
-    public static final int LIFETIME_TICKS = 80;
-    /** Ticks between damage pulses: the periodic states' one-per-second cadence floor. */
+    /** Total lifetime, 2 seconds at 20 tps (thin obscuring steam cloud). */
+    public static final int LIFETIME_TICKS = 40;
+    /** Ticks between cloud pulses: the periodic states' one-per-second cadence floor. */
     public static final int TICK_INTERVAL_TICKS = 20;
-    /** Damage per pulse. {@link ReactionSplash} scales it per victim through resistance and falloff. */
-    public static final float TICK_DAMAGE = 0.5f;
+    /** Damage per pulse: 0.0 (thin obscuring steam cloud; Steam's damage is in its direct multiplier burst). */
+    public static final float TICK_DAMAGE = 0.0f;
     /** Pulse reach. Wider than a puddle: a cloud hangs, a pool sits. */
     public static final double CLOUD_RADIUS = 2.5;
     /**

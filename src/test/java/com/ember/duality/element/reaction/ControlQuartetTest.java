@@ -98,7 +98,7 @@ class ControlQuartetTest {
         String src = executorSrc("HoarfrostCurseReaction");
         assertTrue(src.contains("new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CURSE_TICKS, SLOW_AMPLIFIER)"),
                 "the curse's slow must be wired by its constants");
-        assertTrue(src.contains("new MobEffectInstance(MobEffects.WITHER, CURSE_TICKS, WITHER_AMPLIFIER)"),
+        assertTrue(src.contains("new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER)"),
                 "the curse's wither tease must be wired by its constants");
         assertTrue(src.contains("ReactionStateManager.startHoarfrostCurse(target, CURSE_TICKS)"),
                 "the executor must mark the curse state in the same breath as the effects, or the "
@@ -172,8 +172,8 @@ class ControlQuartetTest {
         String manager = source(STATE_MANAGER_SRC);
         Matcher mult = Pattern.compile("float\\s+ELEMENT_AMP_MULTIPLIER\\s*=\\s*([0-9.]+)f").matcher(manager);
         assertTrue(mult.find(), "ReactionStateManager no longer declares ELEMENT_AMP_MULTIPLIER");
-        assertEquals(1.25f, Float.parseFloat(mult.group(1)), 0.001f,
-                "the amp is a window's worth of edge (+25%), deliberately capped well under a "
+        assertEquals(1.20f, Float.parseFloat(mult.group(1)), 0.001f,
+                "the amp is a window's worth of edge (+20%), deliberately capped well under a "
                         + "matchup's doubling so it can stack without dominating");
     }
 
@@ -201,19 +201,25 @@ class ControlQuartetTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Mudslide steals the jump with a negative Jump amplifier, not by cancelling jumps")
+    @DisplayName("Mudslide steals the jump with internal jump-lock state (no buggy negative Jump Boost icon)")
     void mudslideStealsTheJump() throws IOException {
         String src = executorSrc("MudslideReaction");
-        assertEquals(-5, intConstant(src, "NO_JUMP_AMPLIFIER"),
-                "Jump at -5 is where vanilla's jumpFromGround adds 0.1 * (amp + 1) = 0.02: a hop "
-                        + "that clears nothing. The amplifier, not event cancellation, must be the tool.");
-        assertTrue(src.contains("new MobEffectInstance(MobEffects.JUMP, MUD_TICKS, NO_JUMP_AMPLIFIER)"),
-                "the stolen jump must be wired by its constants");
+        assertFalse(src.contains("MobEffects.JUMP"),
+                "Mudslide must NOT apply negative MobEffects.JUMP which displays a broken positive Jump Boost icon");
+        assertTrue(src.contains("ReactionStateManager.startJumpLock(target, MUD_TICKS)"),
+                "Mudslide must delegate jump suppression to ReactionStateManager.startJumpLock");
         assertTrue(src.contains("new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, MUD_TICKS, SLOW_AMPLIFIER)"),
                 "the mud slow must be wired by its constants");
-        assertFalse(src.contains("LivingJumpEvent"),
-                "Mudslide must not cancel jump events; the MobEffect amplifier is the cleansable, "
-                        + "resistance-scaled way to do this");
+        assertEquals(1, intConstant(src, "SLOW_AMPLIFIER"), "Mudslide applies Slowness II (amp 1)");
+        assertEquals(35, intConstant(src, "MUD_TICKS"), "Mudslide lasts 35t (1.75s)");
+
+        String manager = source(STATE_MANAGER_SRC);
+        assertTrue(manager.contains("onLivingJump(LivingEvent.LivingJumpEvent"),
+                "ReactionStateManager must suppress jumps via LivingJumpEvent while jump-locked");
+        for (String hook : List.of("onLivingTick", "onAurasReset", "onLivingDeath", "onEntityLeaveLevel")) {
+            String body = method(manager, hook + "(");
+            assertTrue(body.contains("JUMP_LOCK_STATES"), hook + " must manage JUMP_LOCK_STATES");
+        }
     }
 
     // ------------------------------------------------------------------

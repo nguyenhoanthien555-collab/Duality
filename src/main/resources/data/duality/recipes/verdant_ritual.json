@@ -1,10 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:verdant_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:verdant_sigil"
+    },
+    {
+      "item": "minecraft:spore_blossom"
+    },
+    {
+      "item": "minecraft:golden_apple"
+    },
+    {
+      "item": "duality:astral_prism"
+    }
   ],
-  "result": { "item": "duality:verdant_ritual", "count": 1 }
+  "result": {
+    "item": "duality:verdant_ritual",
+    "count": 1
+  }
 }

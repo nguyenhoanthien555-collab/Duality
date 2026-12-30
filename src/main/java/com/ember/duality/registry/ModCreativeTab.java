@@ -108,11 +108,17 @@ public class ModCreativeTab {
                         output.accept(ModItems.TITANIUM_PLATE.get());
                         output.accept(ModItems.SOUL_INFUSED_LEATHER.get());
                         output.accept(ModItems.PRISMATIC_GEM.get());
+                        output.accept(ModItems.ABYSSAL_INGOT.get());
+                        output.accept(ModItems.ASTRAL_PRISM.get());
+                        output.accept(ModItems.ECLIPSE_WHETSTONE.get());
+                        output.accept(ModItems.DUALITY_CATALYST.get());
 
                         // 3. Unique Boss Defeat Materials
                         output.accept(ModItems.WITHERED_HEART.get());
                         output.accept(ModItems.DRAGON_SOUL.get());
                         output.accept(ModItems.ECHO_CORE.get());
+                        output.accept(ModItems.SOVEREIGN_ECHO_HEART.get());
+                        output.accept(ModItems.SOVEREIGN_SCALE.get());
                         // ...and the Arbiter's remains — the one-per-world trio above all others
                         // (doc 09 §13.1). Listed after the farmable uniques: rarer than rare.
                         // Parked with the encounter: while arbiter.enabled is off the items are
@@ -170,6 +176,7 @@ public class ModCreativeTab {
                         output.accept(ModItems.PHANTOM_MIRROR.get());
                         output.accept(ModItems.LIGHTNING_ORB.get());
                         output.accept(ModItems.FROST_CRYSTAL.get());
+                        output.accept(ModItems.WARDEN_DRAGON_TROPHY.get());
 
                         // 5. Curios Slot Relics (28 Items) — the low-tier rung first, then the EPIC+
                         // ladder, in the same side-then-rarity order the starter artifacts use.
@@ -202,6 +209,7 @@ public class ModCreativeTab {
                         output.accept(ModItems.RELIC_OF_HARMONY.get());
                         output.accept(ModItems.RELIC_OF_VOID.get());
                         output.accept(ModItems.COLOSSUS.get());
+                        output.accept(ModItems.SOVEREIGN_RESONANCE_RELIC.get());
 
                         // 6. Element Charms — all nine ladders, BASIC through MASTERWORK (G / H Curios slots)
                         // Iterated rather than listed: the nine *_CHARM constants are only the BASIC rung,

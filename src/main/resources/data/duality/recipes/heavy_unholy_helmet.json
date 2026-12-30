@@ -1,21 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "TPT",
-    "SAS",
-    "TPT"
+    "ATA",
+    "VBV"
   ],
   "key": {
+    "A": {
+      "item": "duality:abyssal_ingot"
+    },
+    "V": {
+      "item": "duality:void_shard"
+    },
     "T": {
       "item": "duality:titanium_plate"
     },
-    "P": {
-      "item": "duality:celestial_ingot"
-    },
-    "S": {
-      "item": "duality:sacred_alloy"
-    },
-    "A": {
+    "B": {
       "item": "duality:unholy_helmet"
     }
   },

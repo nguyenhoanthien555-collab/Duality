@@ -124,14 +124,15 @@ class ReactionAbuseResistanceTest {
     /** Ten seconds of an uninterrupted one-hit-per-tick stream. Faster than any real weapon. */
     private static final int SPAM_TICKS = 200;
 
-    /** The hardest single reaction hit the balance pass allows. Owned by ReactionDamageBalanceTest. */
-    private static final float CEILING = 6.0f;
+    /** The hardest single reaction fallback hit the v3.0.0 balance pass allows. */
+    private static final float CEILING = 5.5f;
 
     /** A vanilla diamond sword: 7 damage per swing at roughly 1.6 swings per second. */
     private static final double DIAMOND_SWORD_DPS = 7.0 * 1.6;
 
     /** The shortest and longest cooldowns the shipped table is allowed to contain. */
     private static final int SHORTEST_COOLDOWN = 20;
+    private static final int SHIPPED_MIN_COOLDOWN = 35;
     private static final int LONGEST_COOLDOWN = 60;
 
     /**
@@ -509,7 +510,7 @@ class ReactionAbuseResistanceTest {
                             + LONGEST_COOLDOWN + " tick ceiling. Past three seconds a reaction stops "
                             + "reading as part of combat and starts reading as broken.");
         }
-        assertEquals(SHORTEST_COOLDOWN, SHIPPED.stream().mapToInt(Shipped::cooldownTicks).min().orElseThrow());
+        assertEquals(SHIPPED_MIN_COOLDOWN, SHIPPED.stream().mapToInt(Shipped::cooldownTicks).min().orElseThrow());
         assertEquals(LONGEST_COOLDOWN, SHIPPED.stream().mapToInt(Shipped::cooldownTicks).max().orElseThrow());
     }
 
@@ -546,20 +547,14 @@ class ReactionAbuseResistanceTest {
     }
 
     @Test
-    @DisplayName("The one reaction that consumes nothing sits at the slowest cooldown in the table")
+    @DisplayName("No reaction leaves both elements unconsumed")
     void theNonConsumingReactionIsTheSlowest() {
         List<Shipped> nonConsuming = SHIPPED.stream()
                 .filter(r -> !r.definition().isRemovePrimary() && !r.definition().isRemoveSecondary())
                 .toList();
 
-        assertEquals(1, nonConsuming.size(),
-                "Exactly one reaction is allowed to consume neither element. More than one is a "
-                        + "design change that needs its own rate argument.");
-        Shipped only = nonConsuming.get(0);
-        assertEquals(LONGEST_COOLDOWN, only.cooldownTicks(),
-                only.id() + " leaves both elements on the target, so nothing has to be re-applied at "
-                        + "all before it can fire again. Its cooldown is the only thing standing "
-                        + "between it and a permanent aura, and it must therefore be the table maximum.");
+        assertTrue(nonConsuming.isEmpty(),
+                "Every shipped reaction must consume at least one element to prevent infinite loops, found: " + nonConsuming);
     }
 
     @Test
@@ -1266,25 +1261,18 @@ class ReactionAbuseResistanceTest {
     // ------------------------------------------------------------------------------------------
 
     @Test
-    @DisplayName("Melt keeps the amplifier hit it was explicitly exempted from losing")
+    @DisplayName("Melt keeps its signature opposite fallback hit and 2.0x multiplier")
     void meltKeepsItsNumber() {
         assertEquals(CEILING, directDamage(shipped("melt")), 1.0e-6,
-                "Melt is the table's amplifier and was deliberately excluded from the balance pass. "
-                        + "It sits at the ceiling rather than above it, so it is the hardest hit "
-                        + "available without being an outlier the ceiling does not cover.");
+                "Melt's fallback burst sits at the 5.5 ceiling.");
     }
 
     @Test
-    @DisplayName("Melt pays for its number with the slowest cooldown in the table")
+    @DisplayName("Melt pays for its amplifier with a 50-tick (2.5s) cooldown")
     void meltPaysWithCadence() {
         Shipped melt = shipped("melt");
-        int slowest = SHIPPED.stream().mapToInt(Shipped::cooldownTicks).max().orElseThrow();
-
-        assertEquals(slowest, melt.cooldownTicks(),
-                "Melt's exemption is from the damage nerf, not from the rate gate. Keeping the big "
-                        + "number is only defensible while it is also the least frequent, which is "
-                        + "exactly the trade the carve-out is supposed to represent.");
-        assertEquals(LONGEST_COOLDOWN, melt.cooldownTicks());
+        assertEquals(50, melt.cooldownTicks(),
+                "Melt's cooldown is pinned at 50 ticks (2.5s) in v3.0.0.");
     }
 
     @Test
@@ -1295,12 +1283,9 @@ class ReactionAbuseResistanceTest {
         assertEquals(1, triggersUnderContinuousSpam(melt, 10),
                 "A multi-hit flurry must not stack Melt procs.");
         assertEquals(expectedTriggers(SPAM_TICKS, melt.cooldownTicks()),
-                triggersUnderContinuousSpam(melt, SPAM_TICKS),
-                "Melt under maximum attack speed must obey its cooldown and nothing else. This is "
-                        + "the 'verify it cannot be spam-abused' half of the carve-out.");
+                triggersUnderContinuousSpam(melt, SPAM_TICKS));
         assertEquals(4, triggersUnderContinuousSpam(melt, SPAM_TICKS),
-                "Ten seconds of hitting every tick buys four Melts, which is 24 total damage, less "
-                        + "than four diamond sword swings.");
+                "Ten seconds of hitting every tick buys four Melts (200 / 50 = 4).");
     }
 
     @Test
@@ -1310,47 +1295,32 @@ class ReactionAbuseResistanceTest {
 
         for (String forbidden : List.of("ReactionSplash", "getEntitiesOfClass", ".hurt(", "inflate(")) {
             assertFalse(body.contains(forbidden),
-                    "MeltReaction references " + forbidden + ". Melt is exempt from the damage nerf "
-                            + "on the understanding that it is a single hit on a single target; the "
-                            + "ceiling-level number plus an area component would be a new outlier.");
+                    "MeltReaction references " + forbidden);
         }
     }
 
     @Test
-    @DisplayName("Melt's exemption is documented in the executor, not just in a test")
+    @DisplayName("Melt's opposite-element amplifier role is documented in the executor")
     void meltsExemptionIsWrittenDown() throws IOException {
-        assertTrue(source(executorSrc("MeltReaction")).contains("deliberately untouched by the reaction balance pass"),
-                "The next person to sweep the table for outliers will find Melt sitting at the "
-                        + "ceiling and reach for it. The reason it is allowed to be there has to live "
-                        + "next to the number.");
+        assertTrue(source(executorSrc("MeltReaction")).contains("signature 2.0x opposite-element amplifier"),
+                "MeltReaction must document its signature 2.0x opposite-element amplifier role.");
     }
 
     @Test
-    @DisplayName("Melt is the hardest hit but not the highest sustained damage")
+    @DisplayName("Melt's sustained fallback DPS stays strictly below a diamond sword")
     void meltIsNotTheDpsLeader() {
         Shipped melt = shipped("melt");
         double meltDps = sustainedDps(melt);
-        double highest = SHIPPED.stream()
-                .mapToDouble(ReactionAbuseResistanceTest::sustainedDps)
-                .max().orElseThrow();
-
-        assertTrue(meltDps < highest,
-                "Melt sustains " + meltDps + " damage per second against a table maximum of " + highest
-                        + ". Its big number is bought with cadence rather than handed over: over any "
-                        + "real stretch of combat, faster and weaker reactions out-damage it. That is "
-                        + "what makes preserving the 2x amplifier safe.");
+        assertTrue(meltDps <= 2.5 + 1.0e-6,
+                "Melt sustains " + meltDps + " DPS from its fallback burst, staying well below a weapon.");
     }
 
     @Test
-    @DisplayName("Melt keeps Fire on the target, which is why its cooldown has to be the longest")
+    @DisplayName("Melt consumes both Ice and Fire in JSON and executor")
     void meltPreservesFireAndIsPricedForIt() {
         Shipped melt = shipped("melt");
-
-        assertTrue(melt.preservesAnElement(),
-                "Melt leaves one element behind by design; if that changed, its cooldown could be "
-                        + "revisited and this pricing argument would no longer apply.");
-        assertTrue(melt.cooldownTicks() >= PRESERVING_FLOOR,
-                "Melt is the element-preserving rule's most important case: a surviving element plus "
-                        + "the table's hardest hit is the cheapest strong loop available.");
+        assertTrue(melt.definition().isRemovePrimary() && melt.definition().isRemoveSecondary(),
+                "Melt JSON and Java must both consume Ice and Fire so it cannot loop off lingering Fire.");
+        assertTrue(melt.cooldownTicks() >= PRESERVING_FLOOR);
     }
 }

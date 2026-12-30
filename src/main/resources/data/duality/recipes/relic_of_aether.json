@@ -1,22 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " E ",
-    "ARA",
-    " E "
+    "ACA",
+    "RXR",
+    "ACA"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:emerald"
-    },
     "A": {
-      "item": "duality:aether_ring"
+      "item": "duality:astral_prism"
+    },
+    "C": {
+      "item": "duality:celestial_ingot"
     },
     "R": {
-      "item": "duality:relic_fragment"
+      "item": "duality:aether_ring"
+    },
+    "X": {
+      "item": "duality:duality_catalyst"
     }
   },
   "result": {
-    "item": "duality:relic_of_aether"
+    "item": "duality:relic_of_aether",
+    "count": 1
   }
 }

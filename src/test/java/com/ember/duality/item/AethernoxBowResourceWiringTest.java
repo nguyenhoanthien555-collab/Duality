@@ -335,11 +335,13 @@ class AethernoxBowResourceWiringTest {
     }
 
     @Test
-    @DisplayName("Every draw model resolves to an Aethernox texture, never to the vanilla bow")
+    @DisplayName("Every draw model across all 3 forge stages resolves to an Aethernox texture, never to the vanilla bow")
     void drawModelsResolveToAethernoxTextures() throws IOException {
         JsonObject model = json("assets/duality/models/item/aethernox_bow.json");
         List<String> models = overrideModels(model);
-        assertEquals(3, models.size(), "The bow declares " + models.size() + " draw stages, not three");
+        // v3.0.0: 3 base pulling + 4 Stage 2 resonant + 4 Stage 3 eternal = 11 overrides.
+        assertEquals(11, models.size(),
+                "The bow declares " + models.size() + " overrides, not 11 (3 base + 4 resonant + 4 eternal)");
 
         for (String reference : models) {
             assertTrue(reference.startsWith("duality:item/"),
@@ -465,7 +467,15 @@ class AethernoxBowResourceWiringTest {
     @DisplayName("The final draw stage appears on the exact tick the charged skill arms, in both windows")
     void drawThresholdsMatchTheChargeWindow() throws IOException {
         JsonObject model = json("assets/duality/models/item/aethernox_bow.json");
-        List<Double> thresholds = pullThresholds(model);
+        // Verify base stage (Stage 1) pulling overrides at indices 0..2, plus Stage 2/3 pulling overrides.
+        List<Double> allThresholds = pullThresholds(model);
+        assertEquals(11, allThresholds.size(), "Expected 11 total overrides (3 base + 4 resonant + 4 eternal)");
+        List<Double> thresholds = allThresholds.subList(0, 3);
+        // Stage 2 (resonant) pulling overrides are at indices 4..6; Stage 3 (eternal) at 8..10.
+        assertEquals(List.of(0.0, 0.65, 1.0), allThresholds.subList(4, 7),
+                "Stage 2 resonant pull thresholds must match base stage");
+        assertEquals(List.of(0.0, 0.65, 1.0), allThresholds.subList(8, 11),
+                "Stage 3 eternal pull thresholds must match base stage");
 
         assertEquals(0.0, thresholds.get(0),
                 "The first draw stage is gated behind a pull threshold, so the earliest part of the draw "

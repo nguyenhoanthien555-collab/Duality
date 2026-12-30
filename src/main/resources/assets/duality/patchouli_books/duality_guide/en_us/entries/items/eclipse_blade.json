@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v2.0.0$(), the blade wields a custom $(l)3D solar-lunar geometry$() with evolving Stage I–III visual accents. It hits for $(o)9$() where Netherite hits for $(o)8$(), swings faster, is $(o)Epic$(), and is fireproof.$(br2)It works on its own. Equip $(l)The Call of God$() and three passives wake up as well."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.0.0$(), the blade wields the $(l)Solar-Lunar Sword Art (Nhật Nguyệt Kiếm Pháp)$() with custom 3D solar-lunar geometry evolving across Stage I–III. It hits for $(o)9$() where Netherite hits for $(o)8$(), swings faster, is $(o)Epic$(), and is fireproof.$(br2)Equip $(l)The Call of God$() to awaken its full relic passives and charge synergy."
     },
     {
       "type": "patchouli:crafting",
@@ -48,6 +48,16 @@
       "type": "patchouli:text",
       "title": "Equilibrium Collapse",
       "text": "Five marks can never split evenly, so $(o)3/2$() is as close to a true eclipse as the blade gets — and only Absolute can read it, as the $(d)Equilibrium Collapse$():$(br2)$(li)$(o)x2$() damage ($(o)50$() at Stage III)$(li)A $(o)5 block$() blast — wider than any Holy one$(li)$(l)Both$() curses at their deepest, at once$(br2)A blade still forcing one side could never roll it. That is why Stage 3 gives the tilt back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Solar-Lunar Sword Art",
+      "text": "The blade's $(l)Nhật Nguyệt Kiếm Pháp$() moveset replaces idle swinging with a four-beat rhythm:$(br2)$(li)$(l)LMB x4$(): $(o)Khởi → Thừa → Chuyển → Hợp$() — the 4th strike launches a $(l)Sword-Qi wave$().$(li)$(l)RMB Tap$(): Deflect incoming blows with high DR; a successful parry resets the cooldown.$(li)$(l)RMB Hold$(): Charge $(o)T1 / T2 / T3$() with armor pierce; hit the $(6)Perfect$() release window at $(o)1.30–1.55s$().$(li)$(l)Shift+RMB$(): Stance Dash & Harmony shift."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dragonslayer & v3 Branches",
+      "text": "Against the $(d)Warden Dragon$(), the blade unlocks $(l)Sonic Bisect$() and $(l)Resonance Poise Break$() to crack its armor cadence.$(br2)$(li)$(6)Ascendant Solar$(): Team Heal + Solar Scorch + Solar Speed$(li)$(5)Descendant Lunar$(): Lifesteal + Execute + Shadow Step$(li)$(d)Absolute$(): Dual Echo, Harmony Finisher, Aegis Save, Unbreakable$(br2)Stage III now calls for the $(d)Sovereign Echo Heart$() dropped exclusively by the Warden Dragon."
     },
     {
       "type": "patchouli:text",

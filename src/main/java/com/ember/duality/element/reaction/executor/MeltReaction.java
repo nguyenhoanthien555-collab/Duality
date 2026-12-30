@@ -1,8 +1,10 @@
 package com.ember.duality.element.reaction.executor;
 
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.effect.ReactionEffects;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,12 +16,17 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Melt reaction (Fire + Ice).
- * Deals 6.0 direct reaction damage. Both Fire and Ice are consumed.
+ * Built-in executor for Melt reaction (Ice + Fire) — Signature 2.0x Obvious Opposite.
+ * Amplifies the triggering hit by 2.0x (bonus capped at +14.0, or 5.5 flat burst when aura-triggered
+ * without a direct hit). 0s linger; both Ice and Fire are consumed.
  */
 public final class MeltReaction implements ReactionExecutor {
 
     public static final MeltReaction INSTANCE = new MeltReaction();
+
+    public static final float TRIGGER_MULTIPLIER = 2.0f;
+    public static final float FALLBACK_BURST = 5.5f;
+    public static final float MAX_BONUS_CAP = 14.0f;
 
     private static final double SIGNAL_RANGE_SQR = 1024.0;
 
@@ -44,20 +51,20 @@ public final class MeltReaction implements ReactionExecutor {
             }
         }
 
-        // 6.0 is deliberately untouched by the reaction balance pass. Melt is the
-        // amplifier of the table and was carved out of the pass by design decision, so
-        // this figure now outranks reactions it used to sit below (Magma, Abyssal Decay,
-        // Void Current, Overcharge, Shatter) and ties the two ultimates. See
-        // ReactionDamageBalanceTest, which pins the whole table including this exception.
+        // Melt is the signature 2.0x opposite-element amplifier (deliberately kept at the top of
+        // the reaction table as one of the 6 primary opposite-element bursts).
+        float damage = ReactionStateManager.resolveAmplifiedBonus(
+                target, context.source(), TRIGGER_MULTIPLIER, FALLBACK_BURST, MAX_BONUS_CAP);
+
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(6.0f),
+                ReactionEffects.damage(ElementIds.FIRE, damage),
                 ReactionEffects.metadata("melt", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
-                true,  // consume Fire
                 true,  // consume Ice
+                true,  // consume Fire
                 false, // cancel incoming
                 true,  // state changed
                 tag,

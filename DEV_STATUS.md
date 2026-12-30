@@ -3,6 +3,20 @@
 
 ---
 
+## DUALITY v3.0.0 — FULL MASTER REWORK (2026-12-30 20:18 +07:00)
+
+See `docs/DUALITY_3_0_MASTER_REWORK_PLAN.md` for full audit and design specification.
+- [x] **Pillar 1 — Eclipse Blade (*Nhật Nguyệt Kiếm Pháp* + Anti-Warden Dragon):** Stage I/II Solar/II Lunar/III Absolute stats & relic-free passives, 4-hit combo, `Hóa Kình` deflect (`0` CD reset, `×1.8` riposte), 3-tier `Vận Công` + Perfect Timing (`26..31t`), `Shift+RMB Thân Pháp` + `Hòa Khí`, Stage III `Song Ảnh` & `Nhật Thực Hộ Mệnh`, `0.3s` sheathe pop → 7-layer burst, Sonic Bisect / `sonicPoise` break (`WD_HIT_STAGGER` + `0.65F` shell), 3-pip Kiếm Ý HUD, re-entrancy guard (`IN_MARTIAL_SKILL` + `PLAYER_ATTACK`).
+- [x] **Pillar 2 — Warden Dragon Boss Framework & Rewards:** Registered in `ThreatRegistry` (`GODLIKE`), `WardenDragonBossHandler`, 3 Advancements (`54` total), `2,500` XP, exclusive drops (`sovereign_echo_heart`, `sovereign_scale`, `sovereign_resonance_relic`, `warden_dragon_trophy`), single native boss bar (`BossBarRenderer` duplicate suppressed).
+- [x] **Pillar 3 — Mob Rarity Spawn Rebalance:** `78.0 / 15.0 / 5.2 / 1.55 / 0.23 / 0.02%`, `<500` block safe zone (`0` Godlike), distance/dimension/depth/event scaling, `SPAWNER` cap `RARE`, `EVENT` cap `LEGENDARY` (`0` Godlike), boss-exclusive drop exclusion.
+- [x] **Pillar 4 — 8 New Items, 5 Revived Dead Items & Complete Recipe Overhaul:** Added `sovereign_echo_heart`, `sovereign_scale`, `sovereign_resonance_relic`, `warden_dragon_trophy`, `abyssal_ingot`, `astral_prism`, `eclipse_whetstone`, `duality_catalyst`; revived `dawnblade_sigil`, `dusk_fletching`, `arbiters_fragment`, `transcendent_essence`, `memory_of_the_first`; 9 `#duality:charms/<element>` tags; Awakened Tridents & Stage II swap in `LegendaryUpgradeRecipe`; `134/134` shaped recipes valid (`heavy_unholy_boots` fixed, all 12 Layer 1 base armor pieces preserved).
+- [x] **Pillar 5 — Elemental Reactions (36) & Hazards (6):** Fixed all 10 bugs + rebalanced to 6 Obvious Opposites (`Melt 2.0×`, `Steam 1.65×`, `Eclipse 1.85×`, `Shatter +4.5`, `Overcharge 3.5+1.25`, `Collapse 4.0`), 6 short DoT/Hazards, 24 nerfed debuff/control/support reactions.
+- [x] **Pillar 6 — 11 Faction Weapons, 9 Awakened Tridents, 3-Stage Aethernox Bow & Secret Sabers:** 4 new 3D GeckoLib `GeoItem`s (`godslayers_pride`, `voidforged_aegis`, `thunderheart`, `bloodfire_reaver`) w/ heroic 1P framing & proper left-hand mirroring, 11 active skills + `FactionWeaponVfxPacket`, 9 Tridents `DualityDamageTypes.through` + Awakened Tier 2 + Fire/Light/Wind upgrades + `TridentImpactVfxPacket`, Aethernox per-owner multiplayer marks + `duality:stage`, Secret Saber hostile filter + persistent stacks + Shift+RMB flourishes.
+- [x] **Pillar 7 — 39 Artifacts, 30 Relics & 12 Resonance Sets:** Fixed conditional attribute leak, `origin_fragment`, `MobEffectApplyType` `showIcon=true`, lifesteal CDs, `EquipmentEventBridge` self-damage & magic double-dip guards, 10 reworked items, 12 static Resonance Sets, `EffectFeedback`, Curios multi-slot tags/tooltips, 13 interpolated sprites, 21 new `.ogg` SFX (`129/129` `sounds.json`), `en_us.json` (`927` keys), Patchouli `v3.0.0`.
+- [x] **Neon Audit + Build + Live Verification:** `Gemini Neon (High)` audited all 7 pillars (all 6 findings fixed + regression tests added); **`2,053/2,053` JUnit passed (`0` failures, `0` errors, `19` skipped)**; `build/libs/duality-3.0.0.jar` (**`17,819,597` bytes**); live `v30_*`/`v31_*` screenshots **PASS** (`0` `ERROR`/`NullPointerException`/`StackOverflowError` in `latest.log`).
+
+---
+
 ## DUALITY v2.0.2 — ECLIPSE ALL-MOB STACKS, 7-LAYER BURST & AAA AETHERNOX BOW VFX/SFX (2026-12-30 13:23 +07:00)
 
 - [x] **Eclipse Blade Works on Every Living Mob:** Replaced `WeaponTargeting.isHostile` primary-target gating with `isDetonatableTarget` in `hurtEnemy`, `interactLivingEntity`, `selectAimedHostile`, and primary `triggerEclipse` so stacks & detonation work on every non-player, non-armor-stand, non-allied mob (including `IronGolem`, `SnowGolem`, neutral mobs, villagers, and bosses), while secondary splash AoE stays protected by `WeaponTargeting.isHostile`.

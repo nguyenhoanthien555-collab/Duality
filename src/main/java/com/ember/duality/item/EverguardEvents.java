@@ -92,6 +92,9 @@ public final class EverguardEvents {
 
         if (held(player).isEmpty()) return;
 
+        // v3.0.0: Keep Brace alive 200t even without The Call of God equipped.
+        CombatState.markDamage(player);
+
         long now = player.level().getGameTime();
         int before = stacks(player);
         int after = WeaponStacks.add(player, EverguardItem.KEY_BRACE, player.getUUID(), now,
@@ -147,6 +150,8 @@ public final class EverguardEvents {
         if (!(event.getContext().getPlayer() instanceof ServerPlayer player)) return;
         if (held(player).isEmpty()) return;   // either hand, matching the ramp's own retention rule
 
+        CombatState.markCombat(player);
+
         long now = player.level().getGameTime();
         int before = stacks(player);
         int after = before;
@@ -181,7 +186,7 @@ public final class EverguardEvents {
         // Reset on combat end, and on putting the weapon away. Both clear the store rather than only dropping
         // the modifiers, so a player who leaves a fight at five stacks and re-enters one starts from zero as
         // the specification asks, instead of finding a full board waiting for them.
-        if (!holding || !CombatState.inCombat(player)) {
+        if (!holding || !CombatState.inCombat(player, EverguardItem.BRACE_COMBAT_WINDOW)) {
             if (stacks(player) > 0) {
                 WeaponStacks.clear(player, EverguardItem.KEY_BRACE, player.getUUID());
             }

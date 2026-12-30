@@ -90,7 +90,14 @@ class SoundRegistryIntegrityTest {
             "warden_dragon_breath", "warden_dragon_claw_swipe", "warden_dragon_heavy_slam",
             "warden_dragon_world_break_charge", "warden_dragon_world_break_impact",
             "warden_dragon_step_heavy", "warden_dragon_hurt", "warden_dragon_death",
-            "depths_awaken", "depths_seal_shatter", "depths_room_clear", "depths_arena_enter"));
+            "depths_awaken", "depths_seal_shatter", "depths_room_clear", "depths_arena_enter",
+            // v3.0.0 bespoke custom .ogg SFX (Eclipse Martial Arts, Faction Weapons, Primordial Tridents).
+            "eclipse_qi_charge", "eclipse_perfect_ping", "eclipse_parry",
+            "eclipse_dash", "eclipse_wave", "eclipse_sheathe_pop",
+            "godslayer_cleave", "godslayer_hit", "aegis_slam", "thunderheart_slam",
+            "bloodfire_overdrive", "stormchain_arc", "astral_lunge", "leviathan_riptide",
+            "umbral_blink", "soulreaper_arc", "abyssal_sunder", "everguard_rally",
+            "trident_throw", "trident_impale"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

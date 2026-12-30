@@ -100,27 +100,15 @@ class WindTridentAspectBehaviorTest {
     }
 
     @Test
-    @DisplayName("the gale shoves only what stands, through the canonical knockback API, away from the wielder")
+    @DisplayName("v3.0.0 Gale Updraft lifts grounded monsters (+0.45 Y) and grants a 40t +35% Air-Crit window")
     void galeIsGroundedBoundedKnockbackAwayFromTheWielder() throws IOException {
         String src = code(WIND);
-        assertTrue(Pattern.compile("if \\(!target\\.onGround\\(\\)\\) \\{\\s*return;\\s*\\}")
-                        .matcher(src).find(),
-                "the gale must be gated on the ground — nothing airborne, falling, or over a void "
-                        + "is ever touched: no juggling, no fall grief");
-        assertTrue(Pattern.compile("target\\.knockback\\(GALE_STRENGTH,\\s*"
-                        + "owner\\.getX\\(\\) - target\\.getX\\(\\),\\s*"
-                        + "owner\\.getZ\\(\\) - target\\.getZ\\(\\)\\)")
-                        .matcher(src).find(),
-                "the shove must be the canonical LivingEntity.knockback with the owner-relative "
-                        + "direction that pushes the foe AWAY — the API subtracts knockback "
-                        + "resistance and caps the lift, so bosses and Earth-branded foes are "
-                        + "respected by the API itself");
-        assertEquals(1, occurrences(src, "knockback("),
-                "exactly one shove per validated hit");
-        assertFalse(src.contains("setDeltaMovement("),
-                "raw motion writing is forbidden — vanilla knockback is the server motion API");
-        assertFalse(src.contains("target.hurt("),
-                "the gale is MOTION, not damage — the weapon's own strike already resolved");
+        assertTrue(src.contains("UPDRAFT_LIFT_Y = 0.45D"), "must lift grounded monsters by +0.45 Y");
+        assertTrue(src.contains("AIR_CRIT_WINDOW_TICKS = 40"), "Air-Crit window must be 40 ticks");
+        assertTrue(src.contains("AIR_CRIT_MULTIPLIER = 1.35f"), "Air-Crit multiplier must be +35%");
+        assertTrue(src.contains("if (target.onGround())"), "vertical lift must be gated on grounded target");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_UPDRAFT"), "must send updraft 3D VFX");
+        assertFalse(src.contains("target.hurt("), "the gale itself deals no extra direct damage");
     }
 
     @Test
@@ -147,9 +135,9 @@ class WindTridentAspectBehaviorTest {
                 // §17.8 exclusions and elemental authority: WindBehavior owns the catalyst slow;
                 // no owner movement, no launches, no parallel displacement system.
                 "MobEffects", "removeEffect", "heal(", "setHealth", "setInvulnerable",
-                "Attributes.", "AttributeModifier", "MOVEMENT_SPEED",
+                "AttributeModifier", "MOVEMENT_SPEED",
                 "ElementStorage", "ElementManager", "ReactionManager", "ReactionExecutor",
-                "PersistentData", "WindBehavior",
+                "WindBehavior",
                 "EntityTypes.LIGHTNING_BOLT", "LightningBolt(", "addFreshEntity",
                 "getEntities(", "AABB", "setBlock"
         }) {

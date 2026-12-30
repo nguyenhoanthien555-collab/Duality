@@ -1,5 +1,7 @@
 package com.ember.duality.trident;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
@@ -11,8 +13,12 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -53,6 +59,21 @@ import java.util.function.Consumer;
  */
 public class PrimordialTridentItem extends TridentItem implements GeoItem {
 
+    /** NBT flag marking an Awakened Tier 2 Primordial Trident. */
+    public static final String TAG_AWAKENED = "duality_trident_awakened";
+
+    /** Tier 1 (Primordial) & Tier 2 (Awakened) combat stats. */
+    public static final float BASE_MELEE_DAMAGE = 11.0f;
+    public static final float BASE_MELEE_SPEED = 1.3f;
+    public static final float BASE_THROWN_DAMAGE = 12.0f;
+    public static final int BASE_DURABILITY = 1561;
+
+    public static final float AWAKENED_MELEE_DAMAGE = 13.0f;
+    public static final float AWAKENED_MELEE_SPEED = 1.4f;
+    public static final float AWAKENED_THROWN_DAMAGE = 15.0f;
+    public static final int AWAKENED_DURABILITY = 2031;
+    public static final double AWAKENED_LOYALTY_SPEED_MULT = 1.40D;
+
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("IDLE");
 
     private final TridentAspect aspect;
@@ -65,6 +86,48 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
 
     public TridentAspect getAspect() {
         return this.aspect;
+    }
+
+    public static boolean isAwakened(@Nullable ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.hasTag()
+                && stack.getTag().getBoolean(TAG_AWAKENED);
+    }
+
+    public static void setAwakened(ItemStack stack, boolean awakened) {
+        if (stack == null || stack.isEmpty()) return;
+        if (awakened) {
+            stack.getOrCreateTag().putBoolean(TAG_AWAKENED, true);
+        } else if (stack.hasTag()) {
+            stack.getTag().remove(TAG_AWAKENED);
+        }
+    }
+
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        return isAwakened(stack) ? AWAKENED_DURABILITY : BASE_DURABILITY;
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        boolean awakened = isAwakened(stack);
+        double dmg = awakened ? AWAKENED_MELEE_DAMAGE : BASE_MELEE_DAMAGE;
+        double spd = awakened ? AWAKENED_MELEE_SPEED : BASE_MELEE_SPEED;
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                dmg - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                spd - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return isAwakened(stack) || super.isFoil(stack);
     }
 
     /**
@@ -95,6 +158,8 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
                 strike.shootFromRotation(player, player.getXRot(), player.getYRot(),
                         0.0F, SHOOT_POWER + riptide * 0.5F, 1.0F);
                 level.addFreshEntity(strike);
+                level.playSound(null, strike, com.ember.duality.registry.ModSounds.TRIDENT_THROW.get(),
+                        SoundSource.PLAYERS, 0.95F, isAwakened(stack) ? 1.15F : 1.0F);
                 level.playSound(null, strike, com.ember.duality.registry.ModSounds.TRIDENT_ATTACK.get(),
                         SoundSource.PLAYERS, 1.0F, 1.0F);
                 level.playSound(null, strike, com.ember.duality.registry.ModSounds.TRIDENT_DETACH.get(),
@@ -200,6 +265,11 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
                 serverLevel.sendParticles(TridentAspectVfx.signatureFor(this.aspect).particle(),
                         target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                         4, 0.3, 0.3, 0.3, 0.05);
+                if (isAwakened(stack)) {
+                    TridentImpactVfxPacket.send(serverLevel,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                            this.aspect.accentColor(), TridentImpactVfxPacket.STYLE_RING, true);
+                }
             }
         }
         return super.hurtEnemy(stack, target, attacker);

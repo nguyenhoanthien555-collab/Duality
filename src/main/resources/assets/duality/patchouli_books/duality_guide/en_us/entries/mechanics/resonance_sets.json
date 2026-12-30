@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Sets That Notice Each Other",
-      "text": "Five equipment combinations are watched across your Curios slots. Wear every item of a set and it activates on the next equipment poll; remove one and it deactivates. Sets also re-apply automatically after death and respawn.$(br2)Resonance attack bonuses now empower $(l)both melee swings and elemental spells$() (via spell power), and multiple active sets $(l)stack$()."
+      "text": "$(l)Twelve$() equipment combinations are watched across your Curios slots. Wear every item of a set and it activates on the next equipment poll; remove one and it deactivates. Sets also re-apply automatically after death and respawn.$(br2)Resonance attack bonuses empower $(l)both melee swings and elemental spells$() (via spell power), and multiple active sets $(l)stack$()."
     },
     {
       "type": "patchouli:text",
@@ -38,6 +38,16 @@
       "type": "patchouli:text",
       "title": "The Four-Item Double",
       "text": "$(l)Isolation Oath$() and $(l)Warden Legacy$() share $(5)Darkness Core$(). Wearing The Isolation, Shadow Fragment, Warden Heart and Darkness Core activates both at once:$(br2)$(li)$(o)+15%$() Attack & Spell Damage$(li)$(o)+20%$() Movement Speed$(li)$(o)+8$() Armour, $(o)+4$() Toughness, $(o)+0.5$() Knockback Res."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Elemental & Combat Sets",
+      "text": "$(li)$(6)Solar Vanguard$() — Sunfire Emblem + Holy Crest + Relic of Sol: $(o)+12%$() Attack & Spell, $(o)+4$() Armor, $(o)+2$() Max HP.$(li)$(b)Stormborn$() — Lightning Orb + Relic of Storms + Relic of Lightning: $(o)+10%$() Attack & Spell, $(o)+12%$() Speed.$(li)$(3)Frostbound$() — Frost Crystal + Relic of Frost + Abyssal Talisman: $(o)+6$() Armor, $(o)+2$() Toughness, $(o)+25%$() KB Res."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mythic & Sovereign Sets",
+      "text": "$(li)$(4)Blood Pact$() — Void Heart + Relic of Blood + Dark Amulet: $(o)+12%$() Attack & Spell, $(o)+4$() Max HP.$(li)$(a)Chrono Weaver$() — Chrono Pendant + Relic of Time + Phantom Mirror: $(o)+10%$() Attack & Spell, $(o)+10%$() Speed.$(li)$(d)Sovereign's Echo$() — Sovereign Resonance Relic + Darkness Core + Warden Heart: $(o)+15%$() Attack & Spell, $(o)+6$() Armor, $(o)+6$() Max HP, $(o)+40%$() KB Res.$(li)$(l)Equilibrium Triad$() — Equinox Crown + Relic of Harmony + Concord Seal: $(o)+12%$() Attack & Spell, $(o)+4$() Armor, $(o)+4$() Max HP."
     },
     {
       "type": "patchouli:text",

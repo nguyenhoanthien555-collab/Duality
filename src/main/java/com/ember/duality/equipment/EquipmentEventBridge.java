@@ -1,12 +1,20 @@
 package com.ember.duality.equipment;
 
 import com.ember.duality.Duality;
+import com.ember.duality.boss.WardenDragonBossHandler;
 import com.ember.duality.element.skill.ElementSkillEvents;
 import com.ember.duality.equipment.effect.EquipmentEffectContext;
 import com.ember.duality.equipment.effect.EquipmentTrigger;
+import com.ember.duality.item.MemoryOfTheFirstItem;
+import com.ember.duality.registry.ModItems;
+import com.ember.duality.wardendragon.WardenDragonEntity;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -38,16 +46,27 @@ public final class EquipmentEventBridge {
 
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
             LivingEntity victim = event.getEntity();
-            if (victim != null && victim.isAlive()) {
+            if (victim != null && victim != attacker && victim.isAlive()) {
+                boolean isMagic = event.getSource().is(DamageTypes.INDIRECT_MAGIC)
+                        || event.getSource().is(DamageTypes.MAGIC);
+                if (!isMagic) {
+                    double conditionalUniversal = EquipmentEffectEngine.conditionalUniversalMeleeBonus(attacker, victim);
+                    if (conditionalUniversal > 0.0) {
+                        amount *= (float) (1.0 + conditionalUniversal);
+                    }
+                    if (MemoryOfTheFirstItem.hasMemoryMastery(attacker)) {
+                        amount *= (1.0f + MemoryOfTheFirstItem.MASTERY_DAMAGE_BONUS);
+                    }
+                }
                 amount = EquipmentEffectEngine.dispatchDamage(
-                        attacker, victim, EquipmentTrigger.ATTACK, amount);
+                        attacker, victim, EquipmentTrigger.ATTACK, amount, event.getSource());
             }
         }
 
         if (event.getEntity() instanceof ServerPlayer victim) {
             LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
             amount = EquipmentEffectEngine.dispatchDamage(
-                    victim, attacker, EquipmentTrigger.DAMAGE_TAKEN, amount);
+                    victim, attacker, EquipmentTrigger.DAMAGE_TAKEN, amount, event.getSource());
         }
 
         if (Math.abs(amount - event.getAmount()) > 1.0e-5f) {
@@ -112,6 +131,36 @@ public final class EquipmentEventBridge {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         EquipmentEffectEngine.clearPlayer(event.getEntity().getUUID());
+    }
+
+    /** Preserves {@link MemoryOfTheFirstItem#KEY_MEMORY_MASTERY} across respawn and portal travel. */
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (event.getOriginal().getPersistentData().getBoolean(MemoryOfTheFirstItem.KEY_MEMORY_MASTERY)) {
+            event.getEntity().getPersistentData().putBoolean(MemoryOfTheFirstItem.KEY_MEMORY_MASTERY, true);
+        }
+    }
+
+    /** Guarantees first-kill Sovereign Resonance Relic & Warden Dragon Trophy bonus drops. */
+    @SubscribeEvent
+    public static void onLivingDrops(LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide()) {
+            return;
+        }
+        if (!(event.getEntity() instanceof WardenDragonEntity dragon)) {
+            return;
+        }
+        ServerPlayer killer = event.getSource().getEntity() instanceof ServerPlayer sp ? sp
+                : (event.getSource().getDirectEntity() instanceof ServerPlayer direct ? direct : null);
+        if (killer == null || !WardenDragonBossHandler.consumeFirstKillRewardEligibility(killer)) {
+            return;
+        }
+        if (event.getDrops().stream().noneMatch(e -> e.getItem().is(ModItems.SOVEREIGN_RESONANCE_RELIC.get()))) {
+            event.getDrops().add(new ItemEntity(dragon.level(), dragon.getX(), dragon.getY() + 0.5, dragon.getZ(),
+                    new ItemStack(ModItems.SOVEREIGN_RESONANCE_RELIC.get())));
+        }
+        event.getDrops().add(new ItemEntity(dragon.level(), dragon.getX(), dragon.getY() + 0.5, dragon.getZ(),
+                new ItemStack(ModItems.WARDEN_DRAGON_TROPHY.get())));
     }
 
     /**

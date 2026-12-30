@@ -196,7 +196,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      */
     ECLIPSE("eclipse", ArmorAlignment.RESONANT, Rarity.EPIC, true, true,
             16, 30, 22, 16, 18.0f, 0.40f, 3125, 20,
-            SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.ECLIPSE_FRAGMENT.get()),
+            SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.ECLIPSE_WHETSTONE.get()),
             // Placeholder for the enum field; the live answer comes from passives(ResonantState).
             DualityArmorPassives.NONE);
 

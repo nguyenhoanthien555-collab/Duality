@@ -2,10 +2,25 @@ package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.ember.duality.weapon3d.client.FactionWeaponGeoRenderer;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -13,9 +28,15 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Bloodfire Reaver -- a Balance weapon that accelerates, and then hits twice for one swing.
@@ -82,7 +103,20 @@ import java.util.List;
  *
  * @see BloodfireReaverEvents for the ramps, the schedule and the delivery
  */
-public class BloodfireReaverItem extends SwordItem {
+public class BloodfireReaverItem extends SwordItem implements GeoItem {
+
+    /** v3.0.0 base stat line & Crimson Overdrive tuning (8.5/1.7, ramps to 2.2 in 3 stacks). */
+    public static final float ATTACK_DAMAGE = 8.5f;
+    public static final float ATTACK_SPEED = 1.7f;
+    public static final float MAX_RAMP_ATTACK_SPEED = 2.2f;
+    public static final int FAST_SEETHING_STACKS = 3;
+    public static final int OVERDRIVE_COOLDOWN_TICKS = 140;
+    public static final int OVERDRIVE_DURATION_TICKS = 80;
+    public static final float OVERDRIVE_HP_COST_FRACTION = 0.15f;
+    public static final float OVERDRIVE_LIFESTEAL_FRACTION = 0.15f;
+    public static final String KEY_OVERDRIVE_UNTIL = "duality_bloodfire_overdrive_until";
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Seething Strike stack ceiling.
@@ -191,8 +225,102 @@ public class BloodfireReaverItem extends SwordItem {
      * Deliberately the slowest starter and by a wide margin the biggest climber in the tier.
      */
     public BloodfireReaverItem() {
-        super(Tiers.NETHERITE, 2, -SWING_MODIFIER, new Item.Properties()
+        super(Tiers.NETHERITE, 4, -2.3F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    /** v3.0.0 speed bonus reaching 2.2 atk/s cleanly in 3 stacks (capped at +29.41%). */
+    public static float v3AttackSpeedBonus(int stacks) {
+        int clamped = Math.max(0, Math.min(FAST_SEETHING_STACKS, stacks));
+        return clamped * ((MAX_RAMP_ATTACK_SPEED - ATTACK_SPEED) / ATTACK_SPEED / FAST_SEETHING_STACKS);
+    }
+
+    /** Pure helper: non-lethal 15% current HP sacrifice, always leaving at least 1.0 HP. */
+    public static float nonLethalCost(float currentHp) {
+        if (currentHp <= 1.0f) return 0.0f;
+        return Math.min(currentHp - 1.0f, currentHp * OVERDRIVE_HP_COST_FRACTION);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            activateCrimsonOverdrive(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, OVERDRIVE_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void activateCrimsonOverdrive(ServerLevel level, ServerPlayer player) {
+        long now = level.getGameTime();
+        float cost = nonLethalCost(player.getHealth());
+        if (cost > 0.0f) {
+            player.setHealth(Math.max(1.0f, player.getHealth() - cost));
+        }
+
+        // Fill Seething to max and grant +3 Phantom Hits + 80t Crimson Overdrive lifesteal (15%).
+        int seething = 0;
+        for (int i = 0; i < SEETHING_MAX; i++) {
+            seething = WeaponStacks.add(player, KEY_SEETHING, player.getUUID(), now,
+                    SEETHING_MAX, SEETHING_DURATION);
+        }
+        for (int i = 0; i < PHANTOM_MAX; i++) {
+            WeaponStacks.add(player, KEY_PHANTOM, player.getUUID(), now,
+                    PHANTOM_MAX, Math.max(PHANTOM_DURATION, OVERDRIVE_DURATION_TICKS));
+        }
+        player.getPersistentData().putLong(KEY_OVERDRIVE_UNTIL, now + OVERDRIVE_DURATION_TICKS);
+        BloodfireReaverEvents.reconcileSpeed(player, seething);
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.BLOODFIRE_OVERDRIVE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_BLOODFIRE_OVERDRIVE,
+                player.getX(), player.getY() + 0.2D, player.getZ(), player.getYRot(), 1.0f, 3));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private final BlockEntityWithoutLevelRenderer renderer =
+                    new FactionWeaponGeoRenderer<>("bloodfire_reaver");
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return this.renderer;
+            }
+        });
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Static 3D GeoItem crimson saber with overdrive phantom-ring VFX.
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
     }
 
     /** Attack-speed fraction owed to {@code stacks}, clamped to the ceiling. */

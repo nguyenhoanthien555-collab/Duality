@@ -5,13 +5,25 @@ import com.ember.duality.element.AfflictionSource;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -19,6 +31,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -90,9 +104,99 @@ public class UmbralEdgeItem extends SwordItem {
      * stat line were also strong the missing-health scaling would be a bonus on top of a good weapon instead of
      * the reason to carry this one.
      */
+    /** v3.0.0 stat line & Phantom Blink active skill tuning. */
+    public static final float ATTACK_DAMAGE = 8.5f;
+    public static final float ATTACK_SPEED = 2.0f;
+    public static final int BLINK_COOLDOWN_TICKS = 90;
+    public static final double BLINK_RANGE = 8.0D;
+    private static final String KEY_GUARANTEED_STRIKE = "duality_umbral_next_strike";
+
     public UmbralEdgeItem() {
-        super(Tiers.NETHERITE, 2, -2.1F, new Item.Properties()
+        super(Tiers.NETHERITE, 4, -2.0F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performPhantomBlink(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, BLINK_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performPhantomBlink(ServerLevel level, ServerPlayer player) {
+        Vec3 oldPos = player.position().add(0, 0.9D, 0);
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+
+        LivingEntity best = null;
+        double bestDot = 0.70D;
+        AABB box = player.getBoundingBox().inflate(BLINK_RANGE);
+        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            Vec3 delta = candidate.getBoundingBox().getCenter().subtract(eye);
+            double dist = delta.length();
+            if (dist < 1.0e-3 || dist > BLINK_RANGE) continue;
+            double dot = delta.scale(1.0 / dist).dot(look);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = candidate;
+            }
+        }
+
+        Vec3 dest;
+        if (best != null) {
+            Vec3 targetLook = new Vec3(best.getLookAngle().x, 0.0D, best.getLookAngle().z);
+            if (targetLook.lengthSqr() < 1.0e-4D) targetLook = look;
+            targetLook = targetLook.normalize();
+            dest = best.position().subtract(targetLook.scale(1.6D));
+        } else {
+            Vec3 flatLook = new Vec3(look.x, 0.0D, look.z);
+            if (flatLook.lengthSqr() < 1.0e-4D) flatLook = new Vec3(0, 0, 1);
+            dest = player.position().add(flatLook.normalize().scale(Math.min(BLINK_RANGE * 0.75D, 6.0D)));
+        }
+
+        if (level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(dest))) {
+            player.teleportTo(dest.x, dest.y, dest.z);
+        } else if (best != null) {
+            Vec3 alt = best.position().add(0, 0.5D, 0);
+            if (level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(alt))) {
+                player.teleportTo(alt.x, alt.y, alt.z);
+            }
+        }
+
+        player.getPersistentData().putBoolean(KEY_GUARANTEED_STRIKE, true);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.UMBRAL_BLINK.get(), SoundSource.PLAYERS, 0.95f, 1.05f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
+                FactionWeaponVfxPacket.KIND_UMBRAL_BLINK,
+                oldPos.x, oldPos.y, oldPos.z,
+                player.getX(), player.getY() + 0.9D, player.getZ(),
+                player.getYRot(), 1.0f, 1));
     }
 
     /**
@@ -118,8 +222,12 @@ public class UmbralEdgeItem extends SwordItem {
         WeaponStacks.add(target, KEY_MARK, player.getUUID(), now, 1, RECENT_TICKS);
 
         if (!target.isAlive()) return super.hurtEnemy(stack, target, attacker);
-        if (!WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS)) {
+        boolean guaranteed = player.getPersistentData().getBoolean(KEY_GUARANTEED_STRIKE);
+        if (!guaranteed && !WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS)) {
             return super.hurtEnemy(stack, target, attacker);
+        }
+        if (guaranteed) {
+            player.getPersistentData().remove(KEY_GUARANTEED_STRIKE);
         }
 
         // Read after the swing has landed, which is the correct moment: hurtEnemy runs post-damage, so the
@@ -136,6 +244,8 @@ public class UmbralEdgeItem extends SwordItem {
             ElementAPI.addElement(target, ElementIds.DARKNESS, 80, 1,
                     AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "umbral_edge")));
         }
+        player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
+                ModSounds.UMBRAL_VANISH.get(), SoundSource.PLAYERS, 0.75f, 0.78f);
         spawnStrikeVfx(player.serverLevel(), target, missing);
 
         return super.hurtEnemy(stack, target, attacker);

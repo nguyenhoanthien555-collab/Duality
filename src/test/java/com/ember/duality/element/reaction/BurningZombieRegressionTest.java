@@ -217,40 +217,34 @@ class BurningZombieRegressionTest {
         Matcher m = Pattern.compile("startBurning\\(target,\\s*(\\d+),\\s*([0-9.]+)f,\\s*(\\d+),")
                 .matcher(src);
         assertTrue(m.find(), "the startBurning call no longer passes literal duration, damage and interval");
-        assertEquals(100, Integer.parseInt(m.group(1)), "Burning's duration must be 100 ticks (5 seconds)");
-        assertEquals(1.5f, Float.parseFloat(m.group(2)), 0.001f, "Burning's drip must be 1.5 per tick period");
+        assertEquals(60, Integer.parseInt(m.group(1)), "Burning's duration must be 60 ticks (3 seconds)");
+        assertEquals(0.75f, Float.parseFloat(m.group(2)), 0.001f, "Burning's drip must be 0.75 per tick period");
         assertEquals(20, Integer.parseInt(m.group(3)),
-                "Burning's interval must be 20 ticks. One drip per second is the cadence contract; "
-                        + "anything smaller multiplies the DoT's real damage by 20 divided by itself.");
+                "Burning's interval must be 20 ticks. One drip per second is the cadence contract");
     }
 
     @Test
-    @DisplayName("Burning keeps Nature as fuel and consumes Fire, so it cannot self-perpetuate")
+    @DisplayName("Burning consumes both Nature and Fire, preventing infinite re-trigger spam")
     void burningKeepsNatureAndSpendsFire() throws IOException {
         ReactionResult result = BurningReaction.INSTANCE.execute(context(ElementIds.NATURE, ElementIds.FIRE));
 
         assertTrue(result.triggered(), "Burning did not trigger on Nature + Fire");
-        assertFalse(result.consumePrimary(),
-                "Nature is Burning's fuel and must survive the reaction, or the burn ends the instant it starts");
-        assertTrue(result.consumeSecondary(),
-                "Fire must be spent. If neither element were consumed, Burning would re-fire on every "
-                        + "subsequent aura tick and its cooldown would be the only thing standing between "
-                        + "the player and unbounded damage-over-time.");
+        assertTrue(result.consumePrimary(), "Nature must be consumed so Burning cannot self-perpetuate");
+        assertTrue(result.consumeSecondary(), "Fire must be spent");
     }
 
     @Test
-    @DisplayName("Burning declares a real cooldown, because it preserves an element")
+    @DisplayName("Burning declares a real cooldown and synced JSON consumption")
     void burningHasACooldown() throws IOException {
         JsonObject json = reaction("burning");
         int cooldown = json.get("cooldownTicks").getAsInt();
 
-        assertTrue(cooldown > 0,
-                "Burning's cooldown is zero. It preserves Nature, so a single re-application of Fire "
-                        + "re-fires it; with no cooldown a multi-hit weapon re-arms the burn every swing.");
-        assertEquals(40, cooldown,
-                "Burning's cooldown is pinned at 40 ticks (2 seconds) by the reaction balance pass");
-        assertFalse(json.get("removePrimary").getAsBoolean(),
-                "the JSON must agree with the executor that Nature is preserved");
+        assertTrue(cooldown > 0, "Burning's cooldown must be positive");
+        assertEquals(45, cooldown, "Burning's cooldown is pinned at 45 ticks (2.25 seconds)");
+        assertTrue(json.get("removePrimary").getAsBoolean(),
+                "the JSON must agree with the executor that Nature is consumed");
+        assertTrue(json.get("removeSecondary").getAsBoolean(),
+                "the JSON must agree with the executor that Fire is consumed");
     }
 
     // ------------------------------------------------------------------
@@ -258,7 +252,7 @@ class BurningZombieRegressionTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Burning's direct hit is its balanced 2.5, and its drip is below it")
+    @DisplayName("Burning's direct hit is its balanced 0.75, and its drip stays at 0.75")
     void burningDealsItsBalancedDamage() throws IOException {
         float direct = BurningReaction.INSTANCE.execute(context(ElementIds.NATURE, ElementIds.FIRE))
                 .effects().stream()
@@ -266,7 +260,7 @@ class BurningZombieRegressionTest {
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
 
-        assertEquals(2.5f, direct, 0.001f,
+        assertEquals(0.75f, direct, 0.001f,
                 "Burning's direct hit disagrees with the balance table in ReactionDamageBalanceTest");
 
         String src = Files.readString(executorSrc("BurningReaction"), StandardCharsets.UTF_8);
@@ -274,10 +268,8 @@ class BurningZombieRegressionTest {
         assertTrue(m.find());
         float drip = Float.parseFloat(m.group(1));
 
-        assertTrue(drip < direct,
-                "Burning's per-second drip of " + drip + " is not below its " + direct + " direct hit. A "
-                        + "DoT that out-damages the hit that applied it is a reason never to stop "
-                        + "re-applying it.");
+        assertTrue(drip <= direct,
+                "Burning's per-second drip of " + drip + " must not exceed its " + direct + " direct hit");
     }
 
     @Test

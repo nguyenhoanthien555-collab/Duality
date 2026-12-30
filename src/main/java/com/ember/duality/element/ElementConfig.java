@@ -123,12 +123,12 @@ public final class ElementConfig {
         builder.pop();
 
         builder.push("reaction_effects");
-        steamDamage = builder.defineInRange("steam_damage", 2.5, 0.0, 200.0);
-        collapseDamage = builder.defineInRange("collapse_damage", 6.0, 0.0, 500.0);
-        burningDamage = builder.defineInRange("burning_damage", 2.5, 0.0, 200.0);
-        electroDamage = builder.defineInRange("electro_damage", 3.0, 0.0, 200.0);
-        firestormDamage = builder.defineInRange("firestorm_damage", 3.0, 0.0, 300.0);
-        freezeDuration = builder.defineInRange("freeze_duration_ticks", 60, 1, 1200);
+        steamDamage = builder.defineInRange("steam_damage", 4.0, 0.0, 200.0);
+        collapseDamage = builder.defineInRange("collapse_damage", 4.0, 0.0, 500.0);
+        burningDamage = builder.defineInRange("burning_damage", 0.75, 0.0, 200.0);
+        electroDamage = builder.defineInRange("electro_damage", 1.0, 0.0, 200.0);
+        firestormDamage = builder.defineInRange("firestorm_damage", 0.75, 0.0, 300.0);
+        freezeDuration = builder.defineInRange("freeze_duration_ticks", 35, 1, 1200);
         slowAmount = builder.defineInRange("slow_amount", -0.30, -0.90, 0.0);
         knockbackStrength = builder.defineInRange("knockback_strength", 0.5, 0.0, 5.0);
         builder.pop();

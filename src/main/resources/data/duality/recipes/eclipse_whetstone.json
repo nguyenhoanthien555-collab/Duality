@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    "GSG",
+    " D "
+  ],
+  "key": {
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "G": {
+      "item": "duality:greater_essence"
+    },
+    "S": {
+      "item": "duality:sovereign_scale"
+    }
+  },
+  "result": {
+    "item": "duality:eclipse_whetstone",
+    "count": 1
+  }
+}

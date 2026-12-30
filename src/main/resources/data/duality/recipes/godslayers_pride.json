@@ -1,34 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "LFD",
-    "KAV",
-    "UNU"
+    "AEA",
+    "DWD",
+    " C "
   ],
   "key": {
-    "L": {
-      "item": "duality:light_piece"
+    "A": {
+      "item": "duality:abyssal_ingot"
     },
-    "F": {
-      "item": "duality:eclipse_fragment"
+    "E": {
+      "item": "duality:sovereign_echo_heart"
     },
     "D": {
-      "item": "duality:dark_piece"
+      "item": "duality:dusk_fletching"
     },
-    "K": {
+    "W": {
+      "item": "duality:abyssal_cleaver"
+    },
+    "C": {
       "item": "duality:corrupted_core"
-    },
-    "A": {
-      "item": "duality:artifact_core"
-    },
-    "V": {
-      "item": "duality:divine_core"
-    },
-    "U": {
-      "item": "duality:duality_fragment"
-    },
-    "N": {
-      "item": "minecraft:netherite_ingot"
     }
   },
   "result": {

@@ -26,8 +26,8 @@ public final class PrismReaction implements ReactionExecutor {
 
     public static final PrismReaction INSTANCE = new PrismReaction();
 
-    /** Five seconds to land the follow-up cast before the refraction closes on its own. */
-    private static final int WINDOW_TICKS = 100;
+    /** Three seconds (60t) to land the follow-up cast at 1.20x before the refraction closes. */
+    private static final int WINDOW_TICKS = 60;
 
     private PrismReaction() {}
 

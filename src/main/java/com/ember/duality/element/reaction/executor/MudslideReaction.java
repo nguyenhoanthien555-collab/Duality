@@ -3,6 +3,7 @@ package com.ember.duality.element.reaction.executor;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.effect.ReactionEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -13,25 +14,19 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Mudslide reaction (Earth + Water).
- *
- * <p>The ground under the victim turns to mud: a 45% slow and a jump that no longer clears the
- * ground (Jump at amplifier -5, where vanilla's jumpFromGround adds 0.1 * (amp + 1) = 0.02). The
- * pairing is the joke - Earth plus Water makes the worst of both - and the verb is stealing
- * options rather than dealing damage: no burst, no root, just a target that cannot reposition
- * and cannot hop out.
- *
- * <p>Both Earth and Water are consumed.
+ * Built-in executor for Mudslide reaction (Earth + Water) — Slow & Internal Jump Suppression.
+ * Applies Slowness II and internal jump-lock via {@link ReactionStateManager#startJumpLock}
+ * for 35 ticks (1.75s), avoiding vanilla's buggy negative Jump Boost HUD icon.
+ * Deals 0.0 damage. Both Earth and Water are consumed.
  */
 public final class MudslideReaction implements ReactionExecutor {
 
     public static final MudslideReaction INSTANCE = new MudslideReaction();
 
-    /** Three seconds of wading. */
-    private static final int MUD_TICKS = 60;
-    private static final int SLOW_AMPLIFIER = 2;
-    /** jumpFromGround = 0.42 + 0.1 * (amp + 1) = 0.02 at this amplifier: a two-centimetre hop. */
-    private static final int NO_JUMP_AMPLIFIER = -5;
+    /** 1.75 seconds (35t) of mud drag and jump suppression. */
+    private static final int MUD_TICKS = 35;
+    /** Slowness II (amp 1 = 30% slow). */
+    private static final int SLOW_AMPLIFIER = 1;
 
     private MudslideReaction() {}
 
@@ -43,7 +38,7 @@ public final class MudslideReaction implements ReactionExecutor {
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, MUD_TICKS, SLOW_AMPLIFIER));
-            target.addEffect(new MobEffectInstance(MobEffects.JUMP, MUD_TICKS, NO_JUMP_AMPLIFIER));
+            ReactionStateManager.startJumpLock(target, MUD_TICKS);
         }
 
         List<ReactionEffect> effects = List.of(

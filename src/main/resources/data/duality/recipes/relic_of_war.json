@@ -1,22 +1,18 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " N ",
-    "WRW",
-    " N "
-  ],
-  "key": {
-    "N": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "W": {
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
       "item": "duality:warrior_oath"
     },
-    "R": {
-      "item": "duality:relic_fragment"
+    {
+      "item": "duality:duality_catalyst"
+    },
+    {
+      "item": "duality:nether_soul"
     }
-  },
+  ],
   "result": {
-    "item": "duality:relic_of_war"
+    "item": "duality:relic_of_war",
+    "count": 1
   }
 }

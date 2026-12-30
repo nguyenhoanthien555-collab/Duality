@@ -4,17 +4,33 @@ import com.ember.duality.Duality;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
+import com.ember.duality.item.WeaponStacks;
+import com.ember.duality.item.WeaponTargeting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 
-/** Applies the canonical Fire affliction after a validated Emberheart strike. */
+/**
+ * Emberheart — applies Fire and unleashes <b>Molten Impale</b> on every 3rd hit or direct thrown
+ * impact (+5.0 Fire damage through i-frames + 2.5-block splash ignite).
+ */
 public final class FireTridentAspectBehavior implements TridentAspectBehavior {
 
     public static final FireTridentAspectBehavior INSTANCE = new FireTridentAspectBehavior();
 
     public static final int FIRE_INTENSITY = 1;
     public static final int FIRE_DURATION_TICKS = 100;
+    public static final String MOLTEN_STACK_KEY = "duality_fire_molten";
+    public static final int MOLTEN_HITS = 3;
+    public static final int MOLTEN_WINDOW_TICKS = 200;
+    public static final float MOLTEN_DAMAGE = 5.0f;
+    public static final double MOLTEN_RADIUS = 2.5D;
     public static final ResourceLocation FIRE_TRIDENT_ABILITY_ID =
             new ResourceLocation(Duality.MOD_ID, "primordial_trident_fire");
 
@@ -22,6 +38,7 @@ public final class FireTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        long now = owner.serverLevel().getGameTime();
         ElementAPI.apply(ElementApplication.fromAbility(
                 target,
                 ElementIds.FIRE,
@@ -29,5 +46,35 @@ public final class FireTridentAspectBehavior implements TridentAspectBehavior {
                 FIRE_DURATION_TICKS,
                 owner,
                 FIRE_TRIDENT_ABILITY_ID));
+
+        int stacks = WeaponStacks.stacks(target, MOLTEN_STACK_KEY, owner.getUUID(), now);
+        if (stacks + 1 >= MOLTEN_HITS) {
+            WeaponStacks.clear(target, MOLTEN_STACK_KEY, owner.getUUID());
+            triggerMoltenImpale(owner, target, PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+        } else {
+            WeaponStacks.add(target, MOLTEN_STACK_KEY, owner.getUUID(), now, MOLTEN_HITS, MOLTEN_WINDOW_TICKS);
+        }
+    }
+
+    /** Triggers Molten Impale (+5.0 Fire through i-frames + 2.5-block splash ignite). */
+    public static void triggerMoltenImpale(ServerPlayer owner, LivingEntity target, boolean awakened) {
+        ServerLevel level = owner.serverLevel();
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), MOLTEN_DAMAGE);
+        AABB box = target.getBoundingBox().inflate(MOLTEN_RADIUS);
+        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(owner, e))) {
+            near.setSecondsOnFire(3);
+            if (near != target) {
+                ElementAPI.apply(ElementApplication.fromAbility(
+                        near, ElementIds.FIRE, FIRE_INTENSITY, 60, owner, FIRE_TRIDENT_ABILITY_ID));
+            }
+        }
+        level.sendParticles(ParticleTypes.FLAME,
+                target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                6, 0.4, 0.35, 0.4, 0.06);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 0.9f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + 0.35D, target.getZ(),
+                TridentAspectRegistry.FIRE.accentColor(), TridentImpactVfxPacket.STYLE_MOLTEN, awakened);
     }
 }

@@ -2,7 +2,7 @@
   "primaryElement": "duality:fire",
   "secondaryElement": "duality:water",
   "priority": 180,
-  "cooldownTicks": 25,
+  "cooldownTicks": 40,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

@@ -1,10 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:infernal_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:infernal_sigil"
+    },
+    {
+      "item": "minecraft:magma_block"
+    },
+    {
+      "item": "minecraft:blaze_rod"
+    },
+    {
+      "item": "duality:corrupted_essence"
+    }
   ],
-  "result": { "item": "duality:infernal_ritual", "count": 1 }
+  "result": {
+    "item": "duality:infernal_ritual",
+    "count": 1
+  }
 }

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "duality:lightning_charm",
+    "duality:improved_lightning_charm",
+    "duality:advanced_lightning_charm",
+    "duality:superior_lightning_charm",
+    "duality:masterwork_lightning_charm"
+  ]
+}

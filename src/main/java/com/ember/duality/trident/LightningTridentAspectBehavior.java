@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.WeaponStacks;
 
 /**
@@ -73,15 +74,16 @@ public final class LightningTridentAspectBehavior implements TridentAspectBehavi
 
     private static void staticDischarge(ServerPlayer owner, LivingEntity target) {
         ServerLevel level = owner.serverLevel();
-        // Direct damage with a normal hurt() call: no LightningBolt entity is ever spawned — a real
-        // bolt sets fire, breaks blocks it strikes and converts villagers, none of which a trident
-        // proc is allowed to do. The spark burst carries the identity instead.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), DISCHARGE_DAMAGE)) {
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                    target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
-                    6, 0.3, 0.4, 0.3, 0.12);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.6f, 1.2f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), DISCHARGE_DAMAGE);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
+                6, 0.3, 0.4, 0.3, 0.12);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.6f, 1.2f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.LIGHTNING.accentColor(),
+                TridentImpactVfxPacket.STYLE_PILLAR,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

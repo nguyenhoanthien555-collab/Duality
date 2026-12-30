@@ -5,7 +5,9 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -95,6 +97,38 @@ final class WardenDragonPresentation {
                 dragon.getBbWidth() * 0.4, 0.05);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, centre.x, centre.y, centre.z,
                 1, 0, 0, 0, 0);
+    }
+
+    /** Bounded sculk-crystal shatter burst & sound when sonic poise breaks into WD_HIT_STAGGER. */
+    static void onResonanceShatter(WardenDragonEntity dragon) {
+        ServerLevel level = serverLevel(dragon);
+        if (level == null) {
+            return;
+        }
+        Vec3 centre = dragon.position().add(0.0, dragon.getBbHeight() * 0.45, 0.0);
+        ring(level, ParticleTypes.SCULK_CHARGE_POP, centre, dragon.getBbWidth() * 0.85, RING_POINTS);
+        level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y, centre.z,
+                BURST_COUNT, dragon.getBbWidth() * 0.45, dragon.getBbHeight() * 0.3,
+                dragon.getBbWidth() * 0.45, 0.08);
+        level.sendParticles(ParticleTypes.SONIC_BOOM, centre.x, centre.y, centre.z,
+                1, 0, 0, 0, 0);
+        play(level, centre.x, centre.y, centre.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.65F);
+        play(level, centre.x, centre.y, centre.z, ModSounds.WD_HEAVY_SLAM.get(), 0.75F);
+    }
+
+    /** Bounded feedback when an Eclipse Blade bisects and reflects WD_SONIC_ROAR. */
+    static void onSonicRoarBisected(WardenDragonEntity dragon, LivingEntity defender) {
+        ServerLevel level = serverLevel(dragon);
+        if (level == null) {
+            return;
+        }
+        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(
+                dragon.position(), dragon.getBbHeight(), dragon.yBodyRot);
+        level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, mouth.x, mouth.y, mouth.z,
+                PULSE_COUNT, 0.6, 0.4, 0.6, 0.08);
+        level.sendParticles(ParticleTypes.END_ROD, mouth.x, mouth.y, mouth.z,
+                PULSE_COUNT, 0.5, 0.35, 0.5, 0.06);
+        play(level, mouth.x, mouth.y, mouth.z, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.15F);
     }
 
     private static void telegraph(ServerLevel level, WardenDragonEntity dragon,

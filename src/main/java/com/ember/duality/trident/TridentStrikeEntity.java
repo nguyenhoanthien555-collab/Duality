@@ -175,18 +175,16 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
                 endStrike();
                 return;
             }
-            // The loyalty-III homing, verbatim in shape: rise toward the eye line, damp the old
-            // velocity, add acceleration along the line to the owner. The weapon keeps homing into
-            // the wielder — the inherited vanilla catch (ThrownTrident.tryPickup via playerTouch)
-            // collects it, so there is no separate arrival hand-off here.
+            double loyaltyMult = PrimordialTridentItem.isAwakened(this.tridentStack)
+                    ? PrimordialTridentItem.AWAKENED_LOYALTY_SPEED_MULT : 1.0D;
             this.setNoPhysics(true);
             Vec3 toOwner = owner.getEyePosition().subtract(position());
-            setPosRaw(getX(), getY() + toOwner.y * RETURN_RISE, getZ());
+            setPosRaw(getX(), getY() + toOwner.y * (RETURN_RISE * loyaltyMult), getZ());
             if (level().isClientSide) {
                 this.yOld = getY();
             }
             setDeltaMovement(getDeltaMovement().scale(0.95D)
-                    .add(toOwner.normalize().scale(RETURN_ACCELERATION)));
+                    .add(toOwner.normalize().scale(RETURN_ACCELERATION * loyaltyMult)));
         }
 
         super.tick();
@@ -254,7 +252,10 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         Entity target = result.getEntity();
-        float damage = 8.0F;
+        boolean awakened = PrimordialTridentItem.isAwakened(this.tridentStack);
+        float damage = awakened
+                ? PrimordialTridentItem.AWAKENED_THROWN_DAMAGE
+                : PrimordialTridentItem.BASE_THROWN_DAMAGE;
         if (target instanceof LivingEntity living) {
             damage += EnchantmentHelper.getDamageBonus(this.tridentStack, living.getMobType());
         }
@@ -273,26 +274,37 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
                 EnchantmentHelper.doPostDamageEffects(ownerLiving, living);
             }
             if (ownerEntity instanceof ServerPlayer player && target instanceof LivingEntity living) {
+                TridentAspect aspect = getAspect();
                 TridentAspectBehavior behavior = behavior();
                 if (behavior != null) {
                     behavior.onHit(player, living);
                 }
-                if (level() instanceof ServerLevel serverLevel) {
+                if (aspect != null && TridentAspectRegistry.FIRE.id().equals(aspect.id())) {
+                    FireTridentAspectBehavior.triggerMoltenImpale(player, living, awakened);
+                }
+                if (level() instanceof ServerLevel serverLevel && aspect != null) {
                     double hitY = living.getY() + living.getBbHeight() * 0.5;
-                    TridentAspectVfx.emitImpact(serverLevel, getAspect(),
+                    TridentAspectVfx.emitImpact(serverLevel, aspect,
                             living.getX(), hitY, living.getZ());
-                    // The visceral flesh accent — a tight crit spray marking the pierce. Entity hits
-                    // only (a block hit never reaches onHitEntity), server-side and bounded.
                     TridentAspectVfx.emitFleshImpactAccent(serverLevel,
                             living.getX(), hitY, living.getZ());
+                    byte style = TridentAspectRegistry.LIGHT.id().equals(aspect.id())
+                            || TridentAspectRegistry.LIGHTNING.id().equals(aspect.id())
+                            ? TridentImpactVfxPacket.STYLE_PILLAR
+                            : TridentAspectRegistry.FIRE.id().equals(aspect.id())
+                            ? TridentImpactVfxPacket.STYLE_MOLTEN
+                            : TridentAspectRegistry.WIND.id().equals(aspect.id())
+                            ? TridentImpactVfxPacket.STYLE_UPDRAFT
+                            : TridentImpactVfxPacket.STYLE_RING;
+                    TridentImpactVfxPacket.send(serverLevel, living.getX(), hitY, living.getZ(),
+                            aspect.accentColor(), style, awakened);
                 }
             }
         }
 
         setDeltaMovement(getDeltaMovement().multiply(-0.01D, -0.1D, -0.01D));
         playSound(sound, 1.0F, 1.0F);
-        // The crisp flesh layer (sharp crit transient + slicing sweep + meaty body, composed in
-        // sounds.json) at near-full volume, so the pierce reads sharp on top of the vanilla trident body.
+        playLocal(ModSounds.TRIDENT_IMPALE.get(), 0.95f, awakened ? 1.12f : 1.0f);
         playLocal(ModSounds.TRIDENT_IMPACT.get(), 0.9f, 1.05f);
         triggerAnim("main", TRIGGER_IMPACT);
     }

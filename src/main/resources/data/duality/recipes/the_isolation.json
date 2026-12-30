@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" S ", "CBC", "   "],
+  "pattern": [
+    " S ",
+    "CBC"
+  ],
   "key": {
-    "S": { "item": "duality:shadow_fragment" },
-    "C": { "item": "duality:artifact_core" },
-    "B": { "item": "minecraft:book" }
+    "S": {
+      "item": "duality:shadow_fragment"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    },
+    "B": {
+      "item": "minecraft:book"
+    }
   },
-  "result": { "item": "duality:the_isolation", "count": 1 }
+  "result": {
+    "item": "duality:the_isolation",
+    "count": 1
+  }
 }

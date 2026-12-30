@@ -63,7 +63,11 @@ class MatrixClosingQuartetTest {
             assertTrue(result.consumeSecondary(), id + ": the secondary aura must be consumed");
             assertFalse(result.cancelIncoming(), id + " must not cancel the incoming application");
 
-            float expected = "superconductor".equals(id) || "galvanic_growth".equals(id) ? 2.0f : 0.0f;
+            float expected = switch (id) {
+                case "superconductor" -> 1.5f;
+                case "galvanic_growth" -> 1.0f;
+                default -> 0.0f;
+            };
             assertEquals(expected, damageOf(result), 0.001f,
                     id + " direct damage must stay at its pinned figure");
 
@@ -86,8 +90,8 @@ class MatrixClosingQuartetTest {
         String src = executorSrc("PrismReaction");
         assertTrue(src.contains("ReactionStateManager.startPrismWindow(target, WINDOW_TICKS)"),
                 "Prism's entire payoff is the window; it must be opened with its pinned duration");
-        assertEquals(100, intConstant(src, "WINDOW_TICKS"),
-                "five seconds to land the follow-up cast");
+        assertEquals(60, intConstant(src, "WINDOW_TICKS"),
+                "three seconds (60t) to land the follow-up cast at 1.20x");
 
         String manager = source(STATE_MANAGER_SRC);
         String start = method(manager, "startPrismWindow(");
@@ -172,9 +176,8 @@ class MatrixClosingQuartetTest {
                 "the battery must actually be added to the level");
         assertFalse(src.contains("ReactionSplash.splash"),
                 "the instant chain is gone - the battery's delayed discharge is the chain now");
-        assertEquals(2.0f, constant(src, "ZAP_DAMAGE"), 0.001f,
-                "the direct hit keeps the same figure the balance table pins at the chip floor, and "
-                        + "the battery's chain deals the same number");
+        assertEquals(1.0f, constant(src, "ZAP_DAMAGE"), 0.001f,
+                "the direct hit keeps 1.0f while the Spore Battery discharges 1.5f after 40t");
         assertFalse(src.contains("TODO"),
                 "the entity shape is shipped, not promised");
     }

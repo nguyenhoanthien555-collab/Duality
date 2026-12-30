@@ -7,11 +7,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.player.Player;
 
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 
 /**
  * Dawnpiercer, the seventh Aspect: clarity that refuses to bargain with the dark.
@@ -57,17 +59,17 @@ public final class LightTridentAspectBehavior implements TridentAspectBehavior {
             return;
         }
 
-        // The corruption read happens BEFORE the Light application, so the verdict is gated on the
-        // foe's state at the moment of the strike — before this strike's own element, or any
-        // reaction it publishes, can consume or alter it.
-        boolean corrupted = ElementAPI.hasElement(target, ElementIds.DARKNESS);
+        // v3.0.0: Verdict triggers against LIGHT, DARKNESS, or Undead targets (read before applying).
+        boolean verdictTarget = ElementAPI.hasElement(target, ElementIds.DARKNESS)
+                || ElementAPI.hasElement(target, ElementIds.LIGHT)
+                || target.getMobType() == MobType.UNDEAD;
 
         // Light, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
                 target, ElementIds.LIGHT, LIGHT_INTENSITY, LIGHT_DURATION_TICKS,
                 owner, LIGHT_TRIDENT_ABILITY_ID));
 
-        if (corrupted) {
+        if (verdictTarget) {
             verdict(owner, target);
         }
     }
@@ -78,14 +80,16 @@ public final class LightTridentAspectBehavior implements TridentAspectBehavior {
 
     private static void verdict(ServerPlayer owner, LivingEntity target) {
         ServerLevel level = owner.serverLevel();
-        // Direct damage with a normal hurt() call: the verdict is clarity applied to one body —
-        // no cleanse, no heal, no protection, no area, nothing spawned.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), VERDICT_DAMAGE)) {
-            level.sendParticles(ParticleTypes.END_ROD,
-                    target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
-                    6, 0.2, 0.3, 0.2, 0.06);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5f, 1.5f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), VERDICT_DAMAGE);
+        level.sendParticles(ParticleTypes.END_ROD,
+                target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
+                6, 0.2, 0.3, 0.2, 0.06);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5f, 1.5f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.LIGHT.accentColor(),
+                TridentImpactVfxPacket.STYLE_PILLAR,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

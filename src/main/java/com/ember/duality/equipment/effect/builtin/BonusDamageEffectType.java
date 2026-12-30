@@ -1,6 +1,8 @@
 package com.ember.duality.equipment.effect.builtin;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
 import com.ember.duality.equipment.effect.EffectParams;
 import com.ember.duality.equipment.effect.EquipmentEffect;
 import com.ember.duality.equipment.effect.EquipmentEffectContext;
@@ -58,6 +60,21 @@ public final class BonusDamageEffectType implements EquipmentEffectType {
             default -> sources.magic();
         };
         target.hurt(source, amount);
+        ResourceLocation element = params.getId("element");
+        if (element != null) {
+            ElementAPI.addElement(target, element, params.getInt("element_duration", 60),
+                    params.getInt("element_intensity", 1),
+                    AfflictionSource.itemEffect(context.wearer().getUUID(), context.sourceItemId()));
+        }
+        String sourceToken = params.getString("source", "magic").toLowerCase(Locale.ROOT);
+        String particle = params.getString("particle", switch (sourceToken) {
+            case "lightning" -> "spark";
+            case "generic" -> "crit";
+            default -> "light";
+        });
+        String sound = params.getString("sound", "lightning".equals(sourceToken) ? "thunder" : "chime");
+        EffectFeedback.subtlePip(context.level(), target, particle, sound,
+                "bonus:" + context.sourceItemId(), 20);
         return true;
     }
 

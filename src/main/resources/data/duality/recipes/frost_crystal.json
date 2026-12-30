@@ -1,19 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " I ",
-    "IAI",
-    " I "
+    "BPB",
+    "PAP",
+    "BPB"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:packed_ice"
+    "B": {
+      "item": "minecraft:blue_ice"
+    },
+    "P": {
+      "item": "duality:prismatic_gem"
     },
     "A": {
       "item": "duality:artifact_core"
     }
   },
   "result": {
-    "item": "duality:frost_crystal"
+    "item": "duality:frost_crystal",
+    "count": 1
   }
 }

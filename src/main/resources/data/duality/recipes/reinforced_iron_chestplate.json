@@ -1,16 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GAG",
-    "GGG",
-    "GGG"
+    " I ",
+    "IAI",
+    "IC "
   ],
   "key": {
-    "G": {
-      "item": "minecraft:iron_block"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "A": {
-      "item": "duality:gilded_chestplate"
+      "item": "minecraft:iron_chestplate"
+    },
+    "C": {
+      "item": "duality:artifact_core"
     }
   },
   "result": {

@@ -30,7 +30,7 @@ public final class UmbralMawReaction implements ReactionExecutor {
 
     private static final double MAW_RADIUS = 4.0;
     private static final int MAW_TARGETS = 3;
-    private static final int BLIND_TICKS = 40;
+    private static final int BLIND_TICKS = 30;
 
     private UmbralMawReaction() {}
 

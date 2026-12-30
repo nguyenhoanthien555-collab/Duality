@@ -4,8 +4,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.Event;
 
 /**
- * Events for artifact/relic lifecycle.
+ * Legacy event container retained for source compatibility. Active lifecycle dispatch runs through
+ * {@link com.ember.duality.equipment.EquipmentEffectEngine} and {@code CuriosPoller}.
  */
+@Deprecated(forRemoval = true)
 public final class ArtifactEvents {
 
     private ArtifactEvents() {}

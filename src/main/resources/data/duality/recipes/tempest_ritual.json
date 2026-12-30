@@ -1,10 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:tempest_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:tempest_sigil"
+    },
+    {
+      "item": "minecraft:phantom_membrane"
+    },
+    {
+      "item": "duality:aetheric_weave"
+    },
+    {
+      "item": "duality:astral_prism"
+    }
   ],
-  "result": { "item": "duality:tempest_ritual", "count": 1 }
+  "result": {
+    "item": "duality:tempest_ritual",
+    "count": 1
+  }
 }

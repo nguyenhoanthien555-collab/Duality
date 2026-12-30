@@ -163,6 +163,32 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> DEPTHS_ROOM_CLEAR = register("depths_room_clear");
     public static final RegistryObject<SoundEvent> DEPTHS_ARENA_ENTER = register("depths_arena_enter");
 
+    // v3.0.0 Eclipse Blade Martial Arts — custom mono 44.1 kHz Ogg Vorbis SFX
+    public static final RegistryObject<SoundEvent> ECLIPSE_QI_CHARGE = register("eclipse_qi_charge");
+    public static final RegistryObject<SoundEvent> ECLIPSE_PERFECT_PING = register("eclipse_perfect_ping");
+    public static final RegistryObject<SoundEvent> ECLIPSE_PARRY = register("eclipse_parry");
+    public static final RegistryObject<SoundEvent> ECLIPSE_DASH = register("eclipse_dash");
+    public static final RegistryObject<SoundEvent> ECLIPSE_WAVE = register("eclipse_wave");
+    public static final RegistryObject<SoundEvent> ECLIPSE_SHEATHE_POP = register("eclipse_sheathe_pop");
+
+    // v3.0.0 Faction Weapons Active/Impact — custom mono 44.1 kHz Ogg Vorbis SFX
+    public static final RegistryObject<SoundEvent> GODSLAYER_CLEAVE = register("godslayer_cleave");
+    public static final RegistryObject<SoundEvent> GODSLAYER_HIT = register("godslayer_hit");
+    public static final RegistryObject<SoundEvent> AEGIS_SLAM = register("aegis_slam");
+    public static final RegistryObject<SoundEvent> THUNDERHEART_SLAM = register("thunderheart_slam");
+    public static final RegistryObject<SoundEvent> BLOODFIRE_OVERDRIVE = register("bloodfire_overdrive");
+    public static final RegistryObject<SoundEvent> STORMCHAIN_ARC = register("stormchain_arc");
+    public static final RegistryObject<SoundEvent> ASTRAL_LUNGE = register("astral_lunge");
+    public static final RegistryObject<SoundEvent> LEVIATHAN_RIPTIDE = register("leviathan_riptide");
+    public static final RegistryObject<SoundEvent> UMBRAL_BLINK = register("umbral_blink");
+    public static final RegistryObject<SoundEvent> SOULREAPER_ARC = register("soulreaper_arc");
+    public static final RegistryObject<SoundEvent> ABYSSAL_SUNDER = register("abyssal_sunder");
+    public static final RegistryObject<SoundEvent> EVERGUARD_RALLY = register("everguard_rally");
+
+    // v3.0.0 Primordial Trident — custom mono 44.1 kHz Ogg Vorbis SFX
+    public static final RegistryObject<SoundEvent> TRIDENT_THROW = register("trident_throw");
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPALE = register("trident_impale");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

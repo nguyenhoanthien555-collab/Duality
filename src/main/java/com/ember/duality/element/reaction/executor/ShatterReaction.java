@@ -1,5 +1,6 @@
 package com.ember.duality.element.reaction.executor;
 
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -14,23 +15,22 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Shatter reaction (Ice + Earth).
- * Shatters frozen ice structures for heavy impact damage ({@value #SHATTER_DAMAGE}).
- * When breaking a Frozen target, clears the Frozen state and applies a brief poise stagger
- * (Slowness, Weakness, and micro-knockback). Both Ice and Earth are consumed.
+ * Built-in executor for Shatter reaction (Ice + Earth) — Frozen-break combo burst.
+ * Deals {@value #SHATTER_DAMAGE} bonus impact damage; when breaking a Frozen target, clears
+ * the Frozen state and applies 1.0s (20t) Slowness I and radial micro-knockback.
+ * Both Ice and Earth are consumed.
  */
 public final class ShatterReaction implements ReactionExecutor {
 
     public static final ShatterReaction INSTANCE = new ShatterReaction();
 
     /**
-     * The Shatter payoff, in physical damage. Single source of truth: the physical-attack Shatter path
-     * in {@code ReactionStateManager.triggerShatter} deals this same number, so the named payoff is one
-     * value defined once here.
+     * Single source of truth for the Shatter bonus burst, shared with
+     * {@code ReactionStateManager.onPhysicalShatterHurt} and {@code triggerShatter}.
      */
-    public static final float SHATTER_DAMAGE = 5.0f;
+    public static final float SHATTER_DAMAGE = 4.5f;
 
-    private static final int STAGGER_TICKS = 30;
+    private static final int STAGGER_TICKS = 20;
     private static final double STAGGER_KNOCKBACK = 0.25;
 
     private ShatterReaction() {}
@@ -43,8 +43,7 @@ public final class ShatterReaction implements ReactionExecutor {
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide() && ReactionStateManager.isFrozen(target)) {
             ReactionStateManager.stopFrozen(target);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STAGGER_TICKS, 1));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, STAGGER_TICKS, 0));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STAGGER_TICKS, 0));
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             double dx = author != null ? author.getX() - target.getX() : 1.0;
             double dz = author != null ? author.getZ() - target.getZ() : 0.0;
@@ -59,7 +58,7 @@ public final class ShatterReaction implements ReactionExecutor {
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(SHATTER_DAMAGE),
+                ReactionEffects.damage(ElementIds.ICE, SHATTER_DAMAGE),
                 ReactionEffects.metadata("shatter", true)
         );
 

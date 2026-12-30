@@ -169,7 +169,8 @@ class EclipseBladeAssetsAndStateTest {
                 "item", "EclipseBladeItem.java"), StandardCharsets.UTF_8);
         assertTrue(itemSrc.contains("implements GeoItem"), "EclipseBladeItem must implement GeoItem");
         assertTrue(itemSrc.contains("EclipseBladeItemRenderer"), "initializeClient must wire EclipseBladeItemRenderer");
-        assertTrue(itemSrc.contains("e.invulnerableTime = 0;"), "Burst must bypass hurtTime so 5th-hit combos deal full damage");
+        assertTrue(itemSrc.contains("DualityDamageTypes.through(e, physSource, physPart)"),
+                "Burst must bypass hurtTime via DualityDamageTypes.through so combos deal full damage safely");
         assertTrue(itemSrc.contains("new EclipseBurstVfxPacket("), "Burst must send EclipseBurstVfxPacket");
     }
 }

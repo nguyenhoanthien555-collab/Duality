@@ -54,6 +54,15 @@ public final class DamageScaleEffectType implements EquipmentEffectType {
         }
         damage.multiply(factor);
         damage.add(flat);
+        boolean incoming = damage.isIncoming();
+        net.minecraft.world.entity.Entity at = incoming || context.target() == null
+                ? context.wearer()
+                : context.target();
+        boolean harmful = incoming ? (factor > 1.0f || flat > 0.0f) : (factor < 1.0f || flat < 0.0f);
+        String particle = params.getString("particle", incoming ? (harmful ? "smoke" : "light") : "crit");
+        String sound = params.getString("sound", incoming && !harmful ? "shield" : "default");
+        EffectFeedback.subtlePip(context.level(), at, particle, sound,
+                "scale:" + context.sourceItemId(), 25);
         return true;
     }
 

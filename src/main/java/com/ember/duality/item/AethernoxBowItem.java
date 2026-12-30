@@ -355,8 +355,8 @@ public class AethernoxBowItem extends BowItem {
     /** The two currencies. Every state trades in these; none of them has a third of its own. */
     private static final String MARK_LIGHT = "duality_light_chain";
     private static final String MARK_VOID = "duality_void_mark";
+    private static final String KEY_MARKS_BY_OWNER = "duality_aethernox_marks_by_owner";
     private static final String KEY_EXPIRE = "_expire";
-    private static final String KEY_OWNER = "_owner";
 
     /**
      * The three release profiles, each carrying its own charged shot. Wider than {@link DualityState},
@@ -832,7 +832,7 @@ public class AethernoxBowItem extends BowItem {
         int marks = getMark(target, player, MARK_LIGHT);
         if (marks > 0) {
             event.setAmount(event.getAmount() * (1.0f + marks * JUDGEMENT_PER_MARK));
-            clearMark(target, MARK_LIGHT);
+            clearMark(target, player, MARK_LIGHT);
             target.removeEffect(MobEffects.GLOWING);
         }
 
@@ -915,7 +915,7 @@ public class AethernoxBowItem extends BowItem {
         float missing = 1.0f - target.getHealth() / Math.max(1.0f, target.getMaxHealth());
         float amount = EXECUTION_PER_MARK * stacks * (1.0f + EXECUTION_MISSING_HEALTH_SCALE * missing);
 
-        clearMark(target, MARK_VOID);
+        clearMark(target, player, MARK_VOID);
         target.removeEffect(MobEffects.DARKNESS);
         if (target.level() instanceof ServerLevel serverLevel) {
             double midY = target.getY() + target.getBbHeight() * 0.55;
@@ -956,8 +956,8 @@ public class AethernoxBowItem extends BowItem {
             float collapse = RECONCILE_PER_MARK * total
                     * (RECONCILE_FLOOR + (1.0f - RECONCILE_FLOOR) * evenness);
 
-            clearMark(target, MARK_LIGHT);
-            clearMark(target, MARK_VOID);
+            clearMark(target, player, MARK_LIGHT);
+            clearMark(target, player, MARK_VOID);
             target.removeEffect(MobEffects.GLOWING);
             target.removeEffect(MobEffects.DARKNESS);
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1, false, false));
@@ -981,7 +981,13 @@ public class AethernoxBowItem extends BowItem {
         }
 
         event.setAmount(event.getAmount() * EQUILIBRIUM_UNMARKED_MULT);
-        addMark(target, player, light > 0 ? MARK_VOID : MARK_LIGHT, MARK_DURATION, MAX_MARKS);
+        String seeded = light > 0 ? MARK_VOID : MARK_LIGHT;
+        addMark(target, player, seeded, MARK_DURATION, MAX_MARKS);
+        if (MARK_LIGHT.equals(seeded)) {
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, MARK_DURATION, 0, false, false));
+        } else {
+            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
+        }
         if (target.level() instanceof ServerLevel serverLevel) {
             double midY = target.getY() + target.getBbHeight() * 0.55;
             sendVfx(serverLevel, target.getX(), midY, target.getZ(),
@@ -1256,37 +1262,54 @@ public class AethernoxBowItem extends BowItem {
     // ═══════════════════════════════════════════
 
     /**
-     * Reads a mark — but only the caller's own, and only while it is still live.
-     *
-     * <p>Two things the old reader did not do. It ignored the expiry entirely, since only {@code addMark}
-     * ever looked at it, so a mark stayed spendable indefinitely as long as nothing tried to stack it
-     * again. And it had no notion of who placed it, so on a shared target one player's bolts armed
-     * another player's charged skill. The owner is stored beside the count, and because a foreign mark
-     * reads as zero the count resets by itself when the mark changes hands.
+     * Reads a mark strictly scoped to {@code owner}'s UUID inside {@value #KEY_MARKS_BY_OWNER}
+     * so multiple archers never overwrite each other's stacks on a shared target.
      */
     private static int getMark(LivingEntity e, Player owner, String key) {
         CompoundTag data = e.getPersistentData();
-        if (e.level().getGameTime() >= data.getLong(key + KEY_EXPIRE)) return 0;
-        if (!data.hasUUID(key + KEY_OWNER)) return 0;
-        return data.getUUID(key + KEY_OWNER).equals(owner.getUUID()) ? data.getInt(key) : 0;
+        if (!data.contains(KEY_MARKS_BY_OWNER, 10)) return 0;
+        CompoundTag byOwner = data.getCompound(KEY_MARKS_BY_OWNER);
+        String ownerKey = owner.getUUID().toString();
+        if (!byOwner.contains(ownerKey, 10)) return 0;
+        CompoundTag entry = byOwner.getCompound(ownerKey);
+        if (e.level().getGameTime() >= entry.getLong(key + KEY_EXPIRE)) return 0;
+        return entry.getInt(key);
     }
 
     private static void setMark(LivingEntity e, Player owner, String key, int value, int duration) {
         CompoundTag data = e.getPersistentData();
-        data.putInt(key, value);
-        data.putUUID(key + KEY_OWNER, owner.getUUID());
-        data.putLong(key + KEY_EXPIRE, e.level().getGameTime() + duration);
+        CompoundTag byOwner = data.getCompound(KEY_MARKS_BY_OWNER);
+        String ownerKey = owner.getUUID().toString();
+        CompoundTag entry = byOwner.getCompound(ownerKey);
+        entry.putInt(key, value);
+        entry.putLong(key + KEY_EXPIRE, e.level().getGameTime() + duration);
+        byOwner.put(ownerKey, entry);
+        data.put(KEY_MARKS_BY_OWNER, byOwner);
     }
 
     private static void addMark(LivingEntity e, Player owner, String key, int duration, int max) {
         setMark(e, owner, key, Math.min(getMark(e, owner, key) + 1, max), duration);
     }
 
-    private static void clearMark(LivingEntity e, String key) {
+    private static void clearMark(LivingEntity e, Player owner, String key) {
         CompoundTag data = e.getPersistentData();
-        data.remove(key);
-        data.remove(key + KEY_EXPIRE);
-        data.remove(key + KEY_OWNER);
+        if (!data.contains(KEY_MARKS_BY_OWNER, 10)) return;
+        CompoundTag byOwner = data.getCompound(KEY_MARKS_BY_OWNER);
+        String ownerKey = owner.getUUID().toString();
+        if (!byOwner.contains(ownerKey, 10)) return;
+        CompoundTag entry = byOwner.getCompound(ownerKey);
+        entry.remove(key);
+        entry.remove(key + KEY_EXPIRE);
+        if (entry.isEmpty()) {
+            byOwner.remove(ownerKey);
+        } else {
+            byOwner.put(ownerKey, entry);
+        }
+        if (byOwner.isEmpty()) {
+            data.remove(KEY_MARKS_BY_OWNER);
+        } else {
+            data.put(KEY_MARKS_BY_OWNER, byOwner);
+        }
     }
 
     // ═══════════════════════════════════════════

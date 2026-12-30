@@ -51,14 +51,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DualityArmorLadderTest {
 
-    /** Layer 1's material per tier, and the vanilla armour each is built on top of. */
-    private static final Map<String, String> LAYER_ONE_BLOCK = Map.of(
-            "gilded", "minecraft:gold_block",
-            "reinforced_iron", "minecraft:iron_block",
-            "reinforced_diamond", "minecraft:diamond_block");
+    /** Layer 1's material per tier, and the vanilla/prior armour each is built on top of. */
+    private static final Map<String, String> LAYER_ONE_MATERIAL = Map.of(
+            "gilded", "minecraft:gold_ingot",
+            "reinforced_iron", "minecraft:iron_ingot",
+            "reinforced_diamond", "minecraft:diamond");
 
-    /** The spec's stated cost of a full Layer 1 set, in blocks. */
-    private static final int LAYER_ONE_BLOCKS_PER_SET = 24;
+    /** Optional secondary catalyst added once per piece in each Layer 1 tier (v3.0.0 Pillar 4.3). */
+    private static final Map<String, String> LAYER_ONE_CATALYST = Map.of(
+            "gilded", "duality:light_piece",
+            "reinforced_iron", "duality:artifact_core",
+            "reinforced_diamond", "duality:titanium_plate");
+
+    /** The v3.0.0 Pillar 4.3 cost of a full Layer 1 set, in ingots/gems (4 per piece). */
+    private static final int LAYER_ONE_MATERIALS_PER_SET = 16;
 
     /**
      * What each tier's recipe upgrades. Netherite is absent because it is a smithing transform, checked
@@ -66,7 +72,7 @@ class DualityArmorLadderTest {
      */
     private static final Map<String, String> UPGRADES_FROM = Map.of(
             "gilded", "minecraft:golden_",
-            "reinforced_iron", "duality:gilded_",
+            "reinforced_iron", "minecraft:iron_",
             "reinforced_diamond", "duality:reinforced_iron_",
             "celestial", "duality:reinforced_netherite_",
             "equilibrium", "duality:reinforced_netherite_",
@@ -287,21 +293,25 @@ class DualityArmorLadderTest {
     }
 
     @Test
-    @DisplayName("Layer 1 is bought with blocks, and netherite keeps vanilla's smithing economy")
+    @DisplayName("Layer 1 uses ingots/gems plus a tier catalyst, and netherite keeps vanilla's smithing economy")
     void layerOneUsesBlocksAndNetheriteUsesSmithing() throws IOException {
-        for (Map.Entry<String, String> entry : LAYER_ONE_BLOCK.entrySet()) {
+        for (Map.Entry<String, String> entry : LAYER_ONE_MATERIAL.entrySet()) {
+            String tier = entry.getKey();
+            String catalyst = LAYER_ONE_CATALYST.get(tier);
             int total = 0;
             for (String piece : ArmorTierSource.PIECES) {
-                JsonObject recipe = recipeFor(entry.getKey() + "_" + piece);
+                JsonObject recipe = recipeFor(tier + "_" + piece);
                 assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString(),
-                        entry.getKey() + "_" + piece + " should be a bench recipe");
+                        tier + "_" + piece + " should be a bench recipe");
                 int count = patternCount(recipe, entry.getValue());
-                assertTrue(count > 0, entry.getKey() + "_" + piece + " does not consume "
-                        + entry.getValue() + ", which is the tier's stated material");
+                assertEquals(4, count, tier + "_" + piece + " should consume 4 "
+                        + entry.getValue() + " (v3.0.0 Pillar 4.3)");
+                assertEquals(1, patternCount(recipe, catalyst), tier + "_" + piece
+                        + " should consume 1 " + catalyst + " (v3.0.0 Pillar 4.3)");
                 total += count;
             }
-            assertEquals(LAYER_ONE_BLOCKS_PER_SET, total, "A full " + entry.getKey() + " set should cost "
-                    + LAYER_ONE_BLOCKS_PER_SET + " " + entry.getValue() + " across its four pieces");
+            assertEquals(LAYER_ONE_MATERIALS_PER_SET, total, "A full " + tier + " set should cost "
+                    + LAYER_ONE_MATERIALS_PER_SET + " " + entry.getValue() + " across its four pieces");
         }
 
         for (String piece : ArmorTierSource.PIECES) {

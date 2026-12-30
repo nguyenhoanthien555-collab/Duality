@@ -32,12 +32,20 @@ public final class BuiltinEquipmentEffects {
         EquipmentEffectTypeRegistry.register(ThresholdWardEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(ManaRestoreEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(ApplyElementEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(MaxManaBonusEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(DebuffDurationBonusEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(CooldownReductionEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ArmorPierceEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(AmbientSparkleEffectType.INSTANCE);
 
         EquipmentConditionRegistry.register(ChanceCondition.INSTANCE);
         EquipmentConditionRegistry.register(MobTypeCondition.INSTANCE);
         EquipmentConditionRegistry.register(StateActiveCondition.INSTANCE);
         EquipmentConditionRegistry.register(HealthBelowCondition.INSTANCE);
         EquipmentConditionRegistry.register(TargetHealthCondition.INSTANCE);
+        EquipmentConditionRegistry.register(HostileAttackerCondition.INSTANCE);
+        EquipmentConditionRegistry.register(SonicOrBossDamageCondition.INSTANCE);
+        EquipmentConditionRegistry.register(TargetHasEffectCondition.INSTANCE);
 
         Duality.LOGGER.debug("BuiltinEquipmentEffects: {} effect types, {} conditions",
                 EquipmentEffectTypeRegistry.size(), EquipmentConditionRegistry.size());

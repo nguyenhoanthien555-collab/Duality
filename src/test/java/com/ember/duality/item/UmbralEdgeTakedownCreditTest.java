@@ -75,11 +75,11 @@ class UmbralEdgeTakedownCreditTest {
 
         int mark = source.indexOf("WeaponStacks.add(target, KEY_MARK, player.getUUID(), now, 1, RECENT_TICKS)");
         int alive = source.indexOf("if (!target.isAlive()) return super.hurtEnemy(");
-        int cooldown = source.indexOf("if (!WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS))");
+        int cooldown = source.indexOf("if (!guaranteed && !WeaponStacks.ready(player, KEY_COOLDOWN, now, COOLDOWN_TICKS))");
 
         assertTrue(mark > 0, "hurtEnemy no longer marks the target");
         assertTrue(alive > 0, "hurtEnemy no longer skips the strike on a dead target");
-        assertTrue(cooldown > 0, "The strike's cooldown gate is gone");
+        assertTrue(cooldown > 0, "The strike's cooldown gate (with Phantom Blink guaranteed check) is gone");
         assertTrue(mark < alive && mark < cooldown,
                 "The mark moved below one of the strike's own gates. It is not part of the strike -- a wielder "
                         + "whose killing blow lands while the strike is cooling has still earned their takedown");

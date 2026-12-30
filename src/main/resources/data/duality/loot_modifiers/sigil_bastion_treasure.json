@@ -14,8 +14,6 @@
     "duality:storm_sigil",
     "duality:frost_sigil",
     "duality:seismic_sigil",
-    "duality:tempest_sigil",
-    "duality:solar_sigil",
-    "duality:abyssal_sigil"
+    "duality:tempest_sigil"
   ]
 }

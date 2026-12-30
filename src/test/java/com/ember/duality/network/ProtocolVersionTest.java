@@ -24,8 +24,8 @@ class ProtocolVersionTest {
     private static final Path MOD_NETWORK =
             Path.of("src", "main", "java", "com", "ember", "duality", "network", "ModNetwork.java");
 
-    /** Registrations after removing 3 dead element packets and appending EclipseBurstVfxPacket + AethernoxVfxPacket. */
-    private static final int EXPECTED_PACKET_COUNT = 28;
+    /** Registrations after removing 3 dead element packets and appending v2/v3 VFX & martial sync packets. */
+    private static final int EXPECTED_PACKET_COUNT = 32;
 
     private static String source() {
         assertTrue(Files.isRegularFile(MOD_NETWORK),
@@ -46,11 +46,11 @@ class ProtocolVersionTest {
     }
 
     @Test
-    @DisplayName("The protocol version is 17")
-    void protocolVersionIsSeventeen() {
-        assertTrue(source().contains("PROTOCOL_VERSION = \"17\""),
-                "ModNetwork must declare protocol version 17");
-        assertFalse(source().contains("PROTOCOL_VERSION = \"16\""));
+    @DisplayName("The protocol version is 18")
+    void protocolVersionIsEighteen() {
+        assertTrue(source().contains("PROTOCOL_VERSION = \"18\""),
+                "ModNetwork must declare protocol version 18");
+        assertFalse(source().contains("PROTOCOL_VERSION = \"17\""));
     }
 
     @Test

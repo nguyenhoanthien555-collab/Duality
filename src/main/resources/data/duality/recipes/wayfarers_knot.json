@@ -6,10 +6,21 @@
     " S "
   ],
   "key": {
-    "S": { "item": "minecraft:string" },
-    "L": { "item": "duality:light_piece" },
-    "F": { "item": "duality:relic_fragment" },
-    "D": { "item": "duality:dark_piece" }
+    "S": {
+      "item": "minecraft:string"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "F": {
+      "item": "duality:artifact_core"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    }
   },
-  "result": { "item": "duality:wayfarers_knot", "count": 1 }
+  "result": {
+    "item": "duality:wayfarers_knot",
+    "count": 1
+  }
 }

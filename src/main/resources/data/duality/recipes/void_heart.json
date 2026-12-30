@@ -1,22 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " O ",
-    "OAS",
-    " O "
+    "VCV",
+    "SXS",
+    "VCV"
   ],
   "key": {
-    "O": {
-      "item": "minecraft:obsidian"
+    "V": {
+      "item": "duality:void_shard"
     },
-    "A": {
-      "item": "duality:artifact_core"
+    "C": {
+      "item": "duality:corrupted_core"
     },
     "S": {
       "item": "duality:shadow_fragment"
+    },
+    "X": {
+      "item": "duality:duality_catalyst"
     }
   },
   "result": {
-    "item": "duality:void_heart"
+    "item": "duality:void_heart",
+    "count": 1
   }
 }

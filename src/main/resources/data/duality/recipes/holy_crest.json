@@ -1,22 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " Q ",
-    "QAH",
-    " Q "
+    "CBC",
+    "BXB",
+    "CBC"
   ],
   "key": {
-    "Q": {
-      "item": "minecraft:quartz"
+    "C": {
+      "item": "duality:celestial_ingot"
     },
-    "A": {
+    "B": {
+      "item": "duality:blessed_essence"
+    },
+    "X": {
       "item": "duality:artifact_core"
-    },
-    "H": {
-      "item": "duality:holy_emblem"
     }
   },
   "result": {
-    "item": "duality:holy_crest"
+    "item": "duality:holy_crest",
+    "count": 1
   }
 }

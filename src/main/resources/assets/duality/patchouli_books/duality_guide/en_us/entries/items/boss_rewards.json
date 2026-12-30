@@ -42,6 +42,16 @@
       "type": "patchouli:text",
       "title": "The Rest Of The Payout",
       "text": "Unique materials are only one part of what a boss owes you. The first kill of a type writes a Chronicle entry, every kill after the first pays repeatable materials, and the tenth is recorded as well.$(br2)Those numbers live with the bosses themselves rather than here — see $(l)Bosses & Encounters$() in the World chapter for the full ledger, including what counts as a boss in the first place."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Warden Dragon Rewards",
+      "text": "The $(d)Warden Dragon$() adds three exclusive Sovereign drops in $(6)v3.0.0$():$(br2)$(li)$(d)Sovereign Echo Heart$() — Mythic core for Eclipse Stage III & Aethernox Stage III.$(li)$(d)Sovereign Scale$() — Forges Awakened Tridents, Faction ascensions, and the Eclipse Whetstone.$(li)$(d)Sovereign Resonance Relic$() — First-kill relic: $(o)+12%$() Universal Damage, $(o)-25%$() Sonic & Boss damage taken, and a knockback + $(o)+8 Absorption$() ward below 40% HP."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Faction Skills & Tridents",
+      "text": "$(l)11 Faction Weapons$() now carry dedicated active skills: $(o)Godslayer's Pride, Voidforged Aegis, Thunderheart, Bloodfire Reaver, Stormchain, Astral Fang, Leviathan's Fang, Umbral Edge, Soulreaper, Abyssal Cleaver$() and $(o)Everguard$().$(br2)All nine $(l)Awakened Elemental Tridents$() (Tideborn, Emberheart, Worldshard, Stormcall, Frostveil, Verdant, Dawnpiercer, Voidreaver, Skydancer) ascend using $(d)Sovereign Scales$()."
     }
   ]
 }

@@ -286,10 +286,12 @@ class WardenDragonBossContractTest {
                 .getAsJsonObject();
         assertEquals("minecraft:entity", root.get("type").getAsString());
         String json = root.toString();
+        assertTrue(json.contains("duality:sovereign_echo_heart"));
+        assertTrue(json.contains("duality:sovereign_scale"));
+        assertTrue(json.contains("duality:sovereign_resonance_relic"));
         assertTrue(json.contains("duality:warden_heart"));
-        assertTrue(json.contains("duality:relic_fragment"));
-        assertTrue(json.contains("duality:echo_core"));
-        assertTrue(json.contains("duality:abyssal_crown"));
-        assertTrue(json.contains("duality:void_crystal"));
+        assertTrue(json.contains("duality:abyssal_forge_core"));
+        assertTrue(json.contains("duality:abyssal_ingot"));
+        assertFalse(json.contains("duality:void_crystal"), "Easy-craft void_crystal was removed in v3.0.0");
     }
 }

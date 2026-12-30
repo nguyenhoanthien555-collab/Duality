@@ -100,30 +100,31 @@ class LightTridentAspectBehaviorTest {
     }
 
     @Test
-    @DisplayName("the verdict reads corruption before the application, then strikes once")
+    @DisplayName("the verdict checks LIGHT, DARKNESS, or Undead before applying, then strikes once")
     void verdictReadsCorruptionBeforeApplying() throws IOException {
         String src = code(LIGHT);
-        int readIndex = index(src, "boolean corrupted = ElementAPI.hasElement(target, ElementIds.DARKNESS);");
+        int readIndex = index(src, "boolean verdictTarget =");
         int applyIndex = index(src, "ElementAPI.apply(");
         assertTrue(readIndex < applyIndex,
-                "the corruption read must capture the foe's state BEFORE this strike's own Light, "
-                        + "or any reaction it publishes, can consume or alter it");
-        assertTrue(Pattern.compile("if \\(corrupted\\) \\{\\s*verdict\\(owner, target\\);\\s*\\}")
-                .matcher(src).find(), "the verdict must be gated on the corruption read");
-        assertEquals(1, occurrences(src, "ElementAPI.hasElement("), "exactly one corruption read");
+                "the verdict state read must precede this strike's own Light application");
+        assertTrue(src.contains("ElementIds.DARKNESS") && src.contains("ElementIds.LIGHT")
+                && src.contains("MobType.UNDEAD"),
+                "v3.0.0: Verdict must trigger on DARKNESS, LIGHT, or Undead targets");
+        assertTrue(Pattern.compile("if \\(verdictTarget\\) \\{\\s*verdict\\(owner, target\\);\\s*\\}")
+                .matcher(src).find(), "the verdict must be gated on verdictTarget");
         assertEquals(1, occurrences(src, "verdict(owner, target);"), "exactly one verdict");
     }
 
     @Test
-    @DisplayName("the verdict is direct magic with END_ROD presentation — never a cleanse or heal")
+    @DisplayName("the verdict is indirect magic through i-frames with END_ROD and pillar VFX")
     void verdictIsIndirectMagicWithEndRodPresentation() throws IOException {
         String src = read(LIGHT);
-        assertTrue(Pattern.compile("target\\.hurt\\(target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
-                        + "\\s*VERDICT_DAMAGE\\)")
-                .matcher(src).find(),
-                "the verdict must be direct indirectMagic damage attributed to the wielder");
+        assertTrue(src.contains("DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), VERDICT_DAMAGE)"),
+                "the verdict must bypass i-frames via DualityDamageTypes.through");
         assertTrue(src.contains("ParticleTypes.END_ROD"),
                 "the verdict's presentation is the END_ROD signature, per the VFX contract");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_PILLAR"),
+                "v3.0.0: Verdict must emit a 3D light pillar");
     }
 
     @Test

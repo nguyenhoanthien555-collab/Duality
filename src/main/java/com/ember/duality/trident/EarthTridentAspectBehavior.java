@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.WeaponStacks;
 
 /**
@@ -72,15 +73,16 @@ public final class EarthTridentAspectBehavior implements TridentAspectBehavior {
 
     private static void heavyStrike(ServerPlayer owner, LivingEntity target) {
         ServerLevel level = owner.serverLevel();
-        // Direct damage with a normal hurt() call: the heavy strike is force applied to one body.
-        // No knockback is added — Earth's own affliction makes the target harder to move, not
-        // easier — and no shockwave, block, or second entity is ever involved.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), HEAVY_DAMAGE)) {
-            level.sendParticles(ParticleTypes.POOF,
-                    target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
-                    6, 0.25, 0.35, 0.25, 0.05);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 1.3f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), HEAVY_DAMAGE);
+        level.sendParticles(ParticleTypes.POOF,
+                target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
+                6, 0.25, 0.35, 0.25, 0.05);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 1.3f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.EARTH.accentColor(),
+                TridentImpactVfxPacket.STYLE_RING,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

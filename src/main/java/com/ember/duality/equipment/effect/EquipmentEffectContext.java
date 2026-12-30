@@ -3,6 +3,7 @@ package com.ember.duality.equipment.effect;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.util.RandomSource;
 
@@ -24,6 +25,7 @@ public final class EquipmentEffectContext {
     private final EquipmentTrigger trigger;
     private final ResourceLocation sourceItemId;
     private final DamageInteraction damage;
+    private final DamageSource damageSource;
     private final ResourceLocation elementId;
 
     private EquipmentEffectContext(@Nonnull ServerPlayer wearer,
@@ -31,12 +33,14 @@ public final class EquipmentEffectContext {
                                    @Nonnull EquipmentTrigger trigger,
                                    @Nonnull ResourceLocation sourceItemId,
                                    @Nullable DamageInteraction damage,
+                                   @Nullable DamageSource damageSource,
                                    @Nullable ResourceLocation elementId) {
         this.wearer = wearer;
         this.target = target;
         this.trigger = trigger;
         this.sourceItemId = sourceItemId;
         this.damage = damage;
+        this.damageSource = damageSource;
         this.elementId = elementId;
     }
 
@@ -45,14 +49,23 @@ public final class EquipmentEffectContext {
                                                 @Nonnull EquipmentTrigger trigger,
                                                 @Nonnull ResourceLocation sourceItemId,
                                                 @Nonnull DamageInteraction damage) {
-        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, damage, null);
+        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, damage, null, null);
+    }
+
+    public static EquipmentEffectContext combat(@Nonnull ServerPlayer wearer,
+                                                @Nullable LivingEntity target,
+                                                @Nonnull EquipmentTrigger trigger,
+                                                @Nonnull ResourceLocation sourceItemId,
+                                                @Nonnull DamageInteraction damage,
+                                                @Nullable DamageSource damageSource) {
+        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, damage, damageSource, null);
     }
 
     public static EquipmentEffectContext simple(@Nonnull ServerPlayer wearer,
                                                 @Nullable LivingEntity target,
                                                 @Nonnull EquipmentTrigger trigger,
                                                 @Nonnull ResourceLocation sourceItemId) {
-        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, null, null);
+        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, null, null, null);
     }
 
     public static EquipmentEffectContext skill(@Nonnull ServerPlayer wearer,
@@ -60,12 +73,12 @@ public final class EquipmentEffectContext {
                                                @Nonnull EquipmentTrigger trigger,
                                                @Nonnull ResourceLocation sourceItemId,
                                                @Nullable ResourceLocation elementId) {
-        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, null, elementId);
+        return new EquipmentEffectContext(wearer, target, trigger, sourceItemId, null, null, elementId);
     }
 
     /** Returns a copy of this context bound to a different source item, reusing all combat state. */
     public EquipmentEffectContext withSource(@Nonnull ResourceLocation newSourceItemId) {
-        return new EquipmentEffectContext(wearer, target, trigger, newSourceItemId, damage, elementId);
+        return new EquipmentEffectContext(wearer, target, trigger, newSourceItemId, damage, damageSource, elementId);
     }
 
     @Nonnull
@@ -94,6 +107,12 @@ public final class EquipmentEffectContext {
     @Nullable
     public DamageInteraction damage() {
         return damage;
+    }
+
+    /** The Forge/vanilla {@link DamageSource} for a combat trigger, or null when unavailable. */
+    @Nullable
+    public DamageSource damageSource() {
+        return damageSource;
     }
 
     /** The element of the skill being cast or resolved, or null outside skill triggers. */

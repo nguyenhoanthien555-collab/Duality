@@ -13,20 +13,14 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Sandstorm reaction (Earth + Wind).
- *
- * <p>Grit in the eyes: the victim is blinded while the blast abrades it for a small chip. The chip
- * is deliberately the light end of the damage table - the verb is the blind, which strips a mob's
- * ability to find its target without removing its ability to fight back the way a freeze does.
- *
- * <p>Both Earth and Wind are consumed.
+ * Built-in executor for Sandstorm reaction (Earth + Wind) — Pure Vision Control.
+ * Deals 0.0 damage and blinds the target for 30 ticks (1.5s). Both Earth and Wind are consumed.
  */
 public final class SandstormReaction implements ReactionExecutor {
 
     public static final SandstormReaction INSTANCE = new SandstormReaction();
 
-    private static final float CHIP_DAMAGE = 2.0f;
-    private static final int BLIND_TICKS = 60;
+    private static final int BLIND_TICKS = 30;
 
     private SandstormReaction() {}
 
@@ -41,7 +35,6 @@ public final class SandstormReaction implements ReactionExecutor {
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(CHIP_DAMAGE),
                 ReactionEffects.metadata("sandstorm", true)
         );
 

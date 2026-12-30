@@ -366,48 +366,31 @@ class WeaponLadderResourceWiringTest {
     }
 
     @Test
-    @DisplayName("Godslayer's Pride has one model override per stage its Java actually reaches")
+    @DisplayName("Godslayer's Pride uses the v3.0.0 3D GeckoLib GeoItem renderer and keeps its trophy stage assets")
     void trophyStageOverridesCoverEveryStage() throws IOException {
         JsonObject model = json("assets/duality/models/item/godslayers_pride.json");
-        JsonArray overrides = model.getAsJsonArray("overrides");
-        assertNotNull(overrides, "The mythic has no overrides, so it never changes as trophies are taken");
+        assertEquals("builtin/entity", model.get("parent").getAsString(),
+                "v3.0.0 godslayers_pride.json must use builtin/entity for the 3D GeckoLib GeoItem renderer");
 
-        // Stage 1 is the base model, so the overrides are stages 2..N. A sixth threshold added in Java with
-        // no sixth model is invisible: the item just stops evolving at five and nothing says so.
-        // The thresholds live in GodslayerRules (the Minecraft-free home of the Pride's arithmetic);
-        // the item class aliases them, so this reads the rules file directly.
-        String source = javaSource("com/ember/duality/item/GodslayerRules.java");
-        Matcher thresholds = Pattern.compile("STAGE_THRESHOLDS\\s*=\\s*\\{([^}]*)}").matcher(source);
+        assertNotNull(getClass().getClassLoader()
+                        .getResource("assets/duality/geo/item/godslayers_pride.geo.json"),
+                "Missing 3D geo model for godslayers_pride");
+        assertNotNull(getClass().getClassLoader()
+                        .getResource("assets/duality/animations/item/godslayers_pride.animation.json"),
+                "Missing GeckoLib animation file for godslayers_pride");
+
+        String itemSource = javaSource("com/ember/duality/item/GodslayersPrideItem.java");
+        assertTrue(itemSource.contains("implements GeoItem"),
+                "GodslayersPrideItem must implement GeoItem in v3.0.0");
+        assertTrue(itemSource.contains("new FactionWeaponGeoRenderer<>(\"godslayers_pride\")"),
+                "GodslayersPrideItem must instantiate FactionWeaponGeoRenderer<>(\"godslayers_pride\")");
+
+        // Verify all 5 trophy stages remain declared in GodslayerRules.
+        String rules = javaSource("com/ember/duality/item/GodslayerRules.java");
+        Matcher thresholds = Pattern.compile("STAGE_THRESHOLDS\\s*=\\s*\\{([^}]*)}").matcher(rules);
         assertTrue(thresholds.find(), "GodslayerRules no longer declares STAGE_THRESHOLDS as a literal");
-        int stages = thresholds.group(1).split(",").length;
-
-        assertEquals(stages - 1, overrides.size(),
-                "GodslayersPrideItem reaches " + stages + " stages but the model defines " + overrides.size()
-                        + " overrides, so the highest stages render as a lower one");
-
-        Set<Integer> declared = new TreeSet<>();
-        for (int i = 0; i < overrides.size(); i++) {
-            JsonObject override = overrides.get(i).getAsJsonObject();
-            JsonObject predicate = override.getAsJsonObject("predicate");
-            assertNotNull(predicate, "An override with no predicate applies to nothing");
-            assertTrue(predicate.has("duality:trophy_stage"),
-                    "An override keys on " + predicate.keySet() + " rather than duality:trophy_stage, which "
-                            + "is the property DefaultProfiles actually registers");
-            declared.add(predicate.get("duality:trophy_stage").getAsInt());
-
-            String referenced = override.get("model").getAsString();
-            assertTrue(referenced.startsWith("duality:item/"),
-                    "An override points outside the mod's own models: " + referenced);
-            String name = referenced.substring("duality:item/".length());
-            assertTrue(GODSLAYER_STAGE_MODELS.contains(name),
-                    "An override points at " + name + ", which is not one of the five authored stages");
-        }
-
-        Set<Integer> expected = new TreeSet<>();
-        for (int stage = 2; stage <= stages; stage++) {
-            expected.add(stage);
-        }
-        assertEquals(expected, declared, "The override thresholds are not one per stage above the first");
+        assertEquals(GODSLAYER_STAGE_MODELS.size(), thresholds.group(1).split(",").length,
+                "GodslayerRules STAGE_THRESHOLDS count must match the 5 authored stage models");
     }
 
     @Test

@@ -55,12 +55,12 @@ import java.util.UUID;
  */
 public class SporeBattery extends Entity {
 
-    /** Total charging lifetime, ~3 seconds at 20 tps - Bloom's charge, exactly. */
-    public static final int LIFETIME_TICKS = 60;
+    /** Total charging lifetime, 2 seconds at 20 tps - Bloom's charge, exactly. */
+    public static final int LIFETIME_TICKS = 40;
     /** Remaining-tick threshold at which the battery contracts and plays its short charge-whine. */
-    public static final int PRIME_TICKS = 12;
-    /** Chain damage per victim. The reaction's direct hit deals the same figure to its own victim. */
-    public static final float ZAP_DAMAGE = 2.0f;
+    public static final int PRIME_TICKS = 10;
+    /** Chain damage per victim (1.0 initial + 1.5 battery = 2.5 total). */
+    public static final float ZAP_DAMAGE = 1.5f;
     /** Chain reach. Longer than the bloom's pop: arcs travel, petals do not. */
     public static final double ZAP_RADIUS = 3.0;
     /**

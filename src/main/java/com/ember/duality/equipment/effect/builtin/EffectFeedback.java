@@ -11,6 +11,9 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shared particle and sound output for equipment effects.
@@ -30,6 +33,8 @@ import java.util.Locale;
  * gone by the next one; a relic that fires every few seconds cannot afford a full particle bloom.
  */
 public final class EffectFeedback {
+
+    private static final Map<String, Long> THROTTLES = new ConcurrentHashMap<>();
 
     private EffectFeedback() {
     }
@@ -131,5 +136,37 @@ public final class EffectFeedback {
                             float volume,
                             float pitch) {
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /**
+     * Emits a throttled, restrained cue (2 particles + soft sound) so frequent procs remain
+     * perceptible without flooding the screen or audio mix.
+     */
+    public static void subtlePip(@Nonnull ServerLevel level,
+                                 @Nonnull Entity at,
+                                 @Nonnull String particleToken,
+                                 @Nonnull String soundToken,
+                                 @Nonnull String throttleKey,
+                                 int cooldownTicks) {
+        long now = level.getGameTime();
+        String key = at.getUUID() + ":" + throttleKey;
+        Long readyAt = THROTTLES.get(key);
+        if (readyAt != null && now < readyAt && readyAt - now < 12000L) {
+            return;
+        }
+        if (THROTTLES.size() > 2048) {
+            THROTTLES.values().removeIf(until -> now >= until || until - now >= 12000L);
+        }
+        THROTTLES.put(key, now + Math.max(1, cooldownTicks));
+        pip(level, at, particle(particleToken));
+        if (!soundToken.isEmpty() && !"none".equalsIgnoreCase(soundToken)) {
+            play(level, at.position(), sound(soundToken), 0.22f, 1.35f);
+        }
+    }
+
+    /** Drops throttle entries belonging to a logged-out player or removed entity. */
+    public static void clearFor(@Nonnull UUID entityId) {
+        String prefix = entityId + ":";
+        THROTTLES.keySet().removeIf(k -> k.startsWith(prefix));
     }
 }

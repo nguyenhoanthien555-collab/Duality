@@ -4,14 +4,31 @@ import com.ember.duality.alignment.Affinity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.ember.duality.weapon3d.client.FactionWeaponGeoRenderer;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -19,9 +36,16 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Thunderheart — a Light weapon that fills with Energize as it swings and spends a full heart on one
@@ -37,21 +61,28 @@ import java.util.List;
  * anything is added, so the swing that fills the heart necessarily cannot also spend it. A separate boolean
  * flag would have been a second source of truth for the same fact, and two of those drift.
  */
-public class ThunderheartItem extends SwordItem {
+public class ThunderheartItem extends SwordItem implements GeoItem {
 
     /** A full heart. Stated out of this on the tooltip, so it is the scale the player reads. */
     public static final int ENERGIZE_FULL = LegendaryRules.Thunderheart.ENERGIZE_FULL;
 
-    /**
-     * Energize gained per landed hit, rolled inclusively between the two.
-     *
-     * <p>The same range as Stormchain's charge, which is deliberate: they are the same resource behaving the
-     * same way, and giving them different fill rates would have implied a difference that is not there. What
-     * differs is the swing rate spending it — this weapon is slower, so the same 5.7 average hits take 4.07
-     * seconds here against Stormchain's 3.2.
-     */
-    private static final int ENERGIZE_PER_HIT_MIN = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MIN;
-    private static final int ENERGIZE_PER_HIT_MAX = LegendaryRules.Thunderheart.ENERGIZE_PER_HIT_MAX;
+    /** v3.0.0 deterministic 4-hit charge (25 per hit -> 4 hits exactly to arm). */
+    public static final int ENERGIZE_PER_HIT = 25;
+    public static final int HITS_TO_CHARGE = 4;
+
+    /** v3.0.0 stat line & Skybreaker Slam tuning. */
+    public static final float ATTACK_DAMAGE = 11.5f;
+    public static final float ATTACK_SPEED = 1.45f;
+    public static final float SKYBREAKER_DAMAGE = 26.0f;
+    public static final int SKYBREAKER_REUSE_TICKS = 80;
+    public static final double SKYBREAKER_RADIUS = 4.5D;
+    public static final int SKYBREAKER_STUN_TICKS = 20;
+
+    /** Kept as references for tooltip compatibility. */
+    private static final int ENERGIZE_PER_HIT_MIN = ENERGIZE_PER_HIT;
+    private static final int ENERGIZE_PER_HIT_MAX = ENERGIZE_PER_HIT;
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     /**
      * Bonus damage the Energized strike adds, as magic rather than physical.
@@ -107,8 +138,70 @@ public class ThunderheartItem extends SwordItem {
      * which is precisely the complaint the blade's own damage bonus was raised to answer.
      */
     public ThunderheartItem() {
-        super(Tiers.NETHERITE, 5, -2.6F, new Item.Properties()
+        super(Tiers.NETHERITE, 7, -2.55F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (!isEnergized(stack) || player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            setEnergize(stack, LegendaryRules.Thunderheart.energizeAfterSpend());
+            performSkybreakerSlam(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, SKYBREAKER_REUSE_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performSkybreakerSlam(ServerLevel level, ServerPlayer player) {
+        double ix = player.getX() + player.getLookAngle().x * 2.2D;
+        double iy = player.getY();
+        double iz = player.getZ() + player.getLookAngle().z * 2.2D;
+
+        AABB box = new AABB(ix - SKYBREAKER_RADIUS, iy - 2.0D, iz - SKYBREAKER_RADIUS,
+                ix + SKYBREAKER_RADIUS, iy + 3.5D, iz + SKYBREAKER_RADIUS);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            DualityDamageTypes.through(target,
+                    level.damageSources().indirectMagic(target, player), SKYBREAKER_DAMAGE);
+            if (target.isAlive()) {
+                ElementAPI.addElement(target, ElementIds.LIGHTNING, LIGHT_DURATION, LIGHT_INTENSITY,
+                        com.ember.duality.element.AfflictionSource.weapon(player.getUUID(),
+                                new net.minecraft.resources.ResourceLocation("duality", "thunderheart")));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SKYBREAKER_STUN_TICKS, 4, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, SKYBREAKER_STUN_TICKS, 1, false, true, true));
+            }
+        }
+
+        // Tick-0 pillar & audio — zero 9-tick desync.
+        level.playSound(null, ix, iy, iz, ModSounds.THUNDERHEART_SLAM.get(),
+                SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, ix, iy, iz, ModSounds.THUNDERHEART_SURGE.get(),
+                SoundSource.PLAYERS, 0.85f, 1.05f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_THUNDERHEART_SLAM, ix, iy, iz, player.getYRot(), 1.25f, HITS_TO_CHARGE));
     }
 
     /** Current Energize, clamped on read so a hand-edited tag cannot report an armed heart of 900. */
@@ -157,10 +250,9 @@ public class ThunderheartItem extends SwordItem {
             return super.hurtEnemy(stack, target, attacker);
         }
 
-        int gained = ENERGIZE_PER_HIT_MIN
-                + player.getRandom().nextInt(ENERGIZE_PER_HIT_MAX - ENERGIZE_PER_HIT_MIN + 1);
+        // Deterministic 4-hit charge (+25 per landed hit -> armed on hit 4).
         int before = energize(stack);
-        int after = LegendaryRules.Thunderheart.energizeAfterHit(before, gained);
+        int after = LegendaryRules.Thunderheart.energizeAfterHit(before, ENERGIZE_PER_HIT);
         setEnergize(stack, after);
 
         // The tell fires on the transition into armed, not on every swing while armed, because the state only
@@ -173,8 +265,12 @@ public class ThunderheartItem extends SwordItem {
         return super.hurtEnemy(stack, target, attacker);
     }
 
-    /** The heart filling: a close pulse on the wielder, since the state belongs to them and not to a target. */
+    /** The heart filling: a close pulse + crisp ready chime on the wielder. */
     private void spawnArmedTell(ServerLevel level, ServerPlayer player) {
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.NOTE_BLOCK_CHIME.get(), SoundSource.PLAYERS, 0.85f, 1.45f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.THUNDERHEART_SURGE.get(), SoundSource.PLAYERS, 0.45f, 1.6f);
         for (int i = 0; i < 8; i++) {
             double a = Math.PI * 2 * i / 8.0;
             level.sendParticles(ParticleTypes.END_ROD,
@@ -226,6 +322,29 @@ public class ThunderheartItem extends SwordItem {
     @Override
     public boolean isFoil(ItemStack stack) {
         return isEnergized(stack) || super.isFoil(stack);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private final BlockEntityWithoutLevelRenderer renderer =
+                    new FactionWeaponGeoRenderer<>("thunderheart");
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return this.renderer;
+            }
+        });
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Static 3D GeoItem storm-core greatsword with tick-0 Skybreaker pillar VFX.
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
     }
 
     private static String plain(float value) {

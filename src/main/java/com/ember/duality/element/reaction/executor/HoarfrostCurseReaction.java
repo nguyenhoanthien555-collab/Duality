@@ -28,10 +28,11 @@ public final class HoarfrostCurseReaction implements ReactionExecutor {
 
     public static final HoarfrostCurseReaction INSTANCE = new HoarfrostCurseReaction();
 
-    private static final int CURSE_TICKS = 80;
-    /** 60% slow - Frozen's modifier, without Frozen's hard CC. */
-    private static final int SLOW_AMPLIFIER = 3;
-    /** One damage every two seconds: a tease alongside the slow, not a second Blight. */
+    private static final int CURSE_TICKS = 45;
+    private static final int WITHER_TICKS = 40;
+    /** Slowness II (amp 1 = 30% slow) for 2.25s (45t). */
+    private static final int SLOW_AMPLIFIER = 1;
+    /** Wither I (amp 0) for 2.0s (40t). */
     private static final int WITHER_AMPLIFIER = 0;
 
     private HoarfrostCurseReaction() {}
@@ -44,7 +45,7 @@ public final class HoarfrostCurseReaction implements ReactionExecutor {
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CURSE_TICKS, SLOW_AMPLIFIER));
-            target.addEffect(new MobEffectInstance(MobEffects.WITHER, CURSE_TICKS, WITHER_AMPLIFIER));
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, WITHER_TICKS, WITHER_AMPLIFIER));
             ReactionStateManager.startHoarfrostCurse(target, CURSE_TICKS);
         }
 

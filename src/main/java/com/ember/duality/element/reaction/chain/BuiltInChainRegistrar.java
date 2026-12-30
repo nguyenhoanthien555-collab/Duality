@@ -32,33 +32,34 @@ public final class BuiltInChainRegistrar {
      * ({@code ElementRegistry.onCommonSetup}) invokes this once, before {@link ChainReactionRegistry#freeze()}.
      */
     public static void registerAll() {
-        // Firestorm (fire+wind) reignites Burning (nature+fire): a wind-fed blaze throws embers that keep
-        // burning. Shares fire with its parent; the follow-up is a lingering DoT, not a burst, which is why
-        // it is safe as a free cascade link. Low probability and a short fuse keep it a flavourful payoff.
+        // Firestorm (fire+wind) leaves volcanic ash (ashen_blight): tactical Wither I debuff that
+        // works cleanly without requiring a missing Nature aura.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
-                id("firestorm_reignites_burning"),
+                id("firestorm_sparks_ashen_blight"),
                 id("firestorm"),
-                id("burning"))
+                id("ashen_blight"))
                 .priority(100)
-                .probability(0.35f)
+                .probability(0.30f)
                 .delayTicks(10)
                 .allowRepeat(false)
                 .build());
 
+        // Overcharge (lightning+fire) triggers a light magnetic pull (magnetize) instead of blind Burning.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
-                id("overcharge_sparks_burning"),
+                id("overcharge_triggers_magnetize"),
                 id("overcharge"),
-                id("burning"))
+                id("magnetize"))
                 .priority(95)
                 .probability(0.25f)
                 .delayTicks(8)
                 .allowRepeat(false)
                 .build());
 
+        // Magma (earth+fire) smothers the target in ash (ashen_blight) instead of aborting Burning.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
-                id("magma_kindles_burning"),
+                id("magma_smothers_ashen_blight"),
                 id("magma"),
-                id("burning"))
+                id("ashen_blight"))
                 .priority(95)
                 .probability(0.25f)
                 .delayTicks(10)
@@ -75,36 +76,30 @@ public final class BuiltInChainRegistrar {
                 .allowRepeat(false)
                 .build());
 
-        ChainReactionRegistry.register(new ChainReactionRule.Builder(
-                id("eclipse_triggers_collapse"),
-                id("eclipse"),
-                id("collapse"))
-                .priority(100)
-                .probability(0.30f)
-                .delayTicks(8)
-                .allowRepeat(false)
-                .build());
-
+        // Eclipse (light+darkness) is capped to a single utility follow-up (void_current):
+        // no secondary Collapse burst spike on top of Eclipse's own multiplier burst.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
                 id("eclipse_spawns_void_current"),
                 id("eclipse"),
                 id("void_current"))
                 .priority(90)
                 .probability(0.25f)
-                .delayTicks(12)
+                .delayTicks(10)
                 .allowRepeat(false)
                 .build());
 
+        // Storm Cell (lightning+wind) whips up a chilling gale (rime_gale) instead of aborting Electro-Charged.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
-                id("storm_cell_jolts_electro"),
+                id("storm_cell_whips_rime_gale"),
                 id("storm_cell"),
-                id("electro_charged"))
+                id("rime_gale"))
                 .priority(95)
-                .probability(0.30f)
+                .probability(0.25f)
                 .delayTicks(8)
                 .allowRepeat(false)
                 .build());
 
+        // Radiant Gale (light+wind) arcs into Aurora, which re-seeds/refreshes Light cleanly.
         ChainReactionRegistry.register(new ChainReactionRule.Builder(
                 id("radiant_gale_sparks_aurora"),
                 id("radiant_gale"),

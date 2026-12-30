@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" E ", "CBC", "   "],
+  "pattern": [
+    " E ",
+    "CBC"
+  ],
   "key": {
-    "E": { "item": "duality:eclipse_fragment" },
-    "C": { "item": "duality:artifact_core" },
-    "B": { "item": "minecraft:book" }
+    "E": {
+      "item": "duality:eclipse_fragment"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    },
+    "B": {
+      "item": "minecraft:book"
+    }
   },
-  "result": { "item": "duality:duality_codex", "count": 1 }
+  "result": {
+    "item": "duality:duality_codex",
+    "count": 1
+  }
 }

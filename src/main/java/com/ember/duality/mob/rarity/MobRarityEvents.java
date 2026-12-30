@@ -7,7 +7,12 @@ import com.ember.duality.elite.EliteRegistry;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.threat.ThreatEvents;
 import com.ember.duality.threat.ThreatTier;
+import com.ember.duality.worldevent.DualityWorldEvent;
+import com.ember.duality.worldevent.WorldEventAPI;
+import com.ember.duality.worldevent.WorldEventContext;
+import com.ember.duality.worldevent.WorldEventRegistry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,7 +54,7 @@ public final class MobRarityEvents {
             return;
         }
 
-        MobRarity rarity = rollRarity(entity);
+        MobRarity rarity = rollRarity(entity, event.getSpawnType());
         MobRarityManager.setRarity(entity, rarity);
         MobRarityApplier.apply(entity, rarity);
 
@@ -154,37 +159,68 @@ public final class MobRarityEvents {
                 entity.getType().getDescriptionId(), profile.getEliteId(), rarity, chance);
     }
 
-    private static MobRarity rollRarity(LivingEntity entity) {
+    private static final Set<String> THREAT_WORLD_EVENTS = Set.of(
+            "blood_moon", "eclipse", "corruption_storm"
+    );
+
+    private static MobRarity rollRarity(LivingEntity entity, MobSpawnType spawnType) {
         // Warden is always Epic
         if (entity instanceof Warden) return MobRarity.EPIC;
 
         // Cataclysm bosses: always Legendary, 2% Godlike
-        String modId = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(
-                entity.getType()).getNamespace();
-        if (modId.equals("cataclysm")) {
+        var entityKey = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        if (entityKey != null && entityKey.getNamespace().equals("cataclysm")) {
             return entity.getRandom().nextFloat() < 0.02f ? MobRarity.GODLIKE : MobRarity.LEGENDARY;
         }
 
-        double common = DualityConfig.rarityCommonWeight.get();
-        double uncommon = DualityConfig.rarityUncommonWeight.get();
-        double rare = DualityConfig.rarityRareWeight.get();
-        double epic = DualityConfig.rarityEpicWeight.get();
-        double legendary = DualityConfig.rarityLegendaryWeight.get();
-        double godlike = DualityConfig.rarityGodlikeWeight.get();
-        double total = common + uncommon + rare + epic + legendary + godlike;
-        double roll = entity.getRandom().nextDouble() * total;
+        MobRarityRollCalculator.Weights base = new MobRarityRollCalculator.Weights(
+                DualityConfig.rarityCommonWeight.get(),
+                DualityConfig.rarityUncommonWeight.get(),
+                DualityConfig.rarityRareWeight.get(),
+                DualityConfig.rarityEpicWeight.get(),
+                DualityConfig.rarityLegendaryWeight.get(),
+                DualityConfig.rarityGodlikeWeight.get()
+        );
 
-        double cumulative = common;
-        if (roll < cumulative) return MobRarity.COMMON;
-        cumulative += uncommon;
-        if (roll < cumulative) return MobRarity.UNCOMMON;
-        cumulative += rare;
-        if (roll < cumulative) return MobRarity.RARE;
-        cumulative += epic;
-        if (roll < cumulative) return MobRarity.EPIC;
-        cumulative += legendary;
-        if (roll < cumulative) return MobRarity.LEGENDARY;
-        return MobRarity.GODLIKE;
+        Level level = entity.level();
+        double distanceFromSpawn = Math.hypot(entity.getX(), entity.getZ());
+        MobRarityRollCalculator.DimensionBand dim = dimensionBandOf(level);
+        boolean worldEventActive = isThreatWorldEventActive(level);
+
+        return MobRarityRollCalculator.roll(
+                base,
+                distanceFromSpawn,
+                dim,
+                entity.getY(),
+                worldEventActive,
+                spawnType,
+                entity.getRandom().nextDouble()
+        );
+    }
+
+    private static MobRarityRollCalculator.DimensionBand dimensionBandOf(Level level) {
+        ResourceKey<Level> key = level.dimension();
+        if (key == Level.OVERWORLD) return MobRarityRollCalculator.DimensionBand.OVERWORLD;
+        if (key == Level.NETHER) return MobRarityRollCalculator.DimensionBand.NETHER;
+        if (key == Level.END) return MobRarityRollCalculator.DimensionBand.END;
+        return MobRarityRollCalculator.DimensionBand.OTHER;
+    }
+
+    private static boolean isThreatWorldEventActive(Level level) {
+        ResourceKey<Level> dimKey = level.dimension();
+        for (String eventId : THREAT_WORLD_EVENTS) {
+            DualityWorldEvent runtime = WorldEventRegistry.getRuntimeEvent(eventId);
+            if (runtime != null && runtime.isActive()
+                    && (runtime.getLevelKey() == null || dimKey.equals(runtime.getLevelKey()))) {
+                return true;
+            }
+        }
+        for (WorldEventContext ctx : WorldEventAPI.getActiveEventsIn(dimKey.location())) {
+            if (ctx.getEventType() != null && THREAT_WORLD_EVENTS.contains(ctx.getEventType().getPath())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void notifyNearby(LivingEntity entity, MobRarity rarity) {

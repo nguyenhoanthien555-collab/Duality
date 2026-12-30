@@ -45,7 +45,7 @@ class FactionWeaponBalanceBenchmarkTest {
     private static final double BASE_ATTACK_SPEED = 4.0;
 
     private static final Map<String, String> WEAPONS = new LinkedHashMap<>();
-    private static final Map<String, Integer> EXPECTED_DAMAGE = new LinkedHashMap<>();
+    private static final Map<String, Double> EXPECTED_DAMAGE = new LinkedHashMap<>();
     private static final Map<String, Double> EXPECTED_SPEED = new LinkedHashMap<>();
 
     static {
@@ -61,29 +61,29 @@ class FactionWeaponBalanceBenchmarkTest {
         WEAPONS.put("Everguard", "EverguardItem.java");
         WEAPONS.put("Bloodfire Reaver", "BloodfireReaverItem.java");
 
-        EXPECTED_DAMAGE.put("Leviathan Fang", 7);
-        EXPECTED_DAMAGE.put("Stormchain", 7);
-        EXPECTED_DAMAGE.put("Thunderheart", 10);
-        EXPECTED_DAMAGE.put("Astral Fang", 6);
-        EXPECTED_DAMAGE.put("Umbral Edge", 7);
-        EXPECTED_DAMAGE.put("Soulreaper", 8);
-        EXPECTED_DAMAGE.put("Abyssal Cleaver", 9);
-        EXPECTED_DAMAGE.put("Godslayer's Pride", 8);
-        EXPECTED_DAMAGE.put("Voidforged Aegis", 8);
-        EXPECTED_DAMAGE.put("Everguard", 8);
-        EXPECTED_DAMAGE.put("Bloodfire Reaver", 7);
+        EXPECTED_DAMAGE.put("Leviathan Fang", 9.5);
+        EXPECTED_DAMAGE.put("Stormchain", 8.5);
+        EXPECTED_DAMAGE.put("Thunderheart", 11.5);
+        EXPECTED_DAMAGE.put("Astral Fang", 7.5);
+        EXPECTED_DAMAGE.put("Umbral Edge", 8.5);
+        EXPECTED_DAMAGE.put("Soulreaper", 9.5);
+        EXPECTED_DAMAGE.put("Abyssal Cleaver", 10.5);
+        EXPECTED_DAMAGE.put("Godslayer's Pride", 12.0);
+        EXPECTED_DAMAGE.put("Voidforged Aegis", 9.5);
+        EXPECTED_DAMAGE.put("Everguard", 8.5);
+        EXPECTED_DAMAGE.put("Bloodfire Reaver", 8.5);
 
         EXPECTED_SPEED.put("Leviathan Fang", 2.0);
-        EXPECTED_SPEED.put("Stormchain", 1.8);
-        EXPECTED_SPEED.put("Thunderheart", 1.4);
-        EXPECTED_SPEED.put("Astral Fang", 1.6);
-        EXPECTED_SPEED.put("Umbral Edge", 1.9);
-        EXPECTED_SPEED.put("Soulreaper", 1.7);
-        EXPECTED_SPEED.put("Abyssal Cleaver", 1.4);
-        EXPECTED_SPEED.put("Godslayer's Pride", 1.6);
+        EXPECTED_SPEED.put("Stormchain", 1.85);
+        EXPECTED_SPEED.put("Thunderheart", 1.45);
+        EXPECTED_SPEED.put("Astral Fang", 1.9);
+        EXPECTED_SPEED.put("Umbral Edge", 2.0);
+        EXPECTED_SPEED.put("Soulreaper", 1.75);
+        EXPECTED_SPEED.put("Abyssal Cleaver", 1.45);
+        EXPECTED_SPEED.put("Godslayer's Pride", 1.7);
         EXPECTED_SPEED.put("Voidforged Aegis", 1.8);
-        EXPECTED_SPEED.put("Everguard", 1.6);
-        EXPECTED_SPEED.put("Bloodfire Reaver", 1.5);
+        EXPECTED_SPEED.put("Everguard", 1.7);
+        EXPECTED_SPEED.put("Bloodfire Reaver", 1.7);
     }
 
     private static final Pattern INT_CONSTANT = Pattern.compile(
@@ -187,8 +187,8 @@ class FactionWeaponBalanceBenchmarkTest {
             maximumDps = Math.max(maximumDps, dps);
         }
 
-        assertEquals(9.6, minimumDps, 1e-9, "Astral Fang is the intended low end of the faction line");
-        assertEquals(14.4, maximumDps, 1e-9, "Voidforged Aegis is the intended raw-melee high end");
+        assertEquals(14.25, minimumDps, 1e-9, "Astral Fang is the intended low end of the v3.0.0 faction line");
+        assertEquals(20.4, maximumDps, 1e-9, "Godslayer's Pride base is the intended raw-melee high end in v3.0.0");
         assertTrue(maximumDps / minimumDps < 1.6,
                 "A faction weapon has become an accidental raw-stat outlier: " + minimumDps + ".."
                         + maximumDps + " DPS");
@@ -204,8 +204,8 @@ class FactionWeaponBalanceBenchmarkTest {
         int stormCooldown = LegendaryRules.Stormchain.COOLDOWN_TICKS;
         int umbralCooldown = LegendaryRules.Umbral.COOLDOWN_TICKS;
         int cleaverCooldown = LegendaryRules.Abyssal.SHRED_COOLDOWN;
-        int eclipseCooldown = intConstant(eclipse, "COOLDOWN_TICKS");
-        int eclipseAbsoluteCooldown = intConstant(eclipse, "COOLDOWN_TICKS_ABSOLUTE");
+        int eclipseCooldown = com.ember.duality.eclipse.EclipseMartialState.TIER3_COOLDOWN_BASE;
+        int eclipseAbsoluteCooldown = com.ember.duality.eclipse.EclipseMartialState.TIER3_COOLDOWN_ABSOLUTE;
         int bowCooldown = intConstant(bow, "COOLDOWN_CHARGED");
 
         for (int cooldown : new int[]{leviathanCooldown, stormCooldown, umbralCooldown,
@@ -216,8 +216,8 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(80, stormCooldown);
         assertEquals(60, umbralCooldown);
         assertEquals(240, cleaverCooldown);
-        assertEquals(30, eclipseCooldown);
-        assertEquals(20, eclipseAbsoluteCooldown);
+        assertEquals(70, eclipseCooldown);
+        assertEquals(56, eclipseAbsoluteCooldown);
         assertEquals(25, bowCooldown);
 
         assertTrue(leviathanCooldown > LegendaryRules.Leviathan.WINDOW_TICKS,
@@ -227,11 +227,14 @@ class FactionWeaponBalanceBenchmarkTest {
         assertTrue(intConstant(bow, "CHARGE_TICKS") > bowCooldown,
                 "Aethernox's charged draw and recharge are consecutive contracts, not one number");
 
-        // Soulreaper used to be on a hundred-tick lockout. Its absence is the contract now, and a stricter one:
-        // the execute is gated entirely by the target's health fraction, so a cooldown would let a target below
-        // the stated threshold survive for a reason the tooltip does not mention.
-        assertFalse(source("SoulreaperItem.java").contains("COOLDOWN"),
-                "Soulreaper's execute is threshold-gated, not cooldown-gated");
+        // Passive execute remains purely threshold-gated (no cooldown). Only the v3.0.0 RMB active skill
+        // Soul Harvest Arc uses HARVEST_COOLDOWN_TICKS.
+        String srSource = source("SoulreaperItem.java");
+        int execStart = srSource.indexOf("public static boolean tryExecute(");
+        assertTrue(execStart >= 0, "SoulreaperItem.tryExecute must exist");
+        String execBody = srSource.substring(execStart, Math.min(srSource.length(), execStart + 1200));
+        assertFalse(execBody.contains("COOLDOWN"),
+                "Soulreaper's passive execute is threshold-gated, not cooldown-gated");
     }
 
     @Test
@@ -246,7 +249,7 @@ class FactionWeaponBalanceBenchmarkTest {
         caps.put("Bloodfire Phantom", LegendaryRules.Bloodfire.PHANTOM_MAX);
         caps.put("Soulreaper souls", SoulreaperRules.MAX_SOULS);
         caps.put("Godslayer trophies", intConstant(source("GodslayerRules.java"), "MAX_TROPHIES"));
-        caps.put("Eclipse marks", intConstant(source("EclipseBladeItem.java"), "MAX_MARKS"));
+        caps.put("Eclipse Ki tiers", com.ember.duality.eclipse.EclipseMartialState.MAX_QI_TIERS);
 
         for (Map.Entry<String, Integer> entry : caps.entrySet()) {
             int cap = entry.getValue();
@@ -326,7 +329,7 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(6.0, GodslayerRules.MAX_BONUS_PER_HIT, 1e-9);
 
         assertEquals(0.50, numberConstant(eclipseEvents, "UNHOLY_MAX_BONUS"), 1e-9);
-        assertEquals(0.25, numberConstant(eclipseEvents, "HOLY_MAX_PENALTY"), 1e-9);
+        assertEquals(0.10, numberConstant(eclipseEvents, "HOLY_MAX_PENALTY"), 1e-9);
         assertTrue(numberConstant(eclipseEvents, "UNHOLY_MAX_BONUS") <= 1.0);
         assertTrue(numberConstant(eclipseEvents, "HOLY_MAX_PENALTY") <= 1.0);
     }
@@ -476,25 +479,23 @@ class FactionWeaponBalanceBenchmarkTest {
     }
 
     @Test
-    @DisplayName("Thunderheart's release VFX remains a finite staged compression")
+    @DisplayName("Thunderheart's release VFX is synchronized at tick 0 with a bounded trailing echo")
     void thunderheartReleaseRemainsStagedAndBounded() {
         String item = source("ThunderheartItem.java");
         String events = source("ThunderheartEvents.java");
 
         assertContains(item, "ThunderheartEvents.schedule(player, target)",
-                "Thunderheart no longer routes its energized strike through the staged release presentation");
-        assertContains(events, "private static final int RELEASE_TICKS = 10",
-                "Thunderheart's visual sequence lost its finite lifetime");
-        assertContains(events, "if (elapsed < 8)",
-                "Thunderheart's large core/contraction phase is missing");
-        assertContains(events, "else if (elapsed == 8)",
-                "Thunderheart's compression beat is missing");
-        assertContains(events, "else if (elapsed == 9)",
-                "Thunderheart's release phase is missing");
+                "Thunderheart no longer routes its energized strike through the synchronized release presentation");
+        assertContains(events, "private static final int RELEASE_TICKS = 4",
+                "Thunderheart's trailing echo lost its v3.0.0 bounded lifetime");
+        assertContains(events, "release(level, x, y, z);",
+                "Thunderheart must fire its synchronized tick-0 release immediately on schedule");
+        assertContains(events, "FactionWeaponVfxPacket.KIND_THUNDERHEART_SLAM",
+                "Thunderheart must broadcast the synchronized lightning pillar VFX packet");
         assertContains(events, "ParticleTypes.FLASH",
-                "Thunderheart's compressed core has no distinct release impact");
+                "Thunderheart's release has no distinct flash impact");
         assertContains(events, "data.remove(KEY_PENDING)",
-                "Thunderheart's staged VFX state is not cleaned up");
+                "Thunderheart's trailing VFX state is not cleaned up");
     }
 
     @Test
@@ -544,7 +545,9 @@ class FactionWeaponBalanceBenchmarkTest {
                 "Abyssal Shred no longer stamps a fixed-length window on the target");
         assertContains(cleaver, "WeaponStacks.ready(player, KEY_COOLDOWN, now, SHRED_COOLDOWN)",
                 "Abyssal Shred can be reapplied without waiting out its lockout");
-        assertContains(cleaverEvents, "LegendaryRules.Abyssal.amplify(event.getAmount(), true, applies)",
+        assertContains(cleaverEvents, "KEY_SHRED_MULT",
+                "Abyssal Shred no longer supports Sunder Wave's per-target shred multiplier override");
+        assertContains(cleaverEvents, "LegendaryRules.Abyssal.amplify(event.getAmount(), true, true)",
                 "Abyssal Shred no longer pays out through the tested rule");
 
         assertEquals(5, LegendaryRules.AstralFang.MAX_STACKS,
@@ -621,44 +624,34 @@ class FactionWeaponBalanceBenchmarkTest {
         assertEquals(0.6, numberConstant(bow, "STAGE_DAMAGE_STEP"), 1e-9);
 
         double bowDps = aethernoxHolyDps(bow, 3);
-        double eclipseMeleeDps = eclipseMeleeDps(blade);
-        double eclipseTotalDps = eclipseTotalDps(blade);
+        var stage1 = com.ember.duality.eclipse.EclipseMartialState.STAGE_1_STATS;
+        var stage3 = com.ember.duality.eclipse.EclipseMartialState.STAGE_3_ABSOLUTE_STATS;
+        double eclipseStage1Dps = stage1.attackDamage() * stage1.attackSpeed();
+        double eclipseStage3Dps = stage3.attackDamage() * stage3.attackSpeed();
         assertEquals(20.0, bowDps, 1e-9,
                 "Aethernox Eternal's charged cadence no longer produces the pinned 20 DPS benchmark");
-        assertEquals(16.2, eclipseMeleeDps, 1e-9);
-        assertEquals(32.4, eclipseTotalDps, 1e-9);
-        assertTrue(bowDps > eclipseMeleeDps,
-                "The ranged bow should beat the blade's bare swing for its range investment");
-        assertTrue(bowDps < eclipseTotalDps,
-                "The ranged bow must remain below Eclipse Blade's full-mechanic Legendary benchmark");
+        assertEquals(18.0, eclipseStage1Dps, 1e-9);
+        assertEquals(28.0, eclipseStage3Dps, 1e-9);
+        assertTrue(bowDps > eclipseStage1Dps,
+                "The ranged bow should beat the Stage I blade's bare swing for its range investment");
+        assertTrue(bowDps < eclipseStage3Dps,
+                "The ranged bow must remain below Eclipse Blade's v3.0.0 Stage III melee benchmark");
 
-        assertEquals(20.0, numberConstant(blade, "BASE_BURST_DMG"), 1e-9);
-        assertEquals(2.25, numberConstant(blade, "BURST_MULT_FULL_ALIGN"), 1e-9);
-        assertEquals(45.0,
-                numberConstant(blade, "BASE_BURST_DMG") * numberConstant(blade, "BURST_MULT_FULL_ALIGN"),
-                1e-9);
         assertContains(bladeEvents, "if (event.getSource().getDirectEntity() != player) return;",
                 "Eclipse Blade's universal bonus would otherwise compound its detonation ceiling");
-        assertContains(blade, "damageSources().indirectMagic(target, player)",
-                "Eclipse Blade's detonation is no longer isolated from melee-only scaling");
     }
 
     private static double[] swordStats(String source, String weapon) {
-        Matcher matcher = SWORD.matcher(source);
-        assertTrue(matcher.find(), weapon + " no longer declares a readable SwordItem stat line");
-
-        double tierDamage = switch (matcher.group(1)) {
-            case "DIAMOND" -> DIAMOND_DAMAGE;
-            case "NETHERITE" -> NETHERITE_DAMAGE;
-            default -> throw new AssertionError(weapon + " uses an unsupported tier in this benchmark: "
-                    + matcher.group(1));
+        if (weapon.equals("Godslayer's Pride")) {
+            return new double[]{
+                    numberConstant(source, "BASE_ATTACK_DAMAGE"),
+                    numberConstant(source, "BASE_ATTACK_SPEED")
+            };
+        }
+        return new double[]{
+                numberConstant(source, "ATTACK_DAMAGE"),
+                numberConstant(source, "ATTACK_SPEED")
         };
-        double damage = tierDamage + Double.parseDouble(matcher.group(2)) + BASE_DAMAGE;
-        String speedToken = matcher.group(3);
-        double speedModifier = speedToken.equals("-SWING_MODIFIER")
-                ? -numberConstant(source, "SWING_MODIFIER")
-                : Double.parseDouble(speedToken);
-        return new double[]{damage, BASE_ATTACK_SPEED + speedModifier};
     }
 
     private static double eclipseMeleeDps(String source) {

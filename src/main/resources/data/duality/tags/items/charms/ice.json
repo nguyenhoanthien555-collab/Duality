@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "duality:ice_charm",
+    "duality:improved_ice_charm",
+    "duality:advanced_ice_charm",
+    "duality:superior_ice_charm",
+    "duality:masterwork_ice_charm"
+  ]
+}

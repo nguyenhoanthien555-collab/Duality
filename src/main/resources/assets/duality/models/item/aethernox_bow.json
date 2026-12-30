@@ -93,6 +93,64 @@
         "pull": 1.0
       },
       "model": "duality:item/aethernox_bow_pulling_2"
+    },
+    {
+      "predicate": {
+        "duality:stage": 2.0
+      },
+      "model": "duality:item/aethernox_bow_resonant"
+    },
+    {
+      "predicate": {
+        "duality:stage": 2.0,
+        "pulling": 1
+      },
+      "model": "duality:item/aethernox_bow_resonant_pulling_0"
+    },
+    {
+      "predicate": {
+        "duality:stage": 2.0,
+        "pulling": 1,
+        "pull": 0.65
+      },
+      "model": "duality:item/aethernox_bow_resonant_pulling_1"
+    },
+    {
+      "predicate": {
+        "duality:stage": 2.0,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "duality:item/aethernox_bow_resonant_pulling_2"
+    },
+    {
+      "predicate": {
+        "duality:stage": 3.0
+      },
+      "model": "duality:item/aethernox_bow_eternal"
+    },
+    {
+      "predicate": {
+        "duality:stage": 3.0,
+        "pulling": 1
+      },
+      "model": "duality:item/aethernox_bow_eternal_pulling_0"
+    },
+    {
+      "predicate": {
+        "duality:stage": 3.0,
+        "pulling": 1,
+        "pull": 0.65
+      },
+      "model": "duality:item/aethernox_bow_eternal_pulling_1"
+    },
+    {
+      "predicate": {
+        "duality:stage": 3.0,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "duality:item/aethernox_bow_eternal_pulling_2"
     }
   ]
 }

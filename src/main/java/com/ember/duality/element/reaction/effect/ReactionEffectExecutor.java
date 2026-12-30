@@ -1,5 +1,8 @@
 package com.ember.duality.element.reaction.effect;
 
+import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.reaction.ReactionDefinition;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,11 +14,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +36,78 @@ public final class ReactionEffectExecutor {
     /** Ceiling on reaction particle bursts, matching the readability budget used elsewhere. */
     private static final int REACTION_MAX_PARTICLES = 16;
 
+    /** Default slow duration if an effect omits one. */
+    private static final int DEFAULT_SLOW_TICKS = 30;
+
+    private static final ThreadLocal<Boolean> IN_REACTION_DAMAGE = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     private ReactionEffectExecutor() {}
+
+    /** True while this thread is dispatching a reaction's own DIRECT_DAMAGE hurt call. */
+    public static boolean isApplyingReactionDamage() {
+        return Boolean.TRUE.equals(IN_REACTION_DAMAGE.get());
+    }
+
+    /**
+     * Resolves the effective element ID for resistance/vulnerability lookup.
+     * Prefers the effect's explicit {@code sourceElement}, falling back to the reaction's
+     * primary element before its reaction ID so elemental resistances and Wind RES shreds work.
+     */
+    public static ResourceLocation resolveEffectiveElement(ReactionEffect effect, ReactionEffectContext context) {
+        return resolveEffectiveElementForDefinition(effect, context != null ? context.definition() : null);
+    }
+
+    public static ResourceLocation resolveEffectiveElementForDefinition(ReactionEffect effect, @Nullable ReactionDefinition definition) {
+        if (effect != null && effect.getSourceElement() != null) {
+            return effect.getSourceElement();
+        }
+        if (definition != null) {
+            if (definition.getPrimaryElement() != null) {
+                return definition.getPrimaryElement();
+            }
+            return definition.getId();
+        }
+        return null;
+    }
+
+    /**
+     * Computes a normalized radial knockback ratio {@code (ratioX, ratioZ)} pushing {@code target}
+     * away from {@code origin}. Vanilla {@code LivingEntity.knockback(strength, ratioX, ratioZ)}
+     * pushes opposite to {@code (ratioX, ratioZ)}, so {@code origin - target} pushes outward.
+     * Falls back safely when {@code origin} is null or coincident with {@code target}.
+     */
+    public static double[] radialKnockbackVector(@Nullable LivingEntity origin, LivingEntity target) {
+        double dx;
+        double dz;
+        if (origin != null && origin != target) {
+            dx = origin.getX() - target.getX();
+            dz = origin.getZ() - target.getZ();
+            double len = Math.sqrt(dx * dx + dz * dz);
+            if (len >= 1.0e-4) {
+                return new double[]{dx / len, dz / len};
+            }
+        }
+        if (target != null) {
+            Vec3 look = target.getLookAngle();
+            double lookLen = Math.sqrt(look.x * look.x + look.z * look.z);
+            if (lookLen >= 1.0e-4) {
+                return new double[]{look.x / lookLen, look.z / lookLen};
+            }
+        }
+        return new double[]{1.0, 0.0};
+    }
+
+    @Nullable
+    private static LivingEntity resolveAttacker(LivingEntity target, ReactionEffectContext context) {
+        if (context != null && context.reactionContext() != null && context.reactionContext().source() != null) {
+            UUID attackerId = context.reactionContext().source().entityId();
+            if (attackerId != null && target.level() instanceof ServerLevel serverLevel
+                    && serverLevel.getEntity(attackerId) instanceof LivingEntity attacker) {
+                return attacker;
+            }
+        }
+        return null;
+    }
 
     /**
      * Executes a list of reaction effects on the target entity.
@@ -45,6 +118,7 @@ public final class ReactionEffectExecutor {
         }
 
         List<ReactionEffect> applied = new ArrayList<>();
+        LivingEntity attacker = resolveAttacker(target, context);
 
         for (ReactionEffect effect : effects) {
             if (effect == null) continue;
@@ -56,23 +130,24 @@ public final class ReactionEffectExecutor {
             }
 
             // Phase 2: Execute server gameplay effect scaled via ResistanceManager & ReactionRules
-            net.minecraft.resources.ResourceLocation effectiveId =
-                    effect.getSourceElement() != null ? effect.getSourceElement() : context.definition().getId();
+            ResourceLocation effectiveId = resolveEffectiveElement(effect, context);
 
             switch (effect.getType()) {
                 case DIRECT_DAMAGE -> {
                     float finalDamage = com.ember.duality.element.resistance.ReactionRules.calculateDamage(target, effectiveId, effect.getFloatParam());
                     if (finalDamage > 0.0f) {
-                        DamageSource damageSource = target.damageSources().magic();
-                        if (context.reactionContext() != null && context.reactionContext().source() != null) {
-                            UUID attackerId = context.reactionContext().source().entityId();
-                            if (attackerId != null && target.level() instanceof ServerLevel serverLevel
-                                    && serverLevel.getEntity(attackerId) instanceof LivingEntity attacker) {
-                                damageSource = target.damageSources().indirectMagic(attacker, attacker);
-                            }
-                        }
+                        DamageSource damageSource = attacker != null
+                                ? target.damageSources().indirectMagic(attacker, attacker)
+                                : target.damageSources().magic();
+                        int savedInvuln = target.invulnerableTime;
                         target.invulnerableTime = 0;
-                        target.hurt(damageSource, finalDamage);
+                        IN_REACTION_DAMAGE.set(Boolean.TRUE);
+                        try {
+                            target.hurt(damageSource, finalDamage);
+                        } finally {
+                            IN_REACTION_DAMAGE.set(Boolean.FALSE);
+                            target.invulnerableTime = savedInvuln;
+                        }
                     }
                 }
                 case HEAL -> {
@@ -100,15 +175,14 @@ public final class ReactionEffectExecutor {
                     }
                 }
                 case SLOW -> {
-                    double slowAmount = effect.getDoubleParam();
+                    double configuredSlow = ElementConfig.slowAmount != null ? ElementConfig.slowAmount.get() : -0.30;
+                    double slowAmount = effect.getDoubleParam() < 0.0 ? effect.getDoubleParam() : configuredSlow;
+                    int baseDuration = effect.getIntParam() > 0 ? effect.getIntParam() : DEFAULT_SLOW_TICKS;
                     float mult = com.ember.duality.element.resistance.ResistanceManager.calculateReactionMultiplier(target, effectiveId);
                     double finalSlow = slowAmount * mult;
-                    AttributeInstance attr = target.getAttribute(Attributes.MOVEMENT_SPEED);
-                    if (attr != null && finalSlow < 0.0) {
-                        AttributeModifier existing = attr.getModifier(REACTION_SLOW_UUID);
-                        if (existing == null) {
-                            attr.addTransientModifier(new AttributeModifier(REACTION_SLOW_UUID, "Reaction Slow", finalSlow, AttributeModifier.Operation.MULTIPLY_BASE));
-                        }
+                    int finalDuration = com.ember.duality.element.resistance.ReactionRules.calculateDuration(target, effectiveId, baseDuration);
+                    if (finalDuration > 0 && finalSlow < 0.0) {
+                        ReactionStateManager.startReactionSlow(target, finalDuration, finalSlow);
                     }
                 }
                 case KNOCKBACK -> {
@@ -116,7 +190,8 @@ public final class ReactionEffectExecutor {
                     float mult = com.ember.duality.element.resistance.ResistanceManager.calculateReactionMultiplier(target, effectiveId);
                     double finalStrength = strength * mult;
                     if (finalStrength > 0.0) {
-                        target.knockback(finalStrength, 0.5, 0.5);
+                        double[] dir = radialKnockbackVector(attacker, target);
+                        target.knockback(finalStrength, dir[0], dir[1]);
                     }
                 }
                 case LIGHTNING_STRIKE -> {

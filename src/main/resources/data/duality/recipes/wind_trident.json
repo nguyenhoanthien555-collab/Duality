@@ -6,10 +6,18 @@
     " R "
   ],
   "key": {
-    "T": { "item": "duality:titanium_plate" },
-    "C": { "item": "duality:wind_charm" },
-    "G": { "item": "duality:prismatic_gem" },
-    "R": { "item": "minecraft:netherite_ingot" }
+    "T": {
+      "item": "duality:titanium_plate"
+    },
+    "C": {
+      "tag": "duality:charms/wind"
+    },
+    "G": {
+      "item": "duality:prismatic_gem"
+    },
+    "R": {
+      "item": "minecraft:netherite_ingot"
+    }
   },
   "result": {
     "item": "duality:wind_trident",

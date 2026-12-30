@@ -2,6 +2,7 @@ package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.element.ElementAffliction;
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.ElementManager;
 import com.ember.duality.element.ElementStorage;
 import com.ember.duality.element.ElementStorageManager;
@@ -17,25 +18,21 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Eclipse reaction (Light + Darkness) - the signature CONFLICT.
- * Deals 12.0 burst reaction damage with knockback, matching the effect weight the Light + Darkness
- * pair carried before Collapse moved to Darkness + Earth, then imposes temporary elemental
- * suppression on the target and drains aura intensity from nearby hostiles.
+ * Built-in executor for Eclipse reaction (Light + Darkness) — 1.85x Signature Opposite Conflict.
+ * Amplifies the triggering hit by 1.85x (or 5.5 burst if aura-triggered, capped at +12.0),
+ * imposes 1.5s (30t) Elemental Suppression on the target, and drains aura intensity from nearby hostiles.
  * Both Light and Darkness are consumed.
  */
 public final class EclipseReaction implements ReactionExecutor {
 
     public static final EclipseReaction INSTANCE = new EclipseReaction();
 
-    private static final float DAMAGE = 6.0f;
-    private static final int SUPPRESSION_TICKS = 60;
-    private static final double SUPPRESSION_RADIUS = 5.0;
+    public static final float TRIGGER_MULTIPLIER = 1.85f;
+    public static final float FALLBACK_BURST = 5.5f;
+    public static final float MAX_BONUS_CAP = 12.0f;
 
-    /**
-     * Bodies the intensity drain may reach. Eclipse deals no splash damage, so the cap is not a damage
-     * bound — it is a cost bound and a fairness bound: an uncapped drain in a crowd stripped a point off
-     * every aura in the ball for one reaction, which quietly disarmed every other reaction in the fight.
-     */
+    private static final int SUPPRESSION_TICKS = 30;
+    private static final double SUPPRESSION_RADIUS = 5.0;
     private static final int DRAIN_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
 
     private EclipseReaction() {}
@@ -49,20 +46,19 @@ public final class EclipseReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Temporary elemental suppression: no new aura may land on the target for the duration.
+            // Temporary elemental suppression: no new aura may land on the target for 1.5s (30t).
             ReactionStateManager.startSuppression(target, SUPPRESSION_TICKS);
 
-            // The polarity collapse also strips a point of intensity from everything nearby. Capped now:
-            // the sweep was unbounded, so a collapse inside a mob farm walked every body in a five-block
-            // ball. It is a touch, not a hit, so it goes through ReactionSplash.touch rather than splash —
-            // no resistance profile governs whether aura can be stripped off you.
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.touch(target, SUPPRESSION_RADIUS, DRAIN_TARGETS, EclipseReaction::drainAuraIntensity, author);
         }
 
+        float damage = ReactionStateManager.resolveAmplifiedBonus(
+                target, context.source(), TRIGGER_MULTIPLIER, FALLBACK_BURST, MAX_BONUS_CAP);
+
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(DAMAGE),
-                ReactionEffects.knockback(kb),
+                ReactionEffects.damage(ElementIds.LIGHT, damage),
+                ReactionEffects.knockback(ElementIds.DARKNESS, kb),
                 ReactionEffects.metadata("eclipse", true)
         );
 

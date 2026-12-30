@@ -12,34 +12,19 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Overcharge reaction (Lightning + Fire).
- * Deals {@value #DAMAGE} reaction damage to the target and discharges the same amount outward through
- * {@link ReactionSplash} — capped, resisted and falling off with distance. Both Lightning and Fire are
- * consumed.
+ * Built-in executor for Overcharge reaction (Lightning + Fire) — Fast Reactive Blast.
+ * Deals {@value #DAMAGE} direct reaction damage to the target and discharges {@value #DISCHARGE_DAMAGE}
+ * outward through {@link ReactionSplash} with true radial knockback away from the blast center.
+ * 0s linger; both Lightning and Fire are consumed.
  */
 public final class OverchargeReaction implements ReactionExecutor {
 
     public static final OverchargeReaction INSTANCE = new OverchargeReaction();
 
-    private static final float DAMAGE = 4.5f;
-
-    /** Discharge radius. Unchanged. */
+    private static final float DAMAGE = 3.5f;
     private static final double DISCHARGE_RADIUS = 4.0;
-
-    /**
-     * Bodies the discharge may reach. Overcharge, like Firestorm, shipped uncapped: it hit everything in
-     * the ball for the full direct damage regardless of distance or resistance, which made it the highest-
-     * output reaction in the game by a wide margin whenever more than three mobs were present.
-     */
     private static final int DISCHARGE_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
-
-    /**
-     * What a discharge victim takes, before falloff. Below the direct hit, matching Void Current's fork —
-     * the splash is a consequence of the discharge, not a second copy of it.
-     */
-    private static final float DISCHARGE_DAMAGE = 2.0f;
-
-    /** Knockback the discharge imparts to a splash victim, kept below the primary target's. */
+    private static final float DISCHARGE_DAMAGE = 1.25f;
     private static final double DISCHARGE_KNOCKBACK = 0.4;
 
     private OverchargeReaction() {}
@@ -54,12 +39,22 @@ public final class OverchargeReaction implements ReactionExecutor {
         if (target != null && !target.level().isClientSide()) {
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.LIGHTNING, DISCHARGE_RADIUS, DISCHARGE_TARGETS,
-                    DISCHARGE_DAMAGE, victim -> victim.knockback(DISCHARGE_KNOCKBACK, 0.5, 0.5), author);
+                    DISCHARGE_DAMAGE, victim -> {
+                        double dx = target.getX() - victim.getX();
+                        double dz = target.getZ() - victim.getZ();
+                        double len = Math.sqrt(dx * dx + dz * dz);
+                        if (len < 1.0e-4) {
+                            dx = 1.0;
+                            dz = 0.0;
+                            len = 1.0;
+                        }
+                        victim.knockback(DISCHARGE_KNOCKBACK, dx / len, dz / len);
+                    }, author);
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(damage),
-                ReactionEffects.knockback(0.5),
+                ReactionEffects.damage(ElementIds.LIGHTNING, damage),
+                ReactionEffects.knockback(ElementIds.LIGHTNING, 0.45),
                 ReactionEffects.metadata("overcharge", true)
         );
 

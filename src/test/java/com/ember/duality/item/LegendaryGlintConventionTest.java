@@ -36,9 +36,8 @@ class LegendaryGlintConventionTest {
             "com/ember/duality/item/SoulreaperItem.java",
             "com/ember/duality/item/EclipseBladeItem.java",
             "com/ember/duality/item/AethernoxBowItem.java",
+            "com/ember/duality/item/GodslayersPrideItem.java",
     };
-
-    private static final String PRIDE = "com/ember/duality/item/GodslayersPrideItem.java";
 
     @Test
     @DisplayName("a state glint never replaces the enchantment glint")
@@ -56,21 +55,13 @@ class LegendaryGlintConventionTest {
     }
 
     @Test
-    @DisplayName("Godslayer's Pride keeps its glint to itself, on purpose")
-    void prideReservesItsGlint() throws Exception {
-        String body = isFoilBody(PRIDE);
-
-        assertTrue(!body.contains("super.isFoil(stack)"),
-                "Godslayer's Pride now glints when enchanted as well. That is the convention everywhere else "
-                        + "and the one place it is wrong: this glint is not a state readout, it is the signal "
-                        + "that the collection is finished, and it only means that while nothing else can "
-                        + "produce it");
+    @DisplayName("Godslayer's Pride glows at MAX_TROPHIES and still preserves enchantment glint")
+    void prideGlintsAtCapAndPreservesEnchant() throws Exception {
+        String body = isFoilBody("com/ember/duality/item/GodslayersPrideItem.java");
         assertTrue(body.contains("MAX_TROPHIES"),
                 "The Pride glint no longer keys off a finished collection");
-        assertTrue(body.contains("only once it is finished"),
-                "The comment explaining why this override is the exception to the convention is gone. Without "
-                        + "it the next audit reads five weapons ORing with super and one that does not, and "
-                        + "makes them agree");
+        assertTrue(body.contains("super.isFoil(stack)"),
+                "v3.0.0: Godslayer's Pride must preserve vanilla enchantment glint via || super.isFoil(stack)");
     }
 
     /** The {@code isFoil} override in {@code relativePath}, from its comment through its closing brace. */

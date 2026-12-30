@@ -1,22 +1,21 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " D ",
-    "ORO",
-    " D "
-  ],
-  "key": {
-    "D": {
-      "item": "minecraft:diamond_block"
-    },
-    "O": {
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
       "item": "duality:origin_fragment"
     },
-    "R": {
-      "item": "duality:relic_fragment"
+    {
+      "item": "duality:duality_catalyst"
+    },
+    {
+      "item": "duality:arbiters_fragment"
+    },
+    {
+      "item": "duality:duality_fragment"
     }
-  },
+  ],
   "result": {
-    "item": "duality:relic_of_harmony"
+    "item": "duality:relic_of_harmony",
+    "count": 1
   }
 }

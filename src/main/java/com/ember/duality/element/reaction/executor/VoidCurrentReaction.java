@@ -8,6 +8,7 @@ import com.ember.duality.element.ElementStorageManager;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
+import com.ember.duality.element.reaction.ReactionStateManager;
 import com.ember.duality.element.reaction.effect.ReactionEffect;
 import com.ember.duality.element.reaction.effect.ReactionEffects;
 import net.minecraft.nbt.CompoundTag;
@@ -16,19 +17,20 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Void Current reaction (Darkness + Lightning) - cross-alignment CONFLICT.
- * Deals 7.0 reaction damage and forks a short dark-electric current into a capped number of nearby
- * hostiles, draining one point of intensity from every aura it touches.
+ * Built-in executor for Void Current reaction (Darkness + Lightning) — Aura Drain & Brief Silence.
+ * Deals 0.5 Darkness damage, forks 0.25 Darkness into up to 2 nearby hostiles draining 1 intensity
+ * from active auras, and imposes 25t (1.25s) Elemental Suppression (silence) on the target.
  * Both Darkness and Lightning are consumed.
  */
 public final class VoidCurrentReaction implements ReactionExecutor {
 
     public static final VoidCurrentReaction INSTANCE = new VoidCurrentReaction();
 
-    private static final float DAMAGE = 4.0f;
-    private static final float FORK_DAMAGE = 2.0f;
+    private static final float DAMAGE = 0.5f;
+    private static final float FORK_DAMAGE = 0.25f;
     private static final double FORK_RADIUS = 4.0;
     private static final int MAX_FORK_TARGETS = 2;
+    private static final int SILENCE_TICKS = 25;
 
     private VoidCurrentReaction() {}
 
@@ -40,18 +42,15 @@ public final class VoidCurrentReaction implements ReactionExecutor {
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
             drainAuraIntensity(target);
+            ReactionStateManager.startSuppression(target, SILENCE_TICKS);
 
-            // The fork was capped but unresisted: FORK_DAMAGE went out as a raw hurt(), so a fork victim's
-            // Darkness resistance and Darkness immunity were both ignored. Routed through ReactionSplash
-            // it reads the victim's own profile and falls off with distance, and the drain now only lands
-            // on a body the fork actually reached.
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.DARKNESS, FORK_RADIUS, MAX_FORK_TARGETS, FORK_DAMAGE,
                     VoidCurrentReaction::drainAuraIntensity, author);
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(DAMAGE),
+                ReactionEffects.damage(ElementIds.DARKNESS, DAMAGE),
                 ReactionEffects.metadata("void_current", true)
         );
 

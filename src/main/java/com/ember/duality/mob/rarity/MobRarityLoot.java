@@ -97,6 +97,14 @@ public final class MobRarityLoot {
 
     private MobRarityLoot() {}
 
+    /**
+     * Delegates to {@link MobRarityRollCalculator#isBossExclusiveItem(ResourceLocation)} so
+     * random rarity mobs never roll boss-exclusive items.
+     */
+    static boolean isBossExclusiveItem(ResourceLocation itemId) {
+        return MobRarityRollCalculator.isBossExclusiveItem(itemId);
+    }
+
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
         LivingEntity entity = event.getEntity();
@@ -111,7 +119,8 @@ public final class MobRarityLoot {
         // by-product of fall damage, cacti, or mob-on-mob kills.
         if (!(event.getSource().getEntity() instanceof ServerPlayer)) return;
 
-        List<RegistryObject<Item>> pool = filterByOrigin(poolFor(rarity), originAffinity(entity));
+        List<RegistryObject<Item>> pool = filterByOrigin(
+                filterOutBossExclusives(poolFor(rarity)), originAffinity(entity));
         if (pool.isEmpty()) return;
 
         int looting = event.getLootingLevel();
@@ -151,8 +160,8 @@ public final class MobRarityLoot {
             case UNCOMMON -> new double[]{0.06, 0.15};
             case RARE -> new double[]{0.10, 0.45};
             case EPIC -> new double[]{0.20, 0.45};
-            case LEGENDARY -> new double[]{0.45, 0.60};
-            case GODLIKE -> new double[]{0.50, 0.60};
+            case LEGENDARY -> new double[]{0.35, 0.50};
+            case GODLIKE -> new double[]{0.45, 0.60};
         };
         double t = Math.min(1.0, Math.max(0, looting) / 3.0);
         return band[0] + (band[1] - band[0]) * t;
@@ -171,10 +180,20 @@ public final class MobRarityLoot {
 
     private static int rollCount(MobRarity rarity) {
         return switch (rarity) {
-            case LEGENDARY -> 2;
-            case GODLIKE -> 3;
+            case LEGENDARY -> 1;
+            case GODLIKE -> 1;
             default -> 1;
         };
+    }
+
+    private static List<RegistryObject<Item>> filterOutBossExclusives(List<RegistryObject<Item>> pool) {
+        List<RegistryObject<Item>> allowed = new ArrayList<>(pool.size());
+        for (RegistryObject<Item> item : pool) {
+            if (!isBossExclusiveItem(item.getId())) {
+                allowed.add(item);
+            }
+        }
+        return allowed;
     }
 
     /**

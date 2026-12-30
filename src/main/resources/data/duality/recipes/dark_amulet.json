@@ -1,22 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " R ",
-    "RAS",
-    " R "
+    "ACA",
+    "CXC",
+    "ACA"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "A": {
-      "item": "duality:artifact_core"
+      "item": "duality:abyssal_ingot"
     },
-    "S": {
-      "item": "duality:shadow_fragment"
+    "C": {
+      "item": "duality:corrupted_essence"
+    },
+    "X": {
+      "item": "duality:artifact_core"
     }
   },
   "result": {
-    "item": "duality:dark_amulet"
+    "item": "duality:dark_amulet",
+    "count": 1
   }
 }

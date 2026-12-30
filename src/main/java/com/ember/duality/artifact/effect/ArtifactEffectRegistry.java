@@ -8,20 +8,30 @@ import com.ember.duality.equipment.effect.ConditionSpec;
 import com.ember.duality.equipment.effect.EffectParams;
 import com.ember.duality.equipment.effect.EquipmentEffect;
 import com.ember.duality.equipment.effect.EquipmentTrigger;
+import com.ember.duality.equipment.effect.builtin.AmbientSparkleEffectType;
 import com.ember.duality.equipment.effect.builtin.ApplyElementEffectType;
+import com.ember.duality.equipment.effect.builtin.ArmorPierceEffectType;
+import com.ember.duality.equipment.effect.builtin.AttributeEffectType;
 import com.ember.duality.equipment.effect.builtin.BonusDamageEffectType;
 import com.ember.duality.equipment.effect.builtin.ChanceCondition;
+import com.ember.duality.equipment.effect.builtin.CooldownReductionEffectType;
 import com.ember.duality.equipment.effect.builtin.DamageScaleEffectType;
+import com.ember.duality.equipment.effect.builtin.DebuffDurationBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.ElementDamageEffectType;
+import com.ember.duality.equipment.effect.builtin.ExperienceBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.HealWearerEffectType;
 import com.ember.duality.equipment.effect.builtin.HealthBelowCondition;
+import com.ember.duality.equipment.effect.builtin.HostileAttackerCondition;
 import com.ember.duality.equipment.effect.builtin.IgniteEffectType;
 import com.ember.duality.equipment.effect.builtin.ManaRestoreEffectType;
 import com.ember.duality.equipment.effect.builtin.MarkStateEffectType;
+import com.ember.duality.equipment.effect.builtin.MaxManaBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.MobEffectApplyType;
 import com.ember.duality.equipment.effect.builtin.MobTypeCondition;
+import com.ember.duality.equipment.effect.builtin.SonicOrBossDamageCondition;
 import com.ember.duality.equipment.effect.builtin.StackingProcEffectType;
 import com.ember.duality.equipment.effect.builtin.StateActiveCondition;
+import com.ember.duality.equipment.effect.builtin.TargetHasEffectCondition;
 import com.ember.duality.equipment.effect.builtin.TargetHealthCondition;
 import com.ember.duality.equipment.effect.builtin.ThresholdWardEffectType;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +69,7 @@ public final class ArtifactEffectRegistry {
         register("darkness_damage_uncommon", new ArtifactEffect(ArtifactEffectType.DAMAGE_BONUS, 0.06, "darkness"));
         register("balanced_damage_common", new ArtifactEffect(ArtifactEffectType.DAMAGE_BONUS, 0.02, "balanced"));
         register("balanced_damage_uncommon", new ArtifactEffect(ArtifactEffectType.DAMAGE_BONUS, 0.04, "balanced"));
+        register("balanced_damage_rare_lite", new ArtifactEffect(ArtifactEffectType.DAMAGE_BONUS, 0.06, "balanced"));
 
         register("defense_bonus", new ArtifactEffect(ArtifactEffectType.DEFENSE_BONUS, 0.10, "neutral"));
         register("defense_bonus_strong", new ArtifactEffect(ArtifactEffectType.DEFENSE_BONUS, 0.15, "neutral"));
@@ -203,10 +214,24 @@ public final class ArtifactEffectRegistry {
                 .rarity("EPIC").elementAffinity("light").description("A shattered halo that still holds divine power.")
                 .alignmentWeight(AlignmentWeight.light(8))
                 .addEffect("light_damage_epic").addEffect("defense_bonus_strong").addEffect("movement_speed")
+                .addEquipmentEffect(EquipmentEffect.builder(ThresholdWardEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("min_damage_fraction", 0.25)
+                        .param("absorb", 0.50)
+                        .param("absorption", 0.0f)
+                        .param("duration", 0)
+                        .param("resistance", -1)
+                        .param("ally_heal", 4.0f)
+                        .param("ally_radius", 8.0)
+                        .param("particle", "light")
+                        .param("sound", "beacon")
+                        .cooldownTicks(500)
+                        .build())
                 .addEquipmentEffect(EquipmentEffect.builder(MarkStateEffectType.ID)
                         .trigger(EquipmentTrigger.DAMAGE_TAKEN)
                         .param("key", "light_suppressed")
-                        .param("duration", 100)
+                        .param("duration", 80)
+                        .param("particle", "smoke")
                         .silent()
                         .build())
                 .addEquipmentEffect(EquipmentEffect.builder(ElementDamageEffectType.ID)
@@ -223,16 +248,28 @@ public final class ArtifactEffectRegistry {
                 .rarity("EPIC").elementAffinity("balanced").description("The final vow of a warrior who refused to fall.")
                 .alignmentWeight(AlignmentWeight.of(4, 0, 8))
                 .addEffect("defense_bonus_strong").addEffect("max_health").addEffect("knockback_resist")
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("factor", 1.30f)
+                        .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.40))
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(HealWearerEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("lifesteal_fraction", 0.15)
+                        .param("cap", 8.0f)
+                        .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.40))
+                        .cooldownTicks(20)
+                        .build())
                 .addEquipmentEffect(EquipmentEffect.builder(MobEffectApplyType.ID)
                         .trigger(EquipmentTrigger.TICK)
                         .param("effect", "slowness")
-                        .param("amplifier", 4)
+                        .param("amplifier", 1)
                         .param("duration", 60)
                         .param("self", true)
-                        .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.30))
+                        .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.40))
                         .silent()
                         .build())
-                .origin(ArtifactOrigin.DUNGEON).source("Dungeon Boss").curse("Cannot retreat below 30% HP").build());
+                .origin(ArtifactOrigin.DUNGEON).source("Dungeon Boss").curse("Slowed below 40% HP").build());
 
         // ===== Content Sprint: 15 New Artifacts =====
 
@@ -249,7 +286,7 @@ public final class ArtifactEffectRegistry {
                 .rarity("EPIC").elementAffinity("darkness").description("A heart consumed by the abyss.")
                 .alignmentWeight(AlignmentWeight.dark(8))
                 .addEffect("darkness_damage_epic").addEffect("max_health")
-                .addEquipmentEffect(onHitHeal(1.5f))
+                .addEquipmentEffect(onHitHeal(1.5f, 35))
                 .origin(ArtifactOrigin.BOSS).build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
@@ -265,7 +302,10 @@ public final class ArtifactEffectRegistry {
                 .rarity("RARE").elementAffinity("darkness").description("A talisman pulsing with deep-sea dread.")
                 .alignmentWeight(AlignmentWeight.dark(8))
                 .addEffect("darkness_damage").addEffect("knockback_resist")
-                .addEquipmentEffect(onHitMobEffect("minecraft:slowness", 60, 0))
+                .addEquipmentEffect(EquipmentEffect.builder(DebuffDurationBonusEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("value", 0.25)
+                        .build())
                 .origin(ArtifactOrigin.DUNGEON).build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
@@ -273,15 +313,21 @@ public final class ArtifactEffectRegistry {
                 .rarity("RARE").elementAffinity("balanced").description("A pendant that bends the flow of time.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("movement_speed").addEffect("experience_bonus")
-                .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 60, 1, 120))
+                .addEquipmentEffect(EquipmentEffect.builder(CooldownReductionEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("fraction", 0.08)
+                        .param("particle", "enchant")
+                        .param("sound", "chime")
+                        .cooldownTicks(40)
+                        .build())
                 .origin(ArtifactOrigin.CRAFTED).build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
                 .artifactId(id("aether_ring")).displayName("Aether Ring")
                 .rarity("RARE").elementAffinity("balanced").description("A ring woven from condensed aether.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
-                .addEffect("light_damage").addEffect("armor_toughness")
-                .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:resistance", 60, 0, 140))
+                .addEffect("balanced_damage_rare_lite").addEffect("armor_toughness")
+                .addEquipmentEffect(manaOn(EquipmentTrigger.SKILL_CAST, 0.0, 0.04, 40, "enchant", "chime"))
                 .origin(ArtifactOrigin.CRAFTED).build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
@@ -319,7 +365,11 @@ public final class ArtifactEffectRegistry {
                 .rarity("EPIC").elementAffinity("darkness").description("An amulet steeped in malevolent intent.")
                 .alignmentWeight(AlignmentWeight.dark(8))
                 .addEffect("darkness_damage_epic").addEffect("knockback_resist")
-                .addEquipmentEffect(onHitMobEffect("minecraft:weakness", 80, 0))
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("factor", 0.88f)
+                        .condition(ConditionSpec.of(HostileAttackerCondition.ID))
+                        .build())
                 .origin(ArtifactOrigin.DUNGEON).curse("-10% Light Resistance").build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
@@ -343,8 +393,16 @@ public final class ArtifactEffectRegistry {
                 .artifactId(id("phantom_mirror")).displayName("Phantom Mirror")
                 .rarity("RARE").elementAffinity("balanced").description("A mirror reflecting what was and what will be.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
-                .addEffect("darkness_damage").addEffect("movement_speed")
-                .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 60, 0, 80))
+                .addEffect("balanced_damage_rare_lite").addEffect("movement_speed")
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("factor", 0.0f)
+                        .param("particle", "portal")
+                        .param("sound", "shield")
+                        .condition(ConditionSpec.of(ChanceCondition.ID, "chance", 0.15))
+                        .cooldownTicks(40)
+                        .build())
+                .addEquipmentEffect(selfEffectOn(EquipmentTrigger.DAMAGE_TAKEN, "minecraft:speed", 60, 1, 80))
                 .origin(ArtifactOrigin.CRAFTED).build());
 
         ArtifactRegistry.register(ArtifactProfile.builder()
@@ -360,7 +418,14 @@ public final class ArtifactEffectRegistry {
                 .rarity("RARE").elementAffinity("balanced").description("An ever-frozen crystal radiating cold authority.")
                 .alignmentWeight(AlignmentWeight.balanced(4, 8))
                 .addEffect("defense_bonus").addEffect("knockback_resist")
-                .addEquipmentEffect(onHitMobEffect("minecraft:slowness", 60, 1))
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("factor", 1.12f)
+                        .condition(new ConditionSpec(TargetHasEffectCondition.ID, EffectParams.builder()
+                                .put("effect", "minecraft:slowness")
+                                .put("include_frozen", true)
+                                .build()))
+                        .build())
                 .origin(ArtifactOrigin.CRAFTED).build());
 
         // ===== Starter artifacts: the rung below RARE =====
@@ -521,8 +586,30 @@ public final class ArtifactEffectRegistry {
                 .description("It rasps on nothing, and the dust that falls is not any dust you know.")
                 .alignmentWeight(AlignmentWeight.dark(5))
                 .addEffect("darkness_damage_uncommon")
-                .addEquipmentEffect(onHitMobEffect("minecraft:slowness", 40, 0))
+                .addEquipmentEffect(EquipmentEffect.builder(ArmorPierceEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("fraction", 0.10)
+                        .param("cap", 6.0f)
+                        .build())
                 .origin(ArtifactOrigin.CRAFTED).build());
+
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("warden_dragon_trophy")).displayName("Warden Dragon Trophy")
+                .rarity("MYTHIC").elementAffinity("balanced")
+                .description("A resonating echo-crown carved from the Fallen Sovereign.")
+                .alignmentWeight(AlignmentWeight.balanced(6, 12))
+                .addEquipmentEffect(EquipmentEffect.builder(ExperienceBonusEffectType.ID)
+                        .trigger(EquipmentTrigger.XP_GAIN)
+                        .param("value", 0.05)
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(AmbientSparkleEffectType.ID)
+                        .trigger(EquipmentTrigger.TICK)
+                        .param("particle", "shadow")
+                        .param("count", 2)
+                        .param("label", "Emits Sovereign Sculk Sparkles")
+                        .cooldownTicks(12)
+                        .build())
+                .origin(ArtifactOrigin.BOSS).source("Boss: Warden Dragon").build());
 
         // ===== Low-tier relics: the rung below EPIC =====
         //
@@ -727,18 +814,20 @@ public final class ArtifactEffectRegistry {
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("origin_fragment")).name("Origin Fragment")
                 .rarity("MYTHIC").source("Origin")
-                .passiveEffect("Judgement: finishing a target you brought below 30% health opens a "
-                        + "5s window in which your element damage is amplified.")
+                .passiveEffect("Judgement: deals +20% execute damage below 35% target HP; kills open "
+                        + "an 8s window granting +15% Universal Damage.")
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
                 .addEquipmentEffect(relicDamage("universal", 0.15))
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("factor", 1.20f)
+                        .condition(ConditionSpec.of(TargetHealthCondition.ID, "fraction", 0.35))
+                        .build())
                 .addEquipmentEffect(EquipmentEffect.builder(MarkStateEffectType.ID)
                         .trigger(EquipmentTrigger.KILL)
                         .param("key", "origin_judgement")
-                        .param("duration", 100)
+                        .param("duration", 160)
                         .silent()
-                        .condition(new ConditionSpec(TargetHealthCondition.ID, EffectParams.builder()
-                                .put("fraction", 0.30)
-                                .build()))
                         .build())
                 .addEquipmentEffect(EquipmentEffect.builder(ElementDamageEffectType.ID)
                         .trigger(EquipmentTrigger.SKILL_DAMAGE)
@@ -746,7 +835,7 @@ public final class ArtifactEffectRegistry {
                         .param("value", 0.15)
                         .condition(new ConditionSpec(StateActiveCondition.ID, EffectParams.builder()
                                 .put("key", "origin_judgement")
-                                .put("label", "for 5s after a finish you started")
+                                .put("label", "for 8s after a kill")
                                 .build()))
                         .build())
                 .build());
@@ -758,7 +847,18 @@ public final class ArtifactEffectRegistry {
                 .rarity("LEGENDARY").source("Solar Temple").passiveEffect("+15% Light Damage")
                 .alignmentWeight(AlignmentWeight.light(12))
                 .addEquipmentEffect(relicDamage("light", 0.15))
-                .addEquipmentEffect(onHitBonusVs("undead", 1.25f)).build());
+                .addEquipmentEffect(onHitBonusVs("undead", 1.40f))
+                .addEquipmentEffect(EquipmentEffect.builder(BonusDamageEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("amount", 4.0f)
+                        .param("source", "magic")
+                        .param("element", ElementIds.LIGHT)
+                        .param("element_duration", 60)
+                        .param("particle", "light")
+                        .param("sound", "chime")
+                        .cooldownTicks(60)
+                        .build())
+                .build());
 
         // Luna's weight was AlignmentWeight.balanced(6, 8) — the exact triple Duality Fragment carries
         // three registrations above — while the relic itself grants +15% Dark Damage. That made it the
@@ -790,10 +890,21 @@ public final class ArtifactEffectRegistry {
         // their fights have adds in them.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("relic_of_aether")).name("Relic of Aether")
-                .rarity("LEGENDARY").source("Sky Citadel").passiveEffect("+15% Light Damage")
+                .rarity("LEGENDARY").source("Sky Citadel").passiveEffect("+15% Light Damage, +15% Max Mana")
                 .alignmentWeight(AlignmentWeight.light(12))
                 .addEquipmentEffect(relicDamage("light", 0.15))
-                .addEquipmentEffect(manaOn(EquipmentTrigger.SKILL_CAST, 0.0, 0.05, 100, "enchant", "chime"))
+                .addEquipmentEffect(EquipmentEffect.builder(MaxManaBonusEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("value", 0.15)
+                        .build())
+                .addEquipmentEffect(manaOn(EquipmentTrigger.SKILL_CAST, 0.0, 0.12, 40, "enchant", "chime"))
+                .addEquipmentEffect(EquipmentEffect.builder(CooldownReductionEffectType.ID)
+                        .trigger(EquipmentTrigger.SKILL_CAST)
+                        .param("fraction", 0.10)
+                        .param("particle", "enchant")
+                        .param("sound", "chime")
+                        .cooldownTicks(40)
+                        .build())
                 .build());
 
         // Relic of Abyss — power that only exists where the wearer is in danger of losing it. The
@@ -836,13 +947,24 @@ public final class ArtifactEffectRegistry {
         // ward (one reaction, long cooldown): this is a sustained floor under a losing fight.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("relic_of_peace")).name("Relic of Peace")
-                .rarity("EPIC").source("Sanctuary").passiveEffect("+12% Light Damage")
+                .rarity("EPIC").source("Sanctuary").passiveEffect("+12% Light Damage, -12% Damage Taken")
                 .alignmentWeight(AlignmentWeight.light(12))
                 .addEquipmentEffect(relicDamage("light", 0.12))
                 .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
                         .trigger(EquipmentTrigger.DAMAGE_TAKEN)
-                        .param("factor", 0.80f)
-                        .condition(ConditionSpec.of(HealthBelowCondition.ID, "fraction", 0.40))
+                        .param("factor", 0.88f)
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(ThresholdWardEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("fraction", 0.40)
+                        .param("absorb", 0.0)
+                        .param("absorption", 6.0f)
+                        .param("duration", 0)
+                        .param("resistance", -1)
+                        .param("knockback", 1.0)
+                        .param("particle", "light")
+                        .param("sound", "shield")
+                        .cooldownTicks(300)
                         .build())
                 .build());
 
@@ -852,6 +974,16 @@ public final class ArtifactEffectRegistry {
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
                 .addEquipmentEffect(relicDamage("universal", 0.12))
                 .addEquipmentEffect(applyElementOnHit(ElementIds.WIND, 100, 1, 30, "spark", "thunder"))
+                .addEquipmentEffect(EquipmentEffect.builder(BonusDamageEffectType.ID)
+                        .trigger(EquipmentTrigger.ATTACK)
+                        .param("amount", 2.5f)
+                        .param("source", "lightning")
+                        .param("element", ElementIds.LIGHTNING)
+                        .param("element_duration", 60)
+                        .param("particle", "spark")
+                        .param("sound", "thunder")
+                        .condition(ConditionSpec.of(ChanceCondition.ID, "chance", 0.20))
+                        .build())
                 .build());
 
         RelicRegistry.register(RelicProfile.builder()
@@ -877,7 +1009,7 @@ public final class ArtifactEffectRegistry {
                 .rarity("EPIC").source("Crimson Altar").passiveEffect("+12% Dark Damage")
                 .alignmentWeight(AlignmentWeight.dark(12))
                 .addEquipmentEffect(relicDamage("dark", 0.12))
-                .addEquipmentEffect(onHitHeal(1.5f)).build());
+                .addEquipmentEffect(onHitHeal(1.5f, 30)).build());
 
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("relic_of_lightning")).name("Relic of Lightning")
@@ -903,21 +1035,33 @@ public final class ArtifactEffectRegistry {
         // of the most dangerous one, which inverts how the whole casting rhythm is played.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("relic_of_harmony")).name("Relic of Harmony")
-                .rarity("MYTHIC").source("Unknown").passiveEffect("+15% Balanced Damage")
+                .rarity("MYTHIC").source("Unknown")
+                .passiveEffect("Alternating Harmony: weaving Light and Dark skills maintains +18% Universal Damage and -18% damage taken for 5s.")
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
                 .addEquipmentEffect(relicDamage("balanced", 0.15))
                 .addEquipmentEffect(EquipmentEffect.builder(MarkStateEffectType.ID)
                         .trigger(EquipmentTrigger.SKILL_CAST)
                         .param("key", "harmony")
-                        .param("duration", 60)
+                        .param("duration", 100)
+                        .param("alternate_poles", true)
+                        .param("pair_window", 200)
                         .silent()
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(ElementDamageEffectType.ID)
+                        .trigger(EquipmentTrigger.SKILL_DAMAGE)
+                        .param("element", "universal")
+                        .param("value", 0.18)
+                        .condition(new ConditionSpec(StateActiveCondition.ID, EffectParams.builder()
+                                .put("key", "harmony")
+                                .put("label", "for 5s after alternating Light & Dark")
+                                .build()))
                         .build())
                 .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
                         .trigger(EquipmentTrigger.DAMAGE_TAKEN)
-                        .param("factor", 0.85f)
+                        .param("factor", 0.82f)
                         .condition(new ConditionSpec(StateActiveCondition.ID, EffectParams.builder()
                                 .put("key", "harmony")
-                                .put("label", "for 3s after casting")
+                                .put("label", "for 5s after alternating Light & Dark")
                                 .build()))
                         .build())
                 .build());
@@ -958,23 +1102,65 @@ public final class ArtifactEffectRegistry {
                         .build())
                 .build());
 
-        // Colossus — the dedicated Heartsteel-style heavy impact engine. 10 consecutive strikes on a target detonates Colossus Impact, scaling with maximum health.
+        // Colossus — the dedicated Heartsteel-style heavy impact engine. 6 consecutive strikes on a target detonates Colossus Impact, scaling with maximum health.
         RelicRegistry.register(RelicProfile.builder()
                 .relicId(id("colossus")).name("Colossus")
-                .rarity("MYTHIC").source("Ancient Sanctum").passiveEffect("Colossus Impact: 10 consecutive strikes on a target detonates a crushing shockwave scaling with maximum health.")
+                .rarity("MYTHIC").source("Ancient Sanctum")
+                .passiveEffect("+6 Max Health, +4 Armor. Colossus Impact: 6 consecutive strikes detonate a crushing shockwave (12 + 12% max HP) with knockup.")
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
+                .addEquipmentEffect(EquipmentEffect.builder(AttributeEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("attribute", "minecraft:generic.max_health")
+                        .param("value", 6.0)
+                        .param("operation", "ADDITION")
+                        .param("slug", "colossus_hp")
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(AttributeEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("attribute", "minecraft:generic.armor")
+                        .param("value", 4.0)
+                        .param("operation", "ADDITION")
+                        .param("slug", "colossus_armor")
+                        .build())
                 .addEquipmentEffect(EquipmentEffect.builder(StackingProcEffectType.ID)
                         .trigger(EquipmentTrigger.ATTACK)
                         .param("key", "colossus_resonance")
-                        .param("max", 10)
+                        .param("max", 6)
                         .param("window", 120)
                         .param("bind_target", true)
                         .param("radius", 4.5)
-                        .param("damage", 10.0)
-                        .param("health_scale", 0.15)
+                        .param("damage", 12.0)
+                        .param("health_scale", 0.12)
+                        .param("knockup", 0.35)
                         .param("particle", "totem")
                         .param("sound", "detonate")
-                        .cooldownTicks(160)
+                        .cooldownTicks(120)
+                        .build())
+                .build());
+
+        // Sovereign Resonance Relic — first-kill reward from the Warden Dragon.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("sovereign_resonance_relic")).name("Sovereign Resonance Relic")
+                .rarity("MYTHIC").source("Warden Dragon")
+                .passiveEffect("+12% Universal Damage, -25% Sonic & Boss damage taken. Below 40% HP emits a knockback surge and grants +8 Absorption.")
+                .alignmentWeight(AlignmentWeight.balanced(6, 12))
+                .addEquipmentEffect(relicDamage("universal", 0.12))
+                .addEquipmentEffect(EquipmentEffect.builder(DamageScaleEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("factor", 0.75f)
+                        .condition(ConditionSpec.of(SonicOrBossDamageCondition.ID))
+                        .build())
+                .addEquipmentEffect(EquipmentEffect.builder(ThresholdWardEffectType.ID)
+                        .trigger(EquipmentTrigger.DAMAGE_TAKEN)
+                        .param("fraction", 0.40)
+                        .param("absorb", 0.0)
+                        .param("absorption", 8.0f)
+                        .param("duration", 0)
+                        .param("resistance", -1)
+                        .param("knockback", 1.1)
+                        .param("particle", "shadow")
+                        .param("sound", "growl")
+                        .cooldownTicks(700)
                         .build())
                 .build());
 
@@ -1030,10 +1216,11 @@ public final class ArtifactEffectRegistry {
                 .build();
     }
 
-    private static EquipmentEffect onHitHeal(float amount) {
+    private static EquipmentEffect onHitHeal(float amount, int cooldownTicks) {
         return EquipmentEffect.builder(HealWearerEffectType.ID)
                 .trigger(EquipmentTrigger.ATTACK)
                 .param("amount", amount)
+                .cooldownTicks(cooldownTicks)
                 .build();
     }
 

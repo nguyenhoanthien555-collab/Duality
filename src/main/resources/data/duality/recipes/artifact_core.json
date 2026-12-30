@@ -1,16 +1,32 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "LSL",
+    "LAI",
     "GXG",
-    "DSD"
+    "IAD"
   ],
   "key": {
-    "X": { "item": "duality:greater_essence" },
-    "S": { "item": "duality:sacred_alloy" },
-    "L": { "item": "duality:light_piece" },
-    "D": { "item": "duality:dark_piece" },
-    "G": { "item": "duality:radiant_crystal" }
+    "L": {
+      "item": "duality:light_piece"
+    },
+    "D": {
+      "item": "duality:dark_piece"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "X": {
+      "item": "duality:greater_essence"
+    }
   },
-  "result": { "item": "duality:artifact_core", "count": 1 }
+  "result": {
+    "item": "duality:artifact_core",
+    "count": 2
+  }
 }

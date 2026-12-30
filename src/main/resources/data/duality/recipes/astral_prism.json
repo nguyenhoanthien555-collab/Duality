@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "SAS",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "duality:radiant_crystal"
+    },
+    "S": {
+      "item": "duality:solar_essence"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    }
+  },
+  "result": {
+    "item": "duality:astral_prism",
+    "count": 2
+  }
+}

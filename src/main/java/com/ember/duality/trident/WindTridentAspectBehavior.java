@@ -48,7 +48,13 @@ public final class WindTridentAspectBehavior implements TridentAspectBehavior {
     public static final ResourceLocation WIND_TRIDENT_ABILITY_ID =
             new ResourceLocation(com.ember.duality.Duality.MOD_ID, "primordial_trident_wind");
 
-    // ---- the gale (bounded spacing; vanilla base hit knockback is 0.4, a sprint hit ~0.5) ----
+    // ---- Gale Updraft (v3.0.0: +0.45 Y lift + +35% Air-Crit window for 40t) ----
+    public static final double UPDRAFT_LIFT_Y = 0.45D;
+    public static final int AIR_CRIT_WINDOW_TICKS = 40;
+    public static final float AIR_CRIT_MULTIPLIER = 1.35f;
+    public static final String KEY_AIR_CRIT_UNTIL = "duality_wind_aircrit_until";
+
+    // Kept for backwards reference compatibility.
     public static final double GALE_STRENGTH = 0.5;
 
     private WindTridentAspectBehavior() {}
@@ -75,21 +81,24 @@ public final class WindTridentAspectBehavior implements TridentAspectBehavior {
     // ------------------------------------------------------------------
 
     private static void gale(ServerPlayer owner, LivingEntity target) {
-        // The gale only shoves what stands: nothing airborne, falling, or over a void is ever
-        // touched — no juggling, no fall grief.
-        if (!target.onGround()) {
-            return;
-        }
         ServerLevel level = owner.serverLevel();
-        // The canonical server motion API — the same call vanilla hit knockback resolves through.
-        // It subtracts the target's knockback resistance and lifts only grounded entities, with
-        // the lift capped by vanilla itself; the owner-relative direction pushes the foe away.
-        target.knockback(GALE_STRENGTH,
-                owner.getX() - target.getX(), owner.getZ() - target.getZ());
+        if (target.onGround()) {
+            // Gale Updraft: vertical lift (+0.45 Y) instead of frustrating horizontal shove-away.
+            double resist = Math.max(0.0D, Math.min(1.0D,
+                    target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)));
+            double lift = UPDRAFT_LIFT_Y * (1.0D - resist * 0.65D);
+            target.setDeltaMovement(target.getDeltaMovement().x, Math.max(target.getDeltaMovement().y, lift),
+                    target.getDeltaMovement().z);
+            target.hurtMarked = true;
+        }
+        target.getPersistentData().putLong(KEY_AIR_CRIT_UNTIL, level.getGameTime() + AIR_CRIT_WINDOW_TICKS);
         level.sendParticles(ParticleTypes.CLOUD,
                 target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
                 6, 0.2, 0.3, 0.2, 0.05);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5f, 1.2f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + 0.35D, target.getZ(),
+                TridentAspectRegistry.WIND.accentColor(), TridentImpactVfxPacket.STYLE_UPDRAFT,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

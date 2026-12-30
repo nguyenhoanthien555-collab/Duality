@@ -806,16 +806,8 @@
     "subtitle": "subtitles.duality.trident_return",
     "sounds": [
       {
-        "name": "minecraft:item.trident.return",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 1.15
-      },
-      {
-        "name": "minecraft:item.trident.riptide_2",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 1.35
+        "name": "duality:trident/trident_return",
+        "volume": 0.9
       }
     ]
   },
@@ -1295,6 +1287,186 @@
     "sounds": [
       {
         "name": "duality:depths/arena_enter",
+        "volume": 0.95
+      }
+    ]
+  },
+  "eclipse_qi_charge": {
+    "subtitle": "subtitles.duality.eclipse_qi_charge",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_qi_charge",
+        "volume": 0.85
+      }
+    ]
+  },
+  "eclipse_perfect_ping": {
+    "subtitle": "subtitles.duality.eclipse_perfect_ping",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_perfect_ping",
+        "volume": 0.95
+      }
+    ]
+  },
+  "eclipse_parry": {
+    "subtitle": "subtitles.duality.eclipse_parry",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_parry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "eclipse_dash": {
+    "subtitle": "subtitles.duality.eclipse_dash",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_dash",
+        "volume": 0.85
+      }
+    ]
+  },
+  "eclipse_wave": {
+    "subtitle": "subtitles.duality.eclipse_wave",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_wave",
+        "volume": 0.95
+      }
+    ]
+  },
+  "eclipse_sheathe_pop": {
+    "subtitle": "subtitles.duality.eclipse_sheathe_pop",
+    "sounds": [
+      {
+        "name": "duality:eclipse/eclipse_sheathe_pop",
+        "volume": 1.0
+      }
+    ]
+  },
+  "godslayer_cleave": {
+    "subtitle": "subtitles.duality.godslayer_cleave",
+    "sounds": [
+      {
+        "name": "duality:weapon/godslayer_cleave",
+        "volume": 1.0
+      }
+    ]
+  },
+  "godslayer_hit": {
+    "subtitle": "subtitles.duality.godslayer_hit",
+    "sounds": [
+      {
+        "name": "duality:weapon/godslayer_hit",
+        "volume": 0.9
+      }
+    ]
+  },
+  "aegis_slam": {
+    "subtitle": "subtitles.duality.aegis_slam",
+    "sounds": [
+      {
+        "name": "duality:weapon/aegis_slam",
+        "volume": 0.95
+      }
+    ]
+  },
+  "thunderheart_slam": {
+    "subtitle": "subtitles.duality.thunderheart_slam",
+    "sounds": [
+      {
+        "name": "duality:weapon/thunderheart_slam",
+        "volume": 1.0
+      }
+    ]
+  },
+  "bloodfire_overdrive": {
+    "subtitle": "subtitles.duality.bloodfire_overdrive",
+    "sounds": [
+      {
+        "name": "duality:weapon/bloodfire_overdrive",
+        "volume": 0.95
+      }
+    ]
+  },
+  "stormchain_arc": {
+    "subtitle": "subtitles.duality.stormchain_arc",
+    "sounds": [
+      {
+        "name": "duality:weapon/stormchain_arc",
+        "volume": 0.9
+      }
+    ]
+  },
+  "astral_lunge": {
+    "subtitle": "subtitles.duality.astral_lunge",
+    "sounds": [
+      {
+        "name": "duality:weapon/astral_lunge",
+        "volume": 0.85
+      }
+    ]
+  },
+  "leviathan_riptide": {
+    "subtitle": "subtitles.duality.leviathan_riptide",
+    "sounds": [
+      {
+        "name": "duality:weapon/leviathan_riptide",
+        "volume": 0.95
+      }
+    ]
+  },
+  "umbral_blink": {
+    "subtitle": "subtitles.duality.umbral_blink",
+    "sounds": [
+      {
+        "name": "duality:weapon/umbral_blink",
+        "volume": 0.85
+      }
+    ]
+  },
+  "soulreaper_arc": {
+    "subtitle": "subtitles.duality.soulreaper_arc",
+    "sounds": [
+      {
+        "name": "duality:weapon/soulreaper_arc",
+        "volume": 0.95
+      }
+    ]
+  },
+  "abyssal_sunder": {
+    "subtitle": "subtitles.duality.abyssal_sunder",
+    "sounds": [
+      {
+        "name": "duality:weapon/abyssal_sunder",
+        "volume": 0.95
+      }
+    ]
+  },
+  "everguard_rally": {
+    "subtitle": "subtitles.duality.everguard_rally",
+    "sounds": [
+      {
+        "name": "duality:weapon/everguard_rally",
+        "volume": 0.9
+      }
+    ]
+  },
+  "trident_throw": {
+    "subtitle": "subtitles.duality.trident_throw",
+    "sounds": [
+      {
+        "name": "duality:trident/trident_throw",
+        "volume": 0.9
+      }
+    ]
+  },
+  "trident_impale": {
+    "subtitle": "subtitles.duality.trident_impale",
+    "sounds": [
+      {
+        "name": "duality:trident/trident_impale",
         "volume": 0.95
       }
     ]

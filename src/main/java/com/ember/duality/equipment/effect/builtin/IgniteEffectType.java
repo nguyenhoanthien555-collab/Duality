@@ -42,6 +42,10 @@ public final class IgniteEffectType implements EquipmentEffectType {
         if (target.getRemainingFireTicks() < seconds * 20) {
             target.setSecondsOnFire(seconds);
         }
+        EffectFeedback.subtlePip(context.level(), target,
+                params.getString("particle", "flame"),
+                params.getString("sound", "default"),
+                "ignite:" + context.sourceItemId(), 25);
         return true;
     }
 

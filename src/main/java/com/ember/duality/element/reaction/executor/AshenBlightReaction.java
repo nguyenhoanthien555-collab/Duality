@@ -26,10 +26,9 @@ public final class AshenBlightReaction implements ReactionExecutor {
 
     public static final AshenBlightReaction INSTANCE = new AshenBlightReaction();
 
-    /** Vanilla's Wither at amplifier 1: one armor-ignoring damage per second (applied every 40 >> 1 ticks). */
-    private static final int WITHER_AMPLIFIER = 1;
-    /** Four seconds of drip - four total, paid out by the MobEffect on its own cadence. */
-    private static final int WITHER_TICKS = 80;
+    /** Vanilla's Wither I (amplifier 0) for 2.25s (45t). */
+    private static final int WITHER_AMPLIFIER = 0;
+    private static final int WITHER_TICKS = 45;
 
     private AshenBlightReaction() {}
 

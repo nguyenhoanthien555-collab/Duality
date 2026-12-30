@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "duality:artifact_core"
+    },
+    {
+      "item": "duality:relic_fragment"
+    },
+    {
+      "item": "duality:prismatic_gem"
+    }
+  ],
+  "result": {
+    "item": "duality:duality_catalyst",
+    "count": 1
+  }
+}

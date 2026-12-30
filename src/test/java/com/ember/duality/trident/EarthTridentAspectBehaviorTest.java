@@ -123,10 +123,10 @@ class EarthTridentAspectBehaviorTest {
     @DisplayName("the heavy strike is one-body force — no knockback, no area, no block, no entity")
     void heavyStrikeDisplacesNothingAndTouchesOneBody() throws IOException {
         String src = read(EARTH);
-        assertTrue(Pattern.compile("target\\.hurt\\(target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
                         + "\\s*HEAVY_DAMAGE\\)")
                 .matcher(src).find(),
-                "the heavy strike must be direct indirectMagic damage attributed to the wielder");
+                "the heavy strike must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.POOF"),
                 "the heavy strike's presentation is the POOF signature, per the VFX contract");
         // §11 exclusions, enforced on code (prose discusses the knockback trap it avoids):

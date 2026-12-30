@@ -114,10 +114,10 @@ class DarknessTridentAspectBehaviorTest {
         String src = read(DARKNESS);
         assertTrue(Pattern.compile("float toll = EROSION_PER_STACK \\* brand;").matcher(src).find(),
                 "the toll must scale with the brand stacks already on the target");
-        assertTrue(Pattern.compile("target\\.hurt\\(target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
                         + "\\s*toll\\)")
                 .matcher(src).find(),
-                "the toll must be direct indirectMagic damage attributed to the wielder");
+                "the toll must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.PORTAL"),
                 "the toll's presentation is the portal signature, per the VFX contract");
     }

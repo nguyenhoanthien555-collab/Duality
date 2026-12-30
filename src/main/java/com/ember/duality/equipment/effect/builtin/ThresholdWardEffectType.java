@@ -11,6 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -70,10 +74,17 @@ public final class ThresholdWardEffectType implements EquipmentEffectType {
         if (max <= 0.0f) {
             return false;
         }
-        double fraction = params.getDouble("fraction", 0.35);
-        float after = wearer.getHealth() - damage.amount();
-        if (after > max * fraction) {
-            return false;
+        double minDamageFraction = params.getDouble("min_damage_fraction", 0.0);
+        if (minDamageFraction > 0.0) {
+            if (damage.amount() < max * minDamageFraction) {
+                return false;
+            }
+        } else {
+            double fraction = params.getDouble("fraction", 0.35);
+            float after = wearer.getHealth() - damage.amount();
+            if (after > max * fraction) {
+                return false;
+            }
         }
 
         double absorb = Math.min(MAX_ABSORB, Math.max(0.0, params.getDouble("absorb", 0.5)));
@@ -86,6 +97,36 @@ public final class ThresholdWardEffectType implements EquipmentEffectType {
             // Added to whatever the wearer already has rather than overwriting it, so a ward never
             // removes absorption granted by something else.
             wearer.setAbsorptionAmount(wearer.getAbsorptionAmount() + absorption);
+        }
+
+        double knockback = params.getDouble("knockback", 0.0);
+        if (knockback > 0.0) {
+            double kbRadius = Math.max(1.0, params.getDouble("knockback_radius", 5.0));
+            Vec3 origin = wearer.position();
+            AABB box = wearer.getBoundingBox().inflate(kbRadius);
+            for (LivingEntity nearby : context.level().getEntitiesOfClass(LivingEntity.class, box,
+                    entity -> entity.isAlive() && entity != wearer && !(entity instanceof Player))) {
+                double dx = nearby.getX() - origin.x;
+                double dz = nearby.getZ() - origin.z;
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist > kbRadius) {
+                    continue;
+                }
+                double nx = dist > 1.0e-4 ? dx / dist : 1.0;
+                double nz = dist > 1.0e-4 ? dz / dist : 0.0;
+                nearby.knockback(knockback, -nx, -nz);
+                nearby.hurtMarked = true;
+            }
+        }
+
+        float allyHeal = params.getFloat("ally_heal", 0.0f);
+        if (allyHeal > 0.0f) {
+            double allyRadius = Math.max(1.0, params.getDouble("ally_radius", 8.0));
+            AABB box = wearer.getBoundingBox().inflate(allyRadius);
+            for (Player ally : context.level().getEntitiesOfClass(Player.class, box,
+                    p -> p.isAlive() && p != wearer && p.distanceToSqr(wearer) <= allyRadius * allyRadius)) {
+                ally.heal(allyHeal);
+            }
         }
 
         int duration = params.getInt("duration", 100);
@@ -105,18 +146,30 @@ public final class ThresholdWardEffectType implements EquipmentEffectType {
     @Override
     public List<Component> describe(@Nonnull EquipmentEffect effect) {
         EffectParams params = effect.params();
+        double minDamageFraction = params.getDouble("min_damage_fraction", 0.0);
         double fraction = params.getDouble("fraction", 0.35);
         double absorb = Math.min(MAX_ABSORB, Math.max(0.0, params.getDouble("absorb", 0.5)));
         float absorption = params.getFloat("absorption", 6.0f);
         int duration = params.getInt("duration", 100);
         int amplifier = params.getInt("resistance", 1);
+        double knockback = params.getDouble("knockback", 0.0);
+        float allyHeal = params.getFloat("ally_heal", 0.0f);
 
-        List<Component> lines = new ArrayList<>(3);
-        lines.add(EffectDescriptions.benefit("A hit that would drop you below "
-                + EffectDescriptions.percent(fraction).substring(1) + " health is cut by "
-                + EffectDescriptions.percent(absorb).substring(1)));
-        if (absorption > 0.0f || (duration > 0 && amplifier >= 0)) {
-            StringBuilder aftermath = new StringBuilder("Then grants ");
+        List<Component> lines = new ArrayList<>(4);
+        if (minDamageFraction > 0.0) {
+            lines.add(EffectDescriptions.benefit("Hits dealing at least "
+                    + EffectDescriptions.percent(minDamageFraction).substring(1) + " max health are cut by "
+                    + EffectDescriptions.percent(absorb).substring(1)));
+        } else if (absorb > 0.0) {
+            lines.add(EffectDescriptions.benefit("A hit that would drop you below "
+                    + EffectDescriptions.percent(fraction).substring(1) + " health is cut by "
+                    + EffectDescriptions.percent(absorb).substring(1)));
+        } else {
+            lines.add(EffectDescriptions.benefit("Below "
+                    + EffectDescriptions.percent(fraction).substring(1) + " health, triggers a protective surge"));
+        }
+        if (absorption > 0.0f || (duration > 0 && amplifier >= 0) || knockback > 0.0 || allyHeal > 0.0f) {
+            StringBuilder aftermath = new StringBuilder("Grants ");
             if (absorption > 0.0f) {
                 aftermath.append(EffectDescriptions.amount(absorption)).append(" absorption");
             }
@@ -124,6 +177,14 @@ public final class ThresholdWardEffectType implements EquipmentEffectType {
                 aftermath.append(absorption > 0.0f ? " and " : "")
                         .append("Resistance ").append(roman(amplifier + 1))
                         .append(" for ").append(EffectDescriptions.seconds(duration));
+            }
+            if (knockback > 0.0) {
+                aftermath.append(aftermath.length() > 7 ? ", " : "")
+                        .append("knocks back nearby foes");
+            }
+            if (allyHeal > 0.0f) {
+                aftermath.append(aftermath.length() > 7 ? ", " : "")
+                        .append("heals nearby allies for ").append(EffectDescriptions.amount(allyHeal));
             }
             lines.add(EffectDescriptions.benefit(aftermath.toString()));
         }

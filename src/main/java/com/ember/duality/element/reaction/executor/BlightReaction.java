@@ -1,5 +1,6 @@
 package com.ember.duality.element.reaction.executor;
 
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -12,20 +13,20 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Blight reaction (Darkness + Nature) - cross-alignment CONFLICT.
- * Deals 3.5 initial reaction damage, then a self-sustaining decay: 1.5 damage every 20 ticks for
- * 120 ticks, -40% healing received, and denial of Nature re-application for the duration.
+ * Built-in executor for Blight reaction (Darkness + Nature) — Anti-Heal & Short Decay.
+ * Deals 0.5 initial Darkness reaction damage, then a 2.5s (50t) Blight state: 0.5/s for 2 ticks
+ * (total 1.5), -30% healing received (capped at -50% combined with Darkness), and Nature denial.
  * Both Darkness and Nature are consumed.
  */
 public final class BlightReaction implements ReactionExecutor {
 
     public static final BlightReaction INSTANCE = new BlightReaction();
 
-    private static final float DAMAGE = 3.5f;
-    private static final int BLIGHT_TICKS = 120;
-    private static final float BLIGHT_TICK_DAMAGE = 1.5f;
+    private static final float DAMAGE = 0.5f;
+    private static final int BLIGHT_TICKS = 50;
+    private static final float BLIGHT_TICK_DAMAGE = 0.5f;
     private static final int BLIGHT_INTERVAL_TICKS = 20;
-    private static final float BLIGHT_HEALING_REDUCTION = 0.40f;
+    private static final float BLIGHT_HEALING_REDUCTION = 0.30f;
 
     private BlightReaction() {}
 
@@ -40,7 +41,7 @@ public final class BlightReaction implements ReactionExecutor {
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(DAMAGE),
+                ReactionEffects.damage(ElementIds.DARKNESS, DAMAGE),
                 ReactionEffects.metadata("blight", true)
         );
 

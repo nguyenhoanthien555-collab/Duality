@@ -93,7 +93,7 @@ class ModelResourcePipelineTest {
      * <p>Only these can be checked for slot coverage. The other four assert the opposite -- that they declare
      * nothing and inherit item/handheld -- which is what {@code LegendaryWeaponModelTest} measures.
      */
-    private static final List<String> DECLARES_POSE = List.of("voidforged_aegis", "voidforged_aegis_blocking");
+    private static final List<String> DECLARES_POSE = List.of("thunderheart", "voidforged_aegis", "voidforged_aegis_blocking");
 
     private static String read(Path path) throws IOException {
         return Files.readString(path, StandardCharsets.UTF_8).replace("\r\n", "\n");

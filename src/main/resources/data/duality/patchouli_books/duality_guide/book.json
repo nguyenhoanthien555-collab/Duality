@@ -1,7 +1,7 @@
 {
   "name": "Duality Guide",
-  "landing_text": "Welcome to $(l)Duality v2.0.0$().$(br2)This tome illuminates the path between light and darkness — featuring the 3D Solar-Lunar Eclipse Blade, Zero Sabers, 36 Elemental Reactions, Element Charms, Sigils & Rituals, the Warden Depths, and the revamped Living Codex.$(br2)Click a category to begin your journey.",
-  "version": 2,
+  "landing_text": "Welcome to $(l)Duality v3.0.0$().$(br2)This tome illuminates the path between light and darkness — featuring the $(l)Solar-Lunar Sword Art$() Eclipse Blade, 11 Faction Weapons with active skills, Awakened Elemental Tridents, 12 Resonance Sets, 36 Elemental Reactions, Element Charms, Sigils & Rituals, the Warden Depths, and the Living Codex.$(br2)Click a category to begin your journey.",
+  "version": 3,
   "use_resource_pack": true,
   "book_texture": "patchouli:textures/gui/book_purple.png",
   "model": "duality:duality_guide_book",

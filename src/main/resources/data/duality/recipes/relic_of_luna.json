@@ -1,22 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " I ",
-    "MRM",
-    " I "
+    "LPL",
+    "MXM",
+    "LPL"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
+    "L": {
+      "item": "duality:lunar_dust"
     },
-    "M": {
+    "P": {
       "item": "duality:phantom_mirror"
     },
-    "R": {
-      "item": "duality:relic_fragment"
+    "M": {
+      "item": "duality:astral_prism"
+    },
+    "X": {
+      "item": "duality:duality_catalyst"
     }
   },
   "result": {
-    "item": "duality:relic_of_luna"
+    "item": "duality:relic_of_luna",
+    "count": 1
   }
 }

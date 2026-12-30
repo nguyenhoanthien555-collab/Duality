@@ -101,7 +101,8 @@ public final class WardenDragonVfxRenderer {
         int eventType = entity.vfxEventType();
         boolean hasTelegraph = telegraph != null;
         boolean hasEvent = eventType != WardenDragonEntity.VFX_NONE;
-        if (!hasTelegraph && !hasEvent) {
+        boolean isShattered = entity.isResonanceShattered();
+        if (!hasTelegraph && !hasEvent && !isShattered) {
             return;
         }
 
@@ -111,6 +112,10 @@ public final class WardenDragonVfxRenderer {
         double entityX = Mth.lerp(partialTicks, entity.xOld, entity.getX());
         double entityY = Mth.lerp(partialTicks, entity.yOld, entity.getY());
         double entityZ = Mth.lerp(partialTicks, entity.zOld, entity.getZ());
+
+        if (isShattered) {
+            drawResonanceShatterAura(consumer, poseStack, entity.getBbWidth(), time);
+        }
 
         if (hasTelegraph) {
             WardenDragonAttack shape = telegraph;
@@ -244,6 +249,10 @@ public final class WardenDragonVfxRenderer {
             drawDeathOverload(consumer, poseStack, entity.getBbHeight(), age, time);
             return;
         }
+        if (eventType == WardenDragonEntity.VFX_RESONANCE_SHATTER) {
+            drawResonanceShatterBurst(consumer, poseStack, entity.getBbWidth(), age);
+            return;
+        }
         if (eventType != WardenDragonEntity.VFX_ATTACK_IMPACT || attack == null) {
             return;
         }
@@ -266,6 +275,34 @@ public final class WardenDragonVfxRenderer {
             return;
         }
         drawMeleeSweepRibbon(consumer, poseStack, attack, entity.getBbHeight(), bodyYaw, reach, age);
+    }
+
+    private static void drawResonanceShatterAura(VertexConsumer consumer, PoseStack poseStack,
+                                                 double bbWidth, float time) {
+        PoseStack.Pose pose = poseStack.last();
+        double baseR = bbWidth * 0.62D;
+        float pulse = 0.65F + 0.25F * Mth.sin(time * 0.55F);
+        // Golden-violet Eclipse shatter ring indicating cracked outer armor (0.65F vulnerability).
+        ReactionShapes.ring(pose, consumer, GROUND_LIFT + 0.05D, baseR - 0.18D, baseR + 0.18D, 36,
+                0.98F, 0.82F, 0.28F, 0.48F * pulse);
+        ReactionShapes.ring(pose, consumer, GROUND_LIFT + 0.28D, baseR * 0.85D, baseR * 0.96D, 32,
+                VOID_R, VOID_G, VOID_B, 0.36F * pulse);
+    }
+
+    private static void drawResonanceShatterBurst(VertexConsumer consumer, PoseStack poseStack,
+                                                  double bbWidth, float age) {
+        float life = 24.0F;
+        if (age > life) {
+            return;
+        }
+        float t = age / life;
+        float fade = 1.0F - t;
+        PoseStack.Pose pose = poseStack.last();
+        double radius = bbWidth * (0.55D + t * 1.45D);
+        ReactionShapes.ring(pose, consumer, GROUND_LIFT + 0.10D, Math.max(0.2D, radius - 0.45D),
+                radius, 40, 0.98F, 0.82F, 0.28F, 0.72F * fade);
+        ReactionShapes.ring(pose, consumer, GROUND_LIFT + 0.35D, Math.max(0.2D, radius * 0.75D - 0.3D),
+                radius * 0.75D, 36, VOID_R, VOID_G, VOID_B, 0.55F * fade);
     }
 
     private static void drawSonicBeam(VertexConsumer consumer, PoseStack poseStack,

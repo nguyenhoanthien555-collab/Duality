@@ -1,10 +1,21 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:seismic_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:seismic_sigil"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "duality:titanium_plate"
+    },
+    {
+      "item": "duality:ancient_mechanism"
+    }
   ],
-  "result": { "item": "duality:seismic_ritual", "count": 1 }
+  "result": {
+    "item": "duality:seismic_ritual",
+    "count": 1
+  }
 }

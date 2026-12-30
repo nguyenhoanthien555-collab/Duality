@@ -157,8 +157,9 @@ class WardenDragonTelegraphOverlayContractTest {
         assertTrue(entity.contains("this.impactAnchor = null;"));
         assertTrue(entity.contains("this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);\n"
                 + "        this.entityData.set(TELEGRAPH_ATTACK, 0);"));
+        // enterBossPhase, hurt stagger, poise-break shatter stagger, and die each disarm the anchor.
         int disarms = entity.split("this\\.clearImpactAnchor\\(\\);", -1).length - 1;
-        assertEquals(3, disarms);
+        assertEquals(4, disarms);
     }
 
     @Test

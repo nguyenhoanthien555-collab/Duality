@@ -168,8 +168,18 @@ class EquipmentRecipeEconomyTest {
                         + "spent: " + offenders);
     }
 
+    /**
+     * Low-tier starter relics exempt from the Relic Fragment / Duality Catalyst gate.
+     *
+     * <p>{@code wayfarers_knot} uses an {@code artifact_core} and {@code dark_piece} instead of a
+     * fragment or catalyst.
+     */
+    private static final java.util.Set<String> STARTER_RELICS = java.util.Set.of(
+            "kindled_wick", "umbra_mote", "level_stone", "morning_censer", "dirge_bell",
+            "wayfarers_knot");
+
     @Test
-    @DisplayName("The normalised relics each take two precursors and one Relic Fragment")
+    @DisplayName("The normalised relics each take two precursors and a Relic Fragment or Duality Catalyst")
     void normalisedRelicsKeepTheCanonicalShape() throws IOException {
         // Stated per recipe on purpose. The test above is a ceiling and would still pass if one of these
         // were rewritten to take a single precursor and three of something else; these are the shapes the
@@ -178,7 +188,9 @@ class EquipmentRecipeEconomyTest {
         assertShape("relic_of_storms", "duality:lightning_orb", "minecraft:lightning_rod");
         assertShape("relic_of_frost", "duality:frost_crystal", "minecraft:packed_ice");
         assertShape("relic_of_shadows", "duality:shadow_band", "minecraft:nether_brick");
-        assertShape("relic_of_blood", "duality:soul_gem", "minecraft:amethyst_shard");
+        // v3.0.0 Pillar 4.3: relic_of_blood uses void_heart x2 + corrupted_essence x2 + duality_catalyst x1
+        // (and duality_catalyst itself requires relic_fragment + artifact_core + prismatic_gem).
+        assertShape("relic_of_blood", "duality:void_heart", "duality:corrupted_essence");
         assertShape("relic_of_void", "duality:void_crystal", "duality:echo_core");
 
         // Relic of Abyss had sculk in all four arms of the diamond and no precursor at all, so the
@@ -193,19 +205,21 @@ class EquipmentRecipeEconomyTest {
     }
 
     @Test
-    @DisplayName("Every craftable relic pays the Relic Fragment gate and at least one mod precursor")
+    @DisplayName("Every craftable relic pays the Relic Fragment or Duality Catalyst gate and a mod precursor")
     void everyCraftableRelicPaysTheGateAndAPrecursor() throws IOException {
         // The invariant the sixteen shipped relic recipes agree on, asserted as a rule rather than per
-        // file so a new relic cannot land on a vanilla-only cost. Relic of Abyss is the case that
-        // proves the rule is worth having: it satisfied the dedup ceiling above -- sculk is not a worn
-        // item, so no count of it trips that test -- while still handing out a Legendary bonus for
-        // material a player can farm without limit. Drop-only relics simply have no recipe here.
+        // file so a new relic cannot land on a vanilla-only cost. Low-tier starter relics are exempt.
+        // Drop-only relics simply have no recipe here.
         TreeSet<String> relics = tagMembers("data/curios/tags/items/duality_relic.json");
         TreeMap<String, String> offenders = new TreeMap<>();
         int checked = 0;
 
         for (Path recipe : shippedRecipes()) {
             String name = recipe.getFileName().toString();
+            String id = name.replace(".json", "");
+            if (STARTER_RELICS.contains(id)) {
+                continue;
+            }
             JsonObject json = json(RECIPES + "/" + name);
             JsonObject result = json.getAsJsonObject("result");
             if (result == null || !result.has("item") || !relics.contains(result.get("item").getAsString())) {
@@ -214,24 +228,27 @@ class EquipmentRecipeEconomyTest {
             checked++;
 
             Map<String, Integer> counts = ingredientCounts(json);
-            int fragments = counts.getOrDefault("duality:relic_fragment", 0);
+            int gates = counts.getOrDefault("duality:relic_fragment", 0)
+                    + counts.getOrDefault("duality:duality_catalyst", 0);
             boolean hasPrecursor = counts.keySet().stream()
-                    .anyMatch(item -> item.startsWith("duality:") && !item.equals("duality:relic_fragment"));
+                    .anyMatch(item -> item.startsWith("duality:")
+                            && !item.equals("duality:relic_fragment")
+                            && !item.equals("duality:duality_catalyst"));
 
-            if (fragments != 1) {
-                offenders.put(name, "consumes " + fragments + " Relic Fragments, expected exactly 1");
+            if (gates != 1) {
+                offenders.put(name, "consumes " + gates + " Relic Fragment/Duality Catalyst gate items, expected exactly 1");
             } else if (!hasPrecursor) {
-                offenders.put(name, "consumes no Duality material beyond the Relic Fragment: "
+                offenders.put(name, "consumes no Duality material beyond the gate item: "
                         + new TreeMap<>(counts));
             }
         }
 
-        assertTrue(checked >= 16,
-                "Only " + checked + " relic recipes were found; this test has stopped covering the set");
+        assertTrue(checked >= 15,
+                "Only " + checked + " gated relic recipes were found; this test has stopped covering the set");
         assertTrue(offenders.isEmpty(),
-                "Every relic is gated behind one Relic Fragment plus a material this mod produces, so "
-                        + "reaching one means having played through the artifact line rather than mining "
-                        + "a renewable vanilla block: " + offenders);
+                "Every non-starter relic is gated behind one Relic Fragment or Duality Catalyst plus a "
+                        + "material this mod produces, so reaching one means having played through the "
+                        + "artifact line rather than mining a renewable vanilla block: " + offenders);
     }
 
     /** Item ids listed in one Curios slot tag. */
@@ -257,9 +274,11 @@ class EquipmentRecipeEconomyTest {
                 recipe + " should consume two " + material + " on the vertical arms. That material is "
                         + "taken from " + precursor + "'s own recipe, so the relic stays on its "
                         + "precursor's material line. It consumes: " + new TreeMap<>(counts));
-        assertEquals(1, counts.getOrDefault("duality:relic_fragment", 0),
-                recipe + " should consume exactly one Relic Fragment, the gate every relic pays. It "
-                        + "consumes: " + new TreeMap<>(counts));
+        int gates = counts.getOrDefault("duality:relic_fragment", 0)
+                + counts.getOrDefault("duality:duality_catalyst", 0);
+        assertEquals(1, gates,
+                recipe + " should consume exactly one Relic Fragment or Duality Catalyst, the gate every "
+                        + "non-starter relic pays. It consumes: " + new TreeMap<>(counts));
     }
 
     /**

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "VCV",
+    "INI",
+    "VCV"
+  ],
+  "key": {
+    "V": {
+      "item": "duality:void_shard"
+    },
+    "C": {
+      "item": "duality:corrupted_essence"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "N": {
+      "item": "minecraft:netherite_scrap"
+    }
+  },
+  "result": {
+    "item": "duality:abyssal_ingot",
+    "count": 2
+  }
+}

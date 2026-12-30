@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -113,7 +114,8 @@ public final class BloodfireReaverEvents {
         AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
         if (speed == null) return;
 
-        double desired = BloodfireReaverItem.attackSpeedBonus(stacks);
+        // v3.0.0: Ramp cleanly from 1.7 to 2.2 atk/s in 3 stacks.
+        double desired = BloodfireReaverItem.v3AttackSpeedBonus(stacks);
         AttributeModifier existing = speed.getModifier(SPEED_ID);
 
         if (desired <= 0.0) {
@@ -126,6 +128,25 @@ public final class BloodfireReaverEvents {
         }
         speed.addTransientModifier(new AttributeModifier(
                 SPEED_ID, SPEED_NAME, desired, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+
+    /** True while Crimson Overdrive lifesteal (15%) is active on {@code player}. */
+    public static boolean isOverdriveActive(Player player) {
+        long until = player.getPersistentData().getLong(BloodfireReaverItem.KEY_OVERDRIVE_UNTIL);
+        return until > player.level().getGameTime();
+    }
+
+    /** 15% lifesteal during Crimson Overdrive on damage dealt by this wielder. */
+    @SubscribeEvent
+    public static void onLivingDamage(LivingDamageEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (event.getEntity() == player) return;
+        if (held(player).isEmpty() || !isOverdriveActive(player)) return;
+        float heal = event.getAmount() * BloodfireReaverItem.OVERDRIVE_LIFESTEAL_FRACTION;
+        if (heal > 0.0f) {
+            player.heal(Math.min(6.0f, heal));
+        }
     }
 
     // ------------------------------------------------------------------

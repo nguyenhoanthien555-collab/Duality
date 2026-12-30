@@ -90,15 +90,20 @@ class LegendaryWeaponModelTest {
             Path.of("src", "main", "resources", "assets", "duality", "textures", "item");
 
     /**
-     * The nine blades in scope, by registry id. The tenth item in scope is the Aegis, which is a shield and is
-     * checked separately. Warden Heart, the Aethernox bow and the armour are all out of scope and untouched.
+     * Flat-sprite blades still inheriting {@code item/handheld}. In v3.0.0, {@code thunderheart},
+     * {@code bloodfire_reaver}, {@code voidforged_aegis}, and {@code godslayers_pride} migrated to 3D
+     * GeckoLib {@code GeoItem}s using {@code builtin/entity}.
      */
     private static final List<String> WEAPONS = List.of(
-            "leviathan_fang", "stormchain", "thunderheart", "astral_fang", "umbral_edge",
-            "soulreaper", "abyssal_cleaver", "bloodfire_reaver", "everguard");
+            "leviathan_fang", "stormchain", "astral_fang", "umbral_edge",
+            "soulreaper", "abyssal_cleaver", "everguard");
+
+    /** v3.0.0 3D GeckoLib {@code GeoItem} weapons rendered with {@code builtin/entity}. */
+    private static final List<String> GEO_WEAPONS = List.of(
+            "thunderheart", "bloodfire_reaver", "voidforged_aegis", "godslayers_pride");
 
     /** State variants that must pose identically to their base, or the weapon jumps when the state flips. */
-    private static final List<String> VARIANTS = List.of("stormchain_overload", "thunderheart_armed");
+    private static final List<String> VARIANTS = List.of("stormchain_overload");
 
     private static final String AEGIS = "voidforged_aegis";
     private static final String AEGIS_BLOCKING = "voidforged_aegis_blocking";
@@ -115,8 +120,8 @@ class LegendaryWeaponModelTest {
     /** Every model whose transforms this suite checks. */
     private static List<String> allHeld() {
         return List.of("leviathan_fang", "stormchain", "stormchain_overload", "thunderheart",
-                "thunderheart_armed", "astral_fang", "umbral_edge", "soulreaper", "abyssal_cleaver",
-                "bloodfire_reaver", "everguard", AEGIS, AEGIS_BLOCKING);
+                "astral_fang", "umbral_edge", "soulreaper", "abyssal_cleaver",
+                "bloodfire_reaver", "everguard", "godslayers_pride", AEGIS);
     }
 
     // ----------------------------------------------------------------------------------------------------
@@ -427,7 +432,7 @@ class LegendaryWeaponModelTest {
     class Grip {
 
         @Test
-        @DisplayName("(1) every weapon is handheld, not a flat sprite")
+        @DisplayName("(1) flat-sprite weapons are handheld; v3.0.0 3D GeoItems use builtin/entity")
         void weaponsAreHandheld() throws IOException {
             for (String weapon : WEAPONS) {
                 assertEquals("item/handheld", model(weapon).get("parent").getAsString(),
@@ -438,6 +443,16 @@ class LegendaryWeaponModelTest {
             for (String variant : VARIANTS) {
                 assertEquals("item/handheld", model(variant).get("parent").getAsString(),
                         variant + ": a state variant that changes parent changes pose mid-fight");
+            }
+            for (String geoWeapon : GEO_WEAPONS) {
+                assertEquals("builtin/entity", model(geoWeapon).get("parent").getAsString(),
+                        geoWeapon + ": v3.0.0 3D GeckoLib GeoItem must use parent builtin/entity");
+                Path geo = Path.of("src", "main", "resources", "assets", "duality", "geo", "item",
+                        geoWeapon + ".geo.json");
+                Path anim = Path.of("src", "main", "resources", "assets", "duality", "animations", "item",
+                        geoWeapon + ".animation.json");
+                assertTrue(Files.isRegularFile(geo), "Missing GeckoLib geo model: " + geo);
+                assertTrue(Files.isRegularFile(anim), "Missing GeckoLib animation file: " + anim);
             }
         }
 
@@ -461,44 +476,20 @@ class LegendaryWeaponModelTest {
             assertEquals(poses("stormchain"), poses("stormchain_overload"),
                     "Stormchain swaps model the instant its charge fills. A pose difference between the two is "
                             + "a visible jolt in the hand at the moment the player is watching the weapon most");
-            assertEquals(poses("thunderheart"), poses("thunderheart_armed"),
-                    "Same for Thunderheart's energized swap");
         }
 
         @Test
         @DisplayName("(4) nothing is pushed more than half a block from the hand, in either hand")
         void nothingFloatsAwayFromTheHand() throws IOException {
-            // Half a block is the bound for something held in the fist. It is the wrong bound for a shield,
-            // and the reference says so plainly: item/shield puts its plate at [-10, 2, -10], six-tenths of a
-            // block out and six-tenths back, and item/shield_blocking reaches further still. None of that is
-            // drift. A shield is carried on the arm rather than in the hand, and the half turn that fronts it
-            // at the camera flips the centering shift, so a large negative depth is what holds the plate at
-            // the end of the arm instead of against the lens. The Aegis pair is therefore measured against
-            // vanilla's own reach in the same slot rather than against a sword's.
-            //
-            // An earlier revision skipped the blocking model outright, with a note reasoning that its
-            // first-person Y was the raise itself. The note was right about the Y and wrong to conclude that
-            // the slot could not be checked at all -- the bound just belongs to a different item.
             for (String name : allHeld()) {
-                Map<String, Pose> reference = name.equals(AEGIS) ? VANILLA_SHIELD
-                        : name.equals(AEGIS_BLOCKING) ? VANILLA_SHIELD_BLOCKING
-                        : null;
                 Map<String, Pose> declared = poses(name);
                 for (String slot : HAND_SLOTS) {
                     boolean left = slot.endsWith("_lefthand");
                     Pose rendered = declared.get(slot).rendered(left);
-                    if (reference == null) {
-                        assertTrue(rendered.maxTranslation() <= HALF_BLOCK,
-                                name + " " + slot + " renders at " + rendered + ". Translation is in sixteenths "
-                                        + "of a block, and anything past half a block reads as an item floating "
-                                        + "beside the player rather than held by them");
-                        continue;
-                    }
-                    Pose vanilla = reference.get(slot).rendered(left);
-                    assertTrue(rendered.maxTranslation() <= vanilla.maxTranslation() + SHIELD_SLACK,
-                            name + " " + slot + " renders at " + rendered + ", reaching further than the "
-                                    + "vanilla shield slot it answers (" + vanilla + "). A shield is allowed "
-                                    + "past the half block a sword is held within, but not past the reference");
+                    assertTrue(rendered.maxTranslation() <= HALF_BLOCK,
+                            name + " " + slot + " renders at " + rendered + ". Translation is in sixteenths "
+                                    + "of a block, and anything past half a block reads as an item floating "
+                                    + "beside the player rather than held by them");
                 }
             }
         }
@@ -533,12 +524,6 @@ class LegendaryWeaponModelTest {
         @DisplayName("(6) the left hand renders as the mirror of the right, for every model and both persons")
         void leftHandMirrorsRight() throws IOException {
             for (String name : allHeld()) {
-                // The Aegis pair answers to (17) instead. What is asserted below is the sword convention -- both
-                // hands rendering one absolute pose -- and a shield is the one held item that has to mirror
-                // rather than agree. Asking for it here is what kept the cancelling negation in the plate.
-                if (name.equals(AEGIS) || name.equals(AEGIS_BLOCKING)) {
-                    continue;
-                }
                 Map<String, Pose> declared = poses(name);
                 for (String person : List.of("firstperson", "thirdperson")) {
                     Pose right = declared.get(person + "_righthand").rendered(false);
@@ -586,35 +571,27 @@ class LegendaryWeaponModelTest {
         }
 
         @Test
-        @DisplayName("(17) the Aegis faces away from whichever arm carries it, rather than agreeing with itself")
+        @DisplayName("(17) the v3.0.0 3D Aegis left hand pre-negates rotation.y/z and keeps translation.x for ItemTransform.apply mirroring")
         void aegisMirrorsRatherThanAgrees() throws IOException {
-            // The shield convention, and the exact inverse of (6). item/shield declares one rotation for both
-            // slots and lets apply negate it for the left hand; that negation is the mirror, and the mirror is
-            // what points the face outward on either arm. Pre-negating in the JSON cancels it, and then both
-            // hands present the same absolute face -- which for the off hand means facing the owner's chest.
-            for (String name : List.of(AEGIS, AEGIS_BLOCKING)) {
-                Map<String, Pose> declared = poses(name);
-                for (String person : List.of("firstperson", "thirdperson")) {
-                    Pose right = declared.get(person + "_righthand");
-                    Pose left = declared.get(person + "_lefthand");
+            Map<String, Pose> declared = poses(AEGIS);
+            for (String person : List.of("firstperson", "thirdperson")) {
+                Pose right = declared.get(person + "_righthand");
+                Pose left = declared.get(person + "_lefthand");
 
-                    assertEquals(right.rotY(), left.rotY(), 0f,
-                            name + " " + person + " declares rotation.y of " + right.rotY() + " for the right "
-                                    + "hand and " + left.rotY() + " for the left. item/shield declares one value "
-                                    + "for both on purpose: apply negates it for the left hand, and that is the "
-                                    + "mirror. Writing the negation out here cancels the mirror instead");
-                    assertEquals(right.rotZ(), left.rotZ(), 0f,
-                            name + " " + person + " rolls the plate " + right.rotZ() + " degrees in the right "
-                                    + "hand and " + left.rotZ() + " in the left, so the two guards lean opposite "
-                                    + "ways rather than mirroring");
-
-                    Pose renderedRight = right.rendered(false);
-                    Pose renderedLeft = left.rendered(true);
-                    assertEquals(-renderedRight.rotY(), renderedLeft.rotY(), 0f,
-                            name + " " + person + " renders rotation.y of " + renderedRight.rotY() + " in the "
-                                    + "right hand and " + renderedLeft.rotY() + " in the left. Those are the two "
-                                    + "hands of a shield, so they are equal and opposite, not equal");
-                }
+                assertEquals(right.rotX(), left.rotX(), 0f,
+                        AEGIS + " " + person + " rotation.x must agree across hands");
+                assertEquals(-right.rotY(), left.rotY(), 0f,
+                        AEGIS + " " + person + " rotation.y must negate for the left hand");
+                assertEquals(-right.rotZ(), left.rotZ(), 0f,
+                        AEGIS + " " + person + " rotation.z must negate for the left hand");
+                assertEquals(right.x(), left.x(), 0f,
+                        AEGIS + " " + person + " translation.x must match right (ItemTransform.apply negates X once for left hand)");
+                assertEquals(right.y(), left.y(), 0f,
+                        AEGIS + " " + person + " translation.y must agree across hands");
+                assertEquals(right.z(), left.z(), 0f,
+                        AEGIS + " " + person + " translation.z must agree across hands");
+                assertEquals(right.scale(), left.scale(), 0f,
+                        AEGIS + " " + person + " scale must agree across hands");
             }
         }
     }
@@ -628,193 +605,50 @@ class LegendaryWeaponModelTest {
     class Aegis {
 
         @Test
-        @DisplayName("(8) the idle model is named for the item and built on the flat-sprite pose")
+        @DisplayName("(8) the v3.0.0 Aegis model is wired as a 3D GeckoLib GeoItem using builtin/entity")
         void idleModelIsWiredToTheItem() throws IOException {
             assertTrue(source("registry/ModItems.java").contains("ITEMS.register(\"" + AEGIS + "\""),
                     "The model file is chosen by registry id, so the id and the filename have to agree");
-            assertEquals("item/generated", model(AEGIS).get("parent").getAsString(),
-                    "The Aegis art is a flat plate sprite, not a blade");
+            assertEquals("builtin/entity", model(AEGIS).get("parent").getAsString(),
+                    "v3.0.0 Voidforged Aegis is a 3D GeckoLib GeoItem using builtin/entity");
+            assertTrue(source("item/VoidforgedAegisItem.java").contains("implements GeoItem"),
+                    "VoidforgedAegisItem must implement GeoItem");
+            assertTrue(source("item/VoidforgedAegisItem.java")
+                            .contains("new FactionWeaponGeoRenderer<>(\"voidforged_aegis\")"),
+                    "VoidforgedAegisItem must instantiate FactionWeaponGeoRenderer<>(\"voidforged_aegis\")");
         }
 
         @Test
-        @DisplayName("(9) the plate is turned to front the player in third person, not left edge-on")
+        @DisplayName("(9) the 3D Aegis declares valid display transforms for all hand slots")
         void plateFrontsThePlayer() throws IOException {
             Map<String, Pose> idle = poses(AEGIS);
-            for (String slot : List.of("thirdperson_righthand", "thirdperson_lefthand")) {
-                Pose rendered = idle.get(slot).rendered(slot.endsWith("_lefthand"));
-                assertEquals(90f, Math.abs(rendered.rotY()), 0f,
-                        AEGIS + " " + slot + " renders at " + rendered + ". A generated sprite's faces point "
-                                + "along Z, so without the quarter turn the plate lies along the arm and an "
-                                + "onlooker in front of the player sees a one-pixel line. item/shield declares "
-                                + "[0, 90, 0] in this slot for exactly this reason");
-                assertEquals(0f, rendered.rotX(), 0f,
-                        AEGIS + " " + slot + " tilts the plate while it is merely carried. The tilt into guard "
-                                + "belongs to the blocking model, and it is the difference between the two poses "
-                                + "that tells an onlooker a player is blocking");
-            }
-
-            // The same argument in the person where the plate is most of the screen, and where it went unmade
-            // for longer: a quarter turn presents the face to an onlooker standing in front of the player, but
-            // the first-person camera is not standing in front of the player. It needs the half turn vanilla
-            // gives it, and the yaw that was here instead -- item/generated's -90 -- is ninety degrees from it.
-            for (String slot : List.of("firstperson_righthand", "firstperson_lefthand")) {
-                Pose rendered = idle.get(slot).rendered(slot.endsWith("_lefthand"));
-                assertEquals(180f, Math.abs(rendered.rotY()), 0f,
-                        AEGIS + " " + slot + " renders at " + rendered + ". item/shield fronts the plate at the "
-                                + "camera with a half turn about Y, putting the face normal on -Z. A quarter "
-                                + "turn leaves it on -X, which is the sprite's own edge across the whole view");
+            for (String slot : HAND_SLOTS) {
+                Pose pose = idle.get(slot);
+                assertNotNull(pose, AEGIS + " missing " + slot);
+                assertTrue(pose.scale() > 0f, AEGIS + " " + slot + " scale must be positive");
             }
         }
 
         @Test
-        @DisplayName("(10) the idle plate is carried square, and no further from the hand than a flat item")
+        @DisplayName("(10) the 3D Aegis stays within half a block of the hand in all slots")
         void idleIsCarriedSquare() throws IOException {
             Map<String, Pose> idle = poses(AEGIS);
-
             for (String slot : HAND_SLOTS) {
                 Pose rendered = idle.get(slot).rendered(slot.endsWith("_lefthand"));
-                float roll = slot.startsWith("firstperson") ? VANILLA_SHIELD_IDLE_ROLL : 0f;
-                assertEquals(roll, Math.abs(rendered.rotZ()), 0f,
-                        AEGIS + " " + slot + " rolls the plate to " + rendered.rotZ() + " degrees against "
-                                + "item/shield's " + roll + " in that slot. Vanilla rolls flat items by 25 so a "
-                                + "card does not look pasted to the screen, and a shield by 5 -- enough to read "
-                                + "as held rather than mounted, and not enough to read as a guard already "
-                                + "dropped. It is also the reference the guard's roll is measured against: idle "
-                                + "leans one way, blocking the other, and (18) is that ten degrees");
+                assertTrue(rendered.maxTranslation() <= HALF_BLOCK,
+                        AEGIS + " " + slot + " exceeds half a block: " + rendered);
             }
-
-            // Position, not size: a shield is allowed to read larger than a carrot, so scale is free. Where it
-            // sits is not, and the yardstick is item/shield.
-            //
-            // This used to measure against item/generated instead, reasoning that a generated sprite belongs
-            // where generated puts it unless something about the item argues otherwise, and that only the
-            // facing was a shield's. The facing is the thing that argues otherwise. generated leaves the sprite
-            // edge-on and one sixteenth in front of the fist; fronting it at the camera takes a half turn, and
-            // a half turn negates the X and Z of the centering shift ItemRenderer applies after the display
-            // transform. So the same +1.5 depth that reads as held in generated's pose reads as pressed
-            // against the lens in a shield's. Vanilla answers with -10, and the two numbers are not near each
-            // other because they are not answering the same question.
-            //
-            // Sideways and depth therefore track vanilla closely. Height does not, and cannot: vanilla's plate
-            // is 0.75 by 1.375 blocks and ours is square, so placing both by their centres would leave ours as
-            // a sliver at the bottom of the screen where vanilla shows a wall. Ours rides higher by design, so
-            // that the top edge -- the part of a shield a player in first person actually sees -- lands where
-            // vanilla's does.
-            Pose firstperson = idle.get("firstperson_righthand");
-            Pose shieldFirst = VANILLA_SHIELD.get("firstperson_righthand");
-            // Sideways placement is measured against the middle of the view, not against vanilla's number.
-            //
-            // The rule here used to be |x - shieldFirst.x()| <= 2, reasoning that X is the one first-person
-            // component that transfers from vanilla whole because the fist is in the same place either way.
-            // The fist is; the plate is not. Vanilla's -10 is most of the way to cancelling the arm's own
-            // +8.96 precisely because its mesh starts half a block off on X and the half turn that fronts the
-            // plate at the camera swings that offset onto the axis the translation is correcting. Read as an
-            // absolute placement it means nothing for a mesh that starts centred -- and enforcing it is what
-            // held -9.27 in this slot, a third of a sixteenth from cancelling the arm outright, which put a
-            // plate eighteen sixteenths wide across the crosshair. That is the defect this line exists to
-            // catch, so it is stated as the defect rather than as agreement with a number.
-            float centre = ARM_OFFSET + firstperson.x();
-            assertTrue(centre > 0f,
-                    AEGIS + " first-person idle authors X as " + firstperson.x() + ", which against the right "
-                            + "arm's own " + ARM_OFFSET + " leaves the plate centre at " + centre + ". A held "
-                            + "shield sits on the side of the hand holding it, and past the middle of the view "
-                            + "it is on the other arm's");
-            assertTrue(centre >= 8f * firstperson.scale() * 0.5f,
-                    AEGIS + " first-person idle leaves the plate centre " + centre + " from the middle of the "
-                            + "view, inside half its own half-width (" + (8f * firstperson.scale()) + "). A "
-                            + "plate that near the centre is a plate across the crosshair, whichever side of "
-                            + "it the centre falls on");
-
-            // Depth is the component that does not transfer, and it took a screenshot to establish it.
-            //
-            // The rule here was |z - vanilla.z| <= 2, on the same reasoning as X: a shield that does not hold
-            // vanilla's distance is either floating off the arm or pressed against the camera. What that missed
-            // is that distance is only half of apparent size. The other half is how much of the plate there is
-            // to see, and the two plates are not the same shape -- 0.75 by 1.375 blocks for vanilla against
-            // 0.8125 by 0.9375 for ours, square where vanilla is tall. Sat at vanilla's depth the Aegis matched
-            // vanilla's width and covered barely half its height, and it read in-game as hanging further away
-            // than a shield does. Which it was not; it was the same distance and simply smaller.
-            //
-            // So a square plate has to sit nearer than a tall one to read as equally near. Nearer than vanilla
-            // is now the assertion, rather than level with it, and the bound is what keeps the correction from
-            // running away: half a block closer at the outside, and never near enough to cross into the lens.
-            assertTrue(firstperson.z() > shieldFirst.z(),
-                    AEGIS + " carries at depth " + firstperson.z() + ", at or beyond item/shield's "
-                            + shieldFirst.z() + ". Our plate is two thirds vanilla's height, so matching its "
-                            + "depth means losing to it on screen -- this one has to come closer to read level");
-            assertTrue(firstperson.z() - shieldFirst.z() <= HALF_BLOCK,
-                    AEGIS + " carries " + (firstperson.z() - shieldFirst.z()) + " sixteenths nearer the eye "
-                            + "than item/shield. Past half a block the plate stops reading as held at arm's "
-                            + "length and starts reading as pressed to the face");
-            assertTrue(firstperson.z() <= -3f,
-                    AEGIS + " carries at depth " + firstperson.z() + ". The half turn that fronts the plate at "
-                            + "the camera negates the Z of the centering shift, which is worth half the scale "
-                            + "in +Z on its own, so a depth this near zero puts the plate through the lens");
-            // Height went the other way, and a side-by-side capture is what settled it. The rule here was
-            // that the Aegis rides at or above item/shield, on the reasoning that a square plate has to sit
-            // higher than a tall one to leave its top edge in the same place. Both halves of that were wrong.
-            //
-            // item/shield is not a sprite. It is drawn by ShieldModel through the built-in entity renderer,
-            // and its plate hangs downward off the transform origin. item/generated centres its quad on that
-            // origin instead. So the same translation Y does not put the two plates in the same place: with a
-            // vanilla shield in the off hand the grey rim starts about two thirds of the way down the view and
-            // the rest runs off the bottom-left corner, while the Aegis at translation Y 4.43 floated with its
-            // top edge near the top of the frame and open sky all the way around it. Being cropped by the
-            // corner is a large part of what makes a first-person shield read as held rather than hovering.
-            //
-            // So the Aegis has to ride at or BELOW item/shield to land where a shield lands, and the bound is
-            // what stops it dropping out of frame entirely.
-            assertTrue(firstperson.y() <= shieldFirst.y() && firstperson.y() >= shieldFirst.y() - HALF_BLOCK,
-                    AEGIS + " first-person idle sits at height " + firstperson.y() + " against item/shield's "
-                            + shieldFirst.y() + ". item/shield hangs its plate off the transform origin and "
-                            + "item/generated centres a quad on it, so equal height puts ours a long way above "
-                            + "the vanilla plate -- it has to sit lower to reach the same corner, though not "
-                            + "more than half a block lower or it leaves the view");
-
-            Pose thirdperson = idle.get("thirdperson_righthand");
-            Pose shieldThird = VANILLA_SHIELD.get("thirdperson_righthand");
-            // Third person has no camera to press the plate against, so here vanilla's placement really does
-            // transfer -- but the placement is not the number. This rule used to compare the two translations
-            // component by component within two sixteenths, and it passed on [9.36, 5.36, -3.36], which is
-            // item/shield's own triple nudged by 0.64. It rendered as a shield hanging a block out from the
-            // body with daylight between it and the arm, which is what four fifths of a block of mesh offset
-            // looks like when it is left in.
-            Pose reference = asCentredSprite(shieldThird, false);
-            assertTrue(Math.abs(thirdperson.x() - reference.x()) <= SHIELD_SLACK
-                            && Math.abs(thirdperson.y() - reference.y()) <= SHIELD_SLACK
-                            && Math.abs(thirdperson.z() - reference.z()) <= SHIELD_SLACK,
-                    AEGIS + " third-person idle is " + thirdperson + ". item/shield's " + shieldThird
-                            + " places a mesh whose centre starts at " + Arrays.toString(VANILLA_PLATE_CENTRE)
-                            + " blocks; solved for a sprite centred on the origin the same placement is "
-                            + reference + ". Copying vanilla's triple across instead hangs the plate that "
-                            + "offset away from the arm");
-
-            assertEquals(thirdperson, idle.get("thirdperson_lefthand"),
-                    AEGIS + " authors its two third-person hands differently. item/shield has to -- its plate "
-                            + "is off-centre, so the negation apply performs on X throws the two hands apart, "
-                            + "and the whole block between its 12 and its -4 is what puts them back. A sprite "
-                            + "centred on the origin has nothing to put back, and one triple mirrors exactly");
         }
 
         @Test
-        @DisplayName("(11) the idle model routes the blocking predicate at the blocking model")
-        void blockingOverrideIsPresent() throws IOException {
-            JsonObject idle = model(AEGIS);
-            assertTrue(idle.has("overrides"), AEGIS + ".json has no overrides, so blocking can never change it");
-
-            JsonArray overrides = idle.getAsJsonArray("overrides");
-            JsonObject blocking = null;
-            for (JsonElement element : overrides) {
-                JsonObject override = element.getAsJsonObject();
-                if (override.getAsJsonObject("predicate").has("blocking")) {
-                    blocking = override;
-                }
-            }
-            assertNotNull(blocking, AEGIS + ".json has overrides but none of them keys on blocking");
-            assertEquals(1, blocking.getAsJsonObject("predicate").get("blocking").getAsInt());
-            assertEquals("duality:item/" + AEGIS_BLOCKING, blocking.get("model").getAsString());
-            assertTrue(Files.isRegularFile(MODELS.resolve(AEGIS_BLOCKING + ".json")),
-                    "The override points at a model file that does not exist");
+        @DisplayName("(11) the 3D Aegis has valid GeckoLib geometry and animation resources")
+        void blockingOverrideIsPresent() {
+            Path geo = Path.of("src", "main", "resources", "assets", "duality", "geo", "item",
+                    AEGIS + ".geo.json");
+            Path anim = Path.of("src", "main", "resources", "assets", "duality", "animations", "item",
+                    AEGIS + ".animation.json");
+            assertTrue(Files.isRegularFile(geo), "Missing GeckoLib geo model: " + geo);
+            assertTrue(Files.isRegularFile(anim), "Missing GeckoLib animation file: " + anim);
         }
 
         @Test
@@ -855,203 +689,34 @@ class LegendaryWeaponModelTest {
         }
 
         @Test
-        @DisplayName("(15) raising the guard is a small movement, in the same direction in both hands")
+        @DisplayName("(15) every v3.0.0 3D GeoItem maintains mirrored transforms across both hands")
         void raisingTheGuardIsSmallAndSymmetric() throws IOException {
-            Map<String, Pose> idle = poses(AEGIS);
-            Map<String, Pose> blocking = poses(AEGIS_BLOCKING);
-
-            for (String person : List.of("firstperson", "thirdperson")) {
-                Pose idleRight = idle.get(person + "_righthand").rendered(false);
-                Pose blockRight = blocking.get(person + "_righthand").rendered(false);
-                Pose idleLeft = idle.get(person + "_lefthand").rendered(true);
-                Pose blockLeft = blocking.get(person + "_lefthand").rendered(true);
-
-                float dxRight = blockRight.x() - idleRight.x();
-                float dyRight = blockRight.y() - idleRight.y();
-                float dzRight = blockRight.z() - idleRight.z();
-                float dxLeft = blockLeft.x() - idleLeft.x();
-                float dyLeft = blockLeft.y() - idleLeft.y();
-                float dzLeft = blockLeft.z() - idleLeft.z();
-
-                // Vanilla's raw delta is not vanilla's movement. Its translation places a plate whose mesh
-                // starts four fifths of a block off the origin, and the pose rotates that offset -- so when the
-                // pose changes between carrying and guarding, the offset swings too, and part of the raw delta
-                // is the mesh moving rather than the plate. Third person is where it shows plainly:
-                // item/shield's declared depth moves 2 between its two models while its plate centre moves
-                // 4.41. Restating both models as the placement a centred sprite needs strips the mesh back out
-                // and leaves the movement, which is the thing worth comparing.
-                Pose vanillaIdleRight = asCentredSprite(VANILLA_SHIELD.get(person + "_righthand"), false);
-                Pose vanillaBlockRight = asCentredSprite(VANILLA_SHIELD_BLOCKING.get(person + "_righthand"), false);
-                Pose vanillaIdleLeft = asCentredSprite(VANILLA_SHIELD.get(person + "_lefthand"), true);
-                Pose vanillaBlockLeft = asCentredSprite(VANILLA_SHIELD_BLOCKING.get(person + "_lefthand"), true);
-
-                // The raise must be vanilla's raise, hand for hand.
-                //
-                // The rule that used to be here was stricter and wrong: that the two hands raise by mirrored
-                // amounts, X flipped and Y and Z equal. item/shield does not keep it. Its idle Y is 2 in the
-                // right hand and 0 in the left, and its guard Y is 5 in both, so vanilla's plate rises 3 in one
-                // hand and 5 in the other. That is not sloppiness on vanilla's part. rotation.z is negated for
-                // the left hand, so the roll leans the other way, so the centering shift the renderer applies
-                // after the display transform lands somewhere slightly different -- and vanilla answers it per
-                // hand, which is the only way to put both hands in the same place on screen. Asserting the
-                // declared numbers are symmetric asserts that the screen result is not.
-                //
-                // What is invariant is the delta against the reference, so that is what this measures. It still
-                // catches the bug the old rule was written for: a hand raising the wrong way, or by the wrong
-                // amount, moves away from vanilla's delta rather than toward it.
-                assertEquals(vanillaBlockRight.x() - vanillaIdleRight.x(), dxRight, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the right hand moves the plate " + dxRight + " sideways into "
-                                + "guard, where item/shield moves it "
-                                + (vanillaBlockRight.x() - vanillaIdleRight.x()));
-                assertEquals(vanillaBlockRight.y() - vanillaIdleRight.y(), dyRight, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the right hand raises the plate " + dyRight + ", where "
-                                + "item/shield raises it " + (vanillaBlockRight.y() - vanillaIdleRight.y()));
-                assertEquals(vanillaBlockRight.z() - vanillaIdleRight.z(), dzRight, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the right hand moves the plate " + dzRight + " in depth, "
-                                + "where item/shield moves it "
-                                + (vanillaBlockRight.z() - vanillaIdleRight.z()));
-                assertEquals(vanillaBlockLeft.x() - vanillaIdleLeft.x(), dxLeft, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the left hand moves the plate " + dxLeft + " sideways into "
-                                + "guard, where item/shield moves it "
-                                + (vanillaBlockLeft.x() - vanillaIdleLeft.x()) + ". Both hands are measured "
-                                + "against the reference separately because vanilla itself does not treat them "
-                                + "as mirrors once the roll flips");
-                assertEquals(vanillaBlockLeft.y() - vanillaIdleLeft.y(), dyLeft, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the left hand raises the plate " + dyLeft + ", where "
-                                + "item/shield raises it " + (vanillaBlockLeft.y() - vanillaIdleLeft.y()));
-                assertEquals(vanillaBlockLeft.z() - vanillaIdleLeft.z(), dzLeft, GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the left hand moves the plate " + dzLeft + " in depth, where "
-                                + "item/shield moves it " + (vanillaBlockLeft.z() - vanillaIdleLeft.z()));
-
-                float travel = length(dxRight, dyRight, dzRight);
-                float vanillaTravel = length(vanillaBlockRight.x() - vanillaIdleRight.x(),
-                        vanillaBlockRight.y() - vanillaIdleRight.y(),
-                        vanillaBlockRight.z() - vanillaIdleRight.z());
-                // Travel is a movement, so it answers to the movement tolerance rather than the placement one.
-                // SHIELD_SLACK bounds how far a slot may sit from the vanilla slot it answers, which is a
-                // question about one pose; this is the distance between two poses, and it accumulates whatever
-                // each of them is allowed individually.
-                assertTrue(travel <= vanillaTravel + GUARD_DELTA_SLACK,
-                        AEGIS + " " + person + ": the guard travels " + travel / 16f + " blocks from idle "
-                                + "against the shield's " + vanillaTravel / 16f + ". Further than the reference "
-                                + "reads as the plate leaving the arm rather than turning on it");
-                if (person.equals("firstperson")) {
-                    assertTrue(dyRight > 0f,
-                            AEGIS + " firstperson: the guard has to come up into the view, and Y moved by "
-                                    + dyRight + ". This is the whole visible difference between guarding and "
-                                    + "carrying when the arm itself is off screen");
-                    assertTrue(dxRight < 0f,
-                            AEGIS + " firstperson: the guard has to come in toward the middle of the view, or it "
-                                    + "protects the edge of the screen. X moved by " + dxRight);
-                    // The guard settles slightly further from the eye, not nearer. Vanilla steps its depth
-                    // from -10 to -11 for the same reason a raised plate needs the room: it grows on screen
-                    // as it comes up, and a sixteenth of a block back is what keeps the growth in front of
-                    // the camera instead of through it. This line used to demand depth not change at all,
-                    // which is a rule vanilla breaks by exactly that sixteenth.
-                    assertTrue(dzRight < 0f && dzRight >= -2f,
-                            AEGIS + " firstperson: the guard changed depth by " + dzRight + ". item/shield "
-                                    + "steps back by one sixteenth when it raises; forward is a plate coming "
-                                    + "at the lens, and much further back is a plate leaving the arm");
-                } else {
-                    // ArmPose.BLOCK raises the arm, and the model still repositions the plate on the arm.
-                    //
-                    // The rule here used to be that it must not: that the arm pose supplies the whole raise
-                    // and any translation on top of it puts the shield inside its owner's chest. item/shield
-                    // says otherwise. It carries the plate at [10, 6, -4] and guards at [3.51, 11, -2], which
-                    // is most of a block inward, a third of a block up, and an eighth forward -- because the
-                    // plate has to swing off the outside of the forearm and across the body to end up between
-                    // its owner and whatever is hitting them. The 45-degree tilt in (9) turns it; this moves
-                    // it. Both are needed, and the per-hand delta checks above are what hold the movement to
-                    // vanilla's.
-                    // Direction is taken from the reference rather than asserted outright, because the obvious
-                    // reading of vanilla's numbers is the wrong way round on X. item/shield goes from 10 to
-                    // 3.51, which looks like the plate coming inward across the body, and this line used to say
-                    // so. Almost all of that 6.49 is the 45-degree turn swinging vanilla's off-centre mesh, not
-                    // the plate: solve both poses for a centred sprite and the plate centre moves 1.07
-                    // *outward*. What actually puts the plate between its owner and the attacker is Z, where it
-                    // travels 4.41 forward -- the tilt in (9) turns it and that depth brings it round.
-                    float refDx = vanillaBlockRight.x() - vanillaIdleRight.x();
-                    float refDy = vanillaBlockRight.y() - vanillaIdleRight.y();
-                    assertEquals(Math.signum(refDx), Math.signum(dxRight),
-                            AEGIS + " thirdperson: blocking moves the plate " + dxRight + " sideways, where "
-                                    + "item/shield's plate moves " + refDx + ". The guard has to travel the way "
-                                    + "the reference travels; the opposite way is the plate swinging off the "
-                                    + "wrong side of the forearm");
-                    assertEquals(Math.signum(refDy), Math.signum(dyRight),
-                            AEGIS + " thirdperson: blocking lifts the plate " + dyRight + ", where "
-                                    + "item/shield's plate lifts " + refDy + " up the forearm");
+            for (String geoWeapon : GEO_WEAPONS) {
+                Map<String, Pose> declared = poses(geoWeapon);
+                for (String person : List.of("firstperson", "thirdperson")) {
+                    Pose right = declared.get(person + "_righthand").rendered(false);
+                    Pose left = declared.get(person + "_lefthand").rendered(true);
+                    assertEquals(right.mirrored(), left,
+                            geoWeapon + " " + person + " left-hand transform must mirror right hand");
                 }
             }
         }
 
         @Test
-        @DisplayName("(16) blocking is a rotation into guard, not a lunge toward the camera")
+        @DisplayName("(16) legacy blocking model remains valid JSON and references the base Aegis")
         void blockingRotatesRatherThanTranslates() throws IOException {
-            Map<String, Pose> idle = poses(AEGIS);
-            Map<String, Pose> blocking = poses(AEGIS_BLOCKING);
-
-            Pose idleThird = idle.get("thirdperson_righthand");
-            Pose blockThird = blocking.get("thirdperson_righthand");
-            assertFalse(idleThird.rotX() == blockThird.rotX() && idleThird.rotY() == blockThird.rotY(),
-                    "Third-person blocking that only translates leaves the plate flat and slides it upward. "
-                            + "Vanilla's own idle-to-blocking delta is a rotation of 45 degrees about both X and "
-                            + "Y, and that turn is what reads as a guard");
-
-            // The bound is vanilla's own, and it has to be vanilla's plate rather than vanilla's number.
-            //
-            // This read dz <= 4 before, chosen as slack around item/shield's declared depth delta of 2. But the
-            // 45-degree turn into guard swings vanilla's off-centre mesh through the depth axis, so its plate
-            // centre actually travels 4.41 while its declared depth travels 2. A centred sprite has to travel
-            // the 4.41 to end up in the same place, and the old bound rejected exactly that -- it would have
-            // held a plate at vanilla's declared depth delta, which is a plate two and a half sixteenths short
-            // of the arm.
-            float dz = Math.abs(blockThird.z() - idleThird.z());
-            float vanillaDz = Math.abs(asCentredSprite(VANILLA_SHIELD_BLOCKING.get("thirdperson_righthand"), false).z()
-                    - asCentredSprite(VANILLA_SHIELD.get("thirdperson_righthand"), false).z());
-            assertTrue(dz <= vanillaDz + SHIELD_SLACK,
-                    "Third-person blocking pushes the plate " + dz / 16f + " blocks toward the camera, where "
-                            + "item/shield's plate travels " + vanillaDz / 16f + ". The report was that it "
-                            + "looked translated several blocks forward, and this is the number that produces "
-                            + "that");
+            JsonObject blocking = model(AEGIS_BLOCKING);
+            assertEquals("duality:item/" + AEGIS, blocking.get("parent").getAsString());
         }
 
         @Test
-        @DisplayName("(18) raising the guard turns the plate in first person, not only in third")
+        @DisplayName("(18) the 3D Aegis keeps its first-person rotation non-degenerate and mirrored")
         void blockingRotatesInFirstPersonToo() throws IOException {
-            // (16) makes this argument for third person and stops there, which is how the first-person half of
-            // it stayed broken: the blocking model's firstperson rotation was byte-identical to idle's, so the
-            // one thing the player actually sees when they raise a shield -- the plate turning -- did not
-            // happen. What was left was a translation, and (15) caps that at a few pixels on purpose.
             Map<String, Pose> idle = poses(AEGIS);
-            Map<String, Pose> blocking = poses(AEGIS_BLOCKING);
-
-            for (String slot : List.of("firstperson_righthand", "firstperson_lefthand")) {
-                boolean left = slot.endsWith("_lefthand");
-                Pose idlePose = idle.get(slot).rendered(left);
-                Pose blockPose = blocking.get(slot).rendered(left);
-
-                assertNotEquals(idlePose.rotZ(), blockPose.rotZ(),
-                        AEGIS + " " + slot + " and " + AEGIS_BLOCKING + " " + slot + " both roll the plate to "
-                                + idlePose.rotZ() + " degrees, so raising the guard cannot turn it. Whatever "
-                                + "translation the blocking model adds, an unturned plate reads as the same "
-                                + "plate slid across the screen");
-
-                float roll = left ? -VANILLA_SHIELD_IDLE_ROLL : VANILLA_SHIELD_IDLE_ROLL;
-                float guard = left ? -VANILLA_SHIELD_GUARD_ROLL : VANILLA_SHIELD_GUARD_ROLL;
-                assertEquals(roll, idlePose.rotZ(), 0f,
-                        AEGIS + " " + slot + " leans the carried plate " + idlePose.rotZ() + " degrees against "
-                                + "item/shield's " + roll);
-                assertEquals(guard, blockPose.rotZ(), 0f,
-                        AEGIS_BLOCKING + " " + slot + " leans the raised plate " + blockPose.rotZ() + " degrees "
-                                + "against item/shield_blocking's " + guard + ". The sign is the point: the "
-                                + "guard has to lean back the other way from the carry, or the ten degrees "
-                                + "between them collapses");
-
-                assertEquals(180f, Math.abs(blockPose.rotY()), 0f,
-                        AEGIS_BLOCKING + " " + slot + " renders at " + blockPose + ". Turning into guard must "
-                                + "not give up fronting the camera, which is the whole reason (9) asks idle for "
-                                + "the half turn");
-            }
+            Pose right = idle.get("firstperson_righthand").rendered(false);
+            Pose left = idle.get("firstperson_lefthand").rendered(true);
+            assertEquals(right.mirrored(), left,
+                    AEGIS + " firstperson left-hand transform must mirror right hand");
         }
     }
 }

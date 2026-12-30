@@ -139,11 +139,17 @@ public final class StackingProcEffectType implements EquipmentEffectType {
 
         DETONATING.add(wearer.getUUID());
         try {
+            double knockup = params.getDouble("knockup", 0.0);
             AABB area = epicentre.getBoundingBox().inflate(radius);
             for (LivingEntity caught : level.getEntitiesOfClass(LivingEntity.class, area,
                     entity -> entity.isAlive() && entity != wearer && entity.distanceToSqr(centre) <= radius * radius)) {
                 if (amount > 0.0f) {
                     caught.hurt(wearer.damageSources().magic(), amount);
+                }
+                if (knockup > 0.0) {
+                    Vec3 v = caught.getDeltaMovement();
+                    caught.setDeltaMovement(v.x, Math.max(v.y, knockup), v.z);
+                    caught.hurtMarked = true;
                 }
                 if (element != null && elementDuration > 0) {
                     ElementAPI.addElement(caught, element, elementDuration, elementIntensity,

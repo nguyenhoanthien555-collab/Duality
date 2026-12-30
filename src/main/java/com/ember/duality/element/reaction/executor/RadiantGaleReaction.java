@@ -1,6 +1,7 @@
 package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -29,7 +30,7 @@ public final class RadiantGaleReaction implements ReactionExecutor {
 
     private static final double GALE_RADIUS = 4.0;
     private static final int GALE_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
-    private static final int GLOW_TICKS = 80;
+    private static final int GLOW_TICKS = 50;
 
     private RadiantGaleReaction() {}
 
@@ -49,7 +50,7 @@ public final class RadiantGaleReaction implements ReactionExecutor {
 
         double kb = ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5;
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.knockback(kb),
+                ReactionEffects.knockback(ElementIds.WIND, kb),
                 ReactionEffects.metadata("radiant_gale", true)
         );
 

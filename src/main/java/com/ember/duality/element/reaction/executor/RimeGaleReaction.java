@@ -33,8 +33,8 @@ public final class RimeGaleReaction implements ReactionExecutor {
 
     private static final double SPREAD_RADIUS = 5.0;
     private static final int SPREAD_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
-    private static final int SPREAD_DURATION_TICKS = 100;
-    private static final int CHILL_TICKS = 40;
+    private static final int SPREAD_DURATION_TICKS = 40;
+    private static final int CHILL_TICKS = 30;
 
     private RimeGaleReaction() {}
 

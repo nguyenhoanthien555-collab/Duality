@@ -12,13 +12,17 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Abyssal Decay reaction (Darkness + Water).
- * Deals 7.0 initial reaction damage and reduces target's healing effectiveness by -30% for 100 ticks.
+ * Built-in executor for Abyssal Decay reaction (Darkness + Water) — Pure Debuff.
+ * Deals 0.0 damage and applies -25% healing received + -10% armor for 50 ticks (2.5s).
  * Both Darkness and Water are consumed.
  */
 public final class AbyssalDecayReaction implements ReactionExecutor {
 
     public static final AbyssalDecayReaction INSTANCE = new AbyssalDecayReaction();
+
+    public static final int DECAY_TICKS = 50;
+    public static final float HEALING_REDUCTION = 0.25f;
+    public static final double ARMOR_REDUCTION = -0.10;
 
     private AbyssalDecayReaction() {}
 
@@ -27,16 +31,12 @@ public final class AbyssalDecayReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("abyssal_decay", true);
 
-        float dmg = 4.0f;
-
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Apply healing received reduction (-30% for 100 ticks)
-            ReactionStateManager.startAbyssalDecay(target, 100, 0.30f);
+            ReactionStateManager.startAbyssalDecay(target, DECAY_TICKS, HEALING_REDUCTION, ARMOR_REDUCTION);
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(dmg),
                 ReactionEffects.metadata("abyssal_decay", true)
         );
 

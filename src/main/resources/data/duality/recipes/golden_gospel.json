@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" H ", "CBC", "   "],
+  "pattern": [
+    " H ",
+    "CBC"
+  ],
   "key": {
-    "H": { "item": "duality:holy_emblem" },
-    "C": { "item": "duality:artifact_core" },
-    "B": { "item": "minecraft:book" }
+    "H": {
+      "item": "duality:holy_emblem"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    },
+    "B": {
+      "item": "minecraft:book"
+    }
   },
-  "result": { "item": "duality:golden_gospel", "count": 1 }
+  "result": {
+    "item": "duality:golden_gospel",
+    "count": 1
+  }
 }

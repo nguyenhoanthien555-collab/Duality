@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "duality:wind_charm",
+    "duality:improved_wind_charm",
+    "duality:advanced_wind_charm",
+    "duality:superior_wind_charm",
+    "duality:masterwork_wind_charm"
+  ]
+}

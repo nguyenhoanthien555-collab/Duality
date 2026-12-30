@@ -15,19 +15,22 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Verdance reaction (Light + Nature) - same-alignment RESONANCE.
- * Deals 2.0 reaction damage and starts a short periodic regeneration (1.0 heal every 20 ticks for 100 ticks).
- * Light is PRESERVED and escalated (+1 intensity, refreshed 100 ticks); Nature is consumed as the catalyst.
+ * Built-in executor for Verdance reaction (Light + Nature) — Team-Aware Sustain Resonance.
+ * Allies / players regenerate +3 HP (1.0/s for 60t = 3.0s) with 0.0 damage.
+ * Hostiles are NEVER healed: they receive minor heal reduction (-15% for 50t) and 0.5 Nature damage.
+ * Light is preserved and escalated; Nature is consumed as the catalyst.
  */
 public final class VerdanceReaction implements ReactionExecutor {
 
     public static final VerdanceReaction INSTANCE = new VerdanceReaction();
 
-    private static final float DAMAGE = 2.0f;
-    private static final int VERDANCE_TICKS = 100;
+    public static final float HOSTILE_DAMAGE = 0.5f;
+    private static final int VERDANCE_TICKS = 60;
     private static final float VERDANCE_TICK_HEAL = 1.0f;
     private static final int VERDANCE_INTERVAL_TICKS = 20;
-    private static final int LIGHT_REFRESH_TICKS = 100;
+    private static final int HOSTILE_SAP_TICKS = 50;
+    private static final float HOSTILE_SAP_REDUCTION = 0.15f;
+    private static final int LIGHT_REFRESH_TICKS = 70;
 
     private VerdanceReaction() {}
 
@@ -36,9 +39,18 @@ public final class VerdanceReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("verdance", true);
 
+        boolean isAlly = false;
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            ReactionStateManager.startVerdance(target, VERDANCE_TICKS, VERDANCE_TICK_HEAL, VERDANCE_INTERVAL_TICKS);
+            LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
+            isAlly = ReactionSupportTargeting.isSupportAlly(author, target);
+            if (isAlly) {
+                ReactionStateManager.startVerdance(target, VERDANCE_TICKS, VERDANCE_TICK_HEAL, VERDANCE_INTERVAL_TICKS);
+                tag.putBoolean("verdance_ally", true);
+            } else {
+                ReactionStateManager.startVerdanceSap(target, HOSTILE_SAP_TICKS, HOSTILE_SAP_REDUCTION);
+                tag.putBoolean("verdance_sap", true);
+            }
 
             // Light is preserved and escalated.
             ElementManager.refreshElement(target, ElementIds.LIGHT, LIGHT_REFRESH_TICKS);
@@ -48,10 +60,12 @@ public final class VerdanceReaction implements ReactionExecutor {
             }
         }
 
-        List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(DAMAGE),
-                ReactionEffects.metadata("verdance", true)
-        );
+        List<ReactionEffect> effects = isAlly
+                ? List.of(ReactionEffects.metadata("verdance", true))
+                : List.of(
+                        ReactionEffects.damage(ElementIds.NATURE, HOSTILE_DAMAGE),
+                        ReactionEffects.metadata("verdance", true)
+                );
 
         return ReactionResult.of(
                 true,  // triggered

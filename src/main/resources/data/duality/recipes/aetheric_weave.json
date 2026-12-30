@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:phantom_membrane"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "duality:greater_essence"
+    },
+    {
+      "item": "duality:solar_essence"
+    }
+  ],
+  "result": {
+    "item": "duality:aetheric_weave",
+    "count": 1
+  }
+}

@@ -41,14 +41,15 @@ public class ColossusRelicMechanicTest {
         List<EquipmentEffect> effects = profile.getEquipmentEffects();
         assertFalse(effects.isEmpty(), "Colossus must declare equipment effects");
 
-        EquipmentEffect proc = effects.get(0);
-        assertEquals(StackingProcEffectType.ID, proc.typeId());
-        assertEquals(10, proc.params().getInt("max", 10));
-        assertEquals(120, proc.params().getInt("window", 120));
-        assertEquals(0.15, proc.params().getDouble("health_scale", 0.0), 0.001);
-        assertEquals(10.0, proc.params().getDouble("damage", 0.0), 0.001);
+        EquipmentEffect proc = effects.stream()
+                .filter(e -> StackingProcEffectType.ID.equals(e.typeId()))
+                .findFirst().orElseThrow(() -> new AssertionError("Colossus must declare stacking_proc"));
+        assertEquals(6, proc.params().getInt("max", 0));
+        assertEquals(120, proc.params().getInt("window", 0));
+        assertEquals(0.12, proc.params().getDouble("health_scale", 0.0), 0.001);
+        assertEquals(12.0, proc.params().getDouble("damage", 0.0), 0.001);
         assertTrue(proc.params().getBoolean("bind_target", false));
-        assertEquals(160, proc.cooldownTicks());
+        assertEquals(120, proc.cooldownTicks());
     }
 
     @Test
@@ -115,12 +116,14 @@ public class ColossusRelicMechanicTest {
         EquipmentProfile profile = EquipmentProfileLookup.find(colossusId);
         assertNotNull(profile);
 
-        EquipmentEffect proc = profile.getEquipmentEffects().get(0);
+        EquipmentEffect proc = profile.getEquipmentEffects().stream()
+                .filter(e -> StackingProcEffectType.ID.equals(e.typeId()))
+                .findFirst().orElseThrow(() -> new AssertionError("Colossus must declare stacking_proc"));
         List<Component> desc = StackingProcEffectType.INSTANCE.describe(proc);
         assertFalse(desc.isEmpty());
 
         String fullText = desc.stream().map(Component::getString).reduce("", (a, b) -> a + " " + b);
-        assertTrue(fullText.contains("10th"), "Must mention 10th hit threshold");
+        assertTrue(fullText.contains("6th"), "Must mention 6th hit threshold");
         assertTrue(fullText.contains("max health"), "Must mention max health scaling");
         assertTrue(fullText.contains("blocks"), "Must mention burst radius");
     }

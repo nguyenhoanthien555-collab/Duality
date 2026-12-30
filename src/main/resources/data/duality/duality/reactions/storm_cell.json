@@ -2,7 +2,7 @@
   "primaryElement": "duality:lightning",
   "secondaryElement": "duality:wind",
   "priority": 145,
-  "cooldownTicks": 40,
+  "cooldownTicks": 50,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

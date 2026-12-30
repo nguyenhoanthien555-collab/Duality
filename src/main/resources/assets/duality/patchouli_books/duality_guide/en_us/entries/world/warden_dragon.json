@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Trophies & Vault",
-      "text": "Slaying the dragon drops its guaranteed $(d)Warden Heart$() plus boss cores and rare dark trophies, and records $(l)Fall of the Sovereign$() in the Chronicle as \"Slayer of Warden Dragon\".$(br2)The dais vault chest opens afterward with a separate cache of dark artifacts, echo shards, essence and netherite materials."
+      "text": "Slaying the dragon guarantees its exclusive Mythic drops: $(d)Sovereign Echo Heart$() (required for Eclipse Stage III & Aethernox Stage III) and $(d)Sovereign Scale$() (used for Awakened Tridents, Faction weapon ascension, and the Eclipse Whetstone), alongside $(d)Warden Heart$() and boss cores.$(br2)The $(l)first kill$() awards the $(d)Sovereign Resonance Relic$() and $(l)Warden Dragon Trophy$(), and records $(l)Fall of the Sovereign$() in the Chronicle. The dais vault chest opens afterward."
     }
   ]
 }

@@ -1,6 +1,7 @@
 package com.ember.duality.element.reaction.executor;
 
 import com.ember.duality.element.ElementConfig;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.element.reaction.ReactionContext;
 import com.ember.duality.element.reaction.ReactionExecutor;
 import com.ember.duality.element.reaction.ReactionResult;
@@ -14,9 +15,9 @@ import java.util.List;
 
 /**
  * Built-in executor for Burning reaction (Nature + Fire).
- * Nature MUST REMAIN as fuel/catalyst. Fire is consumed.
- * Deals 2.5 initial burst damage (config-backed) and starts a Duality-owned Burning reaction state
- * dealing 1.5 damage every 20 ticks for 100 ticks while Nature remains.
+ * Deals 0.75 initial burst damage (config-backed) and starts a short self-sustaining Burning state
+ * dealing 0.75 Fire damage every 20 ticks for 60 ticks (3.0s, total 3.0).
+ * Both Nature and Fire are consumed to prevent infinite re-triggering.
  */
 public final class BurningReaction implements ReactionExecutor {
 
@@ -29,22 +30,22 @@ public final class BurningReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("burning", true);
 
-        float dmg = ElementConfig.burningDamage != null ? ElementConfig.burningDamage.get().floatValue() : 2.5f;
+        float dmg = ElementConfig.burningDamage != null ? ElementConfig.burningDamage.get().floatValue() : 0.75f;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Start persistent Duality Burning state: 100 ticks duration, 1.5 dmg every 20 ticks
-            ReactionStateManager.startBurning(target, 100, 1.5f, 20, context.source());
+            // Start short self-sustaining Duality Burning state: 60 ticks (3.0s), 0.75 dmg every 20 ticks
+            ReactionStateManager.startBurning(target, 60, 0.75f, 20, context.source());
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(dmg),
+                ReactionEffects.damage(ElementIds.FIRE, dmg),
                 ReactionEffects.metadata("burning", true)
         );
 
         return ReactionResult.of(
                 true,  // triggered
-                false, // Nature MUST REMAIN (fuel)
+                true,  // Nature is consumed
                 true,  // Fire is consumed
                 false, // cancel incoming
                 true,  // state changed

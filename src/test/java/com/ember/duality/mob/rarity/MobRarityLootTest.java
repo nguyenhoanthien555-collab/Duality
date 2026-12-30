@@ -152,4 +152,40 @@ class MobRarityLootTest {
         assertTrue(apex.contains("for (int i = 0; i < extras; i++)"),
                 "the extras ride a Looting-scaled loop on top of the guaranteed drop");
     }
+
+    @Test
+    @DisplayName("v3.0.0 apex loot rebalance: Legendary 35-50% (+1 roll), Godlike 45-60% (+1 roll), no boss exclusives")
+    void v3ApexLootRebalanceAndBossExclusion() throws IOException {
+        String src = javaSource(SOURCE);
+        String chanceFor = section(src, "double[] band = switch (rarity) {", "double t =");
+        assertTrue(chanceFor.contains("case LEGENDARY -> new double[]{0.35, 0.50};"),
+                "Legendary bonus roll band must be 35%..50%");
+        assertTrue(chanceFor.contains("case GODLIKE -> new double[]{0.45, 0.60};"),
+                "Godlike bonus roll band must be 45%..60%");
+
+        String rollCount = section(src, "private static int rollCount", "private static List<RegistryObject<Item>> filterOutBossExclusives");
+        assertTrue(rollCount.contains("case LEGENDARY -> 1;"),
+                "Legendary must grant at most 1 bonus roll on top of the guaranteed drop");
+        assertTrue(rollCount.contains("case GODLIKE -> 1;"),
+                "Godlike must grant at most 1 bonus roll on top of the guaranteed drop");
+
+        // MobRarityLoot must wire the boss-exclusive filter into its drop path
+        assertTrue(src.contains("filterOutBossExclusives("),
+                "MobRarityLoot must filter boss-exclusive items out of every rarity pool");
+        assertTrue(src.contains("MobRarityRollCalculator.isBossExclusiveItem("),
+                "MobRarityLoot must delegate boss-exclusive checks to MobRarityRollCalculator");
+
+        // Boss-exclusive items must never be rolled by random rarity mobs
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "sovereign_echo_heart")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "sovereign_scale")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "sovereign_resonance_relic")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "warden_dragon_trophy")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "dragon_essence")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "nether_soul")));
+        assertTrue(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "warden_heart")));
+
+        // General high-tier relics remain eligible
+        assertFalse(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "relic_of_sol")));
+        assertFalse(MobRarityRollCalculator.isBossExclusiveItem(new net.minecraft.resources.ResourceLocation("duality", "colossus")));
+    }
 }

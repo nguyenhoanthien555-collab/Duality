@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.WeaponStacks;
 
 /**
@@ -73,14 +74,16 @@ public final class DarknessTridentAspectBehavior implements TridentAspectBehavio
     private static void erode(ServerPlayer owner, LivingEntity target, int brand) {
         ServerLevel level = owner.serverLevel();
         float toll = EROSION_PER_STACK * brand;
-        // Direct damage with a normal hurt() call: the toll is the void collecting, not an entity,
-        // a cloud, or a zone — no life returns to the wielder, and invulnerability frames apply.
-        if (target.hurt(target.damageSources().indirectMagic(owner, owner), toll)) {
-            level.sendParticles(ParticleTypes.PORTAL,
-                    target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
-                    6, 0.25, 0.35, 0.25, 0.05);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6f, 0.7f);
-        }
+        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), toll);
+        level.sendParticles(ParticleTypes.PORTAL,
+                target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
+                6, 0.25, 0.35, 0.25, 0.05);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6f, 0.7f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                target.getZ(), TridentAspectRegistry.DARKNESS.accentColor(),
+                TridentImpactVfxPacket.STYLE_RING,
+                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
     }
 }

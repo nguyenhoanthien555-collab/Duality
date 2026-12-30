@@ -19,7 +19,7 @@
       "type": "patchouli:crafting",
       "title": "Artifact Core",
       "recipe": "duality:artifact_core",
-      "text": "$(l)Artifact Core$() — a Greater Essence ringed by Light and Dark: two $(6)Light Pieces$(), two $(5)Dark Pieces$(), two $(o)Sacred Alloy$() and two $(o)Radiant Crystals$().$(br2)If you would rather dig than garden, it turns up in $(o)15%$() of dungeon chests.$(br2)The core goes on to make the $(l)Eclipse Fragment$() and the $(l)Prismatic Gem$()."
+      "text": "$(l)Artifact Core$() — a Greater Essence ringed by one $(6)Light Piece$(), one $(5)Dark Piece$(), two $(o)Iron Ingots$(), two $(o)Gold Ingots$() and two $(o)Amethyst Shards$() to yield $(o)two$() cores.$(br2)If you would rather dig than craft, it also turns up in dungeon chests.$(br2)The core goes on to make the $(l)Eclipse Fragment$(), $(l)Prismatic Gem$(), and $(l)Duality Catalyst$()."
     },
     {
       "type": "patchouli:crafting",

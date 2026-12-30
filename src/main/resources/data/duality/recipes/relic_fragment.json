@@ -1,9 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" G ", "GNG", " G "],
+  "pattern": [
+    " R ",
+    "GNG",
+    " V "
+  ],
   "key": {
-    "G": { "item": "minecraft:gold_ingot" },
-    "N": { "item": "minecraft:netherite_scrap" }
+    "R": {
+      "item": "duality:radiant_crystal"
+    },
+    "G": {
+      "item": "duality:greater_essence"
+    },
+    "N": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "V": {
+      "item": "duality:void_shard"
+    }
   },
-  "result": { "item": "duality:relic_fragment", "count": 1 }
+  "result": {
+    "item": "duality:relic_fragment",
+    "count": 1
+  }
 }

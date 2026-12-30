@@ -63,12 +63,12 @@ import java.util.UUID;
  */
 public class BloomCore extends Entity {
 
-    /** Total charging lifetime, ~3 seconds at 20 tps. */
-    public static final int LIFETIME_TICKS = 60;
+    /** Total charging lifetime, 2 seconds at 20 tps. */
+    public static final int LIFETIME_TICKS = 40;
     /** Remaining-tick threshold at which the core contracts and plays its short air-pop. */
-    public static final int PRIME_TICKS = 12;
+    public static final int PRIME_TICKS = 10;
     /** Base burst damage. {@link ReactionSplash} scales it per victim through {@link ReactionRules#calculateDamage}. */
-    public static final float BURST_DAMAGE = 3.0f;
+    public static final float BURST_DAMAGE = 2.25f;
     /** Burst reach. Small on purpose - this is a seed pop, not a blast. */
     public static final double BURST_RADIUS = 2.0;
     /**
@@ -95,7 +95,7 @@ public class BloomCore extends Entity {
     private static final double GROUND_CLEARANCE = 0.05;
     /** Seeds released per emission, given a downward velocity so the descent is visible. */
     private static final int SEED_COUNT = 2;
-    private static final double SEED_DESCENT_SPEED = -0.14;
+    private static final double SEED_DESCENT_SPEED = -0.16;
     private static final double SEED_SPREAD = 0.25;
     /** Particles marking the path between the core and the surface, so the core reads as rooted. */
     private static final int STEM_PARTICLE_COUNT = 1;

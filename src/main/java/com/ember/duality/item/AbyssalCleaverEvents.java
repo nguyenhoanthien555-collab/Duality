@@ -47,6 +47,7 @@ public final class AbyssalCleaverEvents {
         boolean open = LegendaryRules.Abyssal.active(now, expiresAt);
         if (!open) {
             target.getPersistentData().remove(AbyssalCleaverItem.KEY_SHRED);
+            target.getPersistentData().remove(AbyssalCleaverItem.KEY_SHRED_MULT);
             return;
         }
 
@@ -56,7 +57,13 @@ public final class AbyssalCleaverEvents {
                 event.getSource().getEntity() instanceof LivingEntity,
                 event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY));
 
-        float amplified = LegendaryRules.Abyssal.amplify(event.getAmount(), true, applies);
+        if (!applies) return;
+        if (target.getPersistentData().contains(AbyssalCleaverItem.KEY_SHRED_MULT)) {
+            float mult = target.getPersistentData().getFloat(AbyssalCleaverItem.KEY_SHRED_MULT);
+            event.setAmount(event.getAmount() * (1.0f + Math.max(0.0f, mult)));
+            return;
+        }
+        float amplified = LegendaryRules.Abyssal.amplify(event.getAmount(), true, true);
         if (amplified != event.getAmount()) {
             event.setAmount(amplified);
         }

@@ -1,19 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " I ",
-    "IAI",
-    " I "
+    "SRS",
+    "RAR",
+    "SRS"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "S": {
+      "item": "duality:sacred_alloy"
+    },
+    "R": {
+      "item": "duality:radiant_crystal"
     },
     "A": {
       "item": "duality:artifact_core"
     }
   },
   "result": {
-    "item": "duality:aether_ring"
+    "item": "duality:aether_ring",
+    "count": 1
   }
 }

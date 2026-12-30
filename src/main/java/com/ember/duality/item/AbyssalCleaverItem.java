@@ -1,16 +1,30 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -18,6 +32,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -105,19 +121,85 @@ public class AbyssalCleaverItem extends SwordItem {
 
     /** Game time the window on a target closes. One long, on the target -- see the class javadoc. */
     static final String KEY_SHRED = "duality_abyssal_shred";
+    /** Optional per-target shred multiplier override set by Sunder Wave (+40% team shred). */
+    static final String KEY_SHRED_MULT = "duality_abyssal_shred_mult";
 
     /** The wielder's lockout stamp. */
     private static final String KEY_COOLDOWN = "duality_abyssal_shred_cd";
 
-    /**
-     * 9.0 damage at 1.4 swings a second -- 12.6 melee, rising to 15.2 with the window's own uptime.
-     *
-     * <p>Slow and heavy, which is the point of a cleaver. The stat line did not move: what changed is that the
-     * passive on top of it is now worth something on every target instead of on the handful with armour.
-     */
+    /** v3.0.0 stat line & Sunder Wave active skill tuning. */
+    public static final float ATTACK_DAMAGE = 10.5f;
+    public static final float ATTACK_SPEED = 1.45f;
+    public static final int SUNDER_COOLDOWN_TICKS = 120;
+    public static final double SUNDER_RANGE = 7.0D;
+    public static final int SUNDER_SHRED_TICKS = 100;
+    public static final float SUNDER_SHRED_AMPLIFY = 0.40f;
+    public static final float SUNDER_WAVE_DAMAGE = 9.0f;
+
     public AbyssalCleaverItem() {
-        super(Tiers.NETHERITE, 4, -2.6F, new Item.Properties()
+        super(Tiers.NETHERITE, 6, -2.55F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performSunderWave(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, SUNDER_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performSunderWave(ServerLevel level, ServerPlayer player) {
+        long now = level.getGameTime();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        AABB box = player.getBoundingBox().inflate(SUNDER_RANGE);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            Vec3 delta = target.getBoundingBox().getCenter().subtract(eye);
+            double dist = delta.length();
+            if (dist < 1.0e-4 || dist > SUNDER_RANGE) continue;
+            if (delta.scale(1.0 / dist).dot(look) < 0.55D) continue;
+
+            DualityDamageTypes.through(target,
+                    level.damageSources().indirectMagic(target, player), SUNDER_WAVE_DAMAGE);
+            if (target.isAlive()) {
+                target.getPersistentData().putLong(KEY_SHRED, now + SUNDER_SHRED_TICKS);
+                target.getPersistentData().putFloat(KEY_SHRED_MULT, SUNDER_SHRED_AMPLIFY);
+                ElementAPI.addElement(target, ElementIds.DARKNESS, 80, 1,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "abyssal_cleaver")));
+                spawnShredVfx(level, target);
+            }
+        }
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.ABYSSAL_SUNDER.get(), SoundSource.PLAYERS, 1.0f, 0.85f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_ABYSSAL_SUNDER,
+                player.getX(), player.getY() + 0.1D, player.getZ(), player.getYRot(), 1.0f, 3));
     }
 
     /**

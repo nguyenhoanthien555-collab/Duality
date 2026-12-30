@@ -2,6 +2,7 @@ package com.ember.duality.item;
 
 import com.ember.duality.Duality;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -31,20 +32,30 @@ public final class ThunderheartEvents {
     private static final String Y = "y";
     private static final String Z = "z";
 
-    /** Ten ticks: opening, contraction, a compression beat, and release. */
-    private static final int RELEASE_TICKS = 10;
+    /** Short trailing echo after the tick-0 burst (v3.0.0 fixes the old 9-tick VFX desync). */
+    private static final int RELEASE_TICKS = 4;
 
     private ThunderheartEvents() {
     }
 
-    /** Starts one visual release at the target's current position. */
+    /** Fires the synchronized tick-0 lightning pillar VFX immediately and tracks a brief trailing spark echo. */
     static void schedule(ServerPlayer player, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        double x = target.getX();
+        double y = target.getY();
+        double z = target.getZ();
+
+        // Synchronized tick-0 release matching damage application exactly.
+        release(level, x, y, z);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_THUNDERHEART_SLAM, x, y, z, player.getYRot(), 1.0f, 4));
+
         CompoundTag pending = new CompoundTag();
         pending.putInt(TARGET_ID, target.getId());
         pending.putLong(START, player.level().getGameTime());
-        pending.putDouble(X, target.getX());
-        pending.putDouble(Y, target.getY());
-        pending.putDouble(Z, target.getZ());
+        pending.putDouble(X, x);
+        pending.putDouble(Y, y);
+        pending.putDouble(Z, z);
         player.getPersistentData().put(KEY_PENDING, pending);
     }
 
@@ -58,7 +69,7 @@ public final class ThunderheartEvents {
 
         CompoundTag pending = data.getCompound(KEY_PENDING);
         long elapsed = player.level().getGameTime() - pending.getLong(START);
-        if (elapsed < 0 || elapsed > RELEASE_TICKS) {
+        if (elapsed < 0 || elapsed >= RELEASE_TICKS) {
             data.remove(KEY_PENDING);
             return;
         }
@@ -74,29 +85,10 @@ public final class ThunderheartEvents {
             z = target.getZ();
         }
 
-        if (elapsed == 0) {
-            level.playSound(null, x, y, z, ModSounds.THUNDERHEART_SURGE.get(),
-                    SoundSource.PLAYERS, 0.35f, 0.65f);
-        }
-
-        if (elapsed < 8) {
-            double progress = elapsed / 7.0;
-            double radius = Math.max(1.5, entity instanceof LivingEntity target
-                    ? target.getBbWidth() * 1.8 : 1.5) * (1.0 - progress * 0.78);
-            double height = Math.max(1.5, entity instanceof LivingEntity target
-                    ? target.getBbHeight() * 0.9 : 1.5);
-            drawCore(level, x, y + height * 0.5, z, radius, height, elapsed);
-        } else if (elapsed == 8) {
-            // The pause is deliberate: a single compressed point makes the release read as pressure before
-            // the outward energy is allowed to escape.
-            level.sendParticles(ParticleTypes.GLOW, x, y + 0.8, z, 16, 0.08, 0.08, 0.08, 0.02);
-            level.playSound(null, x, y, z, ModSounds.THUNDERHEART_SURGE.get(),
-                    SoundSource.PLAYERS, 0.55f, 1.35f);
-        } else if (elapsed == 9) {
-            release(level, x, y, z);
-        } else {
-            data.remove(KEY_PENDING);
-        }
+        double progress = elapsed / (double) RELEASE_TICKS;
+        double radius = Math.max(0.8, 1.8 * (1.0 - progress * 0.6));
+        double height = entity instanceof LivingEntity target ? Math.max(1.2, target.getBbHeight()) : 1.5;
+        drawCore(level, x, y + height * 0.5, z, radius, height, elapsed);
     }
 
     private static void drawCore(ServerLevel level, double x, double y, double z,

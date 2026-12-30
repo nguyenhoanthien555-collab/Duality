@@ -58,18 +58,18 @@ class ChainReactionContractTest {
         assertFalse(ChainReactionRegistry.getAll().isEmpty(),
                 "the registrar shipped no rules; the subsystem is dead again");
 
-        assertEquals(9, ChainReactionRegistry.getAll().size(),
-                "the registrar must ship all 9 curated cascades");
+        assertEquals(8, ChainReactionRegistry.getAll().size(),
+                "the registrar must ship all 8 working tactical cascades");
 
         List<ChainReactionRule> firestormFollowUps = ChainReactionRegistry.lookup(duality("firestorm"));
         assertEquals(1, firestormFollowUps.size(),
                 "firestorm must index its one shipped follow-up");
 
         ChainReactionRule rule = firestormFollowUps.get(0);
-        assertEquals(duality("firestorm_reignites_burning"), rule.getId());
+        assertEquals(duality("firestorm_sparks_ashen_blight"), rule.getId());
         assertEquals(duality("firestorm"), rule.getParentReactionId());
-        assertEquals(duality("burning"), rule.getNextReactionId());
-        assertEquals(0.35f, rule.getProbability(), 1e-6, "the shipped cascade must stay sub-1.0 probability");
+        assertEquals(duality("ashen_blight"), rule.getNextReactionId());
+        assertEquals(0.30f, rule.getProbability(), 1e-6, "the shipped cascade must stay sub-1.0 probability");
         assertEquals(10, rule.getDelayTicks(), "the shipped cascade must be delayed, not instantaneous");
         assertFalse(rule.isAllowRepeat(), "a shipped cascade link must not revisit a reaction already in the chain");
 
@@ -80,9 +80,15 @@ class ChainReactionContractTest {
                     shipped.getId() + " delay must stay in the crisp 6-12 tick band");
             assertFalse(shipped.isAllowRepeat(),
                     shipped.getId() + " must not allow repeating a reaction already in the chain");
+            assertFalse(duality("burning").equals(shipped.getNextReactionId())
+                            || duality("electro_charged").equals(shipped.getNextReactionId()),
+                    shipped.getId() + " must not blindly chain into DoT reactions");
         }
-        assertEquals(2, ChainReactionRegistry.lookup(duality("eclipse")).size(),
-                "eclipse must branch into collapse and void_current");
+        List<ChainReactionRule> eclipseFollowUps = ChainReactionRegistry.lookup(duality("eclipse"));
+        assertEquals(1, eclipseFollowUps.size(),
+                "eclipse must be capped to at most 1 utility chain (no double-chain burst spike)");
+        assertEquals(duality("void_current"), eclipseFollowUps.get(0).getNextReactionId(),
+                "eclipse's single utility follow-up must be void_current, not collapse");
     }
 
     @Test

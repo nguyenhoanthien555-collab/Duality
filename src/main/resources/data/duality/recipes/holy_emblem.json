@@ -1,10 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [" G ", "ACA", "   "],
+  "pattern": [
+    " G ",
+    "ACA"
+  ],
   "key": {
-    "G": { "item": "minecraft:gold_block" },
-    "A": { "item": "minecraft:amethyst_shard" },
-    "C": { "item": "duality:artifact_core" }
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "duality:artifact_core"
+    }
   },
-  "result": { "item": "duality:holy_emblem", "count": 1 }
+  "result": {
+    "item": "duality:holy_emblem",
+    "count": 1
+  }
 }

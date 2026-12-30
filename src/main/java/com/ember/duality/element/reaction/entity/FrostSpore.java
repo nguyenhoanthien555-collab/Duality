@@ -1,9 +1,7 @@
 package com.ember.duality.element.reaction.entity;
 
 import com.ember.duality.Duality;
-import com.ember.duality.element.AfflictionSource;
 import com.ember.duality.element.ElementIds;
-import com.ember.duality.element.ElementManager;
 import com.ember.duality.element.reaction.executor.ReactionSplash;
 import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModSounds;
@@ -60,12 +58,12 @@ import java.util.UUID;
  */
 public class FrostSpore extends Entity {
 
-    /** Total lifetime, ~4 seconds at 20 tps. */
-    public static final int LIFETIME_TICKS = 80;
+    /** Total lifetime, 2 seconds at 20 tps (2 pulses of 0.5 = 1.0 total). */
+    public static final int LIFETIME_TICKS = 40;
     /** Ticks between damage pulses: the periodic states' one-per-second cadence floor. */
     public static final int TICK_INTERVAL_TICKS = 20;
     /** Damage per pulse. {@link ReactionSplash} scales it per victim through resistance and falloff. */
-    public static final float TICK_DAMAGE = 1.0f;
+    public static final float TICK_DAMAGE = 0.5f;
     /** Pulse reach. A creeping patch, wider than the puddle it shares a shape with. */
     public static final double SPORE_RADIUS = 2.5;
     /**
@@ -80,12 +78,10 @@ public class FrostSpore extends Entity {
      */
     public static final int SPORE_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
 
-    /** The chill each pulse lands on a victim it damaged - a tease, not the freeze. */
-    public static final int SLOW_TICKS = 40;
-    /** The Ice aura each pulse blooms on a victim it damaged - the seeding this reaction exists for. */
-    public static final int SEED_DURATION_TICKS = 60;
+    /** The chill each pulse lands on a victim it damaged - Slowness I for 25 ticks (1.25s). */
+    public static final int SLOW_TICKS = 25;
 
-    /** The reaction this patch seeds in its victims' auras, for attribution. */
+    /** The reaction this patch belongs to, for attribution. */
     public static final ResourceLocation REACTION_ID = new ResourceLocation(Duality.MOD_ID, "frost_spore");
 
     // 2026-09-14 global tone-down (owner's verdict: "quá chói, chiếm diện tích quá"): the mist
@@ -240,11 +236,7 @@ public class FrostSpore extends Entity {
         // gone author protects nobody further.
         LivingEntity author = ReactionSplash.resolveAuthor(authorId, level());
         int victims = ReactionSplash.splash(this, ElementIds.ICE, SPORE_RADIUS, SPORE_TARGETS, TICK_DAMAGE,
-                victim -> {
-                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 0));
-                    ElementManager.applyElement(victim, ElementIds.ICE, SEED_DURATION_TICKS, 1,
-                            AfflictionSource.reaction(REACTION_ID));
-                },
+                victim -> victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 0)),
                 author);
 
         Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FROST_SPORE_PULSE pos={},{},{} victims={} pulses={}",

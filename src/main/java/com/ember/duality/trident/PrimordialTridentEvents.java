@@ -4,6 +4,7 @@ import com.ember.duality.Duality;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -49,5 +50,22 @@ public final class PrimordialTridentEvents {
             if (!entity.getPersistentData().contains(soakKey)) continue;
             behavior.onSoakSecond(level, entity, now);
         }
+    }
+
+    /** v3.0.0 Wind Trident Gale Updraft: +35% Air-Crit on airborne targets inside the 40t window. */
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide()) return;
+        long until = target.getPersistentData().getLong(WindTridentAspectBehavior.KEY_AIR_CRIT_UNTIL);
+        if (until <= 0L) return;
+        long now = target.level().getGameTime();
+        if (now >= until) {
+            target.getPersistentData().remove(WindTridentAspectBehavior.KEY_AIR_CRIT_UNTIL);
+            return;
+        }
+        if (target.onGround()) return;
+        target.getPersistentData().remove(WindTridentAspectBehavior.KEY_AIR_CRIT_UNTIL);
+        event.setAmount(event.getAmount() * WindTridentAspectBehavior.AIR_CRIT_MULTIPLIER);
     }
 }

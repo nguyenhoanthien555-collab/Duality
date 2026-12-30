@@ -1,22 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " A ",
-    "GFG",
-    " A "
+    "RCR",
+    "VXV",
+    "RCR"
   ],
   "key": {
-    "A": {
-      "item": "minecraft:amethyst_shard"
+    "R": {
+      "item": "minecraft:redstone_block"
     },
-    "G": {
-      "item": "duality:soul_gem"
+    "C": {
+      "item": "duality:corrupted_essence"
     },
-    "F": {
-      "item": "duality:relic_fragment"
+    "V": {
+      "item": "duality:void_heart"
+    },
+    "X": {
+      "item": "duality:duality_catalyst"
     }
   },
   "result": {
-    "item": "duality:relic_of_blood"
+    "item": "duality:relic_of_blood",
+    "count": 1
   }
 }

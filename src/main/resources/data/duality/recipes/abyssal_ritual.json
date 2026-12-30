@@ -1,10 +1,18 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "equipment",
   "ingredients": [
-    { "item": "duality:abyssal_sigil" },
-    { "item": "duality:soul_infused_leather" },
-    { "item": "duality:abyssal_forge_core" }
+    {
+      "item": "duality:abyssal_sigil"
+    },
+    {
+      "item": "duality:abyssal_forge_core"
+    },
+    {
+      "item": "duality:abyssal_ingot"
+    }
   ],
-  "result": { "item": "duality:abyssal_ritual", "count": 1 }
+  "result": {
+    "item": "duality:abyssal_ritual",
+    "count": 1
+  }
 }

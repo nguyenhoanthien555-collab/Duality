@@ -537,10 +537,14 @@ class SoulreaperExecuteContractTest {
             assertTrue(item.contains("target.die("),
                     "and then run the ordinary death pipeline, so drops and experience still happen");
 
-            assertFalse(item.contains("DualityDamageTypes."),
-                    "Soulreaper must not route its execute through a damage type");
+            // v3.0.0 totem safety: targets holding a Totem of Undying route through lethal damage
+            // so death protection triggers rather than being bypassed by setHealth(0).
+            assertTrue(item.contains("if (holdsTotem(target))"),
+                    "Soulreaper must guard Totem-holding targets so death protection fires");
+            assertTrue(item.contains("DualityDamageTypes.through(target, player.damageSources().playerAttack(player), lethal);"),
+                    "Totem-holding targets must route through lethal playerAttack damage");
             assertFalse(item.contains(".hurt("),
-                    "and must not route it through hurt(), which absorption and Resistance both answer");
+                    "and must not route directly through hurt(), which absorption and Resistance both answer");
         }
 
         @Test

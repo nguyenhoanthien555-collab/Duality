@@ -8,19 +8,25 @@ import com.ember.duality.element.reaction.entity.client.MagmaPuddleRenderer;
 import com.ember.duality.element.reaction.entity.client.SporeBatteryRenderer;
 import com.ember.duality.element.reaction.entity.client.StormCellRenderer;
 import com.ember.duality.element.reaction.entity.client.VaporCloudRenderer;
+import com.ember.duality.item.LegendaryStage;
+import com.ember.duality.item.StormchainItem;
 import com.ember.duality.registry.ModEntities;
+import com.ember.duality.registry.ModItems;
 import com.ember.duality.wardendragon.client.WardenDragonRenderer;
 import com.ember.duality.wardendragon.client.WardenDragonRendererMode;
 import com.ember.duality.wardendragon.client.WardenDragonRollbackRenderer;
 import com.ember.duality.wardendragon.client.mesh.WardenDragonG1ModelFactory;
 import com.ember.duality.wardendragon.client.mesh.WardenDragonG1Skeleton;
 import com.ember.duality.wardendragon.client.mesh.WeightedMeshReloadListener;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.loading.object.BakedModelFactory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * Client event subscriber for registering entity renderers.
@@ -71,6 +77,20 @@ public final class ModClientEvents {
         event.registerEntityRenderer(ModEntities.ARBITER.get(),
                 com.ember.duality.boss.client.ArbiterProxyRenderer::new);
         Duality.LOGGER.info("Registered renderers for SkillProjectile and the reaction hazard entities (BloomCore, StormCell, MagmaPuddle, VaporCloud, FrostSpore, SporeBattery).");
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            // Aethernox Bow Stage 1/2/3 visual evolution predicate (matches aethernox_bow.json overrides).
+            ItemProperties.register(ModItems.AETHERNOX_BOW.get(),
+                    new ResourceLocation(Duality.MOD_ID, "stage"),
+                    (stack, level, entity, seed) -> (float) LegendaryStage.of(stack));
+            // Stormchain overload state predicate (guarantees stormchain_overload sprite lights up at 100%).
+            ItemProperties.register(ModItems.STORMCHAIN.get(),
+                    new ResourceLocation(Duality.MOD_ID, "overload"),
+                    (stack, level, entity, seed) -> StormchainItem.isOverloaded(stack) ? 1.0f : 0.0f);
+        });
     }
 
     @SubscribeEvent

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "duality:water_charm",
+    "duality:improved_water_charm",
+    "duality:advanced_water_charm",
+    "duality:superior_water_charm",
+    "duality:masterwork_water_charm"
+  ]
+}

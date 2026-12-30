@@ -163,21 +163,16 @@ class ReactionAlignmentTaxonomyTest {
     }
 
     @Test
-    @DisplayName("Resonance damage band: 2.0 - 3.0, except Cleanse which deals none")
+    @DisplayName("Resonance damage band: 0.5 hostile baseline, except Cleanse which deals none")
     void resonanceDamageStaysInBand() {
         for (Resonance res : RESONANCES) {
             float dmg = damageOf(res.executor().execute(context(ElementIds.LIGHT, res.partner())));
             if (res.id().equals("cleanse")) {
-                // Cleanse is the one supportive entry on the Light row: it strips the
-                // healing-denial states and escalates Light. It shipped emitting a 4.0
-                // DIRECT_DAMAGE effect as well, so cleansing a target cost that target four
-                // health - the reported bug. A band floor here is what let that ship, so
-                // Cleanse is now pinned at zero instead of banded. See CleanseReactionTest.
                 assertEquals(0.0f, dmg, 0.001f,
                         "cleanse is supportive and must deal no reaction damage");
             } else {
-                assertTrue(dmg >= 2.0f && dmg <= 3.0f,
-                        res.id() + " resonance damage " + dmg + " is outside the 2.0-3.0 band");
+                assertEquals(0.5f, dmg, 0.001f,
+                        res.id() + " resonance hostile baseline damage must be 0.5");
             }
         }
     }
@@ -216,18 +211,17 @@ class ReactionAlignmentTaxonomyTest {
     }
 
     @Test
-    @DisplayName("Conflict damage band: 3.5 - 4.0, with Collapse and Eclipse at their own 6.0")
+    @DisplayName("Conflict damage band: Eclipse 5.5, Collapse 4.0, Purify 1.0, debuff conflicts 0.0 - 0.5")
     void conflictDamageStaysInBand() {
         for (Conflict con : CONFLICTS) {
             float dmg = damageOf(con.executor().execute(context(con.primary(), con.secondary())));
-            if (con.id().equals("collapse") || con.id().equals("eclipse")) {
-                // Both are signature-weight bursts. Eclipse inherits whatever the Light + Darkness
-                // pair delivered as Collapse, so the re-pair does not nerf that matchup. The pair
-                // moved 12.0 -> 6.0 in the balance pass; ReactionDamageBalanceTest owns the figure.
-                assertEquals(6.0f, dmg, 0.01f, con.id() + " must deal its signature 6.0");
-            } else {
-                assertTrue(dmg >= 3.5f && dmg <= 4.0f,
-                        con.id() + " conflict damage " + dmg + " is outside the 3.5-4.0 band");
+            switch (con.id()) {
+                case "eclipse" -> assertEquals(5.5f, dmg, 0.01f, "eclipse fallback burst must be 5.5");
+                case "collapse" -> assertEquals(4.0f, dmg, 0.01f, "collapse burst must be 4.0");
+                case "purify" -> assertEquals(1.0f, dmg, 0.01f, "purify hostile burst must be 1.0");
+                case "blight", "void_current" -> assertEquals(0.5f, dmg, 0.01f, con.id() + " must be 0.5");
+                case "abyssal_decay" -> assertEquals(0.0f, dmg, 0.01f, "abyssal_decay is a pure debuff (0.0)");
+                default -> fail("unexpected conflict reaction: " + con.id());
             }
         }
     }
@@ -266,16 +260,12 @@ class ReactionAlignmentTaxonomyTest {
     }
 
     @Test
-    @DisplayName("Gale damage band: Sandstorm chips 2.0, every other gale deals none")
+    @DisplayName("Gale damage band: every wind-catalyst gale deals 0.0 direct damage")
     void galeDamageStaysInBand() {
         for (Gale gale : GALES) {
             float dmg = damageOf(gale.executor().execute(context(gale.primary(), ElementIds.WIND)));
-            if (gale.id().equals("sandstorm")) {
-                assertEquals(2.0f, dmg, 0.01f, "sandstorm must deal its 2.0 chip");
-            } else {
-                assertEquals(0.0f, dmg, 0.001f,
-                        gale.id() + " is control-shaped and must deal no reaction damage");
-            }
+            assertEquals(0.0f, dmg, 0.001f,
+                    gale.id() + " is control-shaped and must deal no direct reaction damage");
         }
     }
 

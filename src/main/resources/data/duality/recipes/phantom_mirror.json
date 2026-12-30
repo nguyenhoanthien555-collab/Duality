@@ -1,22 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " G ",
-    "GAL",
-    " G "
+    "LGL",
+    "EAE",
+    "LGL"
   ],
   "key": {
+    "L": {
+      "item": "duality:lunar_dust"
+    },
     "G": {
-      "item": "minecraft:glass"
+      "item": "minecraft:tinted_glass"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
     },
     "A": {
       "item": "duality:artifact_core"
-    },
-    "L": {
-      "item": "duality:lunar_dust"
     }
   },
   "result": {
-    "item": "duality:phantom_mirror"
+    "item": "duality:phantom_mirror",
+    "count": 1
   }
 }

@@ -2,7 +2,7 @@
   "primaryElement": "duality:ice",
   "secondaryElement": "duality:nature",
   "priority": 135,
-  "cooldownTicks": 30,
+  "cooldownTicks": 40,
   "allowReverseOrder": true,
   "removePrimary": true,
   "removeSecondary": true,

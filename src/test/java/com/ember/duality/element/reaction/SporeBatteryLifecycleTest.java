@@ -86,7 +86,7 @@ class SporeBatteryLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(2) Galvanic Growth still triggers, consumes both, and keeps its 2.0 direct hit")
+    @DisplayName("(2) Galvanic Growth still triggers, consumes both, and keeps its 1.0 direct hit")
     void galvanicSemanticsAreUnchanged() {
         ReactionResult result = GalvanicGrowthReaction.INSTANCE.execute(context());
 
@@ -98,13 +98,10 @@ class SporeBatteryLifecycleTest {
         assertFalse(reaction.contains("setCanceled"), "Galvanic Growth must not cancel any event");
         assertFalse(reaction.contains("LivingHurtEvent"), "Galvanic Growth must not touch the damage pipeline");
 
-        // The direct hit is untouched by the entity: the effect list still carries 2.0 and the
-        // metadata tag the client VFX routing reads. The victim takes the zap on contact; the
-        // battery's burst is the chain to everyone else, three seconds late.
         ReactionEffect direct = result.effects().stream()
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .findFirst().orElseThrow();
-        assertEquals(2.0f, direct.getFloatParam(), 0.001f, "The direct zap must stay at 2.0");
+        assertEquals(1.0f, direct.getFloatParam(), 0.001f, "The direct zap must be 1.0");
         assertEquals(2, result.effects().size(), "Direct damage and metadata, nothing else");
         assertTrue(result.metadata().getBoolean("galvanic_growth"), "The metadata tag must survive");
 
@@ -176,10 +173,10 @@ class SporeBatteryLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(5) The battery charges ~3 seconds and deals nothing while charging")
+    @DisplayName("(5) The battery charges 2.0 seconds (40t) and deals nothing while charging")
     void batterySurvivesItsChargingLifetime() {
-        assertEquals(60, constInt("LIFETIME_TICKS"), "~3 seconds at 20 tps - Bloom's charge, exactly");
-        assertEquals(12, constInt("PRIME_TICKS"), "The contract/pop tell fires shortly before the burst");
+        assertEquals(40, constInt("LIFETIME_TICKS"), "2.0 seconds at 20 tps");
+        assertEquals(10, constInt("PRIME_TICKS"), "The contract/pop tell fires shortly before the burst");
         assertTrue(constInt("PRIME_TICKS") < constInt("LIFETIME_TICKS"),
                 "Priming must happen inside the lifetime, not at spawn");
 
@@ -220,15 +217,11 @@ class SporeBatteryLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(7) The burst chains Lightning through the shared, capped splash path")
+    @DisplayName("(7) The burst chains Lightning (1.5f) through the shared, capped splash path")
     void finalBurstDealsTheDamage() {
-        assertEquals(2.0f, constFloat("ZAP_DAMAGE"), 0.001f, "Chain damage per victim");
+        assertEquals(1.5f, constFloat("ZAP_DAMAGE"), 0.001f, "Chain damage per victim (1.0 initial + 1.5 battery = 2.5)");
         assertEquals(3.0, constDouble("ZAP_RADIUS"), 0.001, "Chain reach - arcs travel, petals do not");
-
-        // The chain is the same zap the direct hit deals: one figure, two deliveries, exactly the
-        // identity the interim statement promised and the balance table pins.
-        assertEquals(reactionFloat("ZAP_DAMAGE"), constFloat("ZAP_DAMAGE"), 0.001f,
-                "the battery's chain and the executor's direct hit must be the same figure");
+        assertEquals(1.0f, reactionFloat("ZAP_DAMAGE"), 0.001f, "Executor direct hit is 1.0");
 
         assertTrue(battery.contains(
                         "ReactionSplash.splash(this, ElementIds.LIGHTNING, ZAP_RADIUS, ZAP_TARGETS, ZAP_DAMAGE"),

@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -30,19 +29,14 @@ public final class GodslayersPrideEvents {
     }
 
     /**
-     * The Pride stack this player is holding, or empty.
+     * The Pride stack this player is holding in the MAIN HAND, or empty.
      *
-     * <p>Main hand takes precedence and the search stops there, so a player holding one in each hand gets one
-     * bonus rather than two. Off hand counts at all because the bonus is universal by design: carrying it in the
-     * off hand while using a bow is the intended way to apply it to something other than its own swing, and it
-     * costs a shield slot to do so.
+     * <p>v3.0.0: Main-hand only — ends off-hand stat-sticking while preserving full mythic scaling
+     * and universal damage bonus when actively wielding Godslayer's Pride.
      */
     public static ItemStack held(Player player) {
-        for (InteractionHand hand : InteractionHand.values()) {
-            ItemStack stack = player.getItemInHand(hand);
-            if (stack.getItem() instanceof GodslayersPrideItem) return stack;
-        }
-        return ItemStack.EMPTY;
+        ItemStack stack = player.getMainHandItem();
+        return stack.getItem() instanceof GodslayersPrideItem ? stack : ItemStack.EMPTY;
     }
 
     // ------------------------------------------------------------------

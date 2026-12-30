@@ -8,14 +8,20 @@ import com.ember.duality.equipment.effect.EquipmentEffect;
 import com.ember.duality.equipment.effect.EquipmentEffectType;
 import com.ember.duality.equipment.effect.EquipmentEffectTypeRegistry;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Renders an equipment tooltip from its profile.
@@ -32,7 +38,39 @@ import java.util.List;
  */
 public final class EquipmentTooltip {
 
+    private static final Map<TagKey<Item>, String> CURIO_SLOT_LABELS = buildSlotLabels();
+
     private EquipmentTooltip() {
+    }
+
+    private static Map<TagKey<Item>, String> buildSlotLabels() {
+        Map<TagKey<Item>, String> map = new LinkedHashMap<>();
+        map.put(slotTag("duality_artifact"), "Artifact");
+        map.put(slotTag("duality_relic"), "Relic");
+        map.put(slotTag("duality_book"), "Book");
+        map.put(slotTag("duality_necklace"), "Necklace");
+        map.put(slotTag("duality_ring"), "Ring");
+        map.put(slotTag("duality_charm"), "Charm");
+        map.put(slotTag("duality_element_charm"), "Element Charm");
+        return map;
+    }
+
+    private static TagKey<Item> slotTag(String path) {
+        return TagKey.create(Registries.ITEM, new ResourceLocation("curios", path));
+    }
+
+    private static String resolveValidSlotsLabel(@Nonnull ResourceLocation itemId, @Nonnull String fallback) {
+        Item item = ForgeRegistries.ITEMS.getValue(itemId);
+        if (item == null) {
+            return fallback;
+        }
+        List<String> matches = new ArrayList<>();
+        for (Map.Entry<TagKey<Item>, String> entry : CURIO_SLOT_LABELS.entrySet()) {
+            if (item.builtInRegistryHolder().is(entry.getKey())) {
+                matches.add(entry.getValue());
+            }
+        }
+        return matches.isEmpty() ? fallback : String.join(", ", matches);
     }
 
     /** Appends the full tooltip for an equipment item. No-op when the id has no profile. */
@@ -46,8 +84,10 @@ public final class EquipmentTooltip {
             return;
         }
 
-        tooltip.add(Component.literal("Slot: ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(slotLabel).withStyle(slotColor, ChatFormatting.BOLD)));
+        String resolvedSlots = resolveValidSlotsLabel(itemId, slotLabel);
+        String prefix = resolvedSlots.contains(",") ? "Slots: " : "Slot: ";
+        tooltip.add(Component.literal(prefix).withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(resolvedSlots).withStyle(slotColor, ChatFormatting.BOLD)));
 
         EquipmentRarity rarity = profile.rarity();
         tooltip.add(Component.literal("Rarity: ").withStyle(ChatFormatting.GRAY)

@@ -2,6 +2,8 @@ package com.ember.duality.equipment;
 
 import com.ember.duality.Duality;
 import com.ember.duality.armor.DualityArmorSets;
+import com.ember.duality.element.skill.controller.PlayerSkillController;
+import com.ember.duality.element.skill.controller.PlayerSkillState;
 import com.ember.duality.equipment.effect.AttributeContribution;
 import com.ember.duality.equipment.effect.DamageInteraction;
 import com.ember.duality.equipment.effect.EffectCooldownStore;
@@ -13,8 +15,15 @@ import com.ember.duality.equipment.effect.EquipmentEffectContext;
 import com.ember.duality.equipment.effect.EquipmentEffectType;
 import com.ember.duality.equipment.effect.EquipmentEffectTypeRegistry;
 import com.ember.duality.equipment.effect.EquipmentTrigger;
+import com.ember.duality.equipment.effect.builtin.DebuffDurationBonusEffectType;
+import com.ember.duality.equipment.effect.builtin.EffectFeedback;
+import com.ember.duality.equipment.effect.builtin.ElementDamageEffectType;
+import com.ember.duality.equipment.effect.builtin.ElementScope;
+import com.ember.duality.equipment.effect.builtin.MaxManaBonusEffectType;
+import com.ember.duality.item.MemoryOfTheFirstItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -52,6 +61,7 @@ public final class EquipmentEffectEngine {
 
     private static final String UUID_NAMESPACE = "duality_equipment_modifier:";
     private static final Map<UUID, Set<ResourceLocation>> ACTIVE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> APPLIED_MAX_MANA_BONUS = new ConcurrentHashMap<>();
 
     private EquipmentEffectEngine() {
     }
@@ -81,6 +91,7 @@ public final class EquipmentEffectEngine {
         }
 
         ACTIVE.put(playerId, managed);
+        reconcileMaxMana(player);
         EffectCooldownStore.prune(playerId, gameTime);
         EffectStateStore.prune(playerId, gameTime);
         EffectStackStore.prune(playerId, gameTime);
@@ -88,6 +99,33 @@ public final class EquipmentEffectEngine {
         if (!managed.isEmpty()) {
             dispatch(EquipmentEffectContext.simple(player, null, EquipmentTrigger.TICK, PLACEHOLDER_SOURCE));
         }
+    }
+
+    /**
+     * Reconciles passive {@link MaxManaBonusEffectType} modifiers against the player's current
+     * Element Skill mana pool without drifting across equip/unequip cycles.
+     */
+    private static void reconcileMaxMana(@Nonnull ServerPlayer player) {
+        UUID playerId = player.getUUID();
+        double nextBonus = passiveBonusOfType(player, MaxManaBonusEffectType.ID);
+        double prevBonus = APPLIED_MAX_MANA_BONUS.getOrDefault(playerId, 0.0);
+        if (Math.abs(nextBonus - prevBonus) <= 1.0e-6) {
+            return;
+        }
+        PlayerSkillState state = PlayerSkillController.getState(player);
+        double denom = Math.max(0.1, 1.0 + prevBonus);
+        double baseMax = state.getMaxMana() / denom;
+        double nextMax = Math.max(1.0, baseMax * (1.0 + nextBonus));
+        state.setMaxMana(nextMax);
+        if (state.getCurrentMana() > nextMax) {
+            state.setCurrentMana(nextMax);
+        }
+        if (Math.abs(nextBonus) <= 1.0e-6) {
+            APPLIED_MAX_MANA_BONUS.remove(playerId);
+        } else {
+            APPLIED_MAX_MANA_BONUS.put(playerId, nextBonus);
+        }
+        PlayerSkillController.syncToClient(player);
     }
 
     /**
@@ -117,12 +155,24 @@ public final class EquipmentEffectEngine {
         });
     }
 
-    /** Walks every attribute contribution an item declares, with its deterministic modifier id. */
+    /**
+     * Returns whether an effect may contribute unconditional attribute modifiers.
+     * Conditional effects (such as {@code dragon_ascendant} / {@code origin_judgement} windows)
+     * must never leak into permanent attributes.
+     */
+    public static boolean shouldCollectAttributes(@Nonnull EquipmentEffect effect) {
+        return effect.conditions().isEmpty();
+    }
+
+    /** Walks every unconditional attribute contribution an item declares, with its deterministic modifier id. */
     private static void forEachContribution(@Nonnull ResourceLocation itemId,
                                             @Nonnull ContributionVisitor visitor) {
         List<EquipmentEffect> effects = EquipmentProfileLookup.effectsOf(itemId);
         for (int index = 0; index < effects.size(); index++) {
             EquipmentEffect effect = effects.get(index);
+            if (!shouldCollectAttributes(effect)) {
+                continue;
+            }
             EquipmentEffectType type = EquipmentEffectTypeRegistry.get(effect.typeId());
             if (type == null) {
                 continue;
@@ -249,8 +299,78 @@ public final class EquipmentEffectEngine {
         if (!(caster instanceof ServerPlayer player)) {
             return 0.0;
         }
+        double mastery = MemoryOfTheFirstItem.hasMemoryMastery(player)
+                ? MemoryOfTheFirstItem.MASTERY_DAMAGE_BONUS
+                : 0.0;
         return multiplierFor(player, EquipmentTrigger.SKILL_DAMAGE, elementId)
-                + DualityArmorSets.damageBonus(player, elementId);
+                + DualityArmorSets.damageBonus(player, elementId)
+                + mastery;
+    }
+
+    /**
+     * Sums active conditional universal {@link ElementDamageEffectType} bonuses for melee hits.
+     * Unconditional universal bonuses are already applied via {@code ATTACK_DAMAGE} attributes;
+     * conditional ones (e.g. {@code dragon_ascendant}, {@code origin_judgement}, {@code harmony})
+     * are excluded from {@link #forEachContribution} and evaluated live here instead.
+     */
+    public static double conditionalUniversalMeleeBonus(@Nonnull ServerPlayer attacker,
+                                                        @Nullable LivingEntity victim) {
+        Set<ResourceLocation> equipped = ACTIVE.get(attacker.getUUID());
+        if (equipped == null || equipped.isEmpty()) {
+            return 0.0;
+        }
+        double total = 0.0;
+        for (ResourceLocation itemId : equipped) {
+            for (EquipmentEffect effect : EquipmentProfileLookup.effectsOf(itemId)) {
+                if (effect.trigger() != EquipmentTrigger.SKILL_DAMAGE
+                        || effect.conditions().isEmpty()
+                        || !ElementDamageEffectType.ID.equals(effect.typeId())) {
+                    continue;
+                }
+                if (!ElementScope.isUniversal(effect.params().getString("element", ""))) {
+                    continue;
+                }
+                EquipmentEffectContext context = EquipmentEffectContext.skill(
+                        attacker, victim, EquipmentTrigger.SKILL_DAMAGE, itemId, null);
+                if (!EquipmentConditionRegistry.allPass(effect, context)) {
+                    continue;
+                }
+                total += effect.params().getDouble("value", 0.0);
+            }
+        }
+        return total;
+    }
+
+    /** Sums passive query bonuses declared by a single {@link EquipmentEffectType}. */
+    public static double passiveBonusOfType(@Nonnull ServerPlayer player, @Nonnull ResourceLocation typeId) {
+        Set<ResourceLocation> equipped = ACTIVE.get(player.getUUID());
+        if (equipped == null || equipped.isEmpty()) {
+            return 0.0;
+        }
+        EquipmentEffectType type = EquipmentEffectTypeRegistry.get(typeId);
+        if (type == null) {
+            return 0.0;
+        }
+        double total = 0.0;
+        for (ResourceLocation itemId : equipped) {
+            for (EquipmentEffect effect : EquipmentProfileLookup.effectsOf(itemId)) {
+                if (effect.trigger() != EquipmentTrigger.PASSIVE || !typeId.equals(effect.typeId())) {
+                    continue;
+                }
+                EquipmentEffectContext context = EquipmentEffectContext.simple(
+                        player, null, EquipmentTrigger.PASSIVE, itemId);
+                if (!EquipmentConditionRegistry.allPass(effect, context)) {
+                    continue;
+                }
+                total += type.contributeMultiplier(context, effect.params());
+            }
+        }
+        return total;
+    }
+
+    /** Fractional duration bonus applied to harmful mob effects inflicted by {@code wearer}. */
+    public static double debuffDurationBonus(@Nonnull ServerPlayer wearer) {
+        return passiveBonusOfType(wearer, DebuffDurationBonusEffectType.ID);
     }
 
     /**
@@ -287,13 +407,22 @@ public final class EquipmentEffectEngine {
                                        @Nullable LivingEntity other,
                                        @Nonnull EquipmentTrigger trigger,
                                        float amount) {
+        return dispatchDamage(player, other, trigger, amount, null);
+    }
+
+    public static float dispatchDamage(@Nonnull ServerPlayer player,
+                                       @Nullable LivingEntity other,
+                                       @Nonnull EquipmentTrigger trigger,
+                                       float amount,
+                                       @Nullable DamageSource damageSource) {
         Set<ResourceLocation> equipped = ACTIVE.get(player.getUUID());
         if (equipped == null || equipped.isEmpty()) {
             return amount;
         }
         DamageInteraction interaction =
                 new DamageInteraction(amount, trigger == EquipmentTrigger.DAMAGE_TAKEN);
-        dispatch(EquipmentEffectContext.combat(player, other, trigger, PLACEHOLDER_SOURCE, interaction));
+        dispatch(EquipmentEffectContext.combat(
+                player, other, trigger, PLACEHOLDER_SOURCE, interaction, damageSource));
         return interaction.amount();
     }
 
@@ -301,9 +430,11 @@ public final class EquipmentEffectEngine {
 
     public static void clearPlayer(@Nonnull UUID playerId) {
         ACTIVE.remove(playerId);
+        APPLIED_MAX_MANA_BONUS.remove(playerId);
         EffectCooldownStore.clear(playerId);
         EffectStateStore.clear(playerId);
         EffectStackStore.clear(playerId);
+        EffectFeedback.clearFor(playerId);
     }
 
     /** Exposed for diagnostics and for systems that need to know what the engine is tracking. */

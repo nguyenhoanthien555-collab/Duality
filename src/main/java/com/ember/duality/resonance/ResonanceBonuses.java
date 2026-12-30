@@ -58,8 +58,9 @@ public final class ResonanceBonuses {
         double bonus = 0.0;
         for (ResourceLocation id : active) {
             bonus += switch (id.getPath()) {
-                case "divine_covenant", "isolation_oath" -> 0.15;
-                case "twilight_accord", "attuned_focus" -> 0.10;
+                case "divine_covenant", "isolation_oath", "sovereigns_echo" -> 0.15;
+                case "solar_vanguard", "blood_pact", "equilibrium_triad" -> 0.12;
+                case "twilight_accord", "attuned_focus", "stormborn", "chrono_weaver" -> 0.10;
                 case "dragon_ascension" -> 0.08;
                 default -> 0.0;
             };
@@ -158,6 +159,39 @@ public final class ResonanceBonuses {
                 addAttr(player, Attributes.ATTACK_DAMAGE, "dragon_ascension", DMG_ID, 0.08);
                 addAttr(player, Attributes.MAX_HEALTH, "dragon_ascension", HP_ID, 2.0);
             }
+            case "solar_vanguard" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "solar_vanguard", DMG_ID, 0.12);
+                addAttr(player, Attributes.ARMOR, "solar_vanguard", DEF_ID, 4.0);
+                addAttr(player, Attributes.MAX_HEALTH, "solar_vanguard", HP_ID, 2.0);
+            }
+            case "stormborn" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "stormborn", DMG_ID, 0.10);
+                addAttr(player, Attributes.MOVEMENT_SPEED, "stormborn", SPD_ID, 0.12);
+            }
+            case "frostbound" -> {
+                addAttr(player, Attributes.ARMOR, "frostbound", DEF_ID, 6.0);
+                addAttr(player, Attributes.ARMOR_TOUGHNESS, "frostbound", TUF_ID, 2.0);
+                addAttr(player, Attributes.KNOCKBACK_RESISTANCE, "frostbound", KB_ID, 0.25);
+            }
+            case "blood_pact" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "blood_pact", DMG_ID, 0.12);
+                addAttr(player, Attributes.MAX_HEALTH, "blood_pact", HP_ID, 4.0);
+            }
+            case "chrono_weaver" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "chrono_weaver", DMG_ID, 0.10);
+                addAttr(player, Attributes.MOVEMENT_SPEED, "chrono_weaver", SPD_ID, 0.10);
+            }
+            case "sovereigns_echo" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "sovereigns_echo", DMG_ID, 0.15);
+                addAttr(player, Attributes.ARMOR, "sovereigns_echo", DEF_ID, 6.0);
+                addAttr(player, Attributes.MAX_HEALTH, "sovereigns_echo", HP_ID, 6.0);
+                addAttr(player, Attributes.KNOCKBACK_RESISTANCE, "sovereigns_echo", KB_ID, 0.40);
+            }
+            case "equilibrium_triad" -> {
+                addAttr(player, Attributes.ATTACK_DAMAGE, "equilibrium_triad", DMG_ID, 0.12);
+                addAttr(player, Attributes.ARMOR, "equilibrium_triad", DEF_ID, 4.0);
+                addAttr(player, Attributes.MAX_HEALTH, "equilibrium_triad", HP_ID, 4.0);
+            }
         }
         Duality.LOGGER.info("Resonance bonus: {} → {}", event.getProfile().getDisplayName(), player.getName().getString());
     }
@@ -197,6 +231,39 @@ public final class ResonanceBonuses {
             case "dragon_ascension" -> {
                 remAttr(player, Attributes.ATTACK_DAMAGE, "dragon_ascension", DMG_ID);
                 remAttr(player, Attributes.MAX_HEALTH, "dragon_ascension", HP_ID);
+            }
+            case "solar_vanguard" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "solar_vanguard", DMG_ID);
+                remAttr(player, Attributes.ARMOR, "solar_vanguard", DEF_ID);
+                remAttr(player, Attributes.MAX_HEALTH, "solar_vanguard", HP_ID);
+            }
+            case "stormborn" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "stormborn", DMG_ID);
+                remAttr(player, Attributes.MOVEMENT_SPEED, "stormborn", SPD_ID);
+            }
+            case "frostbound" -> {
+                remAttr(player, Attributes.ARMOR, "frostbound", DEF_ID);
+                remAttr(player, Attributes.ARMOR_TOUGHNESS, "frostbound", TUF_ID);
+                remAttr(player, Attributes.KNOCKBACK_RESISTANCE, "frostbound", KB_ID);
+            }
+            case "blood_pact" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "blood_pact", DMG_ID);
+                remAttr(player, Attributes.MAX_HEALTH, "blood_pact", HP_ID);
+            }
+            case "chrono_weaver" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "chrono_weaver", DMG_ID);
+                remAttr(player, Attributes.MOVEMENT_SPEED, "chrono_weaver", SPD_ID);
+            }
+            case "sovereigns_echo" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "sovereigns_echo", DMG_ID);
+                remAttr(player, Attributes.ARMOR, "sovereigns_echo", DEF_ID);
+                remAttr(player, Attributes.MAX_HEALTH, "sovereigns_echo", HP_ID);
+                remAttr(player, Attributes.KNOCKBACK_RESISTANCE, "sovereigns_echo", KB_ID);
+            }
+            case "equilibrium_triad" -> {
+                remAttr(player, Attributes.ATTACK_DAMAGE, "equilibrium_triad", DMG_ID);
+                remAttr(player, Attributes.ARMOR, "equilibrium_triad", DEF_ID);
+                remAttr(player, Attributes.MAX_HEALTH, "equilibrium_triad", HP_ID);
             }
         }
     }

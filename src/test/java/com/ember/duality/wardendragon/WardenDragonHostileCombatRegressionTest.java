@@ -67,8 +67,8 @@ class WardenDragonHostileCombatRegressionTest {
                         + "javadoc saying so is what stops the next reader from re-discovering the "
                         + "10x gap between the authored number and the live one at runtime");
 
-        // The XP reward is a reward, not health: it keeps the authored 500.
-        assertTrue(source.contains("this.xpReward = 500"));
+        // Endgame boss XP reward (v3.0.0 rebalance: 2500 XP).
+        assertTrue(source.contains("this.xpReward = 2500"));
 
         // The neighbours of the edit are the encounter's parity numbers and updated traversal/armor stats.
         assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.3D)"));

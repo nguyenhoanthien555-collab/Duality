@@ -145,12 +145,13 @@ class RecipeAcquisitionClassTest {
                 "the Void Crystal concentration recipe is a documented part of the Warden economy "
                         + "and must keep existing");
 
-        // And the recipe that makes it is the only one that consumes bulk guaranteed-boss material.
+        // v3.0.0 Pillar 4.3 #2: reduced from 4x echo_core to 1x echo_core + 2x void_shard + 1x relic_fragment.
         JsonObject bossRecipe = json(RECIPES + "/void_crystal_from_boss.json");
         Map<String, Integer> counts = ingredientCounts(bossRecipe);
-        assertEquals(4, counts.getOrDefault("duality:echo_core", 0),
-                "the Echo Core recipe's shape is documented in the guide (four in a diamond); "
-                        + "changing it is a guide-breaking balance change");
+        assertEquals(1, counts.getOrDefault("duality:echo_core", 0),
+                "v3.0.0 Pillar 4.3 #2 sets void_crystal_from_boss to 1 echo_core (+ 2 void_shard + 1 relic_fragment)");
+        assertEquals(2, counts.getOrDefault("duality:void_shard", 0),
+                "v3.0.0 Pillar 4.3 #2 sets void_crystal_from_boss to 2 void_shard");
         assertEquals(1, counts.getOrDefault("duality:relic_fragment", 0),
                 "the concentration recipe pays the same Relic Fragment gate every relic pays");
     }
@@ -211,15 +212,13 @@ class RecipeAcquisitionClassTest {
             }
         }
 
-        TreeSet<String> cleared = new TreeSet<>(List.of(
-                "relic_fragment", "gilded_boots", "gilded_chestplate", "gilded_helmet",
-                "gilded_leggings"));
+        // v3.0.0 Pillar 4.3: gilded_* now consumes duality:light_piece and relic_fragment now consumes
+        // duality:greater_essence, so zero non-worn recipes take pure vanilla inputs.
+        TreeSet<String> cleared = new TreeSet<>();
         assertEquals(cleared, vanillaOnlyNonWorn,
-                "The set of non-worn recipes taking pure vanilla inputs changed. The five listed "
-                        + "are the ones the acquisition audit cleared (the gilded armour line is "
-                        + "deliberately vanilla-plus, and the Relic Fragment is the gate item "
-                        + "itself, craftable so the relic line is never bottlenecked on chest "
-                        + "luck). A new one needs the same justification or a Duality ingredient.");
+                "The set of non-worn recipes taking pure vanilla inputs changed. In v3.0.0 all non-worn "
+                        + "recipes include at least one Duality ingredient (gilded_* uses light_piece and "
+                        + "relic_fragment uses greater_essence). A new pure-vanilla recipe needs justification.");
     }
 
     /** The worn items craftable from pure vanilla inputs: the COMMON entry-artifact tier. */

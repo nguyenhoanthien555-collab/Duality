@@ -53,12 +53,14 @@ import java.util.UUID;
  */
 public class MagmaPuddle extends Entity {
 
-    /** Total lifetime, ~5 seconds at 20 tps. */
-    public static final int LIFETIME_TICKS = 100;
+    /** Total lifetime, 2.5 seconds at 20 tps (3 pulses of 0.5 = 1.5 total). */
+    public static final int LIFETIME_TICKS = 50;
     /** Ticks between damage pulses: the periodic states' one-per-second cadence floor. */
     public static final int TICK_INTERVAL_TICKS = 20;
+    /** Maximum number of pulses over the puddle's lifetime (at ticks 20, 40, and expiry 50). */
+    public static final int MAX_PULSES = 3;
     /** Damage per pulse. {@link ReactionSplash} scales it per victim through resistance and falloff. */
-    public static final float TICK_DAMAGE = 1.0f;
+    public static final float TICK_DAMAGE = 0.5f;
     /** Pulse reach. A puddle on the ground, not a lake - a body standing one step out is safe. */
     public static final double PUDDLE_RADIUS = 2.0;
     /**
@@ -200,7 +202,7 @@ public class MagmaPuddle extends Entity {
      * {@link #pulsesFired} so the puddle can never pulse more than its five times.
      */
     private void pulse() {
-        if (pulsesFired >= LIFETIME_TICKS / TICK_INTERVAL_TICKS) return;
+        if (pulsesFired >= MAX_PULSES) return;
         pulsesFired++;
 
         if (level() instanceof ServerLevel serverLevel) {

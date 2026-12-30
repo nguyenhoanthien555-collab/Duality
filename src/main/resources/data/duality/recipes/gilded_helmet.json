@@ -1,15 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GGG",
-    "GAG"
+    " G ",
+    "GAG",
+    "GL "
   ],
   "key": {
     "G": {
-      "item": "minecraft:gold_block"
+      "item": "minecraft:gold_ingot"
     },
     "A": {
       "item": "minecraft:golden_helmet"
+    },
+    "L": {
+      "item": "duality:light_piece"
     }
   },
   "result": {

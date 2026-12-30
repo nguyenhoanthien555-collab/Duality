@@ -24,7 +24,9 @@ public final class ModNetwork {
     // S2CPlayerSkillStatePacket ([G]/[H] Charm HUD sync) and SaberHitVfxPacket (fxType) changed.
     // Bumped from 15 when EclipseBurstVfxPacket (ID 26 / index 26 after dead packet removal) was appended.
     // Bumped from 16 when AethernoxVfxPacket (ID 27 / index 27) was appended.
-    private static final String PROTOCOL_VERSION = "17"; // Increment on packet structure changes
+    // Bumped from 17 when v3.0.0 packets (EclipseMartialSyncPacket, EclipseMartialVfxPacket,
+    // FactionWeaponVfxPacket, TridentImpactVfxPacket) were appended.
+    private static final String PROTOCOL_VERSION = "18"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -100,6 +102,22 @@ public final class ModNetwork {
                 com.ember.duality.aethernox.AethernoxVfxPacket::encode,
                 com.ember.duality.aethernox.AethernoxVfxPacket::decode,
                 com.ember.duality.aethernox.AethernoxVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.eclipse.EclipseMartialSyncPacket.class,
+                com.ember.duality.eclipse.EclipseMartialSyncPacket::encode,
+                com.ember.duality.eclipse.EclipseMartialSyncPacket::decode,
+                com.ember.duality.eclipse.EclipseMartialSyncPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.eclipse.EclipseMartialVfxPacket.class,
+                com.ember.duality.eclipse.EclipseMartialVfxPacket::encode,
+                com.ember.duality.eclipse.EclipseMartialVfxPacket::decode,
+                com.ember.duality.eclipse.EclipseMartialVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.weapon3d.FactionWeaponVfxPacket.class,
+                com.ember.duality.weapon3d.FactionWeaponVfxPacket::encode,
+                com.ember.duality.weapon3d.FactionWeaponVfxPacket::decode,
+                com.ember.duality.weapon3d.FactionWeaponVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.trident.TridentImpactVfxPacket.class,
+                com.ember.duality.trident.TridentImpactVfxPacket::encode,
+                com.ember.duality.trident.TridentImpactVfxPacket::decode,
+                com.ember.duality.trident.TridentImpactVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

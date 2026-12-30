@@ -25,7 +25,7 @@ public final class CleanseReaction implements ReactionExecutor {
 
     public static final CleanseReaction INSTANCE = new CleanseReaction();
 
-    private static final int LIGHT_REFRESH_TICKS = 100;
+    private static final int LIGHT_REFRESH_TICKS = 70;
 
     private CleanseReaction() {}
 
@@ -36,9 +36,11 @@ public final class CleanseReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Purge: strip the lingering healing-denial reaction states.
+            // Purge: strip the lingering healing-denial and curse reaction states.
             ReactionStateManager.stopAbyssalDecay(target);
             ReactionStateManager.stopBlight(target);
+            ReactionStateManager.stopVerdanceSap(target);
+            ReactionStateManager.stopHoarfrostCurse(target);
 
             // Light is preserved and escalated.
             ElementManager.refreshElement(target, ElementIds.LIGHT, LIGHT_REFRESH_TICKS);

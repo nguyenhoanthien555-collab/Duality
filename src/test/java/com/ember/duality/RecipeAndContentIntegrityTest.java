@@ -45,8 +45,8 @@ public class RecipeAndContentIntegrityTest {
             // Verify center Greater Essence
             assertEquals("duality:greater_essence", keys.getAsJsonObject("X").get("item").getAsString());
 
-            // Output count is 1
-            assertEquals(1, json.getAsJsonObject("result").get("count").getAsInt());
+            // Output count is 2
+            assertEquals(2, json.getAsJsonObject("result").get("count").getAsInt());
         }
     }
 
@@ -103,7 +103,8 @@ public class RecipeAndContentIntegrityTest {
      * {@link #testTheTwoStackedMaterialsAreNotWornEquipment()} checks they are still materials.
      */
     private static final java.util.Set<String> STACKED_MATERIALS =
-            java.util.Set.of("duality:lunar_dust", "duality:solar_essence");
+            java.util.Set.of("duality:abyssal_ingot", "duality:artifact_core", "duality:astral_prism",
+                    "duality:eclipse_smithing_template", "duality:lunar_dust", "duality:solar_essence");
 
     @Test
     public void testAllEquipmentRecipesOutputCountIsOne() throws IOException {

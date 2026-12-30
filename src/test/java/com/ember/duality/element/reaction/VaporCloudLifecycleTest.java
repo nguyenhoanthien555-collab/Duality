@@ -103,7 +103,7 @@ class VaporCloudLifecycleTest {
         ReactionEffect direct = result.effects().stream()
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .findFirst().orElseThrow();
-        assertEquals(2.5f, direct.getFloatParam(), 0.001f, "Steam's direct hit must stay at its fallback 2.5");
+        assertEquals(4.0f, direct.getFloatParam(), 0.001f, "Steam's direct hit fallback must be 4.0");
         assertEquals(3, result.effects().size(), "Direct damage, knockback and metadata, nothing else");
         assertTrue(result.metadata().getBoolean("steam"), "The metadata tag must survive");
     }
@@ -151,9 +151,9 @@ class VaporCloudLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(5) The cloud lives ~4 seconds and pulses on the one-per-second cadence floor")
+    @DisplayName("(5) The cloud lives 2.0 seconds (40t) and pulses on the one-per-second cadence floor")
     void lifetimeAndCadenceArePinned() {
-        assertEquals(80, constInt("LIFETIME_TICKS"), "~4 seconds at 20 tps");
+        assertEquals(40, constInt("LIFETIME_TICKS"), "2.0 seconds at 20 tps");
         assertEquals(ReactionStateManager.MIN_PERIODIC_INTERVAL_TICKS, constInt("TICK_INTERVAL_TICKS"),
                 "the pulse cadence must sit on the same one-per-second floor the periodic states "
                         + "use - a per-tick cloud is the DoT bug ReactionDotCadenceTest exists to block");
@@ -198,9 +198,9 @@ class VaporCloudLifecycleTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("(7) Each pulse is one capped Water splash; no damage exists anywhere else")
+    @DisplayName("(7) Each pulse is a thin 0.0-damage obscuring cloud routed through the shared splash seam")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(0.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays a chip");
+        assertEquals(0.0f, constFloat("TICK_DAMAGE"), 0.001f, "VaporCloud deals 0.0 damage in v3.0.0");
         assertEquals(2.5, constDouble("CLOUD_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(cloud, "\\bhurt\\s*\\("),

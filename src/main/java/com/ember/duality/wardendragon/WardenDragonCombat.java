@@ -131,6 +131,22 @@ public final class WardenDragonCombat {
     }
 
     /**
+     * Forces a Resonance Poise Break stagger (e.g. {@code WD_HIT_STAGGER}), interrupting any active
+     * non-phase-transition attack or minor flinch even past its {@code CHARGE} commitment point.
+     * Refuses {@link WardenDragonState#PHASE_TRANSITION} and {@link WardenDragonState#DEAD}.
+     */
+    public boolean beginPoiseBreakStagger(String clipName) {
+        Clip next = playableClip(clipName);
+        if (next == null || this.state.isTerminal() || this.state == WardenDragonState.PHASE_TRANSITION) {
+            return false;
+        }
+        if (this.state == WardenDragonState.HIT) {
+            release();
+        }
+        return start(next, WardenDragonState.HIT);
+    }
+
+    /**
      * Starts a phase transition, or returns false and changes nothing. Unlike the other two entry points
      * this ignores commitment and cuts an attack short, because a phase change is a server decision and a
      * player must not be able to deny it by keeping the dragon busy. Called by the entity's phase ladder

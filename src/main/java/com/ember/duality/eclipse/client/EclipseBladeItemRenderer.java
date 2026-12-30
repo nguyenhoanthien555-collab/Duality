@@ -1,6 +1,8 @@
 package com.ember.duality.eclipse.client;
 
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.eclipse.EclipseMartialClientState;
+import com.ember.duality.eclipse.EclipseMartialState;
 import com.ember.duality.eclipse.EclipseVisualState;
 import com.ember.duality.item.EclipseBladeItem;
 import com.ember.duality.item.LegendaryStage;
@@ -181,6 +183,16 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
         if (inHand) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
+                int stage = (stack != null && !stack.isEmpty())
+                        ? LegendaryStage.of(stack) : LegendaryStage.STAGE_BASE;
+                if (stage >= LegendaryStage.STAGE_ABSOLUTE && EclipseMartialClientState.harmonyActive()) {
+                    return EclipseVisualState.BALANCED;
+                }
+                if (EclipseMartialClientState.qi() > 0 || EclipseMartialClientState.harmonyActive()
+                        || EclipseMartialClientState.stance() == EclipseMartialState.STANCE_LUNAR) {
+                    return EclipseMartialClientState.stance() == EclipseMartialState.STANCE_LUNAR
+                            ? EclipseVisualState.LUNAR : EclipseVisualState.SOLAR;
+                }
                 var data = mc.player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).orElse(null);
                 DualityState active = (data != null && data.hasRelicEquipped()) ? data.getActiveState() : null;
                 if (active == DualityState.HOLY) return EclipseVisualState.SOLAR;

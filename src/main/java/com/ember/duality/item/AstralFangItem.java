@@ -5,11 +5,23 @@ import com.ember.duality.alignment.Affinity;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +30,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -109,9 +123,77 @@ public class AstralFangItem extends SwordItem {
      * banked resource anywhere in this weapon, which is exactly what keeps it distinct from the three Light
      * weapons that all pay out in one moment.
      */
+    /** v3.0.0 stat line & Starlight Lunge active skill tuning. */
+    public static final float ATTACK_DAMAGE = 7.5f;
+    public static final float ATTACK_SPEED = 1.9f;
+    public static final int LUNGE_COOLDOWN_TICKS = 70;
+    public static final double LUNGE_DISTANCE = 5.0D;
+
     public AstralFangItem() {
-        super(Tiers.DIAMOND, 2, -2.4F, new Item.Properties()
-                .stacksTo(1).rarity(Rarity.RARE));
+        super(Tiers.DIAMOND, 3, -2.1F, new Item.Properties()
+                .stacksTo(1).rarity(Rarity.EPIC));
+    }
+
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
+                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
+        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
+                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
+        return builder.build();
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+            performStarlightLunge(serverLevel, serverPlayer);
+        }
+        player.getCooldowns().addCooldown(this, LUNGE_COOLDOWN_TICKS);
+        player.swing(hand, true);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void performStarlightLunge(ServerLevel level, ServerPlayer player) {
+        Vec3 start = player.getEyePosition().add(0, -0.35D, 0);
+        Vec3 flatLook = new Vec3(player.getLookAngle().x, 0.0D, player.getLookAngle().z);
+        if (flatLook.lengthSqr() < 1.0e-4D) flatLook = new Vec3(0.0D, 0.0D, 1.0D);
+        flatLook = flatLook.normalize();
+        Vec3 end = start.add(flatLook.scale(LUNGE_DISTANCE));
+
+        player.setDeltaMovement(flatLook.x * 1.45D, Math.max(player.getDeltaMovement().y, 0.22D), flatLook.z * 1.45D);
+        player.hurtMarked = true;
+
+        int stacks = stacks(player);
+        float dmg = (ATTACK_DAMAGE + LegendaryRules.AstralFang.lightOnHit(stacks)) * 1.5f;
+        AABB corridor = new AABB(start, end).inflate(1.35D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, corridor,
+                e -> WeaponTargeting.isHostile(player, e))) {
+            DualityDamageTypes.through(target,
+                    level.damageSources().indirectMagic(target, player), dmg);
+            if (target.isAlive()) {
+                ElementAPI.addElement(target, ElementIds.LIGHT, LIGHT_DURATION, LIGHT_INTENSITY);
+            }
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.ASTRAL_LUNGE.get(), SoundSource.PLAYERS, 0.95f, 1.15f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
+                FactionWeaponVfxPacket.KIND_ASTRAL_LUNGE,
+                start.x, start.y, start.z, end.x, end.y, end.z,
+                player.getYRot(), 1.0f, Math.max(1, stacks)));
     }
 
     /**

@@ -1,56 +1,91 @@
 package com.ember.duality.item;
 
 import com.ember.duality.capability.DualityCapability;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * One answer to "is this player in combat right now", borrowed rather than invented.
+ * Canonical combat-activity tracker for weapons and systems that ramp while fighting.
  *
- * <p>Three of the new Balance weapons ramp while fighting and reset when the fight ends, so all three need
- * that question answered the same way. The mod already answers it: {@code DualityCapability} decides whether
- * to tick down balance drift using the last combat time and the last damage time against a 100-tick window,
- * and that is the definition the player has already learned from every other system that respects it.
- *
- * <p>Re-deriving it here with a different window would have been the quiet kind of inconsistency that is
- * impossible to debug from inside the game -- an Everguard board resetting while a balance drift timer said
- * the fight was still on, with nothing on screen to explain the disagreement. So this class is a single
- * delegation and deliberately nothing more. If the canonical window ever changes, it changes in one place and
- * these weapons follow.
- *
- * @see com.ember.duality.capability.DualityCapability the owner of the rule this mirrors
+ * <p>Records {@link #KEY_LAST_COMBAT} and {@link #KEY_LAST_DAMAGE} directly on the player's
+ * persistent data (and mirrors to {@link DualityCapability} when present) so combat state works
+ * identically whether or not the player has equipped {@code The Call of God}, and refreshes on
+ * attacks, incoming damage, and shield blocks alike.
  */
 public final class CombatState {
 
-    /**
-     * Ticks of quiet before a fight is considered over -- five seconds.
-     *
-     * <p>The same constant {@code DualityCapability} uses. Named here so the weapons that read it can say in
-     * their tooltips how long their board survives without hard-coding the number three more times.
-     */
+    /** Default ticks of quiet before a fight is considered over -- five seconds. */
     public static final int COMBAT_WINDOW = 100;
+
+    public static final String KEY_LAST_COMBAT = "duality_last_combat_time";
+    public static final String KEY_LAST_DAMAGE = "duality_last_damage_time";
 
     private CombatState() {
     }
 
-    /**
-     * Whether {@code player} has fought or been hurt inside the last {@value #COMBAT_WINDOW} ticks.
-     *
-     * <p>A player without the capability reads as out of combat. That is the safe direction: a missing
-     * capability makes a ramp fail to build, which is visible and harmless, where the other default would
-     * leave a defensive board permanently at full strength on an entity the mod cannot see the state of.
-     */
-    public static boolean inCombat(Player player) {
+    /** Record offensive or defensive combat activity (attack or shield block) at the current tick. */
+    public static void markCombat(Player player) {
         if (player == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        player.getPersistentData().putLong(KEY_LAST_COMBAT, now);
+        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data ->
+                data.setLastCombatTime(now));
+    }
+
+    /** Record incoming damage (which also counts as combat activity) at the current tick. */
+    public static void markDamage(Player player) {
+        if (player == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        CompoundTag tag = player.getPersistentData();
+        tag.putLong(KEY_LAST_DAMAGE, now);
+        tag.putLong(KEY_LAST_COMBAT, now);
+        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
+            data.setLastDamageTime(now);
+            data.setLastCombatTime(now);
+        });
+    }
+
+    /** Whether {@code player} has attacked, blocked, or been hurt inside {@value #COMBAT_WINDOW} ticks. */
+    public static boolean inCombat(Player player) {
+        return inCombat(player, COMBAT_WINDOW);
+    }
+
+    /** Whether {@code player} has attacked, blocked, or been hurt inside {@code windowTicks}. */
+    public static boolean inCombat(Player player, int windowTicks) {
+        if (player == null || windowTicks <= 0) {
             return false;
         }
         long now = player.level().getGameTime();
+        CompoundTag tag = player.getPersistentData();
 
-        // A one-element holder rather than a mapped Optional, because ifPresent is the access idiom every
-        // other capability read in this mod uses and consistency there is worth more than concision here.
+        if (isWithinWindow(tag, KEY_LAST_COMBAT, now, windowTicks)
+                || isWithinWindow(tag, KEY_LAST_DAMAGE, now, windowTicks)) {
+            return true;
+        }
+
         boolean[] fighting = {false};
-        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data ->
-                fighting[0] = (now - data.getLastCombatTime()) < COMBAT_WINDOW
-                        || (now - data.getLastDamageTime()) < COMBAT_WINDOW);
+        player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
+            long lastCombat = data.getLastCombatTime();
+            long lastDamage = data.getLastDamageTime();
+            fighting[0] = (lastCombat > 0L && isElapsedWithin(now - lastCombat, windowTicks))
+                    || (lastDamage > 0L && isElapsedWithin(now - lastDamage, windowTicks));
+        });
         return fighting[0];
+    }
+
+    /** Pure helper testable without a live player or world. */
+    public static boolean isElapsedWithin(long elapsed, int windowTicks) {
+        return elapsed >= 0L && elapsed < windowTicks;
+    }
+
+    private static boolean isWithinWindow(CompoundTag tag, String key, long now, int windowTicks) {
+        if (!tag.contains(key)) {
+            return false;
+        }
+        return isElapsedWithin(now - tag.getLong(key), windowTicks);
     }
 }

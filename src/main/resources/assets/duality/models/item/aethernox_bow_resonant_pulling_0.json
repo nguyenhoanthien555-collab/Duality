@@ -1,0 +1,6 @@
+{
+  "parent": "duality:item/aethernox_bow",
+  "textures": {
+    "layer0": "duality:item/aethernox_bow_resonant_pulling_0"
+  }
+}

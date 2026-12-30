@@ -15,30 +15,20 @@ import net.minecraft.world.entity.LivingEntity;
 import java.util.List;
 
 /**
- * Built-in executor for Firestorm reaction (Fire + Wind).
- * Fire MUST NOT be consumed. Wind is consumed as the catalyst.
- * Fire duration is RESET, Fire RES Down (-40%) is applied, and Firestorm AoE spreads to nearby targets.
+ * Built-in executor for Firestorm reaction (Fire + Wind) — Resistance Shred & Flame Spread.
+ * Fire is preserved and refreshed (70t); Wind is consumed as catalyst.
+ * Deals 0.75 direct Fire damage + 0.5 Fire splash (up to 3 targets) and applies -25% Fire RES
+ * for 70 ticks (3.5s).
  */
 public final class FirestormReaction implements ReactionExecutor {
 
     public static final FirestormReaction INSTANCE = new FirestormReaction();
 
-    /** How far the storm spreads. Unchanged; what changed is that the radius is no longer unbounded in bodies. */
     private static final double SPREAD_RADIUS = 4.0;
-
-    /**
-     * Bodies the spread may reach. Firestorm shipped with no cap at all, so its damage scaled with crowd
-     * size — the one shape of AoE the balance pass is meant to eliminate. Three matches Aurora's arc cap.
-     */
     private static final int SPREAD_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
-
-    /**
-     * What a spread victim takes, before falloff. Half the direct hit, the same ratio Aurora's arc and
-     * Void Current's fork already used. Firestorm previously splashed its <em>full</em> direct damage to
-     * every body in the ball, which meant its output against four mobs was five times its output against
-     * one — the reaction's number said 3.0 and the reaction dealt 15.0.
-     */
-    private static final float SPREAD_DAMAGE = 1.5f;
+    private static final float SPREAD_DAMAGE = 0.5f;
+    private static final float FIRE_RES_SHRED = 0.25f;
+    private static final int SHRED_DURATION_TICKS = 70;
 
     private FirestormReaction() {}
 
@@ -47,30 +37,27 @@ public final class FirestormReaction implements ReactionExecutor {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("firestorm", true);
 
-        float damage = ElementConfig.firestormDamage != null ? ElementConfig.firestormDamage.get().floatValue() : 3.0f;
+        float damage = ElementConfig.firestormDamage != null ? ElementConfig.firestormDamage.get().floatValue() : 0.75f;
         double kb = ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5;
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // 1. Reset Fire duration to full default duration
-            ElementManager.refreshElement(target, ElementIds.FIRE, 100);
+            // 1. Refresh Fire aura for the shred window
+            ElementManager.refreshElement(target, ElementIds.FIRE, SHRED_DURATION_TICKS);
 
-            // 2. Apply Fire RES Down (-40% Fire Resistance for 200 ticks)
-            WindResistanceManager.applyReduction(target, ElementIds.FIRE, 0.40f, 200);
+            // 2. Apply Fire RES Down (-25% Fire Resistance for 70 ticks / 3.5s)
+            WindResistanceManager.applyReduction(target, ElementIds.FIRE, FIRE_RES_SHRED, SHRED_DURATION_TICKS);
 
-            // 3. Spread outward, capped and resisted. Every entity inside the radius used to take the
-            // full direct damage, unresisted and uncounted, so a firestorm's real output was however many
-            // bodies happened to be standing there; ReactionSplash bounds it to SPREAD_TARGETS nearest
-            // and runs each hit through the victim's own resistance profile at SPREAD_DAMAGE.
+            // 3. Spread outward, capped and resisted
             LivingEntity author = ReactionSplash.resolveAuthor(context, target.level());
             ReactionSplash.splash(target, ElementIds.FIRE, SPREAD_RADIUS, SPREAD_TARGETS, SPREAD_DAMAGE,
-                    spreadTarget -> ElementManager.applyElement(spreadTarget, ElementIds.FIRE, 100, 1, context.source()),
+                    spreadTarget -> ElementManager.applyElement(spreadTarget, ElementIds.FIRE, SHRED_DURATION_TICKS, 1, context.source()),
                     author);
         }
 
         List<ReactionEffect> effects = List.of(
-                ReactionEffects.damage(damage),
-                ReactionEffects.knockback(kb),
+                ReactionEffects.damage(ElementIds.FIRE, damage),
+                ReactionEffects.knockback(ElementIds.WIND, kb),
                 ReactionEffects.metadata("firestorm", true)
         );
 

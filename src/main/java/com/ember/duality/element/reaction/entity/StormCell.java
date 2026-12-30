@@ -56,12 +56,12 @@ import java.util.UUID;
  */
 public class StormCell extends Entity {
 
-    /** Total lifetime, ~4 seconds at 20 tps. */
-    public static final int LIFETIME_TICKS = 80;
+    /** Total lifetime, 2.5 seconds at 20 tps. */
+    public static final int LIFETIME_TICKS = 50;
     /** Ticks between discharges; the first fires at this age, the second at expiry. */
-    public static final int DISCHARGE_INTERVAL_TICKS = 40;
-    /** Damage per discharge. {@link ReactionSplash} scales it per victim through resistance. */
-    public static final float ZAP_DAMAGE = 2.0f;
+    public static final int DISCHARGE_INTERVAL_TICKS = 25;
+    /** Damage per discharge (2 x 1.25 = 2.5 total). {@link ReactionSplash} scales it per victim through resistance. */
+    public static final float ZAP_DAMAGE = 1.25f;
     /** Discharge reach. Slightly wider than a Bloom pop - the cell roams, so it earns a little room. */
     public static final double ZAP_RADIUS = 3.0;
     /**
@@ -257,7 +257,7 @@ public class StormCell extends Entity {
         // pushed only by a zap that actually damaged it. The author is resolved fresh each zap: they
         // may have died or logged out between discharges, and a gone author protects nobody further.
         LivingEntity author = ReactionSplash.resolveAuthor(authorId, level());
-        double strength = ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5;
+        double strength = (ElementConfig.knockbackStrength != null ? ElementConfig.knockbackStrength.get() : 0.5) * 0.7;
         int victims = ReactionSplash.splash(this, ElementIds.LIGHTNING, ZAP_RADIUS, ZAP_TARGETS, ZAP_DAMAGE,
                 victim -> {
                     double awayX = getX() - victim.getX();

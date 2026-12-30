@@ -1,6 +1,7 @@
 package com.ember.duality.equipment.effect.builtin;
 
 import com.ember.duality.Duality;
+import com.ember.duality.element.ElementRegistry;
 import com.ember.duality.equipment.effect.EffectParams;
 import com.ember.duality.equipment.effect.EffectStateStore;
 import com.ember.duality.equipment.effect.EquipmentEffectContext;
@@ -47,11 +48,48 @@ public final class MarkStateEffectType implements EquipmentEffectType {
         if (duration <= 0) {
             return false;
         }
+        long gameTime = context.level().getGameTime();
+        var wearerId = context.wearer().getUUID();
+        if (params.getBoolean("alternate_poles", false)) {
+            ResourceLocation elementId = context.elementId();
+            if (elementId == null) {
+                return false;
+            }
+            String pole = ElementRegistry.getAlignment(elementId);
+            boolean isLight = ElementRegistry.ALIGNMENT_LIGHT.equals(pole);
+            boolean isDark = ElementRegistry.ALIGNMENT_DARK.equals(pole);
+            if (!isLight && !isDark) {
+                // Neutral skills smoothly refresh Harmony if already active.
+                String qualified = EffectStateStore.qualify(context.sourceItemId(), key);
+                if (!EffectStateStore.isActive(wearerId, qualified, gameTime)) {
+                    return false;
+                }
+                EffectStateStore.mark(wearerId, qualified, gameTime, duration);
+                EffectFeedback.subtlePip(context.level(), context.wearer(),
+                        params.getString("particle", "light"),
+                        params.getString("sound", "chime"),
+                        "state:" + context.sourceItemId(), 30);
+                return true;
+            }
+            String lastLight = EffectStateStore.qualify(context.sourceItemId(), key + "_last_light");
+            String lastDark = EffectStateStore.qualify(context.sourceItemId(), key + "_last_dark");
+            int window = params.getInt("pair_window", 200);
+            boolean alternated = (isLight && EffectStateStore.isActive(wearerId, lastDark, gameTime))
+                    || (isDark && EffectStateStore.isActive(wearerId, lastLight, gameTime));
+            EffectStateStore.mark(wearerId, isLight ? lastLight : lastDark, gameTime, window);
+            if (!alternated) {
+                return false;
+            }
+        }
         EffectStateStore.mark(
-                context.wearer().getUUID(),
+                wearerId,
                 EffectStateStore.qualify(context.sourceItemId(), key),
-                context.level().getGameTime(),
+                gameTime,
                 duration);
+        EffectFeedback.subtlePip(context.level(), context.wearer(),
+                params.getString("particle", "light"),
+                params.getString("sound", "chime"),
+                "state:" + context.sourceItemId(), 30);
         return true;
     }
 

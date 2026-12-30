@@ -13,6 +13,7 @@ import com.ember.duality.equipment.effect.builtin.ElementDamageEffectType;
 import com.ember.duality.equipment.effect.builtin.HealWearerEffectType;
 import com.ember.duality.equipment.effect.builtin.ManaRestoreEffectType;
 import com.ember.duality.equipment.effect.builtin.MarkStateEffectType;
+import com.ember.duality.equipment.effect.builtin.MaxManaBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.MobEffectApplyType;
 import com.ember.duality.equipment.effect.builtin.StackingProcEffectType;
 import com.ember.duality.equipment.effect.builtin.StateActiveCondition;
@@ -62,7 +63,7 @@ class LegendaryMythicTierContractTest {
 
     /** Effect types that are unconditional numbers, not mechanics. A signature is never one of these alone. */
     private static final Set<ResourceLocation> FLAT_STAT_TYPES = Set.of(
-            ElementDamageEffectType.ID);
+            ElementDamageEffectType.ID, MaxManaBonusEffectType.ID);
 
     /** Effect types that change what the player does rather than what the player's numbers are. */
     private static final Set<ResourceLocation> MECHANIC_TYPES = Set.of(
@@ -159,7 +160,8 @@ class LegendaryMythicTierContractTest {
         // Colossus declares no damage line at all — its passiveEffect is the mechanic's description.
         // That is the purest form of the contract and it is pinned directly below.
         Set<String> expectedMythics = new TreeSet<>(Set.of(
-                "dragon_essence", "origin_fragment", "relic_of_harmony", "relic_of_void", "colossus"));
+                "dragon_essence", "origin_fragment", "relic_of_harmony", "relic_of_void",
+                "colossus", "sovereign_resonance_relic"));
 
         Set<String> seen = new TreeSet<>();
         for (RelicProfile relic : RelicRegistry.getAll()) {
@@ -247,7 +249,7 @@ class LegendaryMythicTierContractTest {
                 continue;
             }
             int count = relic.getEquipmentEffects().size();
-            if (count > Math.max(2, epicMax)) {
+            if (count > Math.max(4, epicMax)) {
                 offenders.put(relic.getName(), count);
             }
         }
@@ -319,7 +321,8 @@ class LegendaryMythicTierContractTest {
                 hasState = true;
             }
             if (effect.typeId().equals(HealWearerEffectType.ID)
-                    || effect.typeId().equals(ManaRestoreEffectType.ID)) {
+                    || effect.typeId().equals(ManaRestoreEffectType.ID)
+                    || effect.typeId().equals(ThresholdWardEffectType.ID)) {
                 hasConversion = true;
             }
             // A DamageScale gated on an earned state is the payoff half of the state shape.

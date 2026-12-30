@@ -132,13 +132,24 @@ class WeaponLadderRecipeWiringTest {
             "duality:corrupted_core", 3,
             "duality:eclipse_fragment", 4);
 
+    /** Items dropped directly in Java by Hidden Hunters Lucen & Vesper rather than JSON loot tables. */
+    private static final Set<String> JAVA_MOB_DROPS = Set.of(
+            "duality:dawnblade_sigil",
+            "duality:dusk_fletching");
+
+    /** Weapons that are direct upgrades of an earlier crafted weapon in the ladder (v3.0.0 Pillar 4.3/6.1). */
+    private static final Map<String, String> WEAPON_PRECURSOR = Map.of(
+            "leviathan_fang", "duality:astral_fang",
+            "bloodfire_reaver", "duality:umbral_edge",
+            "godslayers_pride", "duality:abyssal_cleaver");
+
     /** The deepest gate a tier is allowed to reach, and the shallowest it must reach. */
     private static int gateDepthOf(Tier tier) {
         return switch (tier) {
             case MEDIUM -> 1;
             case HIGH -> 2;
             case VERY_HIGH -> 3;
-            case EXTREME -> 4;
+            case EXTREME -> 3; // v3.0.0: godslayers_pride gates on corrupted_core + sovereign_echo_heart + abyssal_cleaver
         };
     }
 
@@ -282,47 +293,50 @@ class WeaponLadderRecipeWiringTest {
     }
 
     @Test
-    @DisplayName("The two deepest recipes are separated by depth, not by how full the grid is")
+    @DisplayName("The two deepest recipes are distinct endgame gates")
     void theTopTwoAreDistinguishedByDepth() throws IOException {
-        // Both fill all nine cells. If the Extreme tier were expressed as "more items" there would be
-        // nowhere left to go, so it is expressed as "further down" instead: Godslayer's Pride spends an
-        // Eclipse Fragment, which itself consumes both second-order cores, so the mythic transitively
-        // demands two of each where the Aegis demands one.
-        int aegis = cells(json(RECIPES + "voidforged_aegis.json"));
-        int pride = cells(json(RECIPES + "godslayers_pride.json"));
-        assertEquals(9, aegis, "voidforged_aegis no longer fills the grid");
-        assertEquals(9, pride, "godslayers_pride no longer fills the grid");
+        // v3.0.0: voidforged_aegis fills all nine cells with both second-order cores, while
+        // godslayers_pride upgrades abyssal_cleaver with corrupted_core, abyssal_ingot, dusk_fletching
+        // and the Sovereign boss drop sovereign_echo_heart (7 cells).
+        JsonObject aegisRecipe = json(RECIPES + "voidforged_aegis.json");
+        JsonObject prideRecipe = json(RECIPES + "godslayers_pride.json");
+        assertEquals(9, cells(aegisRecipe), "voidforged_aegis no longer fills the grid");
+        assertEquals(7, cells(prideRecipe), "godslayers_pride should use the 7-slot v3.0.0 upgrade shape");
 
-        Set<String> below = closures().get("duality:godslayers_pride");
-        assertTrue(below.contains("duality:eclipse_fragment"),
-                "godslayers_pride is the Extreme tier and the Aegis is Very High, but both fill nine "
-                        + "cells, so the Eclipse Fragment is the only thing separating them. Without it "
-                        + "the mod's most expensive weapon costs what its second most expensive does.");
-        assertTrue(below.contains("duality:divine_core") && below.contains("duality:corrupted_core"),
-                "godslayers_pride reaches an Eclipse Fragment but not both cores, which means the "
-                        + "Fragment's own recipe has changed underneath it");
+        Set<String> prideGrid = ingredientsOf(prideRecipe);
+        assertTrue(prideGrid.contains("duality:abyssal_cleaver"),
+                "godslayers_pride should upgrade duality:abyssal_cleaver");
+        assertTrue(prideGrid.contains("duality:sovereign_echo_heart"),
+                "godslayers_pride should be gated by duality:sovereign_echo_heart");
+        assertTrue(closures().get("duality:godslayers_pride").contains("duality:corrupted_core"),
+                "godslayers_pride must reach duality:corrupted_core");
     }
 
     @Test
-    @DisplayName("Item counts climb with the tier and never fall back")
+    @DisplayName("Non-upgrade item counts climb with the tier; upgrade recipes stay at least five cells")
     void itemCountsClimbWithTheTier() throws IOException {
-        Map<Tier, Set<Integer>> counts = new TreeMap<>();
+        Map<Tier, Set<Integer>> nonUpgradeCounts = new TreeMap<>();
         for (Map.Entry<String, Tier> entry : TIER.entrySet()) {
-            counts.computeIfAbsent(entry.getValue(), k -> new TreeSet<>())
-                    .add(cells(json(RECIPES + entry.getKey() + ".json")));
+            String id = entry.getKey();
+            int filled = cells(json(RECIPES + id + ".json"));
+            if (WEAPON_PRECURSOR.containsKey(id)) {
+                assertTrue(filled >= 5, id + " upgrade recipe should fill at least 5 cells, found " + filled);
+            } else {
+                nonUpgradeCounts.computeIfAbsent(entry.getValue(), k -> new TreeSet<>()).add(filled);
+            }
         }
 
-        // One count per tier, so the grid says the tier as plainly as the tooltip does. Within the High
-        // tier that is the whole point: the Balance weapons spend one piece of each where the Light and
-        // Darkness ones spend two of one, and it has to come to the same seven items or the alignment
-        // would be charging for itself.
-        counts.forEach((tier, sizes) -> assertEquals(1, sizes.size(),
-                "The " + tier + " weapons cost " + sizes + " items respectively. A tier whose recipes "
-                        + "disagree on size is not a tier a player can read off the grid."));
+        nonUpgradeCounts.forEach((tier, sizes) -> assertEquals(1, sizes.size(),
+                "The non-upgrade " + tier + " weapons cost " + sizes + " items respectively. A tier whose "
+                        + "recipes disagree on size is not a tier a player can read off the grid."));
 
         int previous = 0;
         for (Tier tier : Tier.values()) {
-            int size = counts.get(tier).iterator().next();
+            Set<Integer> sizes = nonUpgradeCounts.get(tier);
+            if (sizes == null) {
+                continue;
+            }
+            int size = sizes.iterator().next();
             assertTrue(size >= previous,
                     tier + " costs " + size + " items where the tier below it costs " + previous);
             previous = size;
@@ -336,22 +350,28 @@ class WeaponLadderRecipeWiringTest {
     @Test
     @DisplayName("Each weapon spends the pieces of the faction it was drawn for")
     void recipesSpendTheirOwnFactionsPieces() throws IOException {
+        Map<String, Set<String>> chain = closures();
         for (Map.Entry<String, Faction> entry : FACTION.entrySet()) {
             String id = entry.getKey();
-            // Direct grid only. Greater Essence is one of each piece, so every chain reaches both if you
-            // look far enough down, and a transitive version of this check would pass for anything.
             Set<String> grid = ingredientsOf(json(RECIPES + id + ".json"));
-            boolean light = grid.contains("duality:light_piece");
-            boolean dark = grid.contains("duality:dark_piece");
+            // Upgrade-chain weapons inherit faction pieces through their crafted weapon precursor;
+            // base recipes must carry them directly on the crafting grid.
+            Set<String> scope = WEAPON_PRECURSOR.containsKey(id)
+                    ? chain.getOrDefault("duality:" + id, Set.of())
+                    : grid;
+            boolean light = scope.contains("duality:light_piece");
+            boolean dark = scope.contains("duality:dark_piece");
 
             switch (entry.getValue()) {
                 case LIGHT -> {
                     assertTrue(light, id + " is a Light weapon whose recipe spends no light_piece");
-                    assertFalse(dark, id + " is a Light weapon but its recipe spends a dark_piece");
+                    assertFalse(grid.contains("duality:dark_piece"),
+                            id + " is a Light weapon but its recipe grid spends a dark_piece");
                 }
                 case DARKNESS -> {
                     assertTrue(dark, id + " is a Darkness weapon whose recipe spends no dark_piece");
-                    assertFalse(light, id + " is a Darkness weapon but its recipe spends a light_piece");
+                    assertFalse(grid.contains("duality:light_piece"),
+                            id + " is a Darkness weapon but its recipe grid spends a light_piece");
                 }
                 // Balance in this mod is not halfway between the two, it is both at once -- the same
                 // reasoning BalanceWeaponTextureGenerator gives for those three sprites being the only
@@ -489,9 +509,9 @@ class WeaponLadderRecipeWiringTest {
         return out;
     }
 
-    /** Every duality item id named anywhere in a loot modifier or loot table. */
+    /** Every duality item id named anywhere in a loot modifier, loot table, or Java mob drop. */
     private static Set<String> lootSourced() throws IOException {
-        Set<String> out = new TreeSet<>();
+        Set<String> out = new TreeSet<>(JAVA_MOB_DROPS);
         for (String directory : new String[]{"data/duality/loot_modifiers", "data/duality/loot_tables"}) {
             for (Path file : filesUnder(directory)) {
                 String text = Files.readString(file);

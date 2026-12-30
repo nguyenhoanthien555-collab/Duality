@@ -171,13 +171,31 @@ public class ModItems {
     public static final RegistryObject<Item> ECHO_CORE =
             ITEMS.register("echo_core", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
 
+    // v3.0.0 Warden Dragon Exclusive Endgame Drops & Pipeline Catalysts
+    public static final RegistryObject<Item> SOVEREIGN_ECHO_HEART =
+            ITEMS.register("sovereign_echo_heart", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> SOVEREIGN_SCALE =
+            ITEMS.register("sovereign_scale", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> SOVEREIGN_RESONANCE_RELIC =
+            ITEMS.register("sovereign_resonance_relic", RelicItem::new);
+    public static final RegistryObject<Item> WARDEN_DRAGON_TROPHY =
+            ITEMS.register("warden_dragon_trophy", ArtifactItem::new);
+    public static final RegistryObject<Item> ABYSSAL_INGOT =
+            ITEMS.register("abyssal_ingot", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> ASTRAL_PRISM =
+            ITEMS.register("astral_prism", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> ECLIPSE_WHETSTONE =
+            ITEMS.register("eclipse_whetstone", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> DUALITY_CATALYST =
+            ITEMS.register("duality_catalyst", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+
     // The Arbiter's remains (doc 09 §13.1) — TRANSCENDENT, one per world, never currency.
     public static final RegistryObject<Item> ARBITERS_FRAGMENT =
-            ITEMS.register("arbiters_fragment", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+            ITEMS.register("arbiters_fragment", () -> new Item(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC).fireResistant()));
     public static final RegistryObject<Item> MEMORY_OF_THE_FIRST =
             ITEMS.register("memory_of_the_first", MemoryOfTheFirstItem::new);
     public static final RegistryObject<Item> TRANSCENDENT_ESSENCE =
-            ITEMS.register("transcendent_essence", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+            ITEMS.register("transcendent_essence", TranscendentEssenceItem::new);
 
     // The hidden hunters' signature materials (C1) — repeatable mid-game drops from the two named
     // duelists, unlike the one-per-world Arbiter trio above. Stackable, band-mirrored rarities:
@@ -317,7 +335,7 @@ public class ModItems {
     private static RegistryObject<Item> registerTrident(com.ember.duality.trident.TridentAspect aspect) {
         RegistryObject<Item> registered = ITEMS.register(aspect.itemId().getPath(),
                 () -> new com.ember.duality.trident.PrimordialTridentItem(aspect, new Item.Properties()
-                        .stacksTo(1).durability(512).rarity(Rarity.EPIC).fireResistant()));
+                        .stacksTo(1).durability(1561).rarity(Rarity.EPIC).fireResistant()));
         TRIDENTS.put(aspect, registered);
         return registered;
     }

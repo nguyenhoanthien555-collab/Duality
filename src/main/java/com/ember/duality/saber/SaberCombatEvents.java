@@ -1,16 +1,17 @@
 package com.ember.duality.saber;
 
 import com.ember.duality.Duality;
+import com.ember.duality.item.WeaponTargeting;
 import com.ember.duality.network.ModNetwork;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModSounds;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +62,12 @@ public final class SaberCombatEvents {
     private static final Map<UUID, PendingCharge> PENDING_CHARGE = new HashMap<>();
     private static final Map<UUID, Integer> LAST_SELECTED_SLOT = new HashMap<>();
     private static final Map<UUID, Long> LAST_IGNITE_TICK = new HashMap<>();
+
+    // PersistentData keys so Severed & Tempo survive server restarts cleanly.
+    private static final String KEY_TEMPO_STACKS = "duality_saber_tempo_stacks";
+    private static final String KEY_TEMPO_EXPIRES = "duality_saber_tempo_expires";
+    private static final String KEY_SEVERED_STACKS = "duality_saber_severed_stacks";
+    private static final String KEY_SEVERED_EXPIRES = "duality_saber_severed_expires";
 
     // Z Saber — Emerald Cadence (per-player Tempo stacks).
     private static final Map<UUID, StackState> TEMPO_STATE = new HashMap<>();
@@ -131,7 +138,7 @@ public final class SaberCombatEvents {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide) return;
         if (!isHoldingZxSaber(player)) return;
-        grantCounterEdge(player.getUUID(), player.level().getGameTime());
+        grantCounterEdge(player, player.level().getGameTime());
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -143,12 +150,17 @@ public final class SaberCombatEvents {
 
         long now = level.getGameTime();
 
-        // Victim-side ZX Saber: Counter Edge on taking a melee hit while holding ZX in either hand.
+        // Victim-side ZX Saber: Void Deflect 8t window OR melee hit grants Counter Edge with VFX/SFX.
         if (target instanceof Player victim
                 && event.getAmount() > 0.0F
                 && event.getSource().getDirectEntity() instanceof LivingEntity
                 && isHoldingZxSaber(victim)) {
-            grantCounterEdge(victim.getUUID(), now);
+            long deflectUntil = victim.getPersistentData().getLong(SecretSaberItem.KEY_VOID_DEFLECT_UNTIL);
+            if (deflectUntil > now) {
+                victim.getPersistentData().remove(SecretSaberItem.KEY_VOID_DEFLECT_UNTIL);
+                event.setAmount(event.getAmount() * 0.5F);
+            }
+            grantCounterEdge(victim, now);
         }
 
         if (Boolean.TRUE.equals(IN_CLEAVE.get())) return;
@@ -186,23 +198,23 @@ public final class SaberCombatEvents {
         boolean triggeredRupture = false;
 
         if (tier == SaberTier.GREEN) {
-            // Emerald Cadence: full-charge hits build Tempo (max 3, 80 ticks).
-            // 3rd hit triggers Plasma Cleave (+3.5 primary bonus + forward cleave arc) & resets.
+            // Emerald Cadence: full-charge hits build Tempo (persisted on PersistentData, max 3, 80 ticks).
             if (fullCharge) {
-                int currentTempo = activeStacks(TEMPO_STATE, playerId, now);
+                int currentTempo = activeStacksPersistent(player, KEY_TEMPO_STACKS, KEY_TEMPO_EXPIRES, TEMPO_STATE, playerId, now);
                 int nextTempo = currentTempo + 1;
                 if (nextTempo >= SaberTier.TEMPO_MAX_STACKS) {
-                    TEMPO_STATE.remove(playerId);
+                    clearStacksPersistent(player, KEY_TEMPO_STACKS, KEY_TEMPO_EXPIRES, TEMPO_STATE, playerId);
                     incoming += SaberTier.CLEAVE_BONUS_DAMAGE;
                     fxType = SaberHitVfxPacket.FX_CLEAVE_Z;
                     triggeredCleave = true;
                 } else {
-                    TEMPO_STATE.put(playerId, new StackState(nextTempo, now + SaberTier.TEMPO_DURATION_TICKS));
+                    putStacksPersistent(player, KEY_TEMPO_STACKS, KEY_TEMPO_EXPIRES, TEMPO_STATE, playerId,
+                            nextTempo, now + SaberTier.TEMPO_DURATION_TICKS);
                 }
             }
         } else {
-            // Void Severance: existing Severed marks grant +6% physical damage each (+18% at 3).
-            int currentMarks = activeStacks(SEVERED_MARKS, targetId, now);
+            // Void Severance: persisted Severed marks grant +6% physical damage each (+18% at 3).
+            int currentMarks = activeStacksPersistent(target, KEY_SEVERED_STACKS, KEY_SEVERED_EXPIRES, SEVERED_MARKS, targetId, now);
             if (currentMarks > 0) {
                 incoming *= (1.0F + SaberTier.SEVERED_DAMAGE_PER_STACK * currentMarks);
             }
@@ -212,7 +224,7 @@ public final class SaberCombatEvents {
 
             if (isCrit && currentMarks >= SaberTier.SEVERED_MAX_STACKS && ruptureReady) {
                 // Zero-Point Rupture: consume 3 marks, deal capped max-HP bonus, 30% bypass, break guard.
-                SEVERED_MARKS.remove(targetId);
+                clearStacksPersistent(target, KEY_SEVERED_STACKS, KEY_SEVERED_EXPIRES, SEVERED_MARKS, targetId);
                 RUPTURE_COOLDOWN.put(targetId, now);
                 incoming += SaberTier.computeRuptureDamage(target.getMaxHealth());
                 bypassFraction = SaberTier.RUPTURE_ARMOR_BYPASS;
@@ -225,7 +237,8 @@ public final class SaberCombatEvents {
                 triggeredRupture = true;
             } else if (isCrit || (fullCharge && (target.getArmorValue() > 0 || target.isBlocking()))) {
                 int nextMarks = Math.min(SaberTier.SEVERED_MAX_STACKS, currentMarks + 1);
-                SEVERED_MARKS.put(targetId, new StackState(nextMarks, now + SaberTier.SEVERED_DURATION_TICKS));
+                putStacksPersistent(target, KEY_SEVERED_STACKS, KEY_SEVERED_EXPIRES, SEVERED_MARKS, targetId,
+                        nextMarks, now + SaberTier.SEVERED_DURATION_TICKS);
             }
         }
 
@@ -403,13 +416,38 @@ public final class SaberCombatEvents {
     }
 
     private static boolean isValidCleaveTarget(Player player, LivingEntity primaryTarget, LivingEntity candidate) {
-        if (candidate == player || candidate == primaryTarget) return false;
-        if (!candidate.isAlive() || !candidate.isAttackable()) return false;
-        if (candidate.isAlliedTo(player) || player.isAlliedTo(candidate)) return false;
-        if (candidate instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID())) {
-            return false;
+        if (candidate == primaryTarget || !candidate.isAttackable()) return false;
+        return WeaponTargeting.isHostile(player, candidate);
+    }
+
+    private static int activeStacksPersistent(LivingEntity holder, String stackKey, String expireKey,
+                                              Map<UUID, StackState> cache, UUID id, long now) {
+        CompoundTag tag = holder.getPersistentData();
+        if (tag.contains(stackKey) && tag.contains(expireKey)) {
+            long exp = tag.getLong(expireKey);
+            if (now >= exp) {
+                clearStacksPersistent(holder, stackKey, expireKey, cache, id);
+                return 0;
+            }
+            return tag.getInt(stackKey);
         }
-        return !(candidate instanceof Player other && (other.isCreative() || other.isSpectator()));
+        return activeStacks(cache, id, now);
+    }
+
+    private static void putStacksPersistent(LivingEntity holder, String stackKey, String expireKey,
+                                            Map<UUID, StackState> cache, UUID id, int stacks, long expiresAt) {
+        CompoundTag tag = holder.getPersistentData();
+        tag.putInt(stackKey, stacks);
+        tag.putLong(expireKey, expiresAt);
+        cache.put(id, new StackState(stacks, expiresAt));
+    }
+
+    private static void clearStacksPersistent(LivingEntity holder, String stackKey, String expireKey,
+                                              Map<UUID, StackState> cache, UUID id) {
+        CompoundTag tag = holder.getPersistentData();
+        tag.remove(stackKey);
+        tag.remove(expireKey);
+        cache.remove(id);
     }
 
     private static int activeStacks(Map<UUID, StackState> map, UUID id, long now) {
@@ -431,11 +469,21 @@ public final class SaberCombatEvents {
                 && SaberTier.of(stack) == SaberTier.BLACK;
     }
 
-    private static void grantCounterEdge(UUID playerId, long now) {
+    private static void grantCounterEdge(Player player, long now) {
+        UUID playerId = player.getUUID();
         Long last = COUNTER_EDGE_LAST_TICK.get(playerId);
         if (last != null && now - last < SaberTier.COUNTER_EDGE_COOLDOWN_TICKS) return;
         COUNTER_EDGE_LAST_TICK.put(playerId, now);
         COUNTER_EDGE_EXPIRES.put(playerId, now + SaberTier.COUNTER_EDGE_WINDOW_TICKS);
+        // Counter Edge VFX/SFX cue so the 1.2s guaranteed-crit window is unmistakable.
+        player.level().playSound(null, player.getX(), player.getY() + player.getBbHeight() * 0.6D,
+                player.getZ(), ModSounds.SABER_CRIT.get(), SoundSource.PLAYERS, 0.85F, 1.55F);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> serverPlayer),
+                    new SaberHitVfxPacket(player.getX(), player.getY() + player.getBbHeight() * 0.55D,
+                            player.getZ(), player.getYRot(), player.getXRot(),
+                            (byte) SaberTier.BLACK.ordinal(), true, SaberHitVfxPacket.FX_HIT));
+        }
     }
 
     private static boolean consumeCounterEdge(UUID playerId, long now) {

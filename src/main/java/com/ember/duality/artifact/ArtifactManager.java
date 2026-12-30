@@ -6,24 +6,23 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tracks active artifact instances and fires lifecycle events.
+ * Legacy stub retained only for binary compatibility. Superseded by
+ * {@link com.ember.duality.equipment.EquipmentEffectEngine} and {@code CuriosPoller}.
  */
+@Deprecated(forRemoval = true)
 public final class ArtifactManager {
-
-    private static final Map<UUID, Set<ResourceLocation>> equippedArtifacts = new ConcurrentHashMap<>();
 
     private ArtifactManager() {}
 
     public static void onEquip(UUID playerId, ResourceLocation artifactId) {
-        equippedArtifacts.computeIfAbsent(playerId, k -> new HashSet<>()).add(artifactId);
+        // No-op: EquipmentEffectEngine is authoritative.
     }
 
     public static void onUnequip(UUID playerId, ResourceLocation artifactId) {
-        Set<ResourceLocation> set = equippedArtifacts.get(playerId);
-        if (set != null) set.remove(artifactId);
+        // No-op: EquipmentEffectEngine is authoritative.
     }
 
     public static Set<ResourceLocation> getEquipped(UUID playerId) {
-        return equippedArtifacts.getOrDefault(playerId, Collections.emptySet());
+        return Collections.emptySet();
     }
 }

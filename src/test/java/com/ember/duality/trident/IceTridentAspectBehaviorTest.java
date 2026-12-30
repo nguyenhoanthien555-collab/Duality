@@ -119,10 +119,10 @@ class IceTridentAspectBehaviorTest {
     @DisplayName("the shatter is direct server magic with snowflake presentation — never a freeze")
     void shatterNeverFreezesOrSpawnsAnything() throws IOException {
         String src = read(ICE);
-        assertTrue(Pattern.compile("target\\.hurt\\(target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
                         + "\\s*SHATTER_DAMAGE\\)")
                 .matcher(src).find(),
-                "the shatter must be direct indirectMagic damage attributed to the wielder");
+                "the shatter must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.SNOWFLAKE"),
                 "the shatter's presentation is the snowflake particle, per the VFX contract");
         for (String forbidden : new String[] {

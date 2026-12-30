@@ -94,10 +94,10 @@ class LightningTridentAspectBehaviorTest {
     @DisplayName("the discharge is direct server magic with spark presentation — never a LightningBolt")
     void dischargeNeverSpawnsALightningBolt() throws IOException {
         String src = read(LIGHTNING);
-        assertTrue(Pattern.compile("target\\.hurt\\(target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
                         + "\\s*DISCHARGE_DAMAGE\\)")
                 .matcher(src).find(),
-                "the discharge must be direct indirectMagic damage attributed to the wielder");
+                "the discharge must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.ELECTRIC_SPARK"),
                 "the discharge's presentation is the spark particle, per the VFX contract");
         // Code forms only: the word LightningBolt appears in the explanatory JavaDoc, and may —

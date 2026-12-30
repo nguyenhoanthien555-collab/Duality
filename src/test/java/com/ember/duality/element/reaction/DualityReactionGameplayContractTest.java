@@ -61,7 +61,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(3.0f, dmg, 0.01f, "Firestorm base AoE damage must be 3.0");
+        assertEquals(0.75f, dmg, 0.01f, "Firestorm base direct damage must be 0.75");
 
         // Verify Fire RES Down modifier invariants
         UUID fireResUuid = WindResistanceManager.getModifierUuidForElement(ElementIds.FIRE);
@@ -74,27 +74,26 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Burning: Duality-owned reaction state, Nature MUST remain, periodic 1.5 dmg, terminates if Nature expires")
+    @DisplayName("Burning: Duality-owned reaction state, both auras consumed, periodic 0.75 dmg for 60t")
     void testBurningSemantics() {
         ReactionContext ctx = createContext(ElementIds.FIRE, ElementIds.NATURE);
         ReactionResult result = BurningReaction.INSTANCE.execute(ctx);
 
         assertTrue(result.triggered(), "Burning must trigger");
-        assertFalse(result.consumePrimary(), "Nature MUST REMAIN as fuel/catalyst");
-        assertTrue(result.consumeSecondary(), "Fire is consumed by the reaction");
+        assertTrue(result.consumePrimary(), "Nature is consumed by Burning to prevent infinite spam");
+        assertTrue(result.consumeSecondary(), "Fire is consumed by Burning");
 
         // Verify no vanilla fire ticks effect in reaction effects list
         boolean hasVanillaFire = result.effects().stream().anyMatch(e -> e.getType() == ReactionEffect.Type.SET_FIRE);
         assertFalse(hasVanillaFire, "Burning MUST NOT use vanilla setSecondsOnFire");
 
         // Verify Burning reaction state registration
-        ReactionStateManager.startBurning(null, 100, 2.0f, 20, AfflictionSource.unknown());
-        // Verify initial reaction burst damage is 4.0
+        ReactionStateManager.startBurning(null, 60, 0.75f, 20, AfflictionSource.unknown());
         float initialDmg = result.effects().stream()
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(2.5f, initialDmg, 0.01f, "Burning initial burst damage must be 2.5");
+        assertEquals(0.75f, initialDmg, 0.01f, "Burning initial burst damage must be 0.75");
     }
 
     // ==========================================
@@ -146,20 +145,20 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Electro-Charged: Water & Lightning BOTH REMAIN, 3.0 initial dmg, 2.0 periodic, terminates if either aura expires")
+    @DisplayName("Electro-Charged: Water remains, Lightning consumed, 1.0 initial dmg, 0.75 periodic for 60t")
     void testElectroChargedSemantics() {
         ReactionContext ctx = createContext(ElementIds.LIGHTNING, ElementIds.WATER);
         ReactionResult result = ElectroChargedReaction.INSTANCE.execute(ctx);
 
         assertTrue(result.triggered(), "Electro-Charged must trigger");
-        assertFalse(result.consumePrimary(), "Water MUST REMAIN in Electro-Charged");
-        assertFalse(result.consumeSecondary(), "Lightning MUST REMAIN in Electro-Charged");
+        assertFalse(result.consumePrimary(), "Water remains in Electro-Charged");
+        assertTrue(result.consumeSecondary(), "Lightning is consumed in Electro-Charged");
 
         float dmg = result.effects().stream()
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(3.0f, dmg, 0.01f, "Electro-Charged initial burst damage must be 3.0");
+        assertEquals(1.0f, dmg, 0.01f, "Electro-Charged initial burst damage must be 1.0");
 
         // Simulate storage with both Water and Lightning
         storage.setAfflictionDirect(new ElementAffliction(ElementIds.WATER, 100, 1, 1, AfflictionSource.unknown(), 0L, new CompoundTag()));
@@ -255,9 +254,9 @@ public class DualityReactionGameplayContractTest {
     // ==========================================
 
     @Test
-    @DisplayName("Collapse: 6.0 direct damage, consumes Light and Darkness")
+    @DisplayName("Collapse: 4.0 direct damage, consumes Darkness and Earth")
     void testCollapseSemantics() {
-        ReactionContext ctx = createContext(ElementIds.LIGHT, ElementIds.DARKNESS);
+        ReactionContext ctx = createContext(ElementIds.EARTH, ElementIds.DARKNESS);
         ReactionResult result = CollapseReaction.INSTANCE.execute(ctx);
 
         assertTrue(result.triggered());
@@ -268,7 +267,7 @@ public class DualityReactionGameplayContractTest {
                 .filter(e -> e.getType() == ReactionEffect.Type.DIRECT_DAMAGE)
                 .map(ReactionEffect::getFloatParam)
                 .findFirst().orElse(0.0f);
-        assertEquals(6.0f, dmg, 0.01f, "Collapse damage must be 6.0");
+        assertEquals(4.0f, dmg, 0.01f, "Collapse damage must be 4.0");
     }
 
     @Test

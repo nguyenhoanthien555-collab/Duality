@@ -1,19 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " C ",
-    "CAC",
-    " C "
+    "TCT",
+    "OAO",
+    "TCT"
   ],
   "key": {
+    "T": {
+      "item": "duality:titanium_plate"
+    },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "duality:duality_catalyst"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
     },
     "A": {
       "item": "duality:artifact_core"
     }
   },
   "result": {
-    "item": "duality:titan_core"
+    "item": "duality:titan_core",
+    "count": 1
   }
 }

@@ -1,6 +1,7 @@
 package com.ember.duality.equipment.effect.builtin;
 
 import com.ember.duality.Duality;
+import com.ember.duality.equipment.EquipmentEffectEngine;
 import com.ember.duality.equipment.effect.EffectParams;
 import com.ember.duality.equipment.effect.EquipmentEffect;
 import com.ember.duality.equipment.effect.EquipmentEffectContext;
@@ -34,6 +35,7 @@ public final class MobEffectApplyType implements EquipmentEffectType {
 
     public static final ResourceLocation ID = new ResourceLocation(Duality.MOD_ID, "mob_effect");
     public static final MobEffectApplyType INSTANCE = new MobEffectApplyType();
+    public static final boolean DEFAULT_SHOW_ICON = true;
 
     private MobEffectApplyType() {
     }
@@ -56,18 +58,31 @@ public final class MobEffectApplyType implements EquipmentEffectType {
             Duality.LOGGER.warn("{}: unknown mob effect {} on {}", ID, effectId, context.sourceItemId());
             return false;
         }
-        LivingEntity recipient = params.getBoolean("self", false) ? context.wearer() : context.target();
+        boolean self = params.getBoolean("self", false);
+        LivingEntity recipient = self ? context.wearer() : context.target();
         if (recipient == null || !recipient.isAlive()) {
             return false;
         }
+        int duration = Math.max(1, params.getInt("duration", 60));
+        if (!self && !effect.isBeneficial()) {
+            double bonus = EquipmentEffectEngine.debuffDurationBonus(context.wearer());
+            if (bonus > 0.0) {
+                duration = Math.max(duration, (int) Math.round(duration * (1.0 + bonus)));
+            }
+        }
         boolean visible = params.getBoolean("visible", false);
+        boolean showIcon = params.getBoolean("show_icon", DEFAULT_SHOW_ICON);
         recipient.addEffect(new MobEffectInstance(
                 effect,
-                Math.max(1, params.getInt("duration", 60)),
+                duration,
                 Math.max(0, params.getInt("amplifier", 0)),
                 false,
                 visible,
-                visible));
+                showIcon));
+        EffectFeedback.subtlePip(context.level(), recipient,
+                params.getString("particle", self ? "enchant" : "smoke"),
+                params.getString("sound", self ? "chime" : "default"),
+                "mob:" + context.sourceItemId(), 25);
         return true;
     }
 
