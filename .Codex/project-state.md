@@ -1,10 +1,14 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 00:15 +07:00
+**Last Updated:** 2026-12-31 00:31 +07:00
 **Version:** **`3.2.0`** (`mod_version=3.2.0`, network protocol **`19`** / `32` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.2.0.jar` (**20,083,447 bytes**, reobfuscated 2026-12-31 00:09:52 +07:00)
-**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**; live `v39_*` 25-mob stress test **`20.000 TPS` / `3.316 ms` Overworld (`3.741 ms` overall)**, **`0` `ERROR`/`Exception`/`ConcurrentModificationException`/`music.boss`** in `run-client/logs/latest.log`.
+**Build:** `build/libs/duality-3.2.0.jar` (**20,319,549 bytes**, reobfuscated 2026-12-31 00:30:06 +07:00)
+**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**; live game check skipped for latest Ritual VFX/SFX pass per user request (previous `v39_*` 25-mob stress test verified `20.000 TPS`, `0` errors).
+
+## Active Systems (v3.2.0 9-Ritual VFX & Apocalyptic SFX Delta)
+- **9 Unique Ritual 3D Monuments (`SigilRitualVfxRenderer.java`):** Zero shared vertical-tube/flat-ring template; 2-pass dark/soot + additive rendering (`Types extends RenderType`, `1_048_576` buffer, `MAX_ACTIVE = 16`, `CopyOnWriteArrayList`, `LoggingOut`/`Clone` clear). Distinct monuments: `fire` (Megumin explosion w/ sky runes, hourglass volcanic stem, soot cap, ballistic embers), `water` (abyssal maelstrom + tsunami walls), `earth` (magma fissures + tilted basalt-gold spires), `lightning` (overhead storm anvil + branching mega-bolt + 5 satellite strikes + ground web), `ice` (gothic glacier arches + snowflake mandala), `nature` (arching roots + 2-tier 16-petal lotus canopy), `light` (3 armillary gimbals + 6 feathered wings + razor dawn lance), `darkness` (obsidian black hole + 28° accretion disc + lensing halo + inward tendrils), `wind` (swaying S-curve tornado ribbons + 14 razor wind-blades).
+- **Apocalyptic Ritual SFX (`generate_ritual_aaa_sfx.py`, `sounds.json`, `SpellAudioLibrary.java`):** 11 mastered mono `44.1 kHz` Ogg Vorbis SFX (`4.2–5.0s` tails, vacuum inhale + dread silence gap on `fire`/`darkness`, `24–46 Hz` sub-drops, `canyon_reverb`, zero clipping: `-0.35` to `-1.96 dBFS` decoded peaks, `-7.07` to `-10.30 dBFS` RMS); `sounds.json` `volume: 2.0–2.4` / `attenuation_distance: 64` (incantation `1.35`/`40`, backlash `1.4`/`32`); `SpellAudioLibrary` boosted within `MAX_VOLUME = 0.85f`.
 
 ## Active Systems (v3.2.0 Post-Hotfix Delta)
 - **True 3D Primordial Tridents (10 Sculpted Models):** `tools/trident/redesign_trident_models.py` (`456–588` tris, 7 non-overlapping `512×512` UV islands, outward normals), `tools/textures/redesign_tridents.py` (10 smooth material atlases + 10 RGBA glowmaps + 9 animated `32×192` icons), `tools/trident/polish_trident_animations.py` (fixed `PRONG_L/R` flare sign & tip-joint locks), `TridentClientAnimBridge` (dedicated-server safe), `TridentRenderTypes` (additive bone-tree glow), diagonal `gui` pose (`[-45°]`).

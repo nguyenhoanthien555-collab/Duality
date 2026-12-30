@@ -64,17 +64,17 @@ public final class SpellAudioLibrary {
                 cue(release, 0.62f, 1.00f),
                 cue(SIGIL_CHIME, 0.34f, chimePitch));
 
-        // Ritual: ominous incantation build-up; monumental bespoke cataclysm release.
+        // Ritual: ominous rising incantation; apocalyptic full-strength bespoke cataclysm release.
         String cataclysm = "duality:element_ritual_" + slug + "_cataclysm";
         put(element, SpellAudioTier.RITUAL, Moment.CHARGE,
-                cue(charge, 0.45f, 0.84f),
-                cue(RITUAL_INCANTATION, 0.52f, undertonePitch),
-                cue(RITUAL_UNDERTONE, 0.38f, undertonePitch * 0.90f));
+                cue(charge, 0.42f, 0.84f),
+                cue(RITUAL_INCANTATION, 0.68f, undertonePitch),
+                cue(RITUAL_UNDERTONE, 0.46f, undertonePitch * 0.90f));
         put(element, SpellAudioTier.RITUAL, Moment.RELEASE,
                 cue(cataclysm, 0.85f, 1.00f),
-                cue(RITUAL_UNDERTONE, 0.68f, undertonePitch * 0.88f),
-                cue(SIGIL_CHIME, 0.40f, chimePitch * 0.82f),
-                cue(impact, 0.58f, 0.90f));
+                cue(RITUAL_UNDERTONE, 0.80f, undertonePitch * 0.82f),
+                cue(release, 0.72f, 0.86f),
+                cue(impact, 0.78f, 0.78f));
         put(element, SpellAudioTier.RITUAL, Moment.PULSE,
                 cue(charge, 0.24f, 0.82f));
     }

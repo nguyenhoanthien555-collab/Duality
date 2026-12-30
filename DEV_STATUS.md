@@ -1,5 +1,22 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-30
+## Last Updated: 2026-12-31
+
+---
+
+## DUALITY v3.2.0 — 9 UNIQUE RITUAL VFX MONUMENTS & APOCALYPTIC SFX MASTERING (2026-12-31 00:31 +07:00)
+
+- [x] **9 Zero-Shared-Template Ritual Monuments (`SigilRitualVfxRenderer.java`):** Full ground-up rewrite replacing the shared vertical-tube/flat-ring template with 9 completely distinct 3D silhouettes (plus 9 distinct Sigil glyphs), dark-to-bright 2-pass rendering (`Types extends RenderType` with `VFX_DARK` + `VFX_ADD` `blendFuncSeparate`, `1_048_576` buffer, `MAX_ACTIVE = 16`, `CopyOnWriteArrayList`, `LoggingOut`/`Clone` cleanup):
+  - `fire`: Megumin Crimson Explosion (3 tilted sky runes, inverted hourglass volcanic stem, layered crimson/amber/gold fireballs, dark soot mushroom cap clusters, Mach ground shockwaves, 18 ballistic ember streaks).
+  - `water`: Abyssal Maelstrom (wide sunken whirlpool eye, 6 spiraling wave arms, 4 crashing outer tsunami wall arcs).
+  - `earth`: Tectonic Rupture (12 jagged magma-lit ground fissures + 8 outward-tilted basalt-gold monolith spires).
+  - `lightning`: Heavenly Rail-Tempest (dark overhead storm anvil clouds at `y+21.5`, 1 titanic branching mega-bolt w/ sub-branches, 5 staggered satellite strikes, ground arc web).
+  - `ice`: Glacier Cathedral (6 curving gothic diamond-prism arches converging at `y+15.5`, etched 6-point snowflake mandala, rotating mid-air hexagonal crystal ring).
+  - `nature`: World-Tree Awakening (5 gnarled outward-arching emerald root tendrils cradling a 2-tier blooming 16-petal jade-gold lotus canopy).
+  - `light`: Judgment of Dawn (3 orthogonal rotating golden armillary gimbal rings, 6 wide feathered seraphim light-wings fanning `14b`, razor-thin dawn lance).
+  - `darkness`: Event Horizon Eclipse (obsidian black-hole sphere at `y+4.8`, tilted `28°` relativistic Keplerian accretion disc, perpendicular gravitational lensing halo, 8 inward-ripping void tendrils).
+  - `wind`: Sky-Splitter Cyclone (swaying tilted S-curve tornado funnel of 6 continuous spiraling wind-shear ribbons + 14 orbiting horizontal razor wind-blades).
+- [x] **Apocalyptic Ritual SFX & Mastering (`generate_ritual_aaa_sfx.py`, `sounds.json`, `SpellAudioLibrary.java`):** Rebuilt all 11 Ritual `.ogg` cues (`4.2–5.0s` cataclysms, pre-detonation vacuum inhale + dread silence gap on `fire`/`darkness`, `24–46 Hz` seismic sub-drops, layered distortion, multi-tap `canyon_reverb`). Adjusted WAV peak cap from `0.94` to `0.78` to eliminate Vorbis overshoot — all 11 decoded `.ogg` peaks sit at **`-0.35` to `-1.96 dBFS`** (RMS **`-7.07` to `-10.30 dBFS`**, zero clipping). Upgraded `sounds.json` Ritual entries to `volume: 2.0–2.4` / `attenuation_distance: 64` (`1.35`/`40` incantation, `1.4`/`32` backlash) and boosted `SpellAudioLibrary` Ritual cues while staying within `SpellAudioCue.MAX_VOLUME = 0.85f`.
+- [x] **Build & JUnit Verification (No Live Game Run per User Request):** Fixed protected `RenderStateShard` access by wrapping `VFX_ADD`/`VFX_DARK` inside nested `Types extends RenderType`. `gradle.bat jar test --no-daemon`: **`BUILD SUCCESSFUL in 2m 16s`**, **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**, `build/libs/duality-3.2.0.jar` (**`20,319,549` bytes**, `2026-12-31 00:30:06 +07:00`). Live in-game screenshot verification deferred per user request ("tạm thời không cần run game, code xong là ok").
 
 ---
 
