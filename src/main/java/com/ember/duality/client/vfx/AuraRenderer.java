@@ -23,8 +23,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class AuraRenderer {
 
-    private static final Map<String, AuraState> auras = new HashMap<>();
-    private static final List<String> DEAD_BUFFER = new ArrayList<>();
+    private static final Map<String, AuraState> auras = new java.util.concurrent.ConcurrentHashMap<>();
 
     private AuraRenderer() {}
 
@@ -47,7 +46,6 @@ public final class AuraRenderer {
     /** Clear all active auras on level disconnect. */
     public static void clearAll() {
         auras.clear();
-        DEAD_BUFFER.clear();
     }
 
     /** Render all active auras each client tick. */
@@ -63,13 +61,14 @@ public final class AuraRenderer {
         // EntityParticleEmitter.
         if (EntityParticleEmitter.suppressed(mc)) return;
 
-        DEAD_BUFFER.clear();
+        List<String> dead = null;
         for (Map.Entry<String, AuraState> entry : auras.entrySet()) {
             AuraState as = entry.getValue();
 
             // Check entity life & duration
             if (as.entity == null || !as.entity.isAlive() || (!as.profile.isPersistent() && as.elapsedTicks >= as.durationTicks)) {
-                DEAD_BUFFER.add(entry.getKey());
+                if (dead == null) dead = new ArrayList<>();
+                dead.add(entry.getKey());
                 continue;
             }
 
@@ -89,8 +88,10 @@ public final class AuraRenderer {
             }
         }
 
-        for (int i = 0; i < DEAD_BUFFER.size(); i++) {
-            auras.remove(DEAD_BUFFER.get(i));
+        if (dead != null) {
+            for (int i = 0; i < dead.size(); i++) {
+                auras.remove(dead.get(i));
+            }
         }
     }
 

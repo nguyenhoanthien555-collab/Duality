@@ -92,15 +92,17 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
                 || this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         Minecraft mc = Minecraft.getInstance();
         if (isFirstPerson && mc.player != null && mc.player.isUsingItem()
-                && mc.player.getUseItem().getItem() instanceof EclipseBladeItem) {
+                && mc.player.getUseItem() == stack) {
             chargeTier = EclipseMartialClientState.activeChargeTier();
             float sign = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0f : 1.0f;
             float tierLerp = 0.72f + 0.12f * chargeTier;
-            // Draw back diagonally into a clear horizontal-slash stance (negative Z leans away from upright).
+            // Draw back diagonally around blade center (0.5, 0.5, 0.5) instead of the block corner.
+            poseStack.translate(0.5f, 0.5f, 0.5f);
             poseStack.translate(-sign * 0.08f * tierLerp, -0.06f * tierLerp, 0.08f * tierLerp);
             poseStack.mulPose(Axis.ZP.rotationDegrees(-sign * 28.0f * tierLerp));
             poseStack.mulPose(Axis.XP.rotationDegrees(-18.0f * tierLerp));
             poseStack.mulPose(Axis.YP.rotationDegrees(sign * 14.0f * tierLerp));
+            poseStack.translate(-0.5f, -0.5f, -0.5f);
         }
 
         // Pass 1: HILT through stock lit pipeline (energy bones captured in renderRecursively).

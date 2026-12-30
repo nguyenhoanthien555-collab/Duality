@@ -54,7 +54,10 @@ public final class ElementAuraRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) {
+            TARGET_BUFFER.clear();
+            return;
+        }
 
         Vec3 camPos = event.getCamera().getPosition();
         TARGET_BUFFER.clear();

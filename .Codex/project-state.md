@@ -1,10 +1,10 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-30 23:25 +07:00
+**Last Updated:** 2026-12-31 00:15 +07:00
 **Version:** **`3.2.0`** (`mod_version=3.2.0`, network protocol **`19`** / `32` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-3.2.0.jar` (**20,316,573 bytes**, reobfuscated 2026-12-30 23:25:04 +07:00)
-**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**; headless 3D trident audit (`v36_tridents_3d_all9.png`, `v36_tridents_anim_check.png`) + prior v3.2.0 visual audits **PASS**; `Gemini Neon (Medium)` audit: **7/7 fixed**.
+**Build:** `build/libs/duality-3.2.0.jar` (**20,083,447 bytes**, reobfuscated 2026-12-31 00:09:52 +07:00)
+**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)**; live `v39_*` 25-mob stress test **`20.000 TPS` / `3.316 ms` Overworld (`3.741 ms` overall)**, **`0` `ERROR`/`Exception`/`ConcurrentModificationException`/`music.boss`** in `run-client/logs/latest.log`.
 
 ## Active Systems (v3.2.0 Post-Hotfix Delta)
 - **True 3D Primordial Tridents (10 Sculpted Models):** `tools/trident/redesign_trident_models.py` (`456–588` tris, 7 non-overlapping `512×512` UV islands, outward normals), `tools/textures/redesign_tridents.py` (10 smooth material atlases + 10 RGBA glowmaps + 9 animated `32×192` icons), `tools/trident/polish_trident_animations.py` (fixed `PRONG_L/R` flare sign & tip-joint locks), `TridentClientAnimBridge` (dedicated-server safe), `TridentRenderTypes` (additive bone-tree glow), diagonal `gui` pose (`[-45°]`).

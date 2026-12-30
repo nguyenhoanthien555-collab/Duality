@@ -54,6 +54,12 @@ public final class SoundRenderer {
             return;
         }
         ensureInit();
+        // Skip abstract profile IDs that have no registered SoundEvent / sounds.json entry
+        // (avoids SoundEngine "Unable to play unknown soundEvent: duality:music.boss" log spam).
+        if (Minecraft.getInstance().getSoundManager().getSoundEvent(profile.getId()) == null) {
+            Duality.LOGGER.debug("Skipping unmapped sound profile: {}", profile.getId());
+            return;
+        }
 
         switch (profile.getCategory()) {
             case MUSIC, BOSS -> {
@@ -116,6 +122,10 @@ public final class SoundRenderer {
             return;
         }
         ensureInit();
+        if (Minecraft.getInstance().getSoundManager().getSoundEvent(toTrack.getId()) == null) {
+            Duality.LOGGER.debug("Skipping unmapped crossfade track: {}", toTrack.getId());
+            return;
+        }
         music.crossfade(toTrack, context);
         SoundCache.cacheProfile(toTrack);
     }

@@ -60,7 +60,7 @@ public final class ElementStorageManager {
     }
 
     public static Set<UUID> getDirtyEntities() {
-        return DIRTY_ENTITIES;
+        return Collections.unmodifiableSet(DIRTY_ENTITIES);
     }
 
     public static void clearDirty(UUID uuid) {
@@ -94,7 +94,10 @@ public final class ElementStorageManager {
                 ElementStorage storage = STORAGES.get(uuid);
                 LivingEntity entity = ENTITIES.get(uuid);
 
-                if (storage == null || storage.isEmpty()) {
+                if (storage == null || storage.isEmpty() || entity == null || entity.isRemoved()) {
+                    if (entity == null) {
+                        STORAGES.remove(uuid);
+                    }
                     iterator.remove();
                     continue;
                 }
@@ -130,7 +133,7 @@ public final class ElementStorageManager {
             storage.clear();
             MinecraftForge.EVENT_BUS.post(
                     new ElementEvents.ElementsCleared(entity, cleared, ElementEvents.ClearReason.DEATH));
-            markDirty(uuid);
+            // ElementSyncManager.onLivingDeath broadcasts the empty snapshot directly.
         }
         // Clear persisted NBT on death so stale elements never survive onto a respawned player.
         entity.getPersistentData().remove(ElementPersistence.NBT_KEY);

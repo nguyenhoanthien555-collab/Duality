@@ -38,82 +38,64 @@ public final class MobRarityRenderer {
         if (visual <= 0) return;
 
         long tick = entity.level().getGameTime();
+        // Fast bail-out: only run aura emission when a real player is within particle sightline (32b)
+        // and throttle cumulative checks so even Godlike mobs stay crisp without flooding packets.
+        if ((tick + entity.getId()) % 4 != 0) return;
         Vec3 pos = entity.position().add(0, entity.getBbHeight() * 0.5, 0);
+        if (!level.hasNearbyAlivePlayer(pos.x, pos.y, pos.z, 32.0)) return;
 
         // Uncommon (1): subtle, occasional
-        if (visual >= 1 && tick % 30 == 0) {
+        if (visual >= 1 && tick % 40 == 0) {
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                     pos.x, pos.y + 0.8, pos.z,
                     1, 0.2, 0.3, 0.2, 0);
         }
 
         // Rare (2): permanent subtle particles
-        if (visual >= 2 && tick % 12 == 0) {
+        if (visual >= 2 && tick % 24 == 0) {
             level.sendParticles(ParticleTypes.ENCHANT,
                     pos.x, pos.y + 0.5, pos.z,
                     2, 0.3, 0.5, 0.3, 0.02);
         }
 
         // Epic (3): glow particles
-        if (visual >= 3 && tick % 8 == 0) {
+        if (visual >= 3 && tick % 16 == 0) {
             level.sendParticles(ParticleTypes.DRAGON_BREATH,
                     pos.x, pos.y + 0.4, pos.z,
                     1, 0.35, 0.4, 0.35, 0.01);
-            if (tick % 16 == 0) {
+            if (tick % 32 == 0) {
                 level.sendParticles(ParticleTypes.END_ROD,
                         pos.x, pos.y + 1.2, pos.z,
                         1, 0.2, 0.1, 0.2, 0);
             }
         }
 
-        // Legendary (4): aura + lightning-like particles
-        if (visual >= 4) {
-            if (tick % 6 == 0) {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        pos.x, pos.y + 0.3, pos.z,
-                        1, 0.4, 0.5, 0.4, 0.01);
-            }
-            if (tick % 20 == 0) {
-                for (int i = 0; i < 4; i++) {
-                    double angle = (Math.PI * 2 * i / 4) + (tick * 0.05);
-                    double px = pos.x + Math.cos(angle) * 1.0;
-                    double pz = pos.z + Math.sin(angle) * 1.0;
-                    level.sendParticles(ParticleTypes.END_ROD,
-                            px, pos.y + 0.3, pz,
-                            1, 0, 0.05, 0, 0);
-                }
+        // Legendary (4): aura + accent burst (coalesced to minimal packet count)
+        if (visual >= 4 && tick % 12 == 0) {
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    pos.x, pos.y + 0.3, pos.z,
+                    2, 0.45, 0.5, 0.45, 0.01);
+            if (tick % 36 == 0) {
+                level.sendParticles(ParticleTypes.END_ROD,
+                        pos.x, pos.y + 0.35, pos.z,
+                        3, 0.7, 0.12, 0.7, 0);
             }
         }
 
-        // Godlike (5): dramatic aura + particle ring + screen-distance visible
-        if (visual >= 5) {
-            if (tick % 4 == 0) {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                        pos.x, pos.y + 0.2, pos.z,
-                        1, 0.5, 0.6, 0.5, 0.01);
-                level.sendParticles(ParticleTypes.DRAGON_BREATH,
-                        pos.x, pos.y + 0.6, pos.z,
-                        1, 0.6, 0.5, 0.6, 0.005);
+        // Godlike (5): dramatic aura ring coalesced to 2 packets instead of 14
+        if (visual >= 5 && tick % 12 == 0) {
+            level.sendParticles(ParticleTypes.DRAGON_BREATH,
+                    pos.x, pos.y + 0.6, pos.z,
+                    2, 0.6, 0.5, 0.6, 0.005);
+            if (tick % 24 == 0) {
+                level.sendParticles(ParticleTypes.END_ROD,
+                        pos.x, pos.y + 0.15, pos.z,
+                        4, RING_RADIUS * 0.72, 0.15, RING_RADIUS * 0.72, 0);
             }
-            // Particle ring
-            if (tick % 10 == 0) {
-                for (int i = 0; i < 6; i++) {
-                    double angle = (Math.PI * 2 * i / 6) + (tick * 0.08);
-                    double px = pos.x + Math.cos(angle) * RING_RADIUS;
-                    double pz = pos.z + Math.sin(angle) * RING_RADIUS;
-                    level.sendParticles(ParticleTypes.END_ROD,
-                            px, pos.y - 0.2 + Math.sin(angle * 3 + tick * 0.1) * 0.3, pz,
-                            1, 0, 0, 0, 0);
-                }
-            }
-            // Large burst occasionally
             if (tick % 60 == 0) {
-                for (int i = 0; i < 8; i++) {
-                    double angle = Math.PI * 2 * i / 8;
-                    level.sendParticles(ParticleTypes.ENCHANT,
-                            pos.x + Math.cos(angle) * 1.5, pos.y + 0.5, pos.z + Math.sin(angle) * 1.5,
-                            1, 0, 0.05, 0, 0);
-                }
+                level.sendParticles(ParticleTypes.ENCHANT,
+                        pos.x, pos.y + 0.5, pos.z,
+                        5, 1.0, 0.2, 1.0, 0.05);
             }
         }
     }

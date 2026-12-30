@@ -125,6 +125,7 @@ class EclipseBladeAssetsAndStateTest {
 
             JsonObject display = model.getAsJsonObject("display");
             assertEquals(72.0, display.getAsJsonObject("firstperson_righthand").getAsJsonArray("rotation").get(1).getAsDouble(), 1e-6);
+            // Blades pre-negate rotY/rotZ so ItemTransform.apply(true) keeps cutting edge pointing forward (-Z).
             assertEquals(-72.0, display.getAsJsonObject("firstperson_lefthand").getAsJsonArray("rotation").get(1).getAsDouble(), 1e-6);
             assertEquals(90.0, display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("rotation").get(1).getAsDouble(), 1e-6);
             assertEquals(-90.0, display.getAsJsonObject("thirdperson_lefthand").getAsJsonArray("rotation").get(1).getAsDouble(), 1e-6);

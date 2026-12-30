@@ -23,8 +23,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class CombatFeelRenderer {
 
-    private static final Map<ResourceLocation, ActiveFeelRender> active = new HashMap<>();
-    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
+    private static final Map<ResourceLocation, ActiveFeelRender> active = new java.util.concurrent.ConcurrentHashMap<>();
 
     private CombatFeelRenderer() {}
 
@@ -61,7 +60,6 @@ public final class CombatFeelRenderer {
     }
 
     public static void shutdown() {
-        EXPIRED_BUFFER.clear();
         for (ResourceLocation id : new ArrayList<>(active.keySet())) stop(id);
         EnemyReactionRenderer.clearAll();
         WeaponTrailRenderer.clearAll();
@@ -80,19 +78,22 @@ public final class CombatFeelRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         if (active.isEmpty()) return;
 
-        EXPIRED_BUFFER.clear();
+        List<ResourceLocation> expired = null;
         for (Map.Entry<ResourceLocation, ActiveFeelRender> e : active.entrySet()) {
             ActiveFeelRender afr = e.getValue();
             if (afr.profile.isPersistent()) continue;
             if (afr.elapsedTicks >= afr.durationTicks) {
-                EXPIRED_BUFFER.add(e.getKey());
+                if (expired == null) expired = new ArrayList<>();
+                expired.add(e.getKey());
             } else {
                 afr.elapsedTicks++;
             }
         }
 
-        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
-            stop(EXPIRED_BUFFER.get(i));
+        if (expired != null) {
+            for (int i = 0; i < expired.size(); i++) {
+                stop(expired.get(i));
+            }
         }
     }
 

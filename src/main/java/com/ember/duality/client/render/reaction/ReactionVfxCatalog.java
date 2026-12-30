@@ -74,7 +74,7 @@ public final class ReactionVfxCatalog {
     private record Flash(double x, double y, double z, long bornGameTime, int lifetime,
                          int color, Style style, String path, int seed) {}
 
-    private static final List<Flash> ACTIVE = new ArrayList<>();
+    private static final List<Flash> ACTIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private ReactionVfxCatalog() {}
 
@@ -146,7 +146,10 @@ public final class ReactionVfxCatalog {
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (mc.level == null) {
+            ACTIVE.clear();
+            return;
+        }
 
         long now = mc.level.getGameTime();
         ACTIVE.removeIf(flash -> now - flash.bornGameTime() >= flash.lifetime());

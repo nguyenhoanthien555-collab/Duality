@@ -23,9 +23,8 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class VFXRenderer {
 
-    private static final Map<ResourceLocation, ActiveVFX> active = new HashMap<>();
-    private static final Map<ResourceLocation, Integer> cooldownTicks = new HashMap<>();
-    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
+    private static final Map<ResourceLocation, ActiveVFX> active = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Integer> cooldownTicks = new java.util.concurrent.ConcurrentHashMap<>();
 
     private VFXRenderer() {}
 
@@ -75,20 +74,19 @@ public final class VFXRenderer {
     /** Stop all active effects in the specified VFX category. */
     public static void stopCategory(VFXCategory category) {
         if (active.isEmpty()) return;
-        EXPIRED_BUFFER.clear();
+        List<ResourceLocation> matching = new ArrayList<>();
         for (Map.Entry<ResourceLocation, ActiveVFX> entry : active.entrySet()) {
             if (entry.getValue().profile.getCategory() == category) {
-                EXPIRED_BUFFER.add(entry.getKey());
+                matching.add(entry.getKey());
             }
         }
-        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
-            stop(EXPIRED_BUFFER.get(i));
+        for (ResourceLocation id : matching) {
+            stop(id);
         }
     }
 
     /** Shutdown & clear all active VFX on level logout. */
     public static void shutdown() {
-        EXPIRED_BUFFER.clear();
         for (ResourceLocation id : new ArrayList<>(active.keySet())) stop(id);
         cooldownTicks.clear();
         ParticleRenderer.clearAll();
@@ -127,19 +125,22 @@ public final class VFXRenderer {
 
         if (active.isEmpty()) return;
 
-        EXPIRED_BUFFER.clear();
+        List<ResourceLocation> expired = null;
         for (Map.Entry<ResourceLocation, ActiveVFX> e : active.entrySet()) {
             ActiveVFX av = e.getValue();
             if (av.profile.isPersistent()) continue;
             if (av.elapsedTicks >= av.durationTicks) {
-                EXPIRED_BUFFER.add(e.getKey());
+                if (expired == null) expired = new ArrayList<>();
+                expired.add(e.getKey());
             } else {
                 av.elapsedTicks++;
             }
         }
 
-        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
-            stop(EXPIRED_BUFFER.get(i));
+        if (expired != null) {
+            for (int i = 0; i < expired.size(); i++) {
+                stop(expired.get(i));
+            }
         }
     }
 

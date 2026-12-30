@@ -417,4 +417,23 @@ public final class ElementSkillCastManager {
     public static void clearAll() {
         ACTIVE_CASTS.clear();
     }
+
+    @SubscribeEvent
+    public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() == null || event.getEntity().level().isClientSide()) return;
+        cancel(event.getEntity().getUUID(), "Caster died");
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getEntity() instanceof LivingEntity entity) {
+            cancel(entity.getUUID(), "Caster left level");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        clearAll();
+    }
 }

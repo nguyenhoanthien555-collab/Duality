@@ -40,10 +40,12 @@ public final class TridentImpactVfxRenderer {
 
     private static final RenderStateShard.TransparencyStateShard ADDITIVE_ALPHA =
             new RenderStateShard.TransparencyStateShard(
-                    "duality_trident_additive_alpha",
+                    "duality_trident_impact_additive_alpha",
                     () -> {
                         RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                        RenderSystem.blendFuncSeparate(
+                                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                     },
                     () -> {
                         RenderSystem.disableBlend();
@@ -166,98 +168,88 @@ public final class TridentImpactVfxRenderer {
             float cx = (float) (b.x() - cam.x);
             float cy = (float) (b.y() - cam.y);
             float cz = (float) (b.z() - cam.z);
-            float scale = b.awakened() ? 1.35F : 1.0F;
+            float scale = b.awakened() ? 1.18F : 0.90F;
 
             switch (b.style()) {
                 case TridentImpactVfxPacket.STYLE_WATER -> {
-                    // Double tidal crest rings + upward aqua crown petals
-                    emitRing(pose, vc, cx, cy - 0.25F, cz, (0.35F + 1.9F * ease) * scale,
-                            0.18F * (1.0F - p * 0.55F), r, g, bl, fade * 0.80F);
-                    emitRing(pose, vc, cx, cy + 0.25F + ease * 0.85F, cz, (0.25F + 1.25F * ease) * scale,
-                            0.10F * (1.0F - p * 0.65F), 0.80F, 0.98F, 1.0F, fade * 0.72F);
-                    emitSpikes(pose, vc, cx, cy - 0.35F, cz, 8, (0.5F + 0.9F * ease) * scale,
-                            1.1F * (1.0F - p * 0.45F) * scale, 0.14F, r, g, bl, fade * 0.68F, p * 0.4F);
+                    emitRing(pose, vc, cx, cy - 0.25F, cz, (0.28F + 1.25F * ease) * scale,
+                            0.13F * (1.0F - p * 0.55F), r, g, bl, fade * 0.52F);
+                    emitRing(pose, vc, cx, cy + 0.18F + ease * 0.55F, cz, (0.20F + 0.85F * ease) * scale,
+                            0.08F * (1.0F - p * 0.65F), 0.80F, 0.98F, 1.0F, fade * 0.45F);
+                    emitSpikes(pose, vc, cx, cy - 0.30F, cz, 8, (0.35F + 0.60F * ease) * scale,
+                            0.72F * (1.0F - p * 0.45F) * scale, 0.10F, r, g, bl, fade * 0.46F, p * 0.4F);
                 }
                 case TridentImpactVfxPacket.STYLE_FIRE, TridentImpactVfxPacket.STYLE_MOLTEN -> {
-                    // Molten caldera ring + soaring ember tongues
-                    emitRing(pose, vc, cx, cy - 0.35F, cz, (0.4F + 2.35F * ease) * scale,
-                            0.25F * (1.0F - p * 0.6F), 1.0F, 0.38F, 0.08F, fade * 0.82F);
-                    emitRing(pose, vc, cx, cy - 0.18F, cz, (0.22F + 1.65F * ease) * scale,
-                            0.12F * (1.0F - p * 0.65F), 1.0F, 0.86F, 0.32F, fade * 0.86F);
-                    emitSpikes(pose, vc, cx, cy - 0.35F, cz, 6, (0.45F + 0.7F * ease) * scale,
-                            (1.6F + 0.8F * ease) * scale, 0.18F, 1.0F, 0.56F, 0.14F, fade * 0.75F, p * 0.8F);
+                    emitRing(pose, vc, cx, cy - 0.30F, cz, (0.30F + 1.45F * ease) * scale,
+                            0.17F * (1.0F - p * 0.6F), 1.0F, 0.38F, 0.08F, fade * 0.52F);
+                    emitRing(pose, vc, cx, cy - 0.15F, cz, (0.18F + 1.05F * ease) * scale,
+                            0.09F * (1.0F - p * 0.65F), 1.0F, 0.86F, 0.32F, fade * 0.55F);
+                    emitSpikes(pose, vc, cx, cy - 0.30F, cz, 6, (0.32F + 0.50F * ease) * scale,
+                            (1.00F + 0.45F * ease) * scale, 0.13F, 1.0F, 0.56F, 0.14F, fade * 0.48F, p * 0.8F);
                 }
                 case TridentImpactVfxPacket.STYLE_EARTH -> {
-                    // Heavy hexagonal shockwave + 6 stone monolith shards
-                    emitPolyRing(pose, vc, cx, cy - 0.40F, cz, 6, (0.35F + 2.05F * ease) * scale,
-                            0.24F * (1.0F - p * 0.5F), r, g, bl, fade * 0.82F, 0.0F);
-                    emitSpikes(pose, vc, cx, cy - 0.45F, cz, 6, (0.65F + 0.55F * ease) * scale,
-                            1.45F * (1.0F - p * 0.35F) * scale, 0.24F, 0.86F, 0.68F, 0.42F, fade * 0.84F, 0.0F);
+                    emitPolyRing(pose, vc, cx, cy - 0.35F, cz, 6, (0.28F + 1.35F * ease) * scale,
+                            0.16F * (1.0F - p * 0.5F), r, g, bl, fade * 0.54F, 0.0F);
+                    emitSpikes(pose, vc, cx, cy - 0.40F, cz, 6, (0.45F + 0.38F * ease) * scale,
+                            0.95F * (1.0F - p * 0.35F) * scale, 0.16F, 0.86F, 0.68F, 0.42F, fade * 0.55F, 0.0F);
                 }
                 case TridentImpactVfxPacket.STYLE_LIGHTNING -> {
-                    // Jagged sky-to-target bolt + electric ground arc ring
-                    emitJaggedBolt(pose, vc, cx, cy + 5.6F * scale, cz, cx, cy - 0.35F, cz,
-                            0.14F * scale, (now + b.bornTick()) >> 1, 0.55F, 0.92F, 1.0F, fade * 0.90F);
-                    emitJaggedBolt(pose, vc, cx, cy + 5.6F * scale, cz, cx, cy - 0.35F, cz,
-                            0.06F * scale, (now + b.bornTick()) >> 1, 1.0F, 1.0F, 0.88F, fade * 0.95F);
-                    emitRing(pose, vc, cx, cy - 0.35F, cz, (0.25F + 2.0F * ease) * scale,
-                            0.12F * (1.0F - p * 0.65F), r, g, bl, fade * 0.80F);
+                    emitJaggedBolt(pose, vc, cx, cy + 3.4F * scale, cz, cx, cy - 0.30F, cz,
+                            0.10F * scale, (now + b.bornTick()) >> 1, 0.55F, 0.92F, 1.0F, fade * 0.58F);
+                    emitJaggedBolt(pose, vc, cx, cy + 3.4F * scale, cz, cx, cy - 0.30F, cz,
+                            0.045F * scale, (now + b.bornTick()) >> 1, 1.0F, 1.0F, 0.88F, fade * 0.62F);
+                    emitRing(pose, vc, cx, cy - 0.30F, cz, (0.22F + 1.30F * ease) * scale,
+                            0.09F * (1.0F - p * 0.65F), r, g, bl, fade * 0.50F);
                 }
                 case TridentImpactVfxPacket.STYLE_ICE -> {
-                    // 6-point rotating frost star + shatter crystal blades
-                    emitPolyRing(pose, vc, cx, cy, cz, 6, (0.35F + 1.55F * ease) * scale,
-                            0.14F * (1.0F - p * 0.55F), r, g, bl, fade * 0.85F, p * 0.9F);
-                    emitPolyRing(pose, vc, cx, cy + 0.04F, cz, 3, (0.25F + 1.35F * ease) * scale,
-                            0.10F * (1.0F - p * 0.6F), 0.96F, 1.0F, 1.0F, fade * 0.85F, -p * 1.1F);
-                    emitSpikes(pose, vc, cx, cy - 0.25F, cz, 6, (0.45F + 0.85F * ease) * scale,
-                            1.25F * scale, 0.14F, 0.78F, 0.95F, 1.0F, fade * 0.72F, p * 0.6F);
+                    emitPolyRing(pose, vc, cx, cy, cz, 6, (0.28F + 1.05F * ease) * scale,
+                            0.10F * (1.0F - p * 0.55F), r, g, bl, fade * 0.55F, p * 0.9F);
+                    emitPolyRing(pose, vc, cx, cy + 0.04F, cz, 3, (0.20F + 0.90F * ease) * scale,
+                            0.08F * (1.0F - p * 0.6F), 0.96F, 1.0F, 1.0F, fade * 0.54F, -p * 1.1F);
+                    emitSpikes(pose, vc, cx, cy - 0.20F, cz, 6, (0.32F + 0.55F * ease) * scale,
+                            0.82F * scale, 0.10F, 0.78F, 0.95F, 1.0F, fade * 0.48F, p * 0.6F);
                 }
                 case TridentImpactVfxPacket.STYLE_NATURE -> {
-                    // Blooming lotus ring + gentle emerald life wisps
-                    emitRing(pose, vc, cx, cy - 0.30F, cz, (0.3F + 1.75F * ease) * scale,
-                            0.16F * (1.0F - p * 0.6F), r, g, bl, fade * 0.76F);
-                    emitSpikes(pose, vc, cx, cy - 0.30F, cz, 8, (0.4F + 0.9F * ease) * scale,
-                            (0.85F + 0.6F * ease) * scale, 0.13F, 0.70F, 1.0F, 0.45F, fade * 0.68F, p * 1.2F);
+                    emitRing(pose, vc, cx, cy - 0.25F, cz, (0.25F + 1.15F * ease) * scale,
+                            0.12F * (1.0F - p * 0.6F), r, g, bl, fade * 0.50F);
+                    emitSpikes(pose, vc, cx, cy - 0.25F, cz, 8, (0.30F + 0.60F * ease) * scale,
+                            (0.58F + 0.38F * ease) * scale, 0.09F, 0.70F, 1.0F, 0.45F, fade * 0.45F, p * 1.2F);
                 }
                 case TridentImpactVfxPacket.STYLE_LIGHT, TridentImpactVfxPacket.STYLE_PILLAR -> {
-                    // Twin-halo celestial pillar + dawn flare cross
-                    emitPillar(pose, vc, cx, cy - 0.6F, cz, 0.30F * scale * (1.0F - p * 0.65F),
-                            5.4F * scale, r, g, bl, fade * 0.72F);
-                    emitPillar(pose, vc, cx, cy - 0.6F, cz, 0.13F * scale * (1.0F - p * 0.70F),
-                            5.8F * scale, 1.0F, 0.99F, 0.90F, fade * 0.88F);
-                    emitRing(pose, vc, cx, cy - 0.35F, cz, (0.3F + 1.9F * ease) * scale,
-                            0.13F * (1.0F - p * 0.65F), r, g, bl, fade * 0.78F);
-                    emitRing(pose, vc, cx, cy + 1.4F * scale, cz, (0.45F + 0.9F * ease) * scale,
-                            0.08F * (1.0F - p * 0.6F), 1.0F, 0.96F, 0.72F, fade * 0.72F);
+                    emitPillar(pose, vc, cx, cy - 0.5F, cz, 0.20F * scale * (1.0F - p * 0.65F),
+                            3.3F * scale, r, g, bl, fade * 0.46F);
+                    emitPillar(pose, vc, cx, cy - 0.5F, cz, 0.09F * scale * (1.0F - p * 0.70F),
+                            3.5F * scale, 1.0F, 0.99F, 0.90F, fade * 0.55F);
+                    emitRing(pose, vc, cx, cy - 0.30F, cz, (0.25F + 1.25F * ease) * scale,
+                            0.10F * (1.0F - p * 0.65F), r, g, bl, fade * 0.50F);
+                    emitRing(pose, vc, cx, cy + 0.95F * scale, cz, (0.32F + 0.62F * ease) * scale,
+                            0.06F * (1.0F - p * 0.6F), 1.0F, 0.96F, 0.72F, fade * 0.46F);
                 }
                 case TridentImpactVfxPacket.STYLE_DARKNESS -> {
-                    // Imploding void vortex rings around dark core
-                    float rIn = (1.65F - 1.15F * ease) * scale;
-                    emitRing(pose, vc, cx, cy, cz, rIn, 0.16F, r, g, bl, fade * 0.84F);
-                    emitRing(pose, vc, cx, cy + 0.25F, cz, (0.25F + 1.95F * ease) * scale,
-                            0.10F * (1.0F - p * 0.6F), 0.76F, 0.36F, 1.0F, fade * 0.72F);
+                    float rIn = (1.15F - 0.78F * ease) * scale;
+                    emitRing(pose, vc, cx, cy, cz, rIn, 0.12F, r, g, bl, fade * 0.54F);
+                    emitRing(pose, vc, cx, cy + 0.20F, cz, (0.20F + 1.28F * ease) * scale,
+                            0.08F * (1.0F - p * 0.6F), 0.76F, 0.36F, 1.0F, fade * 0.46F);
                 }
                 case TridentImpactVfxPacket.STYLE_WIND, TridentImpactVfxPacket.STYLE_UPDRAFT -> {
-                    // Triple helical updraft wind rings
                     for (int i = 0; i < 3; i++) {
-                        float ry = cy - 0.4F + i * 0.52F + ease * 1.15F;
-                        float rad = (0.45F + 1.0F * ease) * (1.0F - i * 0.16F) * scale;
-                        emitRing(pose, vc, cx, ry, cz, rad, 0.10F * (1.0F - p * 0.65F),
-                                r, g, bl, fade * (0.76F - i * 0.15F));
+                        float ry = cy - 0.35F + i * 0.38F + ease * 0.75F;
+                        float rad = (0.34F + 0.72F * ease) * (1.0F - i * 0.16F) * scale;
+                        emitRing(pose, vc, cx, ry, cz, rad, 0.08F * (1.0F - p * 0.65F),
+                                r, g, bl, fade * (0.50F - i * 0.12F));
                     }
                 }
                 default -> {
-                    emitRing(pose, vc, cx, cy, cz, (0.25F + 1.65F * ease) * scale,
-                            0.16F * (1.0F - p * 0.65F), r, g, bl, fade * 0.78F);
-                    emitRing(pose, vc, cx, cy + 0.05F, cz, (0.15F + 1.15F * ease) * scale,
-                            0.08F * (1.0F - p * 0.7F), 1.0F, 1.0F, 1.0F, fade * 0.60F);
+                    emitRing(pose, vc, cx, cy, cz, (0.20F + 1.15F * ease) * scale,
+                            0.12F * (1.0F - p * 0.65F), r, g, bl, fade * 0.50F);
+                    emitRing(pose, vc, cx, cy + 0.05F, cz, (0.12F + 0.80F * ease) * scale,
+                            0.06F * (1.0F - p * 0.7F), 1.0F, 1.0F, 1.0F, fade * 0.40F);
                 }
             }
 
             if (b.awakened()) {
-                // Awakened Tier 2 golden outer crown shockwave.
-                emitRing(pose, vc, cx, cy + 0.08F, cz, (0.5F + 2.45F * ease),
-                        0.13F * (1.0F - p * 0.7F), 1.0F, 0.86F, 0.36F, fade * 0.72F);
+                emitRing(pose, vc, cx, cy + 0.06F, cz, (0.38F + 1.55F * ease),
+                        0.09F * (1.0F - p * 0.7F), 1.0F, 0.86F, 0.36F, fade * 0.46F);
             }
         }
         buffers.endBatch(VFX_ADDITIVE);

@@ -33,8 +33,8 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class TrailRenderer {
 
-    private static final Map<String, TrailState> trails = new LinkedHashMap<>();
-    private static final Map<UUID, Deque<Vec3>> positionHistory = new HashMap<>();
+    private static final Map<String, TrailState> trails = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Deque<Vec3>> positionHistory = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final int MAX_HISTORY = 12;
 

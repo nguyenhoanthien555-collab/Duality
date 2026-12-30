@@ -71,7 +71,7 @@ public final class TridentRenderTypes extends RenderType {
                         .setTextureState(new TextureStateShard(tex, true, false))
                         .setTransparencyState(TRIDENT_ADDITIVE_ALPHA)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(NO_CULL)
+                        .setCullState(CULL)
                         .setLightmapState(NO_LIGHTMAP)
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false)));

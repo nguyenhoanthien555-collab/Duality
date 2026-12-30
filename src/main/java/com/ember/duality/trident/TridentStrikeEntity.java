@@ -276,10 +276,20 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
             if (ownerEntity instanceof ServerPlayer player && target instanceof LivingEntity living) {
                 TridentAspect aspect = getAspect();
                 TridentAspectBehavior behavior = behavior();
+                boolean isFire = aspect != null && TridentAspectRegistry.FIRE.id().equals(aspect.id());
+                long now = level().getGameTime();
+                int fireStacksBefore = isFire
+                        ? com.ember.duality.item.WeaponStacks.stacks(living,
+                                FireTridentAspectBehavior.MOLTEN_STACK_KEY, player.getUUID(), now)
+                        : 0;
                 if (behavior != null) {
                     behavior.onHit(player, living, awakened);
                 }
-                if (aspect != null && TridentAspectRegistry.FIRE.id().equals(aspect.id())) {
+                boolean moltenTriggeredInOnHit = isFire
+                        && com.ember.duality.item.WeaponStacks.stacks(living,
+                                FireTridentAspectBehavior.MOLTEN_STACK_KEY, player.getUUID(), now) == 0
+                        && fireStacksBefore + 1 >= FireTridentAspectBehavior.MOLTEN_HITS;
+                if (isFire && !moltenTriggeredInOnHit) {
                     FireTridentAspectBehavior.triggerMoltenImpale(player, living, awakened);
                 }
                 if (level() instanceof ServerLevel serverLevel && aspect != null) {
@@ -288,8 +298,11 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
                             living.getX(), hitY, living.getZ());
                     TridentAspectVfx.emitFleshImpactAccent(serverLevel,
                             living.getX(), hitY, living.getZ());
-                    TridentImpactVfxPacket.send(serverLevel, living.getX(), hitY, living.getZ(),
-                            aspect.accentColor(), styleFor(aspect), awakened);
+                    // Fire already emitted TridentImpactVfxPacket via triggerMoltenImpale.
+                    if (!isFire) {
+                        TridentImpactVfxPacket.send(serverLevel, living.getX(), hitY, living.getZ(),
+                                aspect.accentColor(), styleFor(aspect), awakened);
+                    }
                     playLocal(timbreFor(aspect), 0.72f, awakened ? 1.12f : 1.0f);
                 }
             }

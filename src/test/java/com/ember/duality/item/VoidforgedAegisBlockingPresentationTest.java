@@ -264,8 +264,8 @@ class VoidforgedAegisBlockingPresentationTest {
         float[] leftS = floats(idle, "firstperson_lefthand", "scale");
 
         assertEquals(rightR[0], leftR[0], 1.0e-4f, "firstperson rotation.x must match across hands");
-        assertEquals(-rightR[1], leftR[1], 1.0e-4f, "firstperson rotation.y must negate for left hand");
-        assertEquals(-rightR[2], leftR[2], 1.0e-4f, "firstperson rotation.z must negate for left hand");
+        assertEquals(rightR[1], leftR[1], 1.0e-4f, "firstperson rotation.y matches right (ItemTransform.apply negates Y once)");
+        assertEquals(rightR[2], leftR[2], 1.0e-4f, "firstperson rotation.z matches right (ItemTransform.apply negates Z once)");
         assertEquals(rightT[0], leftT[0], 1.0e-4f, "firstperson translation.x matches right (ItemTransform.apply negates X once)");
         assertEquals(rightT[1], leftT[1], 1.0e-4f, "firstperson translation.y must match across hands");
         assertEquals(rightT[2], leftT[2], 1.0e-4f, "firstperson translation.z must match across hands");
@@ -284,8 +284,8 @@ class VoidforgedAegisBlockingPresentationTest {
         float[] leftS = floats(idle, "thirdperson_lefthand", "scale");
 
         assertEquals(rightR[0], leftR[0], 1.0e-4f, "thirdperson rotation.x must match across hands");
-        assertEquals(-rightR[1], leftR[1], 1.0e-4f, "thirdperson rotation.y must negate for left hand");
-        assertEquals(-rightR[2], leftR[2], 1.0e-4f, "thirdperson rotation.z must negate for left hand");
+        assertEquals(rightR[1], leftR[1], 1.0e-4f, "thirdperson rotation.y matches right (ItemTransform.apply negates Y once)");
+        assertEquals(rightR[2], leftR[2], 1.0e-4f, "thirdperson rotation.z matches right (ItemTransform.apply negates Z once)");
         assertEquals(rightT[0], leftT[0], 1.0e-4f, "thirdperson translation.x matches right (ItemTransform.apply negates X once)");
         assertEquals(rightT[1], leftT[1], 1.0e-4f, "thirdperson translation.y must match across hands");
         assertEquals(rightT[2], leftT[2], 1.0e-4f, "thirdperson translation.z must match across hands");

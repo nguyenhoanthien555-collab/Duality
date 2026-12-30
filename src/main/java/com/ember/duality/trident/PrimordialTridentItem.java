@@ -238,9 +238,11 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
         if (selected && entity instanceof Player wielder
                 && level instanceof ServerLevel dormantLevel
                 && entity.tickCount % TridentAspectVfx.DORMANT_INTERVAL_TICKS == 0) {
+            net.minecraft.world.phys.Vec3 look = wielder.getLookAngle();
+            net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-look.z, 0.0, look.x).normalize();
             net.minecraft.world.phys.Vec3 at = wielder.getEyePosition()
-                    .add(wielder.getLookAngle().scale(0.6));
-            TridentAspectVfx.emitDormant(dormantLevel, this.aspect, at.x, at.y - 0.2, at.z);
+                    .add(look.scale(0.85)).add(right.scale(0.42)).subtract(0.0, 0.34, 0.0);
+            TridentAspectVfx.emitDormant(dormantLevel, this.aspect, at.x, at.y, at.z);
         }
     }
 
@@ -265,9 +267,12 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
                     SoundSource.PLAYERS, 0.7F, 1.0F);
         }
         if (charge >= 1 && charge % TridentAspectVfx.COMMAND_INTERVAL_TICKS == 0) {
+            net.minecraft.world.phys.Vec3 look = wielder.getLookAngle();
+            net.minecraft.world.phys.Vec3 right = new net.minecraft.world.phys.Vec3(-look.z, 0.0, look.x).normalize();
+            double sideSign = wielder.getUsedItemHand() == InteractionHand.OFF_HAND ? -1.0 : 1.0;
             net.minecraft.world.phys.Vec3 at = wielder.getEyePosition()
-                    .add(wielder.getLookAngle().scale(0.7));
-            TridentAspectVfx.emitCommand(serverLevel, this.aspect, at.x, at.y - 0.1, at.z);
+                    .add(look.scale(0.95)).add(right.scale(0.45 * sideSign)).subtract(0.0, 0.34, 0.0);
+            TridentAspectVfx.emitCommand(serverLevel, this.aspect, at.x, at.y, at.z);
         }
     }
 

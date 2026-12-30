@@ -258,7 +258,8 @@ public final class EclipseBladeEvents {
         long now = player.level().getGameTime();
         ServerLevel level = player.serverLevel();
 
-        // 1. Fire scheduled Stage III Tier 3 Song Ảnh trailing Sword-Qi entity
+        boolean holding = isHoldingBlade(player);
+        // Fast bail-out when player is not holding Eclipse Blade and has no stored martial data/echo.
         EclipseMartialData.PendingWaveEcho echo = EclipseMartialData.readPendingWaveEcho(player);
         if (echo != null && now >= echo.triggerTick()) {
             EclipseMartialData.clearPendingWaveEcho(player);
@@ -271,6 +272,10 @@ public final class EclipseBladeEvents {
                     ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.85f, 1.32f);
         }
 
+        if (!holding && player.tickCount % 5 != 0) {
+            return;
+        }
+
         // 2. Out-of-combat Qi decay (-25 every 60t after 160t)
         EclipseMartialState state = EclipseMartialData.read(player);
         if (state.tickQiDecay(now)) {
@@ -278,7 +283,6 @@ public final class EclipseBladeEvents {
             EclipseMartialSyncPacket.sendIfChanged(player, state, now, state.qi(), 0, 0);
         }
 
-        boolean holding = isHoldingBlade(player);
         if (!holding) {
             EclipseMartialData.setQuangTrachSpeed(player, false);
             // Clear stale charge snapshot if player swapped hotbar slots mid-charge.
@@ -317,8 +321,8 @@ public final class EclipseBladeEvents {
             }
         }
 
-        // Sync HUD every tick during active cooldown, or every 5t when idle
-        if (!player.isUsingItem() && (state.isOnCooldown(now) || player.tickCount % 5 == 0)) {
+        // Sync HUD every 5 ticks (4 Hz) instead of 20 Hz during cooldown; send immediately on end/change.
+        if (!player.isUsingItem() && player.tickCount % 5 == 0) {
             EclipseMartialSyncPacket.sendIfChanged(player, state, now, state.qi(), 0, 0);
         }
 

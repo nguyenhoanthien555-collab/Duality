@@ -117,6 +117,9 @@ public final class ChainReactionManager {
 
         for (ChainReactionRule rule : followUps) {
             if (rule == null) continue;
+            if (state.activationCount >= maxActivations) {
+                return;
+            }
 
             // Probability check
             if (rule.getProbability() < 1.0f && entity.getRandom().nextFloat() > rule.getProbability()) {
@@ -138,15 +141,18 @@ public final class ChainReactionManager {
                 long executeTime = entity.level().getGameTime() + rule.getDelayTicks();
                 AfflictionSource taskSource = context.source() != null ? context.source() : AfflictionSource.unknown();
                 synchronized (DELAYED_TASKS) {
-                    DELAYED_TASKS.add(new DelayedChainTask(
-                            entity.getUUID(),
-                            entity.level().dimension(),
-                            taskSource,
-                            previousResult,
-                            currentNode,
-                            rule,
-                            executeTime
-                    ));
+                    if (DELAYED_TASKS.size() < 512) {
+                        state.activationCount++;
+                        DELAYED_TASKS.add(new DelayedChainTask(
+                                entity.getUUID(),
+                                entity.level().dimension(),
+                                taskSource,
+                                previousResult,
+                                currentNode,
+                                rule,
+                                executeTime
+                        ));
+                    }
                 }
             } else {
                 executeFollowUp(entity, context, previousResult, currentNode, rule, nextDefinition, state);

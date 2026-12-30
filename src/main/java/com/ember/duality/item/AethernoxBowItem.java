@@ -277,8 +277,8 @@ public class AethernoxBowItem extends BowItem {
      */
     private static final Map<UUID, Long> FIELD_GENERATION = new ConcurrentHashMap<>();
 
-    /** Lightweight live-arrow list driving silky 20Hz comet trails with zero idle world scans. */
-    private static final List<WeakReference<AbstractArrow>> TRACKED_ARROWS = new CopyOnWriteArrayList<>();
+    /** Lightweight live-arrow list driving throttled 10Hz comet trails and expiry with zero idle world scans. */
+    private static final List<WeakReference<AbstractArrow>> TRACKED_ARROWS = new java.util.ArrayList<>();
 
     private static void sendVfx(ServerLevel level, double x, double y, double z, AethernoxVfxPacket pkt) {
         ModNetwork.CHANNEL.send(
@@ -295,27 +295,29 @@ public class AethernoxBowItem extends BowItem {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || TRACKED_ARROWS.isEmpty()) return;
-        for (WeakReference<AbstractArrow> ref : TRACKED_ARROWS) {
-            AbstractArrow arrow = ref.get();
+        java.util.Iterator<WeakReference<AbstractArrow>> it = TRACKED_ARROWS.iterator();
+        while (it.hasNext()) {
+            AbstractArrow arrow = it.next().get();
             if (arrow == null || arrow.isRemoved() || arrow.onGround() || !(arrow.level() instanceof ServerLevel level)) {
-                TRACKED_ARROWS.remove(ref);
+                it.remove();
                 continue;
             }
+            if (arrow.getPersistentData().getBoolean(TAG_ARROW)
+                    && level.getGameTime() >= arrow.getPersistentData().getLong(TAG_EXPIRE)) {
+                arrow.discard();
+                it.remove();
+                continue;
+            }
+            if ((arrow.tickCount & 1) != 0) continue;
             String shot = arrow.getPersistentData().getString(TAG_SHOT);
             double x = arrow.getX(), y = arrow.getY(), z = arrow.getZ();
             switch (shot) {
                 case SHOT_BOLT_LIGHT -> level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
                 case SHOT_BOLT_VOID -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
-                case SHOT_LANCE -> {
-                    level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
-                    level.sendParticles(ParticleTypes.GLOW, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
-                }
-                case SHOT_EXECUTION -> {
-                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
-                    level.sendParticles(ParticleTypes.DRAGON_BREATH, x, y, z, 1, 0.02, 0.02, 0.02, 0.0);
-                }
+                case SHOT_LANCE -> level.sendParticles(ParticleTypes.END_ROD, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
+                case SHOT_EXECUTION -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 2, 0.04, 0.04, 0.04, 0.01);
                 case SHOT_EQUILIBRIUM -> {
-                    boolean flip = (arrow.tickCount & 1) == 0;
+                    boolean flip = ((arrow.tickCount >> 1) & 1) == 0;
                     level.sendParticles(flip ? ParticleTypes.END_ROD : ParticleTypes.SOUL_FIRE_FLAME,
                             x, y, z, 2, 0.05, 0.05, 0.05, 0.01);
                 }
@@ -1227,32 +1229,20 @@ public class AethernoxBowItem extends BowItem {
         // scanning a 40-block radius every sweep for players who have never drawn it is pure waste.
         // The ghost sweep below is deliberately not gated — it is cleanup, and arrows fired a moment
         // before a hotbar swap still have to expire.
-        if (holding) {
-            for (LivingEntity marked : level.getEntitiesOfClass(LivingEntity.class,
-                    player.getBoundingBox().inflate(40), e -> e.isAlive() && !(e instanceof Player))) {
-                if (getMark(marked, player, MARK_LIGHT) > 0) {
-                    level.sendParticles(ParticleTypes.END_ROD,
-                            marked.getX(), marked.getY() + marked.getBbHeight() + 0.5, marked.getZ(),
-                            2, 0.15, 0.15, 0.15, 0);
-                }
-                if (getMark(marked, player, MARK_VOID) > 0) {
-                    level.sendParticles(ParticleTypes.SOUL,
-                            marked.getX(), marked.getY() + marked.getBbHeight() + 0.3, marked.getZ(),
-                            2, 0.2, 0.2, 0.2, 0);
-                }
+        // Mark glow only when holding the bow; arrow expiry is handled by TRACKED_ARROWS in onServerTick
+        // (eliminating the unconditional 128x128x128 AbstractArrow world scan for every player).
+        if (!holding) return;
+        for (LivingEntity marked : level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(40), e -> e.isAlive() && !(e instanceof Player))) {
+            if (getMark(marked, player, MARK_LIGHT) > 0) {
+                level.sendParticles(ParticleTypes.END_ROD,
+                        marked.getX(), marked.getY() + marked.getBbHeight() + 0.5, marked.getZ(),
+                        2, 0.15, 0.15, 0.15, 0);
             }
-        }
-
-        // Ghost sweep. The expiry is an absolute game time, so two players standing together no longer
-        // age the same arrow twice as fast as one player does.
-        long now = level.getGameTime();
-        for (AbstractArrow arrow : level.getEntitiesOfClass(AbstractArrow.class,
-                player.getBoundingBox().inflate(64),
-                a -> a.getPersistentData().getBoolean(TAG_ARROW))) {
-            if (now >= arrow.getPersistentData().getLong(TAG_EXPIRE) || arrow.onGround()) {
-                arrow.discard();
-            } else {
-                level.sendParticles(ParticleTypes.GLOW, arrow.getX(), arrow.getY(), arrow.getZ(), 1, 0, 0, 0, 0);
+            if (getMark(marked, player, MARK_VOID) > 0) {
+                level.sendParticles(ParticleTypes.SOUL,
+                        marked.getX(), marked.getY() + marked.getBbHeight() + 0.3, marked.getZ(),
+                        2, 0.2, 0.2, 0.2, 0);
             }
         }
     }

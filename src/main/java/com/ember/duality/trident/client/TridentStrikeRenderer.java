@@ -56,10 +56,10 @@ public final class TridentStrikeRenderer
         }
         float time = TridentRenderTypes.animationTime(partialTick);
         float pulse = animatable.getState() == TridentStrikeEntity.State.RETURNING
-                ? 0.88F + 0.12F * Mth.sin(time * 0.65F)
-                : 0.82F + 0.16F * Mth.sin(time * 0.40F);
+                ? 0.30F + 0.08F * Mth.sin(time * 0.65F)
+                : 0.24F + 0.08F * Mth.sin(time * 0.40F);
         TridentRenderTypes.emitModelGlow(poseStack, model, bufferSource,
-                animatable.getAspect(), 1.0F, 1.0F, 1.0F, Mth.clamp(pulse, 0.0F, 1.0F));
+                animatable.getAspect(), 1.0F, 1.0F, 1.0F, Mth.clamp(pulse, 0.0F, 0.42F));
     }
 
     @Override
@@ -67,7 +67,10 @@ public final class TridentStrikeRenderer
                                   float ageInTicks, float rotationYaw, float partialTick) {
         float yaw = Mth.lerp(partialTick, animatable.yRotO, animatable.getYRot());
         float pitch = Mth.lerp(partialTick, animatable.xRotO, animatable.getXRot());
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F - pitch));
+        // primordial_trident.geo.json aligns shaft->tips along +Y, while AbstractArrow velocity is
+        // (sin(yaw)*cos(pitch), sin(pitch), cos(yaw)*cos(pitch)). YP(yaw) * XP(90 - pitch) maps
+        // +Y onto velocity with dot = +1.000 across the full sphere and horizontal prong spread.
+        poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F - pitch));
     }
 }

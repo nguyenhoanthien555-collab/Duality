@@ -212,7 +212,19 @@ public final class SkillFieldManager {
     }
 
     /** Points traced around the field edge each pulse. Sparse: this marks the ground, it does not fill it. */
-    private static final int BOUNDARY_POINTS = 10;
+    private static final int BOUNDARY_POINTS = 6;
+
+    @SubscribeEvent
+    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel unloaded) {
+            ACTIVE_FIELDS.removeIf(f -> f.level() == unloaded);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        clearAll();
+    }
 
     /**
      * Draws the field's own footprint on the ground each pulse.

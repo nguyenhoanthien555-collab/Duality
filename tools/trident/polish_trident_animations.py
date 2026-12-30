@@ -91,29 +91,29 @@ def polish() -> None:
             e = math.sin(u * math.pi * 0.5)
             trem = math.sin(u * math.pi * 6.0) * 1.2 * u
             if bone_name == "PRONG_L":
-                rot[fmt_t(t)] = r3(0.0, -5.0 * e, 22.0 * e + trem)
-                pos[fmt_t(t)] = r3(-0.20 * e, 0.12 * e, 0.0)
+                rot[fmt_t(t)] = r3(0.0, -3.5 * e, 15.0 * e + trem)
+                pos[fmt_t(t)] = r3(-0.14 * e, 0.08 * e, 0.0)
             elif bone_name == "PRONG_R":
-                rot[fmt_t(t)] = r3(0.0, 5.0 * e, -22.0 * e - trem)
-                pos[fmt_t(t)] = r3(0.20 * e, 0.12 * e, 0.0)
+                rot[fmt_t(t)] = r3(0.0, 3.5 * e, -15.0 * e - trem)
+                pos[fmt_t(t)] = r3(0.14 * e, 0.08 * e, 0.0)
             elif bone_name == "PRONG_L_TIP":
-                rot[fmt_t(t)] = r3(0.0, 0.0, 7.0 * e + trem * 0.6)
+                rot[fmt_t(t)] = r3(0.0, 0.0, 5.0 * e + trem * 0.5)
                 pos[fmt_t(t)] = r3(0.0, 0.0, 0.0)
             elif bone_name == "PRONG_R_TIP":
-                rot[fmt_t(t)] = r3(0.0, 0.0, -7.0 * e - trem * 0.6)
+                rot[fmt_t(t)] = r3(0.0, 0.0, -5.0 * e - trem * 0.5)
                 pos[fmt_t(t)] = r3(0.0, 0.0, 0.0)
             elif bone_name == "PRONG_C_TIP":
                 rot[fmt_t(t)] = r3(0.0, 0.0, 0.0)
-                pos[fmt_t(t)] = r3(0.0, 0.42 * e, 0.0)
+                pos[fmt_t(t)] = r3(0.0, 0.28 * e, 0.0)
             elif bone_name == "CORE":
-                rot[fmt_t(t)] = r3(-3.0 * e, 0.0, trem * 0.35)
-                pos[fmt_t(t)] = r3(0.0, 0.45 * e, 0.0)
+                rot[fmt_t(t)] = r3(-2.0 * e, 0.0, trem * 0.3)
+                pos[fmt_t(t)] = r3(0.0, 0.25 * e, 0.0)
             elif bone_name == "HEAD":
-                rot[fmt_t(t)] = r3(-2.5 * e, 0.0, 0.0)
-                pos[fmt_t(t)] = r3(0.0, 0.15 * e, 0.0)
+                rot[fmt_t(t)] = r3(-1.5 * e, 0.0, 0.0)
+                pos[fmt_t(t)] = r3(0.0, 0.10 * e, 0.0)
             elif bone_name == "ROOT":
-                rot[fmt_t(t)] = r3(-5.5 * e, 0.0, trem * 0.5)
-                pos[fmt_t(t)] = r3(0.0, -0.45 * e, 0.55 * e)
+                rot[fmt_t(t)] = r3(-4.0 * e, 0.0, trem * 0.4)
+                pos[fmt_t(t)] = r3(0.0, -0.35 * e, -0.10 * e)
             else:
                 rot[fmt_t(t)] = r3(0.0, 0.0, 0.0)
                 pos[fmt_t(t)] = r3(0.0, 0.0, 0.0)
@@ -164,20 +164,21 @@ def polish() -> None:
         rot, pos = {}, {}
         for u in det_steps:
             t = det_len * u
-            flare = math.exp(-((u - 0.22) / 0.22) ** 2)
-            shut = min(1.0, max(0.0, (u - 0.30) / 0.70))
+            # Start & end cleanly at 0 so spawn/transition never snaps.
+            flare = math.sin(u * math.pi) * math.exp(-((u - 0.25) / 0.28) ** 2)
+            shut = math.sin(u * math.pi) * min(1.0, max(0.0, (u - 0.30) / 0.70))
             if bone_name == "PRONG_L":
-                rot[fmt_t(t)] = r3(0.0, 0.0, 22.0 * flare - 6.0 * shut)
+                rot[fmt_t(t)] = r3(0.0, 0.0, 18.0 * flare - 6.0 * shut)
                 pos[fmt_t(t)] = r3(0.0, 0.08 * flare, 0.0)
             elif bone_name == "PRONG_R":
-                rot[fmt_t(t)] = r3(0.0, 0.0, -22.0 * flare + 6.0 * shut)
+                rot[fmt_t(t)] = r3(0.0, 0.0, -18.0 * flare + 6.0 * shut)
                 pos[fmt_t(t)] = r3(0.0, 0.08 * flare, 0.0)
             elif bone_name == "CORE":
                 rot[fmt_t(t)] = r3(0.0, 0.0, 0.0)
-                pos[fmt_t(t)] = r3(0.0, 0.48 * flare, 0.0)
+                pos[fmt_t(t)] = r3(0.0, 0.35 * flare, 0.0)
             elif bone_name == "ROOT":
-                rot[fmt_t(t)] = r3(5.5 * flare, 0.0, 0.0)
-                pos[fmt_t(t)] = r3(0.0, 0.85 * flare, -0.65 * flare)
+                rot[fmt_t(t)] = r3(4.0 * flare, 0.0, 0.0)
+                pos[fmt_t(t)] = r3(0.0, 0.65 * flare, -0.45 * flare)
             else:
                 rot[fmt_t(t)] = r3(0.0, 0.0, 0.0)
                 pos[fmt_t(t)] = r3(0.0, 0.0, 0.0)
@@ -191,7 +192,7 @@ def polish() -> None:
         rot, pos = {}, {}
         for u in imp_steps:
             t = imp_len * u
-            damp = math.exp(-u * 2.2) * math.sin(u * math.pi * 2.5)
+            damp = (1.0 - u) * math.exp(-u * 1.8) * math.sin(u * math.pi * 2.0)
             if bone_name == "PRONG_L":
                 rot[fmt_t(t)] = r3(0.0, 0.0, 20.0 * damp)
                 pos[fmt_t(t)] = r3(0.0, 0.0, 0.0)

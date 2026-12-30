@@ -130,7 +130,7 @@ public final class TridentAspectVfx {
     /** The Aspect's tinted core mote — the universal colour seam, the same colour the tooltip uses. */
     private static DustParticleOptions coreDust(TridentAspect aspect) {
         float[] c = rgb(aspect == null ? 0xFFFFFF : aspect.accentColor());
-        return new DustParticleOptions(new Vector3f(c[0], c[1], c[2]), 1.0F);
+        return new DustParticleOptions(new Vector3f(c[0], c[1], c[2]), 0.45F);
     }
 
     // ---- bounded, server-side emissions: the whole per-state vocabulary ----

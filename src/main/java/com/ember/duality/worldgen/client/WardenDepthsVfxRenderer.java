@@ -35,7 +35,7 @@ public final class WardenDepthsVfxRenderer {
     private static final int RING_SEGMENTS = 48;
     private static final int BEACON_SEGMENTS = 16;
 
-    private static final List<ActiveEffect> ACTIVE = new ArrayList<>();
+    private static final List<ActiveEffect> ACTIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private WardenDepthsVfxRenderer() {
     }

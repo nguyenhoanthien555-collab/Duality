@@ -85,6 +85,8 @@ public final class ThunderheartEvents {
             z = target.getZ();
         }
 
+        if (elapsed % 2 != 0) return;
+
         double progress = elapsed / (double) RELEASE_TICKS;
         double radius = Math.max(0.8, 1.8 * (1.0 - progress * 0.6));
         double height = entity instanceof LivingEntity target ? Math.max(1.2, target.getBbHeight()) : 1.5;
@@ -93,22 +95,9 @@ public final class ThunderheartEvents {
 
     private static void drawCore(ServerLevel level, double x, double y, double z,
                                  double radius, double height, long tick) {
-        int points = 18;
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2.0 * i / points + tick * 0.18;
-            double ringY = y + Math.sin(angle * 2.0 + tick * 0.12) * height * 0.28;
-            level.sendParticles(ParticleTypes.END_ROD,
-                    x + Math.cos(angle) * radius, ringY, z + Math.sin(angle) * radius,
-                    1, 0.02, 0.02, 0.02, 0.01);
-            if ((i + tick) % 3 == 0) {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                        x + Math.cos(angle) * radius * 0.72,
-                        y + Math.sin(angle) * 2.0 * height * 0.2,
-                        z + Math.sin(angle) * radius * 0.72,
-                        1, 0.02, 0.02, 0.02, 0.02);
-            }
-        }
-        level.sendParticles(ParticleTypes.GLOW, x, y, z, 5, radius * 0.22, height * 0.18, radius * 0.22, 0.01);
+        // Coalesced into 2 packets (client KIND_THUNDERHEART_SLAM already draws the 3D lightning pillar).
+        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, radius * 0.55, height * 0.25, radius * 0.55, 0.02);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 5, radius * 0.50, height * 0.25, radius * 0.50, 0.03);
     }
 
     private static void release(ServerLevel level, double x, double y, double z) {

@@ -27,7 +27,8 @@ public final class PrimordialTridentItemRenderer extends GeoItemRenderer<Primord
 
     private float chargeBlendRight;
     private float chargeBlendLeft;
-    private long lastFrameNanos;
+    private long lastRightNanos;
+    private long lastLeftNanos;
 
     public PrimordialTridentItemRenderer() {
         super(new PrimordialTridentItemModel());
@@ -38,9 +39,6 @@ public final class PrimordialTridentItemRenderer extends GeoItemRenderer<Primord
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         Minecraft mc = Minecraft.getInstance();
         long now = System.nanoTime();
-        float dt = this.lastFrameNanos == 0L ? 0.016F
-                : Mth.clamp((now - this.lastFrameNanos) / 1.0e9F, 0.001F, 0.1F);
-        this.lastFrameNanos = now;
 
         boolean held = transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 || transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
@@ -58,12 +56,18 @@ public final class PrimordialTridentItemRenderer extends GeoItemRenderer<Primord
 
         poseStack.pushPose();
         if (transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
-            this.chargeBlendRight = Mth.lerp(Math.min(1.0F, dt * 14.0F),
+            float dt = this.lastRightNanos == 0L ? 0.016F
+                    : Mth.clamp((now - this.lastRightNanos) / 1.0e9F, 0.001F, 0.1F);
+            this.lastRightNanos = now;
+            this.chargeBlendRight = Mth.lerp(Math.min(1.0F, dt * 16.0F),
                     this.chargeBlendRight, charging ? chargeProgress : 0.0F);
             applyFirstPersonMotion(poseStack, this.chargeBlendRight, 1.0F, awakened,
                     charging && chargeProgress >= 1.0F, now);
         } else if (transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            this.chargeBlendLeft = Mth.lerp(Math.min(1.0F, dt * 14.0F),
+            float dt = this.lastLeftNanos == 0L ? 0.016F
+                    : Mth.clamp((now - this.lastLeftNanos) / 1.0e9F, 0.001F, 0.1F);
+            this.lastLeftNanos = now;
+            this.chargeBlendLeft = Mth.lerp(Math.min(1.0F, dt * 16.0F),
                     this.chargeBlendLeft, charging ? chargeProgress : 0.0F);
             applyFirstPersonMotion(poseStack, this.chargeBlendLeft, -1.0F, awakened,
                     charging && chargeProgress >= 1.0F, now);
@@ -99,26 +103,28 @@ public final class PrimordialTridentItemRenderer extends GeoItemRenderer<Primord
         boolean awakened = TridentClientAnimBridge.isAwakened();
         float time = TridentRenderTypes.animationTime(partialTick);
         float pulse = charging
-                ? 0.90F + 0.10F * Mth.sin(time * 0.72F)
+                ? 0.30F + 0.08F * Mth.sin(time * 0.72F)
                 : awakened
-                ? 0.84F + 0.16F * Mth.sin(time * 0.34F)
-                : 0.72F + 0.18F * Mth.sin(time * 0.22F);
+                ? 0.26F + 0.07F * Mth.sin(time * 0.34F)
+                : 0.20F + 0.06F * Mth.sin(time * 0.22F);
         float gr = awakened ? 1.0F : 0.96F;
         float gg = awakened ? 0.96F : 0.96F;
         float gb = awakened ? 0.86F : 1.0F;
         TridentRenderTypes.emitModelGlow(poseStack, model, bufferSource,
-                animatable.getAspect(), gr, gg, gb, Mth.clamp(pulse, 0.0F, 1.0F));
+                animatable.getAspect(), gr, gg, gb, Mth.clamp(pulse, 0.0F, 0.42F));
     }
 
     private static void applyFirstPersonMotion(PoseStack poseStack, float b, float handSign,
                                                boolean awakened, boolean fullyCharged, long nowNanos) {
         if (b > 0.005F) {
-            float tremor = fullyCharged ? Mth.sin((float) (nowNanos * 1.0e-9 * 36.0)) * 0.011F : 0.0F;
-            poseStack.translate(0.045F * handSign * b + tremor, -0.11F * b, 0.18F * b);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-28.0F * b));
-            poseStack.mulPose(Axis.YP.rotationDegrees(7.5F * handSign * b));
+            float tremor = fullyCharged ? Mth.sin((float) (nowNanos * 1.0e-9 * 36.0)) * 0.007F : 0.0F;
+            // Pull outward and lower/away from the near plane so the trident braces cleanly beside
+            // the screen edge while charging instead of blocking the top-center crosshair.
+            poseStack.translate(0.16F * handSign * b + tremor, -0.22F * b, -0.14F * b);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-12.0F * b));
+            poseStack.mulPose(Axis.YP.rotationDegrees(-6.0F * handSign * b));
         } else if (awakened) {
-            float hover = Mth.sin((float) (nowNanos * 1.0e-9 * 3.8)) * 0.014F;
+            float hover = Mth.sin((float) (nowNanos * 1.0e-9 * 3.8)) * 0.011F;
             poseStack.translate(0.0F, hover, 0.0F);
         }
     }

@@ -24,19 +24,22 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
  */
 public final class VoidforgedAegisGeoRenderer extends GeoItemRenderer<VoidforgedAegisItem> {
 
-    // Exact Ry * Rx * Rz delta quaternions solved against voidforged_aegis.json (never modifying
-    // the pinned model file) and rotated around the shield center (0.5, 0.5, 0.5) rather than the
-    // ItemRenderer (-0.5, -0.5, -0.5) block corner.
-    private static final Quaternionf Q_1P_RH = yxzQuat(14.97F, 1.03F, -8.86F);
-    private static final Quaternionf Q_1P_LH = yxzQuat(14.97F, 1.03F, 1.14F);
+    // Exact Ry * Rx * Rz delta quaternions solved against fixed voidforged_aegis.json (ItemTransform
+    // already mirrors *_lefthand Y/Z rotation and X translation). Rotated around shield center
+    // (0.5, 0.5, 0.5) rather than the ItemRenderer (-0.5, -0.5, -0.5) block corner.
+    private static final Quaternionf Q_1P_RH = yxzQuat(16.0F, 6.0F, -10.0F);
+    private static final Quaternionf Q_1P_LH = yxzQuat(-6.0F, 16.0F, 10.0F);
     private static final Quaternionf Q_3P_RH = yxzQuat(35.26F, -30.00F, 35.26F);
-    private static final Quaternionf Q_3P_LH = yxzQuat(144.74F, -30.00F, -35.26F);
+    private static final Quaternionf Q_3P_LH = yxzQuat(-35.26F, -30.00F, -35.26F);
 
     private float firstRightBlend;
     private float firstLeftBlend;
     private float thirdRightBlend;
     private float thirdLeftBlend;
-    private long lastFrameNanos;
+    private long last1PRNanos;
+    private long last1PLNanos;
+    private long last3PRNanos;
+    private long last3PLNanos;
 
     public VoidforgedAegisGeoRenderer() {
         super(new FactionWeaponGeoModel<>("voidforged_aegis"));
@@ -47,6 +50,10 @@ public final class VoidforgedAegisGeoRenderer extends GeoItemRenderer<Voidforged
                 .rotateY((float) Math.toRadians(yawYDeg))
                 .rotateX((float) Math.toRadians(pitchXDeg))
                 .rotateZ((float) Math.toRadians(rollZDeg));
+    }
+
+    private static float stepDt(long now, long prev) {
+        return prev == 0L ? 0.016F : Mth.clamp((now - prev) / 1.0e9F, 0.001F, 0.1F);
     }
 
     @Override
@@ -60,10 +67,6 @@ public final class VoidforgedAegisGeoRenderer extends GeoItemRenderer<Voidforged
                              MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         Minecraft mc = Minecraft.getInstance();
         long nowNanos = System.nanoTime();
-        float dt = this.lastFrameNanos == 0L ? 0.016F
-                : Mth.clamp((nowNanos - this.lastFrameNanos) / 1.0e9F, 0.001F, 0.1F);
-        this.lastFrameNanos = nowNanos;
-        float lerpFactor = Math.min(1.0F, dt * 15.0F);
 
         boolean handContext = transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 || transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
@@ -75,17 +78,25 @@ public final class VoidforgedAegisGeoRenderer extends GeoItemRenderer<Voidforged
 
         poseStack.pushPose();
         if (transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
-            this.firstRightBlend = Mth.lerp(lerpFactor, this.firstRightBlend, blocking ? 1.0F : 0.0F);
-            applyCenteredGuardPose(poseStack, this.firstRightBlend, 0.615F, 0.333F, -0.050F, Q_1P_RH);
+            float dt = stepDt(nowNanos, this.last1PRNanos);
+            this.last1PRNanos = nowNanos;
+            this.firstRightBlend = Mth.lerp(Math.min(1.0F, dt * 24.0F), this.firstRightBlend, blocking ? 1.0F : 0.0F);
+            applyCenteredGuardPose(poseStack, this.firstRightBlend, 1.05F, 0.65F, -0.35F, Q_1P_RH);
         } else if (transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
-            this.firstLeftBlend = Mth.lerp(lerpFactor, this.firstLeftBlend, blocking ? 1.0F : 0.0F);
-            applyCenteredGuardPose(poseStack, this.firstLeftBlend, -0.509F, 0.412F, 0.252F, Q_1P_LH);
+            float dt = stepDt(nowNanos, this.last1PLNanos);
+            this.last1PLNanos = nowNanos;
+            this.firstLeftBlend = Mth.lerp(Math.min(1.0F, dt * 24.0F), this.firstLeftBlend, blocking ? 1.0F : 0.0F);
+            applyCenteredGuardPose(poseStack, this.firstLeftBlend, -1.05F, 0.65F, -0.35F, Q_1P_LH);
         } else if (transformType == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
-            this.thirdRightBlend = Mth.lerp(lerpFactor, this.thirdRightBlend, blocking ? 1.0F : 0.0F);
+            float dt = stepDt(nowNanos, this.last3PRNanos);
+            this.last3PRNanos = nowNanos;
+            this.thirdRightBlend = Mth.lerp(Math.min(1.0F, dt * 24.0F), this.thirdRightBlend, blocking ? 1.0F : 0.0F);
             applyCenteredGuardPose(poseStack, this.thirdRightBlend, 0.175F, 0.009F, 0.374F, Q_3P_RH);
         } else if (transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
-            this.thirdLeftBlend = Mth.lerp(lerpFactor, this.thirdLeftBlend, blocking ? 1.0F : 0.0F);
-            applyCenteredGuardPose(poseStack, this.thirdLeftBlend, 0.175F, 0.009F, -0.374F, Q_3P_LH);
+            float dt = stepDt(nowNanos, this.last3PLNanos);
+            this.last3PLNanos = nowNanos;
+            this.thirdLeftBlend = Mth.lerp(Math.min(1.0F, dt * 24.0F), this.thirdLeftBlend, blocking ? 1.0F : 0.0F);
+            applyCenteredGuardPose(poseStack, this.thirdLeftBlend, -0.175F, 0.009F, 0.374F, Q_3P_LH);
         }
 
         AegisClientAnimBridge.setBlocking(blocking);

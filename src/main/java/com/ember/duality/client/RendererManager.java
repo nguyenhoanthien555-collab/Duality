@@ -99,6 +99,12 @@ public final class RendererManager {
         shutdownRenderers();
     }
 
+    /** Client-side dimension change / respawn — clear world-positioned effects in SP & MP. */
+    @SubscribeEvent
+    public static void onClientPlayerClone(net.minecraftforge.client.event.ClientPlayerNetworkEvent.Clone event) {
+        clearClientWorldEffects();
+    }
+
     /** Dimension change — stop world-positioned effects. */
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -106,17 +112,19 @@ public final class RendererManager {
         SoundRenderer.stopCategory(com.ember.duality.sound.SoundCategory.WORLD);
         VFXRenderer.stopCategory(com.ember.duality.vfx.VFXCategory.WORLD);
         VFXRenderer.stopCategory(com.ember.duality.vfx.VFXCategory.AREA);
-        net.minecraft.client.Minecraft.getInstance().execute(() -> {
-            com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
-            com.ember.duality.client.render.ReactionTextRenderer.clear();
-            com.ember.duality.element.client.ElementAuraRenderer.clear();
-            com.ember.duality.element.projectile.client.ProjectileTrailRenderer.clear();
-            com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
-            com.ember.duality.client.vfx.SpellCastAnimationController.clear();
-            com.ember.duality.client.vfx.SigilRitualVfxRenderer.clear();
-            com.ember.duality.client.vfx.RitualCameraShake.clear();
-            com.ember.duality.trident.client.TridentImpactVfxRenderer.clear();
-        });
+        net.minecraft.client.Minecraft.getInstance().execute(RendererManager::clearClientWorldEffects);
+    }
+
+    private static void clearClientWorldEffects() {
+        com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
+        com.ember.duality.client.render.ReactionTextRenderer.clear();
+        com.ember.duality.element.client.ElementAuraRenderer.clear();
+        com.ember.duality.element.projectile.client.ProjectileTrailRenderer.clear();
+        com.ember.duality.element.combat.client.ClientCombatFeedback.clear();
+        com.ember.duality.client.vfx.SpellCastAnimationController.clear();
+        com.ember.duality.client.vfx.SigilRitualVfxRenderer.clear();
+        com.ember.duality.client.vfx.RitualCameraShake.clear();
+        com.ember.duality.trident.client.TridentImpactVfxRenderer.clear();
     }
 
     /** Resource reload — rebuild caches. */
@@ -128,17 +136,10 @@ public final class RendererManager {
         CombatFeelCache.clear();
     }
 
-    /** World tick while renderers are active — remove expired effects. */
+    /** World tick while renderers are active — reserved (do not wipe initialized SoundCache!). */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!renderersActive) return;
-
-        // Periodic idle cleanup every 200 ticks (10 seconds)
-        if (net.minecraft.client.Minecraft.getInstance().level != null
-                && net.minecraft.client.Minecraft.getInstance().level.getGameTime() % 200 == 0) {
-            SoundCache.clear(); // Prevent unbounded cache growth
-        }
+        // SoundCache / VFXCache are cleared explicitly on resource reload instead of every 200 ticks.
     }
 
     // ===== QUERIES =====

@@ -3,8 +3,8 @@
   "display": {
     "thirdperson_righthand": { "rotation": [0, 0, 0], "translation": [0, 4, -1], "scale": [0.72, 0.72, 0.72] },
     "thirdperson_lefthand":  { "rotation": [0, 0, 0], "translation": [0, 4, -1], "scale": [0.72, 0.72, 0.72] },
-    "firstperson_righthand": { "rotation": [45, 0, 0], "translation": [0, 2, -1], "scale": [0.42, 0.42, 0.42] },
-    "firstperson_lefthand":  { "rotation": [45, 0, 0], "translation": [0, 2, -1], "scale": [0.42, 0.42, 0.42] },
+    "firstperson_righthand": { "rotation": [30, 0, 0], "translation": [0.5, 0.2, -1.6], "scale": [0.32, 0.32, 0.32] },
+    "firstperson_lefthand":  { "rotation": [30, 0, 0], "translation": [0.5, 0.2, -1.6], "scale": [0.32, 0.32, 0.32] },
     "gui":    { "rotation": [0, 0, -45], "translation": [-5, -5, 0], "scale": [0.5, 0.5, 0.5] },
     "ground": { "rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.34, 0.34, 0.34] },
     "fixed":  { "rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.56, 0.56, 0.56] },

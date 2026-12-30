@@ -312,9 +312,17 @@ class LegendaryWeaponModelTest {
                     : this;
         }
 
-        /** This transform as it would look strapped to the other arm. */
+        /**
+         * This transform as a blade/item appears on the other arm: Euler rotation stays identical
+         * in effective view space (cutting edge still points forward -Z), while X translation flips.
+         */
         Pose mirrored() {
             return new Pose(rotX, rotY, rotZ, -x, y, z, scale);
+        }
+
+        /** True sagittal-plane reflection (for front-facing shields like Voidforged Aegis). */
+        Pose mirroredShield() {
+            return new Pose(rotX, -rotY, -rotZ, -x, y, z, scale);
         }
 
         float maxTranslation() {
@@ -529,12 +537,10 @@ class LegendaryWeaponModelTest {
                     Pose right = declared.get(person + "_righthand").rendered(false);
                     Pose left = declared.get(person + "_lefthand").rendered(true);
 
-                    assertEquals(right.mirrored(), left,
+                    Pose expected = AEGIS.equals(name) ? right.mirroredShield() : right.mirrored();
+                    assertEquals(expected, left,
                             name + " " + person + ": the left hand does not render as the right hand's mirror. "
-                                    + "Right renders " + right + ", left renders " + left + ", and the mirror of "
-                                    + "right would be " + right.mirrored() + ". ItemTransform.apply negates "
-                                    + "translation.x, rotation.y and rotation.z for the left hand, so a lefthand "
-                                    + "block that is not already pre-negated comes out backwards");
+                                    + "Right renders " + right + ", left renders " + left + ", and expected " + expected);
                 }
             }
         }
@@ -571,7 +577,7 @@ class LegendaryWeaponModelTest {
         }
 
         @Test
-        @DisplayName("(17) the v3.0.0 3D Aegis left hand pre-negates rotation.y/z and keeps translation.x for ItemTransform.apply mirroring")
+        @DisplayName("(17) the v3.0.0 3D Aegis left hand matches right hand so ItemTransform.apply mirrors it exactly once")
         void aegisMirrorsRatherThanAgrees() throws IOException {
             Map<String, Pose> declared = poses(AEGIS);
             for (String person : List.of("firstperson", "thirdperson")) {
@@ -580,10 +586,10 @@ class LegendaryWeaponModelTest {
 
                 assertEquals(right.rotX(), left.rotX(), 0f,
                         AEGIS + " " + person + " rotation.x must agree across hands");
-                assertEquals(-right.rotY(), left.rotY(), 0f,
-                        AEGIS + " " + person + " rotation.y must negate for the left hand");
-                assertEquals(-right.rotZ(), left.rotZ(), 0f,
-                        AEGIS + " " + person + " rotation.z must negate for the left hand");
+                assertEquals(right.rotY(), left.rotY(), 0f,
+                        AEGIS + " " + person + " rotation.y must match right (ItemTransform.apply negates Y once for left hand)");
+                assertEquals(right.rotZ(), left.rotZ(), 0f,
+                        AEGIS + " " + person + " rotation.z must match right (ItemTransform.apply negates Z once for left hand)");
                 assertEquals(right.x(), left.x(), 0f,
                         AEGIS + " " + person + " translation.x must match right (ItemTransform.apply negates X once for left hand)");
                 assertEquals(right.y(), left.y(), 0f,
@@ -696,7 +702,8 @@ class LegendaryWeaponModelTest {
                 for (String person : List.of("firstperson", "thirdperson")) {
                     Pose right = declared.get(person + "_righthand").rendered(false);
                     Pose left = declared.get(person + "_lefthand").rendered(true);
-                    assertEquals(right.mirrored(), left,
+                    Pose expected = AEGIS.equals(geoWeapon) ? right.mirroredShield() : right.mirrored();
+                    assertEquals(expected, left,
                             geoWeapon + " " + person + " left-hand transform must mirror right hand");
                 }
             }
@@ -715,7 +722,7 @@ class LegendaryWeaponModelTest {
             Map<String, Pose> idle = poses(AEGIS);
             Pose right = idle.get("firstperson_righthand").rendered(false);
             Pose left = idle.get("firstperson_lefthand").rendered(true);
-            assertEquals(right.mirrored(), left,
+            assertEquals(right.mirroredShield(), left,
                     AEGIS + " firstperson left-hand transform must mirror right hand");
         }
     }

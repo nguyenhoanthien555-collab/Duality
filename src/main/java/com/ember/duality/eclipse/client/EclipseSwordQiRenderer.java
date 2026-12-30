@@ -81,6 +81,8 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
             distScale = Mth.lerp(progress, 1.0f, 0.55f);
             alpha = Mth.lerp(progress, 0.88f, 0.40f);
         }
+        // Smooth near-plane fade-in over first 2.0 blocks so Tier 3 horns never clip the camera.
+        alpha *= Mth.clamp(traveled / 2.0f, 0.0f, 1.0f);
 
         if (alpha <= 0.02f) return;
 
@@ -269,8 +271,8 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
                                             Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3,
                                             float r, float g, float b,
                                             float a0, float a1, float a2, float a3) {
+        // Both VFX_DARK_CORE and VFX_ADDITIVE set NO_CULL; one quad avoids double-blending dark cores.
         emitQuad(pose, vc, p0, p1, p2, p3, r, g, b, a0, a1, a2, a3);
-        emitQuad(pose, vc, p3, p2, p1, p0, r, g, b, a3, a2, a1, a0);
     }
 
     private static void setPos(Vector3f out, Vector3f fwd, Vector3f right, Vector3f up,

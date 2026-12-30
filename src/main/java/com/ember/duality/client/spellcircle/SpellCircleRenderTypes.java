@@ -21,7 +21,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class SpellCircleRenderTypes extends RenderType {
 
-    private static final int BUFFER_SIZE = 262_144;
+    private static final int BUFFER_SIZE = 524_288;
 
     private static final TransparencyStateShard SPELL_CIRCLE_ALPHA_ADD = new TransparencyStateShard(
             "duality_spell_circle_alpha_add",

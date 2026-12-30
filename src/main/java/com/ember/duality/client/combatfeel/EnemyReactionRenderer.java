@@ -24,9 +24,8 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class EnemyReactionRenderer {
 
-    private static final Map<UUID, ReactionState> reactions = new HashMap<>();
-    private static final Set<UUID> PUSHED_ENTITIES = new HashSet<>();
-    private static final List<UUID> EXPIRED_BUFFER = new ArrayList<>();
+    private static final Map<UUID, ReactionState> reactions = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Set<UUID> PUSHED_ENTITIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private EnemyReactionRenderer() {}
 
@@ -62,7 +61,6 @@ public final class EnemyReactionRenderer {
     public static void clearAll() {
         reactions.clear();
         PUSHED_ENTITIES.clear();
-        EXPIRED_BUFFER.clear();
     }
 
     // ===== RENDER OVERRIDES =====
@@ -134,21 +132,15 @@ public final class EnemyReactionRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         if (reactions.isEmpty()) return;
 
-        EXPIRED_BUFFER.clear();
-        for (Map.Entry<UUID, ReactionState> entry : reactions.entrySet()) {
+        reactions.entrySet().removeIf(entry -> {
             ReactionState rs = entry.getValue();
             if (rs.elapsedTicks >= rs.durationTicks) {
-                EXPIRED_BUFFER.add(entry.getKey());
-            } else {
-                rs.elapsedTicks++;
+                PUSHED_ENTITIES.remove(entry.getKey());
+                return true;
             }
-        }
-
-        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
-            UUID id = EXPIRED_BUFFER.get(i);
-            reactions.remove(id);
-            PUSHED_ENTITIES.remove(id);
-        }
+            rs.elapsedTicks++;
+            return false;
+        });
     }
 
     private static float easeIn(float t) {

@@ -310,6 +310,7 @@ class SaberAssetIntegrityTest {
         // forward (-Z) on both right-hand contexts; left-hand mirrors cleanly.
         assertVec3(display.getAsJsonObject("firstperson_righthand").getAsJsonArray("rotation"),
                 0.0, 90.0, -12.0, "firstperson_righthand.rotation");
+        // Blades pre-negate rotY/rotZ so ItemTransform.apply(true) keeps cutting edge pointing forward (-Z).
         assertVec3(display.getAsJsonObject("firstperson_lefthand").getAsJsonArray("rotation"),
                 0.0, -90.0, 12.0, "firstperson_lefthand.rotation");
         assertVec3(display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("rotation"),

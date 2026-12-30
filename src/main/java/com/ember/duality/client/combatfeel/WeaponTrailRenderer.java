@@ -25,8 +25,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class WeaponTrailRenderer {
 
-    private static final Map<ResourceLocation, TrailState> trails = new HashMap<>();
-    private static final List<ResourceLocation> EXPIRED_BUFFER = new ArrayList<>();
+    private static final Map<ResourceLocation, TrailState> trails = new java.util.concurrent.ConcurrentHashMap<>();
 
     private WeaponTrailRenderer() {}
 
@@ -60,7 +59,6 @@ public final class WeaponTrailRenderer {
     /** Clear all trails on disconnect or level cleanup. */
     public static void clearAll() {
         trails.clear();
-        EXPIRED_BUFFER.clear();
     }
 
     /** Drive trail lifespan and spawn at most 1 single subtle particle per tick. */
@@ -69,13 +67,14 @@ public final class WeaponTrailRenderer {
         if (event.phase != TickEvent.Phase.END) return;
         if (trails.isEmpty()) return;
 
-        EXPIRED_BUFFER.clear();
+        List<ResourceLocation> expired = null;
         for (Map.Entry<ResourceLocation, TrailState> entry : trails.entrySet()) {
             TrailState ts = entry.getValue();
 
             // Unconditional expiration check — guarantees 100% termination
             if (!ts.entity.isAlive() || ts.elapsedTicks >= ts.durationTicks) {
-                EXPIRED_BUFFER.add(entry.getKey());
+                if (expired == null) expired = new ArrayList<>();
+                expired.add(entry.getKey());
                 continue;
             }
 
@@ -97,8 +96,10 @@ public final class WeaponTrailRenderer {
             }
         }
 
-        for (int i = 0; i < EXPIRED_BUFFER.size(); i++) {
-            trails.remove(EXPIRED_BUFFER.get(i));
+        if (expired != null) {
+            for (int i = 0; i < expired.size(); i++) {
+                trails.remove(expired.get(i));
+            }
         }
     }
 

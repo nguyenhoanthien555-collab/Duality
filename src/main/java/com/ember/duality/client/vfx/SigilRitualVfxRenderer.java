@@ -41,14 +41,16 @@ import java.util.Deque;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class SigilRitualVfxRenderer {
 
-    private static final int MAX_ACTIVE = 28;
+    private static final int MAX_ACTIVE = 16;
 
     private static final RenderStateShard.TransparencyStateShard ADDITIVE_ALPHA =
             new RenderStateShard.TransparencyStateShard(
                     "duality_sigil_ritual_add",
                     () -> {
                         RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                        RenderSystem.blendFuncSeparate(
+                                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                     },
                     () -> {
                         RenderSystem.disableBlend();
@@ -81,7 +83,7 @@ public final class SigilRitualVfxRenderer {
                     name,
                     DefaultVertexFormat.POSITION_COLOR,
                     VertexFormat.Mode.QUADS,
-                    262_144,
+                    1_048_576,
                     false,
                     false,
                     RenderType.CompositeState.builder()
@@ -89,7 +91,7 @@ public final class SigilRitualVfxRenderer {
                             .setTextureState(NO_TEXTURE)
                             .setTransparencyState(transparency)
                             .setDepthTestState(LEQUAL_DEPTH_TEST)
-                            .setCullState(NO_CULL)
+                            .setCullState(CULL)
                             .setLightmapState(NO_LIGHTMAP)
                             .setWriteMaskState(COLOR_WRITE)
                             .createCompositeState(false));
@@ -168,25 +170,26 @@ public final class SigilRitualVfxRenderer {
 
             if (e.ritual() && !e.channeling()) {
                 if ("fire".equals(e.element())) {
-                    float domeR = 2.0F + 4.8F * ease;
-                    emitSphereShell(pose, darkVc, cx, cy + domeR * 0.25F, cz, domeR, 12, 8,
-                            0.14F, 0.02F, 0.01F, env * 0.56F);
+                    // Grounded hemispherical blast dome (never hangs below ground like a floating sphere)
+                    float domeR = 2.0F + 4.4F * ease;
+                    emitHemisphereDome(pose, darkVc, cx, cy + 0.05F, cz, domeR, 14, 7,
+                            0.18F, 0.03F, 0.01F, env * 0.44F);
                     emittedDark = true;
                 } else if ("darkness".equals(e.element())) {
-                    float coreR = 2.2F + 1.4F * Mth.sin(p * Mth.PI);
-                    emitSphereShell(pose, darkVc, cx, cy + 3.6F, cz, coreR, 14, 10,
-                            0.02F, 0.005F, 0.05F, env * 0.85F);
-                    emitGroundDisc(pose, darkVc, cx, cy + 0.05F, cz, 8.5F,
-                            0.04F, 0.01F, 0.10F, env * 0.52F);
+                    float coreR = 2.0F + 1.2F * Mth.sin(p * Mth.PI);
+                    emitSphereShell(pose, darkVc, cx, cy + 3.4F, cz, coreR, 14, 10,
+                            0.02F, 0.005F, 0.05F, env * 0.78F);
+                    emitGroundDisc(pose, darkVc, cx, cy + 0.05F, cz, 8.0F,
+                            0.04F, 0.01F, 0.10F, env * 0.46F);
                     emittedDark = true;
                 } else if ("lightning".equals(e.element())) {
-                    emitGroundDisc(pose, darkVc, cx, cy + 23.8F, cz, 10.5F,
-                            0.04F, 0.05F, 0.12F, env * 0.60F);
+                    emitGroundDisc(pose, darkVc, cx, cy + 23.8F, cz, 10.0F,
+                            0.04F, 0.05F, 0.12F, env * 0.52F);
                     emittedDark = true;
                 }
             } else if ("darkness".equals(e.element())) {
                 emitGroundDisc(pose, darkVc, cx, cy + 0.04F, cz, 2.2F + p * 1.6F,
-                        0.05F, 0.01F, 0.12F, env * 0.60F);
+                        0.05F, 0.01F, 0.12F, env * 0.54F);
                 emittedDark = true;
             }
         }
@@ -312,10 +315,10 @@ public final class SigilRitualVfxRenderer {
                 emitPolyRing(pose, vc, cx, cy + 16.0F, cz, 32, 9.8F, 0.38F, 1.0F, 0.62F, 0.16F, env * 0.68F, ageSec * 1.4F);
                 emitPolyRing(pose, vc, cx, cy + 21.0F, cz, 12, 7.6F, 0.30F, 1.0F, 0.85F, 0.38F, env * 0.60F, -ageSec * 1.9F);
                 emitPolyRing(pose, vc, cx, cy + 26.0F, cz, 8, 5.4F, 0.26F, 1.0F, 0.95F, 0.68F, env * 0.56F, ageSec * 2.4F);
-                // Colossal sky-to-earth crimson outer pillar + gold mid + white-hot inner core
-                emitPillar(pose, vc, cx, dropY, cz, colR, colH, 1.0F, 0.24F, 0.04F, env * 0.72F);
-                emitPillar(pose, vc, cx, dropY, cz, colR * 0.62F, colH, 1.0F, 0.68F, 0.14F, env * 0.78F);
-                emitPillar(pose, vc, cx, dropY, cz, colR * 0.30F, colH, 1.0F, 0.96F, 0.76F, env * 0.82F);
+                // Colossal sky-to-earth crimson outer pillar + gold mid + restrained white-hot inner core
+                emitPillar(pose, vc, cx, dropY, cz, colR, colH, 1.0F, 0.22F, 0.04F, env * 0.42F);
+                emitPillar(pose, vc, cx, dropY, cz, colR * 0.62F, colH, 1.0F, 0.62F, 0.12F, env * 0.48F);
+                emitPillar(pose, vc, cx, dropY, cz, colR * 0.28F, colH, 1.0F, 0.94F, 0.72F, env * 0.55F);
                 // Double fast ground Mach shockwave rings
                 float sw1 = 1.2F + 12.5F * boomEase;
                 float sw2 = 0.8F + 9.2F * ease;
@@ -515,6 +518,30 @@ public final class SigilRitualVfxRenderer {
         vc.vertex(pose, x0 + px, y0, z0 + pz).color(r, g, b, a).endVertex();
         vc.vertex(pose, x1 + px, y1, z1 + pz).color(r, g, b, a * 0.1F).endVertex();
         vc.vertex(pose, x1 - px, y1, z1 - pz).color(r, g, b, a * 0.1F).endVertex();
+    }
+
+    private static void emitHemisphereDome(Matrix4f pose, VertexConsumer vc, float cx, float cy, float cz,
+                                           float radius, int slices, int stacks,
+                                           float r, float g, float b, float a) {
+        if (a <= 0.01F || radius <= 0.05F) return;
+        for (int st = 0; st < stacks; st++) {
+            float f0 = st / (float) stacks;
+            float f1 = (st + 1) / (float) stacks;
+            float phi0 = f0 * Mth.HALF_PI;
+            float phi1 = f1 * Mth.HALF_PI;
+            float y0 = cy + Mth.sin(phi0) * radius, r0 = Mth.cos(phi0) * radius;
+            float y1 = cy + Mth.sin(phi1) * radius, r1 = Mth.cos(phi1) * radius;
+            float a0 = a * (1.0F - f0 * 0.65F);
+            float a1 = a * (1.0F - f1 * 0.65F);
+            for (int sl = 0; sl < slices; sl++) {
+                float t0 = (sl / (float) slices) * Mth.TWO_PI;
+                float t1 = ((sl + 1) / (float) slices) * Mth.TWO_PI;
+                vc.vertex(pose, cx + Mth.cos(t0) * r0, y0, cz + Mth.sin(t0) * r0).color(r, g, b, a0).endVertex();
+                vc.vertex(pose, cx + Mth.cos(t1) * r0, y0, cz + Mth.sin(t1) * r0).color(r, g, b, a0).endVertex();
+                vc.vertex(pose, cx + Mth.cos(t1) * r1, y1, cz + Mth.sin(t1) * r1).color(r, g, b, a1).endVertex();
+                vc.vertex(pose, cx + Mth.cos(t0) * r1, y1, cz + Mth.sin(t0) * r1).color(r, g, b, a1).endVertex();
+            }
+        }
     }
 
     private static void emitSphereShell(Matrix4f pose, VertexConsumer vc, float cx, float cy, float cz,
