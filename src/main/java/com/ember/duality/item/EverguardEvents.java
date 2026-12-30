@@ -55,13 +55,10 @@ public final class EverguardEvents {
     private EverguardEvents() {
     }
 
-    /** The Everguard this player is holding, or empty. Main hand wins and the search stops there. */
+    /** The Everguard this player is holding in the main hand, or empty (no offhand stat-sticking). */
     public static ItemStack held(Player player) {
-        for (InteractionHand hand : InteractionHand.values()) {
-            ItemStack stack = player.getItemInHand(hand);
-            if (stack.getItem() instanceof EverguardItem) return stack;
-        }
-        return ItemStack.EMPTY;
+        ItemStack stack = player.getMainHandItem();
+        return stack.getItem() instanceof EverguardItem ? stack : ItemStack.EMPTY;
     }
 
     /** Brace stacks {@code player} currently holds, after expiry. */

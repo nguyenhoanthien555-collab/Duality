@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Every Kill After",
-      "text": "From the $(l)second$() kill onward, every boss of that type also drops:$(br2)$(li)$(o)2$() Celestial Ingots$(li)$(o)1$() Radiant Crystal$(br2)There is no ceiling on this. The hundredth Wither pays exactly what the second one did, which matters because the Celestial Ingot has no recipe and no chest that holds it — returning to a boss is the only way to keep it coming."
+      "text": "From the $(l)second$() kill onward, every boss of that type also drops:$(br2)$(li)$(o)2$() Celestial Ingots$(li)$(o)1$() Radiant Crystal$(br2)There is no ceiling on this. The hundredth Wither pays exactly what the second one did, which matters because Celestial Ingot can be crafted or dropped from Epic+ mobs — returning to a boss is the only way to keep it coming."
     },
     {
       "type": "patchouli:text",

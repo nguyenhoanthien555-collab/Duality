@@ -129,7 +129,7 @@ class ThunderheartEnergizeSpendTest {
         String source = javaSource(THUNDERHEART_SOURCE);
 
         assertTrue(source.contains("DualityDamageTypes.through(target,")
-                        && source.contains("indirectMagic(target, player), ENERGIZED_DAMAGE)"),
+                        && source.contains("indirectMagic(null, player), ENERGIZED_DAMAGE)"),
                 "The Energized strike changed damage path. It is indirect magic pushed through the target's "
                         + "invulnerability window -- the swing that armed it already set that window, so a "
                         + "normal instance of this size would be discarded for being no bigger");

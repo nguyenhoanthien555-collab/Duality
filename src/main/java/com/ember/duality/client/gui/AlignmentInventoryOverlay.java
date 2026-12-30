@@ -69,6 +69,7 @@ public final class AlignmentInventoryOverlay {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        if (screen.getRecipeBookComponent().isVisible()) return;
 
         int x = screen.getGuiLeft() - PANEL_WIDTH - GAP_FROM_GUI;
         if (x < 0) return; // Too narrow to draw outside the GUI; skip rather than cover a slot.

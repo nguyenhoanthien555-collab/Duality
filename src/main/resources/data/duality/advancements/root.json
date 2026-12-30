@@ -10,11 +10,8 @@
     "hidden": false
   },
   "criteria": {
-    "has_relic": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [{ "items": ["duality:the_call_of_god"] }]
-      }
+    "joined_world": {
+      "trigger": "minecraft:tick"
     }
   }
 }

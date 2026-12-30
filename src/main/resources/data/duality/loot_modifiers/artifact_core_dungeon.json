@@ -4,5 +4,5 @@
     { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/simple_dungeon" }
   ],
   "item": "duality:artifact_core",
-  "chance": 0.15
+  "chance": 0.20
 }

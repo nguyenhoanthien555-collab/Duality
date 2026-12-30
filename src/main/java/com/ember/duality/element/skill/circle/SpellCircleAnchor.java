@@ -135,7 +135,7 @@ public record SpellCircleAnchor(
         Vec3 eye = caster.getEyePosition();
         Vec3 end = eye.add(caster.getLookAngle().scale(range));
         BlockHitResult hit = caster.level().clip(new ClipContext(
-                eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+                eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, caster));
         return hit.getType() != HitResult.Type.MISS ? hit.getLocation() : end;
     }
 

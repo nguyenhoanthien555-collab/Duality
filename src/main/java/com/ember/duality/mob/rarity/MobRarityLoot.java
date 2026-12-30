@@ -84,15 +84,14 @@ public final class MobRarityLoot {
             ModItems.LIGHTNING_ORB, ModItems.FROST_CRYSTAL
     );
 
-    /** Relics and apex artifacts — the Godlike band. */
+    /** Relics and apex artifacts — the Godlike band (boss-craftable capstones excluded). */
     private static final List<RegistryObject<Item>> GODLIKE_POOL = List.of(
             ModItems.RELIC_OF_SOL, ModItems.RELIC_OF_LUNA, ModItems.RELIC_OF_AETHER,
             ModItems.RELIC_OF_ABYSS, ModItems.RELIC_OF_TIME, ModItems.RELIC_OF_WAR,
             ModItems.RELIC_OF_STORMS, ModItems.RELIC_OF_FROST, ModItems.RELIC_OF_FLAMES,
             ModItems.RELIC_OF_BLOOD, ModItems.RELIC_OF_LIGHTNING, ModItems.RELIC_OF_SHADOWS,
             ModItems.EQUINOX_CROWN, ModItems.TITAN_CORE, ModItems.PHANTOM_MIRROR,
-            ModItems.RELIC_OF_PEACE, ModItems.RELIC_OF_HARMONY, ModItems.RELIC_OF_VOID,
-            ModItems.COLOSSUS
+            ModItems.RELIC_OF_PEACE
     );
 
     private MobRarityLoot() {}

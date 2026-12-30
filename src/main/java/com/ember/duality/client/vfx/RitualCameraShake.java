@@ -1,6 +1,7 @@
 package com.ember.duality.client.vfx;
 
 import com.ember.duality.Duality;
+import com.ember.duality.registry.DualityConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
@@ -34,12 +35,18 @@ public final class RitualCameraShake {
         if (mc.player == null || durationTicks <= 0 || intensity <= 0.0F) {
             return;
         }
+        float cfg = (DualityConfig.cameraShakeStrength != null && DualityConfig.COMMON_SPEC.isLoaded())
+                ? (float) Math.max(0.0, Math.min(2.0, DualityConfig.cameraShakeStrength.get()))
+                : 0.5F;
+        if (cfg <= 0.001F) {
+            return;
+        }
         double dist = Math.sqrt(mc.player.distanceToSqr(x, y, z));
         if (dist > MAX_RANGE) {
             return;
         }
         float atten = (float) (1.0 - dist / MAX_RANGE);
-        float next = Mth.clamp(intensity * atten * atten, 0.0F, 1.0F);
+        float next = Mth.clamp(intensity * atten * atten * (cfg * 2.0F), 0.0F, 1.5F);
         long now = System.nanoTime();
         float remaining = currentStrength(now);
         if (next >= remaining) {

@@ -841,6 +841,19 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.clearImpactAnchor();
         this.entityData.set(BOSS_PHASE, syncId);
         this.bossEvent.setColor(phase.barColor());
+        // Radial roar pushback so players cannot hug the dragon risk-free during phase transitions.
+        if (!this.level().isClientSide) {
+            for (LivingEntity e : this.level().getEntitiesOfClass(LivingEntity.class,
+                    this.getBoundingBox().inflate(9.0D),
+                    other -> other != this && other.isAlive() && !other.isSpectator() && !other.isAlliedTo(this))) {
+                double dx = e.getX() - this.getX();
+                double dz = e.getZ() - this.getZ();
+                double len = Math.max(0.01D, Math.hypot(dx, dz));
+                double resist = 1.0D - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+                e.push(dx / len * 1.1D * resist, 0.35D * resist, dz / len * 1.1D * resist);
+                e.hurtMarked = true;
+            }
+        }
         this.publishVfxEvent(VFX_PHASE_TRANSITION, null);
         WardenDragonPresentation.onPhaseTransition(this, phase);
         WardenDragonBossHandler.syncPhaseTransition(this, phase);

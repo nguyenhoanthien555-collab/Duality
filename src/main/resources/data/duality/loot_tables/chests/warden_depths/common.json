@@ -6,42 +6,42 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:bone",
+          "name": "minecraft:gold_ingot",
           "weight": 16,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
-                "min": 1.0,
-                "max": 4.0
+                "min": 2.0,
+                "max": 5.0
               }
             }
           ]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:rotten_flesh",
-          "weight": 16,
+          "name": "minecraft:lapis_lazuli",
+          "weight": 14,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
-                "min": 1.0,
-                "max": 4.0
+                "min": 3.0,
+                "max": 7.0
               }
             }
           ]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:string",
-          "weight": 15,
+          "name": "minecraft:golden_apple",
+          "weight": 10,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
                 "min": 1.0,
-                "max": 3.0
+                "max": 2.0
               }
             }
           ]

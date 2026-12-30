@@ -62,8 +62,8 @@ public final class SigilRitualVfxRenderer {
 
     private static final int MAX_ACTIVE = 16;
 
-    private static final RenderType VFX_ADD = Types.create("duality_ritual_add_v4", Types.ADDITIVE_ALPHA);
-    private static final RenderType VFX_DARK = Types.create("duality_ritual_dark_v4", Types.DARK_ALPHA);
+    private static final RenderType VFX_ADD = Types.create("duality_ritual_add_v4", Types.ADDITIVE_ALPHA, false);
+    private static final RenderType VFX_DARK = Types.create("duality_ritual_dark_v4", Types.DARK_ALPHA, true);
 
     private static final class Types extends RenderType {
         private static final TransparencyStateShard ADDITIVE_ALPHA =
@@ -97,14 +97,14 @@ public final class SigilRitualVfxRenderer {
             super(name, fmt, mode, bufSize, affectsCrumbling, sortOnUpload, setup, clear);
         }
 
-        private static RenderType create(String name, TransparencyStateShard trans) {
+        private static RenderType create(String name, TransparencyStateShard trans, boolean sortOnUpload) {
             return RenderType.create(
                     name,
                     DefaultVertexFormat.POSITION_COLOR,
                     VertexFormat.Mode.QUADS,
                     1_048_576,
                     false,
-                    false,
+                    sortOnUpload,
                     CompositeState.builder()
                             .setShaderState(POSITION_COLOR_SHADER)
                             .setTextureState(NO_TEXTURE)

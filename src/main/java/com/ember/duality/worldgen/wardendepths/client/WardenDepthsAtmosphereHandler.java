@@ -32,7 +32,7 @@ public final class WardenDepthsAtmosphereHandler {
             ResourceLocation.fromNamespaceAndPath("minecraft", "deep_dark");
 
     private static final int SAMPLE_INTERVAL_TICKS = 20;
-    private static final int CUE_LINGER_TICKS = 600;
+    private static final int CUE_LINGER_TICKS = 2400;
     private static final double CUE_RADIUS_SQR = 96.0 * 96.0;
     private static final float MIN_FAR_PLANE = 42.0f;
 
@@ -136,8 +136,8 @@ public final class WardenDepthsAtmosphereHandler {
             return 1.0f;
         }
 
-        // Signal 2: deep underground in Deep Dark biome with sculk nearby
-        if (playerPos.getY() > 8) {
+        // Signal 2: underground in Deep Dark biome OR deep sculk/brick chamber below Y=48
+        if (playerPos.getY() > 48) {
             return 0.0f;
         }
 
@@ -145,11 +145,10 @@ public final class WardenDepthsAtmosphereHandler {
         boolean isDeepDark = biomeHolder.unwrapKey()
                 .map(key -> DEEP_DARK_BIOME.equals(key.location()))
                 .orElse(false);
-        if (!isDeepDark) {
-            return 0.0f;
+        if (isDeepDark) {
+            return hasNearbySculk(mc, playerPos) ? 0.85f : 0.45f;
         }
-
-        return hasNearbySculk(mc, playerPos) ? 0.85f : 0.45f;
+        return hasNearbySculk(mc, playerPos) ? 0.55f : 0.0f;
     }
 
     private static boolean hasNearbySculk(Minecraft mc, BlockPos center) {

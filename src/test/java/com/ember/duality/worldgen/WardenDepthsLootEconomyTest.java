@@ -162,15 +162,14 @@ class WardenDepthsLootEconomyTest {
     // ===== THE VANILLA ROUTE IS UNCHANGED (do not quietly rebalance what was fine) =====
 
     @Test
-    @DisplayName("The four Light and Dark Piece chest rates are exactly as they shipped")
+    @DisplayName("The four Light and Dark Piece chest rates match the v3.3.0 gentle bump")
     void vanillaPieceRatesAreUntouched() throws IOException {
-        // 0.12 dungeon / 0.15 bastion / 0.12 end_city / 0.15 ancient_city, for both polarities. The
-        // Depths route is a second road, not a replacement.
+        // Bumped in v3.3.0 per user request: 0.16 dungeon / 0.20 bastion / 0.16 end_city / 0.20 ancient_city.
         String[][] expected = {
-                {"light_piece_dungeon", "0.12"}, {"light_piece_bastion", "0.15"},
-                {"light_piece_end_city", "0.12"}, {"light_piece_ancient_city", "0.15"},
-                {"dark_piece_dungeon", "0.12"}, {"dark_piece_bastion", "0.15"},
-                {"dark_piece_end_city", "0.12"}, {"dark_piece_ancient_city", "0.15"},
+                {"light_piece_dungeon", "0.16"}, {"light_piece_bastion", "0.20"},
+                {"light_piece_end_city", "0.16"}, {"light_piece_ancient_city", "0.20"},
+                {"dark_piece_dungeon", "0.16"}, {"dark_piece_bastion", "0.20"},
+                {"dark_piece_end_city", "0.16"}, {"dark_piece_ancient_city", "0.20"},
         };
         for (String[] pair : expected) {
             JsonObject shipped = json("data/duality/loot_modifiers/" + pair[0] + ".json");

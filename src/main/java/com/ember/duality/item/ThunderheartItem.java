@@ -185,7 +185,7 @@ public class ThunderheartItem extends SwordItem implements GeoItem {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> WeaponTargeting.isHostile(player, e))) {
             DualityDamageTypes.through(target,
-                    level.damageSources().indirectMagic(target, player), SKYBREAKER_DAMAGE);
+                    level.damageSources().indirectMagic(null, player), SKYBREAKER_DAMAGE);
             if (target.isAlive()) {
                 ElementAPI.addElement(target, ElementIds.LIGHTNING, LIGHT_DURATION, LIGHT_INTENSITY,
                         com.ember.duality.element.AfflictionSource.weapon(player.getUUID(),
@@ -233,7 +233,7 @@ public class ThunderheartItem extends SwordItem implements GeoItem {
             // The swing that got here has already set the target's invulnerability window, so this instance
             // has to be pushed through it or it is discarded for being no bigger than the hit that caused it.
             DualityDamageTypes.through(target,
-                    player.level().damageSources().indirectMagic(target, player), ENERGIZED_DAMAGE);
+                    player.level().damageSources().indirectMagic(null, player), ENERGIZED_DAMAGE);
 
             // Dead targets are not afflicted. The strike above can be the killing blow, and applying a
             // Lightning affliction to a corpse would leave the element system holding state for an entity on its way out.
@@ -295,7 +295,7 @@ public class ThunderheartItem extends SwordItem implements GeoItem {
                         energize(stack), ENERGIZE_FULL)
                 .withStyle(isEnergized(stack) ? ChatFormatting.YELLOW : ChatFormatting.WHITE));
         tooltip.add(Component.translatable("item.duality.thunderheart.tooltip.gain",
-                        ENERGIZE_PER_HIT_MIN, ENERGIZE_PER_HIT_MAX)
+                        ENERGIZE_PER_HIT_MIN)
                 .withStyle(ChatFormatting.DARK_GRAY));
         if (isEnergized(stack)) {
             tooltip.add(Component.translatable("item.duality.thunderheart.tooltip.armed")
@@ -339,7 +339,10 @@ public class ThunderheartItem extends SwordItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Static 3D GeoItem storm-core greatsword with tick-0 Skybreaker pillar VFX.
+        controllers.add(new software.bernie.geckolib.core.animation.AnimationController<>(this, "main", 2, state -> {
+            state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop("idle"));
+            return software.bernie.geckolib.core.object.PlayState.CONTINUE;
+        }));
     }
 
     @Override

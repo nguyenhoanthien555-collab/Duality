@@ -1,5 +1,6 @@
 package com.ember.duality.client.gui;
 
+import com.ember.duality.registry.DualityConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -46,7 +47,12 @@ public class DiscoveryNotificationOverlay implements IGuiOverlay {
 
     @Override
     public void render(ForgeGui gui, GuiGraphics guiGraphics, float partialTick, int screenWidth, int screenHeight) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) return;
         long now = System.currentTimeMillis();
+        long displayMs = (DualityConfig.toastDurationTicks != null && DualityConfig.COMMON_SPEC.isLoaded())
+                ? Math.max(1000L, DualityConfig.toastDurationTicks.get() * 50L)
+                : DISPLAY_DURATION_MS;
 
         if (currentToast == null) {
             currentToast = TOAST_QUEUE.poll();
@@ -55,7 +61,7 @@ public class DiscoveryNotificationOverlay implements IGuiOverlay {
         }
 
         long elapsed = now - displayStartTime;
-        if (elapsed >= DISPLAY_DURATION_MS) {
+        if (elapsed >= displayMs) {
             currentToast = TOAST_QUEUE.poll();
             if (currentToast == null) {
                 displayStartTime = 0;
@@ -68,14 +74,13 @@ public class DiscoveryNotificationOverlay implements IGuiOverlay {
         float alpha = 1.0f;
         if (elapsed < FADE_DURATION_MS) {
             alpha = (float) elapsed / FADE_DURATION_MS;
-        } else if (elapsed > DISPLAY_DURATION_MS - FADE_DURATION_MS) {
-            alpha = (float) (DISPLAY_DURATION_MS - elapsed) / FADE_DURATION_MS;
+        } else if (elapsed > displayMs - FADE_DURATION_MS) {
+            alpha = (float) (displayMs - elapsed) / FADE_DURATION_MS;
         }
         alpha = Math.max(0.0f, Math.min(1.0f, alpha));
         int alphaInt = (int) (alpha * 255);
         if (alphaInt <= 0) return;
 
-        Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
 
         String title = currentToast.title();
@@ -87,7 +92,7 @@ public class DiscoveryNotificationOverlay implements IGuiOverlay {
         int boxWidth = Math.max(titleWidth, subWidth) + 28;
         int boxHeight = 28;
         int x = (screenWidth - boxWidth) / 2;
-        int y = 18; // Top center, clean placement
+        int y = 48; // Below Balance Gauge & Boss Bars
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

@@ -606,8 +606,14 @@ public final class DualityCapability {
             // Marking only on success matters: a world without Patchouli installed grants nothing, and the
             // player must still be able to receive the book if the mod is added later.
             player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
-                if (!data.hasReceivedGuideBook() && giveGuideBook(player)) {
-                    data.markGuideBookReceived();
+                if (!data.hasReceivedGuideBook()) {
+                    if (giveGuideBook(player)) {
+                        data.markGuideBookReceived();
+                    } else if (!worldMemory.hasEventOccurred(firstLoginKey + "_chat")) {
+                        worldMemory.recordEvent(firstLoginKey + "_chat");
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                                "§6[Duality] §7Find §eThe Call of God§7 in Dungeon/Bastion/End/Ancient City chests (or craft it), press §fK§7 for the Living Codex, and craft an §bEquinox Compass§7 to locate the Warden Depths."));
+                    }
                 }
             });
             com.ember.duality.alignment.AlignmentManager.refreshImmediate(player);

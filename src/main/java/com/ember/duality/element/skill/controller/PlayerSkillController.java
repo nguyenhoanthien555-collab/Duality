@@ -346,7 +346,7 @@ public final class PlayerSkillController {
     public static double refundRatioFor(@Nonnull ElementSkill skill, @Nonnull String reason) {
         if (skill.getId().getPath().endsWith("_ritual")
                 && reason != null && reason.startsWith("Interrupted:")) {
-            return 0.50;
+            return 0.85;
         }
         return 1.0;
     }

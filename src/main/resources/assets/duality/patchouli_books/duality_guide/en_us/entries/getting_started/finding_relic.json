@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Once found, equip it in your $(l)Relic$() Curios slot (press $(k:curios.open.desc) to open the Curios menu).$(br2)Once equipped, it $(4)cannot be removed$() by normal means. It stays with you through death.$(br2)Look at the top-right corner of your screen — you should see a golden sun icon. You are now in $(6)Holy$() state."
+      "text": "Once found, equip it in your $(l)Relic$() Curios slot (press $(k:curios.open.desc) to open the Curios menu).$(br2)Once equipped, it $(4)cannot be removed$() by normal means. It stays with you through death.$(br2)Look at the bottom-left beside the hotbar of your screen — you should see a golden sun icon. You are now in $(6)Holy$() state."
     }
   ]
 }

@@ -26,7 +26,7 @@ public final class SteamReaction implements ReactionExecutor {
     public static final SteamReaction INSTANCE = new SteamReaction();
 
     public static final float TRIGGER_MULTIPLIER = 1.65f;
-    public static final float MAX_BONUS_CAP = 10.0f;
+    public static final float MAX_BONUS_CAP = 24.0f;
 
     private SteamReaction() {}
 

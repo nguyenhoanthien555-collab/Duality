@@ -120,10 +120,13 @@ class ElementCharmTierTest {
             previousPower = tier.getPowerMultiplier();
         }
 
-        // Intentional v3.2.0 3-archetype separation: Charms stay fast (<= 8t) and very mana-hungry
-        // (>= 2.0x at Masterwork) so upgrading to Sigils is strongly rewarded for AoE efficiency.
-        assertTrue(ElementCharmTier.MASTERWORK.getManaCostMultiplier() >= 2.0,
-                "MASTERWORK mana multiplier must stay >= 2.0x to preserve Charm vs Sigil identity");
+        // Intentional v3.3.0 ladder: Charms stay fast (<= 8t), scale surcharge moderately
+        // (>= 1.30x at Masterwork), and strictly improve power/mana efficiency on every rung.
+        assertTrue(ElementCharmTier.MASTERWORK.getManaCostMultiplier() >= 1.30,
+                "MASTERWORK mana multiplier must stay >= 1.30x");
+        assertTrue(ElementCharmTier.MASTERWORK.getPowerMultiplier()
+                        / ElementCharmTier.MASTERWORK.getManaCostMultiplier() > 1.0,
+                "MASTERWORK must improve power/mana efficiency over BASIC");
         assertTrue(ElementCharmTier.MASTERWORK.getCastTimeBonusTicks() <= 8,
                 "MASTERWORK Charm must stay fast (<= 8 ticks) compared to Sigils (16-22 ticks)");
     }

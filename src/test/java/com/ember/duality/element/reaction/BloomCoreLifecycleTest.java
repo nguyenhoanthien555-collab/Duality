@@ -222,7 +222,7 @@ class BloomCoreLifecycleTest {
     @Test
     @DisplayName("(8) The final burst deals the small AoE through the shared, capped splash path")
     void finalBurstDealsTheDamage() {
-        assertEquals(2.25f, constFloat("BURST_DAMAGE"), 0.001f, "Burst damage stays small (2.25)");
+        assertEquals(5.0f, constFloat("BURST_DAMAGE"), 0.001f, "Burst damage tuned to 5.0");
         assertEquals(2.0, constDouble("BURST_RADIUS"), 0.001, "Burst reach stays small");
 
         // The burst hands its numbers to the shared splash helper instead of walking the radius

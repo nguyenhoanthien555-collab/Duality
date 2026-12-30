@@ -72,9 +72,20 @@ public final class VoidforgedAegisGeoRenderer extends GeoItemRenderer<Voidforged
                 || transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                 || transformType == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                 || transformType == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
-        boolean blocking = handContext && mc.player != null
-                && mc.player.isUsingItem()
-                && mc.player.getUseItem() == stack;
+        boolean blocking = false;
+        if (handContext) {
+            if (transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                    || transformType == ItemDisplayContext.FIRST_PERSON_LEFT_HAND) {
+                blocking = mc.player != null && mc.player.isUsingItem() && mc.player.getUseItem() == stack;
+            } else if (mc.level != null) {
+                for (net.minecraft.world.entity.player.Player p : mc.level.players()) {
+                    if (p.isUsingItem() && p.getUseItem() == stack) {
+                        blocking = true;
+                        break;
+                    }
+                }
+            }
+        }
 
         poseStack.pushPose();
         if (transformType == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {

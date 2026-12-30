@@ -103,7 +103,18 @@ public class TheCallOfGodItem extends Item implements ICurioItem {
 
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
-        return false;
+        return true;
+    }
+
+    @Override
+    public boolean canEquip(SlotContext slotContext, ItemStack stack) {
+        if (slotContext.entity() instanceof net.minecraft.world.entity.player.Player player) {
+            boolean alreadyEquipped = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
+                    .map(inv -> !inv.findCurios(stack.getItem()).isEmpty())
+                    .orElse(false);
+            if (alreadyEquipped) return false;
+        }
+        return true;
     }
 
     @Override

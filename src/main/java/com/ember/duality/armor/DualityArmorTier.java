@@ -204,7 +204,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      * The Heavy movement cost, as a multiplicative factor. Charged once for a complete Heavy set and
      * never per piece — a quarter of it on each boot is a different, much worse mechanic.
      */
-    public static final double HEAVY_MOVEMENT_PENALTY = -0.40;
+    public static final double HEAVY_MOVEMENT_PENALTY = -0.14;
 
     /** Eclipse's Light-state profile: the recovery and protection end of the set. */
     private static final DualityArmorPassives ECLIPSE_LIGHT = new DualityArmorPassives(

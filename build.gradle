@@ -189,16 +189,9 @@ dependencies {
     compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curiosVersion}:api")
     runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curiosVersion}")
 
-    // GeckoLib 4.x -- keyframe animation for the Warden Dragon. Pinned exactly, not a range:
-    // the renderer reads the model and animation JSON, and a minor bump has changed the accepted
-    // geo format_version list before now.
+    // GeckoLib 4.x -- keyframe animation for the Warden Dragon. Pinned at compile time to 4.8.4
+    // while mods.toml allows [4.4,5) for broader modpack compatibility.
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.8.4")
-
-    // kosmx Player Animator (player-animation-lib-forge 1.0.2-rc1+1.20) — plays keyframe body animations
-    // on the player. Resolved from the local flatDir (libs/), fetched from Modrinth (project gedNE4y2,
-    // version xe2EVE6q), so the build stays offline — maven.kosmx.dev is unreachable from here. flatDir
-    // (not files(...)) lets fg.deobf remap the lib's Minecraft references for the dev runtime.
-    implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
@@ -225,6 +218,10 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    exclude '**/*.pre_*'
+    exclude 'assets/duality_trident/geo/entity/primordial_trident_head.geo.json'
+    exclude 'assets/duality_trident/geo/entity/primordial_trident_shaft.geo.json'
+    exclude 'com/ember/duality/gametest/**'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

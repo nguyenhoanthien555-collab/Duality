@@ -131,7 +131,7 @@ public class AstralFangItem extends SwordItem {
 
     public AstralFangItem() {
         super(Tiers.DIAMOND, 3, -2.1F, new Item.Properties()
-                .stacksTo(1).rarity(Rarity.EPIC));
+                .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override
@@ -174,6 +174,7 @@ public class AstralFangItem extends SwordItem {
         Vec3 end = start.add(flatLook.scale(LUNGE_DISTANCE));
 
         player.setDeltaMovement(flatLook.x * 1.45D, Math.max(player.getDeltaMovement().y, 0.22D), flatLook.z * 1.45D);
+        player.resetFallDistance();
         player.hurtMarked = true;
 
         int stacks = stacks(player);
@@ -182,7 +183,7 @@ public class AstralFangItem extends SwordItem {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, corridor,
                 e -> WeaponTargeting.isHostile(player, e))) {
             DualityDamageTypes.through(target,
-                    level.damageSources().indirectMagic(target, player), dmg);
+                    level.damageSources().indirectMagic(null, player), dmg);
             if (target.isAlive()) {
                 ElementAPI.addElement(target, ElementIds.LIGHT, LIGHT_DURATION, LIGHT_INTENSITY);
             }
@@ -225,7 +226,7 @@ public class AstralFangItem extends SwordItem {
         // Pushed through the swing's own invulnerability window, or it is discarded for being smaller than the
         // hit that caused it -- which, at one damage, it always would be.
         DualityDamageTypes.through(target,
-                player.level().damageSources().indirectMagic(target, player), light);
+                player.level().damageSources().indirectMagic(null, player), light);
 
         if (target.isAlive()) {
             ElementAPI.addElement(target, ElementIds.LIGHT, LIGHT_DURATION, LIGHT_INTENSITY);

@@ -68,7 +68,7 @@ public class BloomCore extends Entity {
     /** Remaining-tick threshold at which the core contracts and plays its short air-pop. */
     public static final int PRIME_TICKS = 10;
     /** Base burst damage. {@link ReactionSplash} scales it per victim through {@link ReactionRules#calculateDamage}. */
-    public static final float BURST_DAMAGE = 2.25f;
+    public static final float BURST_DAMAGE = 5.0f;
     /** Burst reach. Small on purpose - this is a seed pop, not a blast. */
     public static final double BURST_RADIUS = 2.0;
     /**

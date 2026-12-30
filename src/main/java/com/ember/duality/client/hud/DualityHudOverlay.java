@@ -35,6 +35,13 @@ public final class DualityHudOverlay {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
 
+        GuiGraphics g = event.getGuiGraphics();
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int sh = mc.getWindow().getGuiScaledHeight();
+
+        // Always render discovery notification toast even before The Call of God is equipped
+        com.ember.duality.client.gui.DiscoveryNotificationOverlay.HUD.render(null, g, event.getPartialTick(), sw, sh);
+
         var cap = mc.player.getCapability(DualityCapability.PLAYER_DUALITY_DATA).orElse(null);
         if (cap == null || !cap.hasRelicEquipped()) {
             displayAlpha = Math.max(0, displayAlpha - FADE_SPEED);
@@ -60,9 +67,6 @@ public final class DualityHudOverlay {
 
         smoothCorruption += (corr - smoothCorruption) * 0.14f;
 
-        GuiGraphics g = event.getGuiGraphics();
-        int sw = mc.getWindow().getGuiScaledWidth();
-        int sh = mc.getWindow().getGuiScaledHeight();
         int x = Math.max(10, sw / 2 - 144);
         int y = sh - 50;
         int cx = x + DIAL_SIZE / 2;
@@ -123,9 +127,6 @@ public final class DualityHudOverlay {
 
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-
-        // Render discovery notification toast if active
-        com.ember.duality.client.gui.DiscoveryNotificationOverlay.HUD.render(null, g, event.getPartialTick(), sw, sh);
     }
 
     /**

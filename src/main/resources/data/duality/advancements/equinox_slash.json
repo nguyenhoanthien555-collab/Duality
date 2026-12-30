@@ -2,13 +2,14 @@
   "parent": "duality:eclipse_blade",
   "display": {
     "icon": { "item": "duality:eclipse_fragment" },
-    "title": "Master of Equilibrium",
-    "description": "Achieve 100% Perfect Balance and execute an Equinox Slash.",
+    "title": "Fragment of Equilibrium",
+    "description": "Claim an Eclipse Fragment — the catalyst bridging Light and Darkness.",
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
     "hidden": false
   },
+  "rewards": { "experience": 150 },
   "criteria": {
     "has_eclipse": {
       "trigger": "minecraft:inventory_changed",

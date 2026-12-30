@@ -26,7 +26,7 @@ public final class MeltReaction implements ReactionExecutor {
 
     public static final float TRIGGER_MULTIPLIER = 2.0f;
     public static final float FALLBACK_BURST = 5.5f;
-    public static final float MAX_BONUS_CAP = 14.0f;
+    public static final float MAX_BONUS_CAP = 36.0f;
 
     private static final double SIGNAL_RANGE_SQR = 1024.0;
 

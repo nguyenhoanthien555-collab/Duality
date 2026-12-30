@@ -366,7 +366,23 @@ public final class WorldEventManager {
             double dist = awe.context.getRadius() * (0.3 + level.random.nextDouble() * 0.7);
             double x = center.getX() + Math.cos(angle) * dist;
             double z = center.getZ() + Math.sin(angle) * dist;
+            int bx = net.minecraft.util.Mth.floor(x);
+            int bz = net.minecraft.util.Mth.floor(z);
+            int surfaceY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
             double y = center.getY();
+            if (Math.abs(surfaceY - center.getY()) <= 24) {
+                y = surfaceY;
+            } else {
+                for (int dy = -6; dy <= 6; dy++) {
+                    var pos = new net.minecraft.core.BlockPos(bx, center.getY() + dy, bz);
+                    if (level.getBlockState(pos.below()).isSolidRender(level, pos.below())
+                            && level.getBlockState(pos).isAir()
+                            && level.getBlockState(pos.above()).isAir()) {
+                        y = pos.getY();
+                        break;
+                    }
+                }
+            }
 
             net.minecraft.world.entity.Entity created = type.create(level);
             if (created instanceof net.minecraft.world.entity.Mob mob) {

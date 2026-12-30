@@ -69,100 +69,100 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
         add("light_piece_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.LIGHT_PIECE.get(),
-                0.12F));
+                0.16F));
 
         add("light_piece_bastion", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/bastion_treasure")).build()},
                 ModItems.LIGHT_PIECE.get(),
-                0.15F));
+                0.20F));
 
         add("light_piece_end_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/end_city_treasure")).build()},
                 ModItems.LIGHT_PIECE.get(),
-                0.12F));
+                0.16F));
 
         add("light_piece_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.LIGHT_PIECE.get(),
-                0.15F));
+                0.20F));
 
         add("dark_piece_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.DARK_PIECE.get(),
-                0.12F));
+                0.16F));
 
         add("dark_piece_bastion", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/bastion_treasure")).build()},
                 ModItems.DARK_PIECE.get(),
-                0.15F));
+                0.20F));
 
         add("dark_piece_end_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/end_city_treasure")).build()},
                 ModItems.DARK_PIECE.get(),
-                0.12F));
+                0.16F));
 
         add("dark_piece_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.DARK_PIECE.get(),
-                0.15F));
+                0.20F));
 
         // ===== Crafting gates =====
         add("artifact_core_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.ARTIFACT_CORE.get(),
-                0.15F));
+                0.20F));
 
         add("relic_fragment_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.RELIC_FRAGMENT.get(),
-                0.10F));
+                0.14F));
 
         add("relic_fragment_bastion", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/bastion_treasure")).build()},
                 ModItems.RELIC_FRAGMENT.get(),
-                0.12F));
+                0.16F));
 
         add("template_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.ECLIPSE_SMITHING_TEMPLATE.get(),
-                0.04F));
+                0.06F));
 
         add("template_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.ECLIPSE_SMITHING_TEMPLATE.get(),
-                0.06F));
+                0.08F));
 
         // ===== Finished artifacts and relics in chests =====
         // Rarer than the pieces on purpose: these are the versions a player can find rather than build.
         add("ancient_memory_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.ANCIENT_MEMORY.get(),
-                0.06F));
+                0.09F));
 
         add("void_crystal_dungeon", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/simple_dungeon")).build()},
                 ModItems.VOID_CRYSTAL.get(),
-                0.06F));
+                0.09F));
 
         add("abyssal_memory_bastion", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/bastion_treasure")).build()},
                 ModItems.ABYSSAL_MEMORY.get(),
-                0.09F));
+                0.12F));
 
         add("celestial_core_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.CELESTIAL_CORE.get(),
-                0.06F));
+                0.08F));
 
         add("abyssal_crown_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.ABYSSAL_CROWN.get(),
-                0.04F));
+                0.06F));
 
         add("origin_fragment_ancient_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
                 ModItems.ORIGIN_FRAGMENT.get(),
-                0.05F));
+                0.07F));
 
         // Down from 0.08, because the Fragment's recipe moved up a tier and this route did not. The
         // Fragment now costs a Divine Core and a Corrupted Core on top of the Artifact Core it always
@@ -179,23 +179,23 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
         add("duality_fragment_end_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/end_city_treasure")).build()},
                 ModItems.DUALITY_FRAGMENT.get(),
-                0.05F));
+                0.07F));
 
         add("saint_halo_end_city", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/end_city_treasure")).build()},
                 ModItems.SAINT_HALO.get(),
-                0.04F));
+                0.06F));
 
         // Nether Fortress is "chests/nether_bridge" in vanilla, not chests/nether_fortress.
         add("elemental_core_nether_fortress", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/nether_bridge")).build()},
                 ModItems.ELEMENTAL_CORE.get(),
-                0.12F));
+                0.16F));
 
         add("warrior_oath_nether_fortress", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/nether_bridge")).build()},
                 ModItems.WARRIOR_OATH.get(),
-                0.06F));
+                0.09F));
 
         // ===== Entity drops =====
         add("warden_heart_warden", new AddItemModifier(
@@ -293,6 +293,13 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
         add("trident_wind", new AddItemModifier(
                 new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/woodland_mansion")).build()},
                 ModItems.WIND_TRIDENT.get(), 0.012F));
+
+        // ===== Universal regional chest loot (v3.3.0) =====
+        // Gentle, region-matched roll across every chests/* container table (vanilla, Duality, modded)
+        // for cheap materials and cheap/mid artifacts & relics only.
+        add("regional_chest_loot", new com.ember.duality.loot.AddRegionalChestLootModifier(
+                new LootItemCondition[]{},
+                0.22F));
     }
 
     /** The nine Sigils, in the order {@code ModItems} registers them. */

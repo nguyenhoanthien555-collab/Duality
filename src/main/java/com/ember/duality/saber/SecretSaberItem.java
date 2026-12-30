@@ -83,9 +83,9 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
         return super.getAttributeModifiers(slot, stack);
     }
 
-    /** v3.0.0 Shift+RMB flourish tuning (4s cooldown; ZX Void Deflect window = 8 ticks). */
+    /** v3.3.0 Shift+RMB flourish tuning (4s cooldown; ZX Void Deflect window = 14 ticks). */
     public static final int FLOURISH_COOLDOWN_TICKS = 80;
-    public static final int VOID_DEFLECT_WINDOW_TICKS = 8;
+    public static final int VOID_DEFLECT_WINDOW_TICKS = 14;
     public static final String KEY_VOID_DEFLECT_UNTIL = "duality_saber_deflect_until";
 
     @Override
@@ -105,6 +105,7 @@ public class SecretSaberItem extends SwordItem implements GeoItem {
                 if (look.lengthSqr() < 1.0e-4D) look = new Vec3(0.0D, 0.0D, 1.0D);
                 look = look.normalize();
                 player.setDeltaMovement(look.x * 1.25D, Math.max(player.getDeltaMovement().y, 0.16D), look.z * 1.25D);
+                player.resetFallDistance();
                 player.hurtMarked = true;
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20, 1, false, false, true));
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),

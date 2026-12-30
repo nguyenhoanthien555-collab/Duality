@@ -135,12 +135,16 @@ public final class ReactionTextRenderer {
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
 
         for (FloatingTextEntry entry : ENTRIES) {
+            double dx = entry.x - camPos.x;
+            double dy = entry.y - camPos.y;
+            double dz = entry.z - camPos.z;
+            if (dx * dx + dy * dy + dz * dz > 28.0 * 28.0) continue;
             float alpha = entry.ticksRemaining <= 10 ? (entry.ticksRemaining / 10.0f) : 1.0f;
             int alphaInt = Math.max(8, (int) (alpha * 255)) << 24;
             int renderColor = alphaInt | (entry.color & 0x00FFFFFF);
 
             poseStack.pushPose();
-            poseStack.translate(entry.x - camPos.x, entry.y - camPos.y, entry.z - camPos.z);
+            poseStack.translate(dx, dy, dz);
             poseStack.mulPose(camera.rotation());
             poseStack.scale(-0.022f, -0.022f, 0.022f);
 

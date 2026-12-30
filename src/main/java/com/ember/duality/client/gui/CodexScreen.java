@@ -160,11 +160,12 @@ public class CodexScreen extends Screen {
         // Gothic/Celestial corner bevels (Gold TL/BR, Cyan TR/BL)
         drawCornerBevels(g, left, top, guiWidth, guiHeight, 9, COL_GOLD, COL_CYAN);
 
-        // Header Title & subtle v2.0 edition tag
-        String headerTitle = clip("LIVING CODEX & CHRONICLE", guiWidth - 64);
+        // Header Title & subtle v3.3 edition tag
+        String headerTitle = clip("LIVING CODEX & CHRONICLE", guiWidth - 76);
         g.drawString(font, headerTitle, left + 14, top + 8, COL_GOLD_SOFT, false);
-        String verTag = "v2.0";
-        g.drawString(font, verTag, left + guiWidth - font.width(verTag) - 14, top + 8, 0xFF6FA8C8, false);
+        String verTag = "v3.3";
+        g.drawString(font, verTag, left + guiWidth - font.width(verTag) - 24, top + 8, 0xFF6FA8C8, false);
+        g.drawString(font, "×", left + guiWidth - 16, top + 7, 0xFFBB7788, false);
 
         // Subtle crest divider rule under header
         drawDividerRule(g, left + 14, top + 19, guiWidth - 28, COL_DIVIDER, COL_GOLD);
@@ -393,49 +394,50 @@ public class CodexScreen extends Screen {
             renderPreviewBox(g, def, previewX, previewY, previewSize);
         }
 
-        int curY = y + 47;
+        int curY = y + 47 - scrollOffsetRight * 10;
+        int topClip = y + 45;
         int bottomLimit = y + h - 8;
 
         // Health & Drops
         int lineW = textWidthForRow(curY, w, showPreview, previewSize, previewY);
         if (CodexKnowledgeHelper.revealsHealthAndDrops(state)) {
-            curY = drawWrappedLine(g, "Health & Drops:", x + 10, curY, lineW, COL_TEXT_PRIMARY, bottomLimit);
+            curY = drawWrappedLine(g, "Health & Drops:", x + 10, curY, lineW, COL_TEXT_PRIMARY, topClip, bottomLimit);
             int subW = textWidthForRow(curY, w, showPreview, previewSize, previewY) - 4;
-            curY = drawWrappedLine(g, "• Max HP: Scaled | Drops: Standard + Duality",
-                    x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, bottomLimit);
+            curY = drawWrappedLine(g, "• Drops: Standard + Duality (check JEI / Loot)",
+                    x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, topClip, bottomLimit);
             curY += 5;
         } else {
-            curY = drawWrappedLine(g, "• Health & Drops: ??? (Requires 10 Kills)",
-                    x + 10, curY, lineW, COL_TEXT_MUTED, bottomLimit);
+            curY = drawWrappedLine(g, "• Health & Drops: ??? (Requires 2 Kills)",
+                    x + 10, curY, lineW, COL_TEXT_MUTED, topClip, bottomLimit);
             curY += 5;
         }
 
         // Behavior & Weakness
         lineW = textWidthForRow(curY, w, showPreview, previewSize, previewY);
         if (CodexKnowledgeHelper.revealsBehaviorAndWeakness(state)) {
-            curY = drawWrappedLine(g, "Behavior & Weakness:", x + 10, curY, lineW, COL_TEXT_PRIMARY, bottomLimit);
+            curY = drawWrappedLine(g, "Behavior & Weakness:", x + 10, curY, lineW, COL_TEXT_PRIMARY, topClip, bottomLimit);
             String weaknessStr = com.ember.duality.codex.CodexWeaknessResolver.getWeakness(id);
             int subW = textWidthForRow(curY, w, showPreview, previewSize, previewY) - 4;
-            curY = drawWrappedLine(g, weaknessStr, x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, bottomLimit);
+            curY = drawWrappedLine(g, weaknessStr, x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, topClip, bottomLimit);
             curY += 5;
         } else {
-            curY = drawWrappedLine(g, "• Behavior: ??? (50 Kills)",
-                    x + 10, curY, lineW, COL_TEXT_MUTED, bottomLimit);
+            curY = drawWrappedLine(g, "• Behavior: ??? (5 Kills)",
+                    x + 10, curY, lineW, COL_TEXT_MUTED, topClip, bottomLimit);
             curY += 5;
         }
 
         // Abilities & Lore
         lineW = textWidthForRow(curY, w, showPreview, previewSize, previewY);
         if (CodexKnowledgeHelper.revealsAbilitiesAndLore(state)) {
-            curY = drawWrappedLine(g, "Special Abilities & Lore:", x + 10, curY, lineW, COL_TEXT_PRIMARY, bottomLimit);
+            curY = drawWrappedLine(g, "Special Abilities & Lore:", x + 10, curY, lineW, COL_TEXT_PRIMARY, topClip, bottomLimit);
             String lore = def.getDescriptionKey() != null && !def.getDescriptionKey().isBlank()
                     ? def.getDescriptionKey()
                     : "Touched by Duality force. Tracked in World Memory.";
             int subW = textWidthForRow(curY, w, showPreview, previewSize, previewY) - 4;
-            drawWrappedLine(g, "• " + lore, x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, bottomLimit);
+            drawWrappedLine(g, "• " + lore, x + 14, curY, Math.max(40, subW), COL_TEXT_SECONDARY, topClip, bottomLimit);
         } else {
-            drawWrappedLine(g, "• Abilities & Lore: ??? (Requires 200 Kills)",
-                    x + 10, curY, lineW, COL_TEXT_MUTED, bottomLimit);
+            drawWrappedLine(g, "• Abilities & Lore: ??? (Requires 10 Kills)",
+                    x + 10, curY, lineW, COL_TEXT_MUTED, topClip, bottomLimit);
         }
     }
 
@@ -447,11 +449,17 @@ public class CodexScreen extends Screen {
     }
 
     private int drawWrappedLine(GuiGraphics g, String text, int x, int y, int maxWidth, int color, int bottomLimit) {
+        return drawWrappedLine(g, text, x, y, maxWidth, color, Integer.MIN_VALUE, bottomLimit);
+    }
+
+    private int drawWrappedLine(GuiGraphics g, String text, int x, int y, int maxWidth, int color, int topLimit, int bottomLimit) {
         if (text == null || text.isEmpty() || y >= bottomLimit) return y;
         List<FormattedCharSequence> lines = font.split(Component.literal(text), Math.max(40, maxWidth));
         for (FormattedCharSequence line : lines) {
             if (y + font.lineHeight > bottomLimit) break;
-            g.drawString(font, line, x, y, color, false);
+            if (y >= topLimit) {
+                g.drawString(font, line, x, y, color, false);
+            }
             y += 10;
         }
         return y;
@@ -788,6 +796,13 @@ public class CodexScreen extends Screen {
         int guiHeight = Math.min(height - 40, 260);
         int left = (width - guiWidth) / 2;
         int top = (height - guiHeight) / 2;
+
+        // Top-right close button click
+        if (button == 0 && mouseX >= left + guiWidth - 20 && mouseX <= left + guiWidth - 6
+                && mouseY >= top + 4 && mouseY <= top + 18) {
+            this.onClose();
+            return true;
+        }
 
         // Check Tab clicks
         int tabWidth = (guiWidth - 28) / CATEGORIES.length;

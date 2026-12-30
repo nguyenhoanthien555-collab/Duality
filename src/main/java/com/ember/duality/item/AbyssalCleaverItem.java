@@ -186,7 +186,7 @@ public class AbyssalCleaverItem extends SwordItem {
             if (delta.scale(1.0 / dist).dot(look) < 0.55D) continue;
 
             DualityDamageTypes.through(target,
-                    level.damageSources().indirectMagic(target, player), SUNDER_WAVE_DAMAGE);
+                    level.damageSources().indirectMagic(null, player), SUNDER_WAVE_DAMAGE);
             if (target.isAlive()) {
                 target.getPersistentData().putLong(KEY_SHRED, now + SUNDER_SHRED_TICKS);
                 target.getPersistentData().putFloat(KEY_SHRED_MULT, SUNDER_SHRED_AMPLIFY);
@@ -237,6 +237,7 @@ public class AbyssalCleaverItem extends SwordItem {
         // window, so the value being overwritten is always one that has already expired.
         WeaponStacks.stamp(player, KEY_COOLDOWN, now);
         target.getPersistentData().putLong(KEY_SHRED, now + SHRED_DURATION);
+        target.getPersistentData().remove(KEY_SHRED_MULT);
 
         spawnShredVfx(player.serverLevel(), target);
         player.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),

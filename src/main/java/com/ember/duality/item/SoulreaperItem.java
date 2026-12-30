@@ -153,7 +153,7 @@ public class SoulreaperItem extends SwordItem {
                 }
             } else {
                 DualityDamageTypes.through(target,
-                        level.damageSources().indirectMagic(target, player), HARVEST_ARC_DAMAGE);
+                        level.damageSources().indirectMagic(null, player), HARVEST_ARC_DAMAGE);
                 if (target.isAlive() && isExecutable(stack, target)) {
                     if (tryExecute(player, target, currentSouls)) {
                         harvested++;
@@ -309,9 +309,19 @@ public class SoulreaperItem extends SwordItem {
 
         @Override
         public void kill() {
-            // Totem safety: route targets holding a Totem of Undying through lethal vanilla damage
-            // so Totem death protection fires instead of being bypassed by setHealth(0).
+            // Route Totem holders through lethal vanilla damage so death protection triggers.
             if (holdsTotem(target)) {
+                float lethal = target.getMaxHealth() + target.getAbsorptionAmount() + 20.0f;
+                DualityDamageTypes.through(target, player.damageSources().playerAttack(player), lethal);
+                if (target.isAlive()) {
+                    target.getPersistentData().remove(KEY_EXECUTED);
+                } else {
+                    player.heal(SOUL_HEAL);
+                }
+                return;
+            }
+            // Route PvP Players and Bosses through lethal damage so LivingHurtEvent defenses and phase gates hold.
+            if (target instanceof Player || com.ember.duality.boss.BossAPI.isBoss(target)) {
                 float lethal = target.getMaxHealth() + target.getAbsorptionAmount() + 20.0f;
                 DualityDamageTypes.through(target, player.damageSources().playerAttack(player), lethal);
                 if (target.isAlive()) {

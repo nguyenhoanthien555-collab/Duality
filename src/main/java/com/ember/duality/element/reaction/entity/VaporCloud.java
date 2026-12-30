@@ -54,8 +54,8 @@ public class VaporCloud extends Entity {
     public static final int LIFETIME_TICKS = 40;
     /** Ticks between cloud pulses: the periodic states' one-per-second cadence floor. */
     public static final int TICK_INTERVAL_TICKS = 20;
-    /** Damage per pulse: 0.0 (thin obscuring steam cloud; Steam's damage is in its direct multiplier burst). */
-    public static final float TICK_DAMAGE = 0.0f;
+    /** Damage per pulse: mild scalding steam tick paired with Steam's amplifying multiplier burst. */
+    public static final float TICK_DAMAGE = 1.0f;
     /** Pulse reach. Wider than a puddle: a cloud hangs, a pool sits. */
     public static final double CLOUD_RADIUS = 2.5;
     /**
@@ -63,12 +63,8 @@ public class VaporCloud extends Entity {
      * the three nearest victims rather than over however many happen to be standing in it.
      */
     public static final int CLOUD_TARGETS = ReactionSplash.DEFAULT_MAX_TARGETS;
-    /**
-     * The visual echo of the radius: the 2026-09-15 global tone-down shrank the coded shells and
-     * these puffs to match, while the damage radius stayed honest. The renderer and the puff
-     * spread both read this, so the drawn bank and its billow can never drift apart.
-     */
-    public static final float VISUAL_RADIUS_SCALE = 0.6f;
+    /** Honest 1:1 visual-to-hitbox ratio so standing outside the drawn cloud is genuinely safe. */
+    public static final float VISUAL_RADIUS_SCALE = 1.0f;
 
     // 2026-09-14 global tone-down (owner's verdict: "quá chói, chiếm diện tích quá"): the puffs
     // billow at half the old cadence and the pulse throws half the particles over a third less

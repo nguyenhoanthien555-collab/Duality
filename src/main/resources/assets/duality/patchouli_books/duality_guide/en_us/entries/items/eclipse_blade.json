@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.1.0$(), the blade uses a streamlined $(l)2-button Sword-Qi$() moveset: $(o)LMB 4-hit combo$() and $(o)Hold RMB$() to charge and unleash traveling horizontal Sword-Qi waves across 3 tiers."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.3.0$(), the blade uses a streamlined $(l)2-button Sword-Qi$() moveset: $(o)LMB 4-hit combo$() and $(o)Hold RMB$() to charge and unleash traveling horizontal Sword-Qi waves across 3 tiers."
     },
     {
       "type": "patchouli:crafting",
@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Sword-Qi Controls (2 Buttons)",
-      "text": "$(li)$(l)LMB x4$(): Melee combo building $(o)Nội Công$() (1 full cycle = +1 Stack, max 3).$(li)$(l)Hold RMB$(): Self-charges straight from $(o)0 → 1 → 2 → 3 Stacks$() without needing prior hits! Each stack already built with LMB charges twice as fast ($(o)0.30s$() vs $(o)0.60s$()).$(br2)Releasing spends only the released tier's stacks with matching cooldown: $(o)1.0s / 2.5s / 6.0s$() (Stage III: $(o)0.8s / 2.0s / 5.0s$())."
+      "text": "$(li)$(l)LMB x4$(): Melee combo building $(o)Inner Qi$() (1 full cycle = +1 Stack, max 3).$(li)$(l)Hold RMB$(): Self-charges straight from $(o)0 → 1 → 2 → 3 Stacks$() without needing prior hits! Each stack already built with LMB charges twice as fast ($(o)0.30s$() vs $(o)0.60s$()).$(br2)Releasing spends only the released tier's stacks with matching cooldown: $(o)1.0s / 2.5s / 6.0s$() (Stage III: $(o)0.8s / 2.0s / 5.0s$())."
     },
     {
       "type": "patchouli:text",
@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Forge Stages (JEI Visible)",
-      "text": "All 6 Eclipse Blade crafting upgrades are fully visible in $(l)JEI$() (search $(o)Eclipse$() or inspect the Crafting Table recipes):$(br2)$(li)$(6)Stage II Solar$(): Solar Scorch (-20% armor + DoT), Tier 3 heals & cleanses.$(li)$(5)Stage II Lunar$(): Lifesteal & Execute (+35% vs <40% HP).$(li)$(d)Stage III Absolute$(): Both gifts, Unbreakable, +15% Crit, Aegis Save, and Tier 3 $(l)Song Ảnh$() trailing wave (+35%)."
+      "text": "All 6 Eclipse Blade crafting upgrades are fully visible in $(l)JEI$() (search $(o)Eclipse$() or inspect the Crafting Table recipes):$(br2)$(li)$(6)Stage II Solar$(): Solar Scorch (-20% armor + DoT), Tier 3 heals & cleanses.$(li)$(5)Stage II Lunar$(): Lifesteal & Execute (+35% vs <40% HP).$(li)$(d)Stage III Absolute$(): Both gifts, Unbreakable, +15% Crit, Aegis Save, and Tier 3 $(l)Twin Echo$() trailing wave (+35%)."
     },
     {
       "type": "patchouli:text",

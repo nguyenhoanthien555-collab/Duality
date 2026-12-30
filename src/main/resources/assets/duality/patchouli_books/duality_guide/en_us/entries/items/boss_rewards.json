@@ -46,7 +46,7 @@
     {
       "type": "patchouli:text",
       "title": "Warden Dragon Rewards",
-      "text": "The $(d)Warden Dragon$() adds three exclusive Sovereign drops in $(6)v3.0.0$():$(br2)$(li)$(d)Sovereign Echo Heart$() — Mythic core for Eclipse Stage III & Aethernox Stage III.$(li)$(d)Sovereign Scale$() — Forges Awakened Tridents, Faction ascensions, and the Eclipse Whetstone.$(li)$(d)Sovereign Resonance Relic$() — First-kill relic: $(o)+12%$() Universal Damage, $(o)-25%$() Sonic & Boss damage taken, and a knockback + $(o)+8 Absorption$() ward below 40% HP."
+      "text": "The $(d)Warden Dragon$() adds three exclusive Sovereign drops in $(6)v3.3.0$():$(br2)$(li)$(d)Sovereign Echo Heart$() — Mythic core for Eclipse Stage III & Aethernox Stage III.$(li)$(d)Sovereign Scale$() — Forges Awakened Tridents, Faction ascensions, and the Eclipse Whetstone.$(li)$(d)Sovereign Resonance Relic$() — First-kill relic: $(o)+12%$() Universal Damage, $(o)-25%$() Sonic & Boss damage taken, and a knockback + $(o)+8 Absorption$() ward below 40% HP."
     },
     {
       "type": "patchouli:text",

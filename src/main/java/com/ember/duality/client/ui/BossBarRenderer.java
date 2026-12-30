@@ -4,6 +4,7 @@ import com.ember.duality.Duality;
 import com.ember.duality.boss.BossContext;
 import com.ember.duality.boss.BossProfile;
 import com.ember.duality.client.ClientRenderContext;
+import com.ember.duality.registry.DualityConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -105,15 +106,18 @@ public final class BossBarRenderer {
         if (currentBoss == null) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) return;
+        if (mc.options.hideGui || mc.screen != null) return;
         if (mc.level == null) return;
         long tick = mc.level.getGameTime();
         GuiGraphics g = event.getGuiGraphics();
         int w = mc.getWindow().getGuiScaledWidth();
         int y = 35;
 
-        // Smooth HP interpolation
-        displayHp += (displayMaxHp - displayHp) * HP_LERP;
+        // Smooth HP interpolation driven by config
+        float lerpSpeed = (DualityConfig.bossHpLerpSpeed != null && DualityConfig.COMMON_SPEC.isLoaded())
+                ? (float) Math.max(0.01, Math.min(1.0, DualityConfig.bossHpLerpSpeed.get()))
+                : HP_LERP;
+        displayHp += (displayMaxHp - displayHp) * lerpSpeed;
         flashAlpha = Math.max(0, flashAlpha - FLASH_DECAY);
 
         BossProfile profile = currentBoss.getProfile();

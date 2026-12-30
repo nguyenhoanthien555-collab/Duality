@@ -26,9 +26,9 @@ public final class PlayerSkillState {
     private ResourceLocation activeSkillId = null;
     private int castTicks = 0;
     private int chargeTicks = 0;
-    private double currentMana = 160.0;
-    private double maxMana = 160.0;
-    private double manaRegenPerTick = 0.3; // 6.0 mana per sec
+    private double currentMana = 220.0;
+    private double maxMana = 220.0;
+    private double manaRegenPerTick = 0.45; // 9.0 mana per sec
     private int manaRegenBoostTicks = 0;
     private int manaRegenBoostCooldownTicks = 0;
     @Deprecated

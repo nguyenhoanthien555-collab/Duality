@@ -128,16 +128,28 @@ public final class WaterTridentAspectBehavior implements TridentAspectBehavior {
 
         if (!target.isAlive() || target.isDeadOrDying()) return;
 
-        // Drowning pressure at 3+.
+        // Drowning pressure at 3+, attributed to strongest online owner when present.
         if (stacks >= SOAK_DOT_THRESHOLD) {
-            DualityDamageTypes.through(target, target.damageSources().magic(),
+            net.minecraft.world.damagesource.DamageSource src = target.damageSources().magic();
+            if (level.getServer() != null) {
+                for (UUID ownerId : owners) {
+                    ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
+                    if (owner != null) {
+                        src = target.damageSources().indirectMagic(null, owner);
+                        break;
+                    }
+                }
+            }
+            DualityDamageTypes.through(target, src,
                     SOAK_DOT_BASE * (1.0f + stacks / 10.0f));
             level.sendParticles(ParticleTypes.BUBBLE, target.getX(), target.getEyeY(), target.getZ(),
                     4, 0.2, 0.3, 0.2, 0.02);
         }
 
-        // Slippery at 5+: the mainhand slips, offhand and armour never do.
-        if (stacks >= SOAK_SLIPPERY_THRESHOLD && level.random.nextFloat() < SLIPPERY_CHANCE_PER_SECOND) {
+        // Slippery at 5+: the mainhand slips on mobs only (never grief-drops player weapons in PvP).
+        if (stacks >= SOAK_SLIPPERY_THRESHOLD
+                && !(target instanceof net.minecraft.world.entity.player.Player)
+                && level.random.nextFloat() < SLIPPERY_CHANCE_PER_SECOND) {
             slipMainhand(level, target);
         }
     }

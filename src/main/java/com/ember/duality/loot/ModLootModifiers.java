@@ -22,6 +22,9 @@ public class ModLootModifiers {
     public static final RegistryObject<Codec<AddOneOfModifier>> ADD_ONE_OF =
             LOOT_MODIFIERS.register("add_one_of", () -> AddOneOfModifier.CODEC);
 
+    public static final RegistryObject<Codec<AddRegionalChestLootModifier>> ADD_REGIONAL_CHEST_LOOT =
+            LOOT_MODIFIERS.register("add_regional_chest_loot", () -> AddRegionalChestLootModifier.CODEC);
+
     public static void register(IEventBus eventBus) {
         LOOT_MODIFIERS.register(eventBus);
     }

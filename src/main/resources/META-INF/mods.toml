@@ -7,6 +7,8 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 logoFile="duality.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/duality"
+issueTrackerURL="https://github.com/nguyenhoanthien555-collab/Duality/issues"
 authors="${mod_authors}"
 credits="Created by ember"
 
@@ -38,20 +40,9 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="geckolib"
 mandatory=true
-versionRange="[4.8.4,5)"
+versionRange="[4.4,5)"
 ordering="NONE"
 side="BOTH"
-
-# Player Animator (kosmx) — plays keyframe body animations for saber special moves. Client-only:
-# animations are client assets rendered on the player; the server only triggers them over the network.
-# OPTIONAL for now: the body-animation code is not wired yet, so duality must boot without it.
-# Range is deliberately loose so the 1.0.2-rc1 build (which sorts BELOW "1.0.2") still satisfies it.
-[[dependencies.${mod_id}]]
-modId="playeranimator"
-mandatory=false
-versionRange="[1.0.0,)"
-ordering="NONE"
-side="CLIENT"
 
 [[dependencies.${mod_id}]]
 modId="patchouli"

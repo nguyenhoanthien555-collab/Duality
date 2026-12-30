@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Outside Every Element",
-      "text": "The $(l)Zero Sabers$() are ultra-rare $(6)v3.0.0$() relics hidden in $(l)Ancient City$() chests. They stand completely outside the nine-element and alignment systems — pure, crisp, non-elemental physical blades with zero affinities, zero reactions and zero cast bars.$(br2)$(li)$(a)Z Saber$() — $(o)9.0$() Attack Damage, $(o)2.4$() speed, $(o)15%$() physical armor bypass.$(li)$(5)ZX Saber$() — $(o)13.0$() Attack Damage, $(o)2.6$() speed, $(o)15%$() armor bypass, $(o)1.2x$() critical hit damage."
+      "text": "The $(l)Zero Sabers$() are ultra-rare $(6)v3.3.0$() relics hidden in $(l)Ancient City$() chests. They stand completely outside the nine-element and alignment systems — pure, crisp, non-elemental physical blades with zero affinities, zero reactions and zero cast bars.$(br2)$(li)$(a)Z Saber$() — $(o)9.0$() Attack Damage, $(o)2.4$() speed, $(o)15%$() physical armor bypass.$(li)$(5)ZX Saber$() — $(o)13.0$() Attack Damage, $(o)2.6$() speed, $(o)15%$() armor bypass, $(o)1.2x$() critical hit damage."
     },
     {
       "type": "patchouli:text",

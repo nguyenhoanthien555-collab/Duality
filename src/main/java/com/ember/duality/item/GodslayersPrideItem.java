@@ -199,6 +199,9 @@ public class GodslayersPrideItem extends SwordItem implements GeoItem {
             if (target.isAlive() && pierceDmg > 0.0f) {
                 DualityDamageTypes.strike(target, player, pierceDmg);
             }
+            if (target instanceof com.ember.duality.wardendragon.WardenDragonEntity dragon && target.isAlive()) {
+                dragon.applySonicPoiseDamage(35.0F, player);
+            }
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
                     com.ember.duality.registry.ModSounds.GODSLAYER_HIT.get(),
                     SoundSource.PLAYERS, 0.7f, 1.0f);
@@ -341,7 +344,10 @@ public class GodslayersPrideItem extends SwordItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Static 3D GeoItem driven by vanilla swings + coded 3D slash wave VFX.
+        controllers.add(new software.bernie.geckolib.core.animation.AnimationController<>(this, "main", 2, state -> {
+            state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop("idle"));
+            return software.bernie.geckolib.core.object.PlayState.CONTINUE;
+        }));
     }
 
     @Override

@@ -202,6 +202,7 @@ class LootModifierProviderParityTest {
                 case "AddItemModifier" -> "duality:add_item";
                 case "AddOneOfModifier" -> "duality:add_one_of";
                 case "AddElementCharmsModifier" -> "duality:add_element_charms";
+                case "AddRegionalChestLootModifier" -> "duality:add_regional_chest_loot";
                 default -> declared.type();
             };
             if (!shippedType.equals(expectedType)) {

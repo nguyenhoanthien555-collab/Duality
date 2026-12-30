@@ -55,6 +55,7 @@ public final class MobRarityEvents {
         }
 
         MobRarity rarity = rollRarity(entity, event.getSpawnType());
+        if (rarity == null) return;
         MobRarityManager.setRarity(entity, rarity);
         MobRarityApplier.apply(entity, rarity);
 
@@ -121,6 +122,8 @@ public final class MobRarityEvents {
     private static boolean isEligible(LivingEntity entity) {
         if (entity instanceof Player) return false;
         if (!(entity instanceof Enemy)) return false;
+        var entityKey = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        if (entityKey != null && entityKey.getNamespace().equals("cataclysm")) return false;
         for (Class<?> bossType : BOSS_TYPES) {
             if (bossType.isInstance(entity)) return false;
         }
@@ -167,10 +170,10 @@ public final class MobRarityEvents {
         // Warden is always Epic
         if (entity instanceof Warden) return MobRarity.EPIC;
 
-        // Cataclysm bosses: always Legendary, 2% Godlike
+        // Never inflate external Cataclysm bosses with 2.5x-6x Duality rarity multipliers.
         var entityKey = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
         if (entityKey != null && entityKey.getNamespace().equals("cataclysm")) {
-            return entity.getRandom().nextFloat() < 0.02f ? MobRarity.GODLIKE : MobRarity.LEGENDARY;
+            return null;
         }
 
         MobRarityRollCalculator.Weights base = new MobRarityRollCalculator.Weights(

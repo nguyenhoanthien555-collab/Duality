@@ -1,10 +1,10 @@
 # Current Task
 
-**Status:** COMPLETE (2026-12-31 00:31 +07:00)
-**Task:** Redesigned all 9 Ritual VFX into completely distinct 3D monuments (`SigilRitualVfxRenderer.java`, zero shared vertical-tube/flat-ring template) and remastered all 11 apocalyptic Ritual SFX (`generate_ritual_aaa_sfx.py`, `sounds.json`, `SpellAudioLibrary.java`) with zero Ogg clipping (`-0.35` to `-1.96 dBFS`). Fixed nested `Types extends RenderType` protected-access compile errors.
-**Build:** `build/libs/duality-3.2.0.jar` (`20,319,549` bytes, 2026-12-31 00:30:06 +07:00)
-**Tests:** JUnit **`277` suites / `2,066` tests (`2,047` passed, `19` skipped, `0` failures, `0` errors)** (`BUILD SUCCESSFUL in 2m 16s`). Live game run skipped per user request ("tạm thời không cần run game, code xong là ok").
-**Remaining Optional Follow-Ups:**
-- Live in-game visual verification (`v40_*`) of all 9 new Ritual VFX monuments when ready to launch game.
+**Status:** COMPLETE (2026-12-31 02:24 +07:00)
+**Task:** Completed **Duality v3.3.0** — full brutal-audit overhaul (`BRUTAL_MOD_AUDIT_v3_2_0.md`) across distribution/logo/HUD/Codex/magic/reactions/weapons/bosses/world/Better Combat/Patchouli **plus** universal region-aware chest loot (`AddRegionalChestLootModifier`, `51` GLMs) and gentle bumps across 23 existing material/artifact/relic chest modifiers (all hard locks untouched).
+**Build:** `build/libs/duality-3.3.0.jar` (`20,202,891` bytes, `3,244` entries, `duality.png` present, `0` `.pre_*`, `0` `gametest/`, `21` `weapon_attributes/*.json`, `51` `loot_modifiers/*.json`)
+**Tests:** JUnit **`278` suites / `2,069` tests (`2,050` passed, `19` skipped, `0` failures, `0` errors)**. Live game run skipped per user request ("tạm thời không cần run game, code xong là ok").
+**Reminder / Optional Follow-Ups:**
+- Flip CurseForge web dashboard `Environment` from `Client` to `Both` when uploading `duality-3.3.0.jar`.
+- Live in-game visual verification (`v40_*`) of v3.3.0 HUD/Codex/Ritual VFX monuments when ready to launch Minecraft.
 - Blender Phase 0B decimation (~30k tris) for Warden Dragon when Blender is installed.
-- Optional alternate recipes (`vanilla diamond -> reinforced_diamond`, `gilded -> celestial`) and per-trophy 3D texture switching on `godslayers_pride`.

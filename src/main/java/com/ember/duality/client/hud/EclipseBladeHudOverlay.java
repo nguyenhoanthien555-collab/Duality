@@ -43,7 +43,7 @@ public final class EclipseBladeHudOverlay {
         if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return;
+        if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
 
         ItemStack held = mc.player.getMainHandItem();
         if (!(held.getItem() instanceof EclipseBladeItem)) return;
@@ -64,7 +64,7 @@ public final class EclipseBladeHudOverlay {
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
         int cx = sw / 2;
-        int baseY = sh / 2 + 12;
+        int baseY = sh / 2 + 24;
 
         int stage = LegendaryStage.of(held);
         boolean isSolar = stage == LegendaryStage.STAGE_ADVANCED && LegendaryStage.isHolyBranch(held);

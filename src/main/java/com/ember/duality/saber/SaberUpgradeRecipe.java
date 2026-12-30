@@ -49,6 +49,30 @@ public final class SaberUpgradeRecipe extends CustomRecipe {
     }
 
     @Override
+    public boolean isSpecial() {
+        return false;
+    }
+
+    @Override
+    public net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> list =
+                net.minecraft.core.NonNullList.create();
+        ItemStack zSample = new ItemStack(com.ember.duality.registry.ModItems.SECRET_SABER.get());
+        SaberTier.GREEN.applyTo(zSample);
+        list.add(net.minecraft.world.item.crafting.Ingredient.of(zSample));
+        list.add(net.minecraft.world.item.crafting.Ingredient.of(Items.ECHO_SHARD));
+        list.add(net.minecraft.world.item.crafting.Ingredient.of(Items.NETHERITE_INGOT));
+        return list;
+    }
+
+    @Override
+    public ItemStack getResultItem(RegistryAccess registryAccess) {
+        ItemStack zx = new ItemStack(com.ember.duality.registry.ModItems.SECRET_SABER.get());
+        SaberTier.BLACK.applyTo(zx);
+        return zx;
+    }
+
+    @Override
     public RecipeSerializer<?> getSerializer() {
         return ModRecipeSerializers.SABER_UPGRADE.get();
     }

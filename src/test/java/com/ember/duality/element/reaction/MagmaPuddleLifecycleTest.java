@@ -207,7 +207,7 @@ class MagmaPuddleLifecycleTest {
     @Test
     @DisplayName("(7) Each pulse is one capped Fire splash (0.5f); no damage exists anywhere else")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(0.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays at 0.5");
+        assertEquals(1.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage tuned to 1.5");
         assertEquals(2.0, constDouble("PUDDLE_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(puddle, "\\bhurt\\s*\\("),

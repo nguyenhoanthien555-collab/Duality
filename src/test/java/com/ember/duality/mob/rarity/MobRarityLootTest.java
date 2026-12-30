@@ -112,7 +112,7 @@ class MobRarityLootTest {
         assertTrue(src.contains("ModItems.KINDLED_WICK"), "Uncommon drops the low-tier relics");
         assertTrue(src.contains("ModItems.LIGHTNING_ORB") && src.contains("ModItems.FROST_CRYSTAL"),
                 "the orphaned Legendary artifacts are wired into a pool");
-        assertTrue(src.contains("ModItems.COLOSSUS"), "the orphaned Godlike relic is wired into a pool");
+        assertTrue(src.contains("ModItems.EQUINOX_CROWN"), "Godlike drops apex non-capstone relics");
     }
 
     @Test

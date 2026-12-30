@@ -5,7 +5,9 @@ import com.ember.duality.vfx.VFXProfile;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
+import java.lang.ref.WeakReference;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Places temporary dynamic light sources attached to entities.
@@ -23,8 +25,8 @@ import java.util.*;
  */
 public final class DynamicLightRenderer {
 
-    /** Active light sources: profile ID → light state. */
-    private static final Map<String, LightState> lights = new LinkedHashMap<>();
+    /** Active light sources: profile ID -> light state (WeakReference prevents entity retention leaks). */
+    private static final Map<String, LightState> lights = new ConcurrentHashMap<>();
 
     private DynamicLightRenderer() {}
 
@@ -37,7 +39,7 @@ public final class DynamicLightRenderer {
 
         int lightLevel = resolveLightLevel(profile.getLightPreset());
         lights.put(profile.getId().toString(),
-                new LightState(profile, context, entity, lightLevel, System.currentTimeMillis()));
+                new LightState(profile, new WeakReference<>(entity), lightLevel, System.currentTimeMillis()));
 
         // Attempt light placement
         applyLight(entity, lightLevel);
@@ -47,8 +49,13 @@ public final class DynamicLightRenderer {
     public static void remove(String profileId) {
         LightState ls = lights.remove(profileId);
         if (ls != null) {
-            removeLight(ls.entity);
+            LivingEntity entity = ls.entityRef.get();
+            if (entity != null) removeLight(entity);
         }
+    }
+
+    public static void clear() {
+        lights.clear();
     }
 
     // ===== LIGHT APPLICATION =====
@@ -56,6 +63,7 @@ public final class DynamicLightRenderer {
     private static void applyLight(LivingEntity entity, int level) {
         // Dynamic light applied via particles and block light hints.
         // Full dynamic lighting requires mod support (OptiFine, Embeddium, etc.).
+        if (entity.isRemoved()) return;
         Level world = entity.level();
         // Visual-only: glow particles provide the light impression
     }
@@ -66,13 +74,18 @@ public final class DynamicLightRenderer {
 
     // ===== TICK (cleanup) =====
 
-    /** Update light positions and remove expired lights. */
+    /** Update light positions and remove expired or discarded lights. */
     public static void tick() {
         long now = System.currentTimeMillis();
         List<String> expired = new ArrayList<>();
 
         for (Map.Entry<String, LightState> entry : lights.entrySet()) {
             LightState ls = entry.getValue();
+            LivingEntity entity = ls.entityRef.get();
+            if (entity == null || entity.isRemoved()) {
+                expired.add(entry.getKey());
+                continue;
+            }
 
             if (!ls.profile.isPersistent()) {
                 int durationMs = ls.profile.getDurationTicks() * 50;
@@ -82,8 +95,7 @@ public final class DynamicLightRenderer {
                 }
             }
 
-            // Re-apply light if entity moved
-            applyLight(ls.entity, ls.level);
+            applyLight(entity, ls.level);
         }
 
         for (String key : expired) remove(key);
@@ -112,13 +124,12 @@ public final class DynamicLightRenderer {
 
     private static class LightState {
         final VFXProfile profile;
-        final VFXContext context;
-        final LivingEntity entity;
+        final WeakReference<LivingEntity> entityRef;
         final int level;
         final long startedAt;
 
-        LightState(VFXProfile p, VFXContext c, LivingEntity e, int l, long st) {
-            this.profile = p; this.context = c; this.entity = e;
+        LightState(VFXProfile p, WeakReference<LivingEntity> e, int l, long st) {
+            this.profile = p; this.entityRef = e;
             this.level = l; this.startedAt = st;
         }
     }

@@ -172,7 +172,7 @@ public class StormchainItem extends SwordItem {
 
     public StormchainItem() {
         super(Tiers.DIAMOND, 4, -2.15F, new Item.Properties()
-                .stacksTo(1).rarity(Rarity.EPIC));
+                .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
     @Override

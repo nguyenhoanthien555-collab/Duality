@@ -63,15 +63,11 @@ public class FrostSpore extends Entity {
     /** Ticks between damage pulses: the periodic states' one-per-second cadence floor. */
     public static final int TICK_INTERVAL_TICKS = 20;
     /** Damage per pulse. {@link ReactionSplash} scales it per victim through resistance and falloff. */
-    public static final float TICK_DAMAGE = 0.5f;
+    public static final float TICK_DAMAGE = 1.25f;
     /** Pulse reach. A creeping patch, wider than the puddle it shares a shape with. */
     public static final double SPORE_RADIUS = 2.5;
-    /**
-     * The visual echo of the radius: the 2026-09-15 global tone-down shrank the coded crust and
-     * this rim to match, while the damage radius stayed honest. The renderer and the rim
-     * particles both read this, so the drawn crust and its snowflakes can never drift apart.
-     */
-    public static final float VISUAL_RADIUS_SCALE = 0.6f;
+    /** Honest 1:1 visual-to-hitbox ratio so standing outside the drawn ring is genuinely safe. */
+    public static final float VISUAL_RADIUS_SCALE = 1.0f;
     /**
      * Bodies one pulse may reach. The shared reaction cap, so a patch in a mob farm pays out over
      * the three nearest victims rather than over however many happen to be standing in it.

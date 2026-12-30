@@ -117,7 +117,7 @@ public final class SkillFieldManager {
             // Each level ticks its own fields, so a field never pulses twice on a multi-dimension server.
             if (field.level() != serverLevel) continue;
 
-            if (now >= field.endTick() || field.caster().isRemoved() || !field.caster().isAlive()) {
+            if (field.caster().isRemoved() || !field.caster().isAlive()) {
                 if (expired == null) expired = new ArrayList<>();
                 expired.add(field);
                 continue;
@@ -125,6 +125,11 @@ public final class SkillFieldManager {
 
             if (field.isPulseTick(now)) {
                 pulse(field, now);
+            }
+
+            if (now >= field.endTick()) {
+                if (expired == null) expired = new ArrayList<>();
+                expired.add(field);
             }
         }
 
@@ -212,7 +217,7 @@ public final class SkillFieldManager {
     }
 
     /** Points traced around the field edge each pulse. Sparse: this marks the ground, it does not fill it. */
-    private static final int BOUNDARY_POINTS = 6;
+    private static final int BOUNDARY_POINTS = 18;
 
     @SubscribeEvent
     public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {

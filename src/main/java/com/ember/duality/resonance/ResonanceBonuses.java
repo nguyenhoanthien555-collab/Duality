@@ -174,16 +174,19 @@ public final class ResonanceBonuses {
                 addAttr(player, Attributes.KNOCKBACK_RESISTANCE, "frostbound", KB_ID, 0.25);
             }
             case "blood_pact" -> {
-                addAttr(player, Attributes.ATTACK_DAMAGE, "blood_pact", DMG_ID, 0.12);
+                addAttr(player, Attributes.ATTACK_DAMAGE, "blood_pact", DMG_ID, 0.16);
                 addAttr(player, Attributes.MAX_HEALTH, "blood_pact", HP_ID, 4.0);
+                addAttr(player, Attributes.ATTACK_SPEED, "blood_pact", SPD_ID, 0.08);
             }
             case "chrono_weaver" -> {
                 addAttr(player, Attributes.ATTACK_DAMAGE, "chrono_weaver", DMG_ID, 0.10);
-                addAttr(player, Attributes.MOVEMENT_SPEED, "chrono_weaver", SPD_ID, 0.10);
+                addAttr(player, Attributes.MOVEMENT_SPEED, "chrono_weaver", SPD_ID, 0.14);
+                addAttr(player, Attributes.ATTACK_SPEED, "chrono_weaver", TUF_ID, 0.10);
             }
             case "sovereigns_echo" -> {
-                addAttr(player, Attributes.ATTACK_DAMAGE, "sovereigns_echo", DMG_ID, 0.15);
+                addAttr(player, Attributes.ATTACK_DAMAGE, "sovereigns_echo", DMG_ID, 0.18);
                 addAttr(player, Attributes.ARMOR, "sovereigns_echo", DEF_ID, 6.0);
+                addAttr(player, Attributes.ARMOR_TOUGHNESS, "sovereigns_echo", TUF_ID, 4.0);
                 addAttr(player, Attributes.MAX_HEALTH, "sovereigns_echo", HP_ID, 6.0);
                 addAttr(player, Attributes.KNOCKBACK_RESISTANCE, "sovereigns_echo", KB_ID, 0.40);
             }
@@ -249,14 +252,17 @@ public final class ResonanceBonuses {
             case "blood_pact" -> {
                 remAttr(player, Attributes.ATTACK_DAMAGE, "blood_pact", DMG_ID);
                 remAttr(player, Attributes.MAX_HEALTH, "blood_pact", HP_ID);
+                remAttr(player, Attributes.ATTACK_SPEED, "blood_pact", SPD_ID);
             }
             case "chrono_weaver" -> {
                 remAttr(player, Attributes.ATTACK_DAMAGE, "chrono_weaver", DMG_ID);
                 remAttr(player, Attributes.MOVEMENT_SPEED, "chrono_weaver", SPD_ID);
+                remAttr(player, Attributes.ATTACK_SPEED, "chrono_weaver", TUF_ID);
             }
             case "sovereigns_echo" -> {
                 remAttr(player, Attributes.ATTACK_DAMAGE, "sovereigns_echo", DMG_ID);
                 remAttr(player, Attributes.ARMOR, "sovereigns_echo", DEF_ID);
+                remAttr(player, Attributes.ARMOR_TOUGHNESS, "sovereigns_echo", TUF_ID);
                 remAttr(player, Attributes.MAX_HEALTH, "sovereigns_echo", HP_ID);
                 remAttr(player, Attributes.KNOCKBACK_RESISTANCE, "sovereigns_echo", KB_ID);
             }

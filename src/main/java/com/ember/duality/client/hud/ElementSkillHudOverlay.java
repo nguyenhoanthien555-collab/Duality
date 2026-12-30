@@ -1,6 +1,7 @@
 package com.ember.duality.client.hud;
 
 import com.ember.duality.Duality;
+import com.ember.duality.client.keybind.ModKeybinds;
 import com.ember.duality.element.ElementDefinition;
 import com.ember.duality.element.ElementRegistry;
 import com.ember.duality.element.debug.ElementProfiler;
@@ -154,7 +155,7 @@ public final class ElementSkillHudOverlay {
         if (!event.getOverlay().id().equals(VanillaGuiOverlay.HOTBAR.id())) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
 
         double maxMana = ClientSkillData.getMaxMana();
         float manaAlpha = maxMana > 0 ? fadeAlpha(ClientSkillData.getLastManaChangeMs()) : 0.0f;
@@ -187,7 +188,7 @@ public final class ElementSkillHudOverlay {
             int screenHeight = mc.getWindow().getGuiScaledHeight();
 
             int baseX = screenWidth / 2 - BAR_WIDTH / 2;
-            int baseY = screenHeight - 22 - 20;
+            int baseY = screenHeight - 58; // Clear above hearts, food, armor & air bars
 
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
@@ -209,6 +210,25 @@ public final class ElementSkillHudOverlay {
                     roundedRect(g, baseX, baseY, BAR_WIDTH, BAR_HEIGHT,
                             withAlpha(0xFFFFFFFF, flash * manaAlpha));
                 }
+
+                // Crisp numeric mana readout centered right above the bar
+                String manaText = ((int) Math.floor(ClientSkillData.getCurrentMana())) + "/" + ((int) Math.round(maxMana));
+                int tw = mc.font.width(manaText);
+                g.drawString(mc.font, manaText, screenWidth / 2 - tw / 2, baseY - 10,
+                        withAlpha(0xFFE6F4FF, manaAlpha * 0.92f), true);
+            }
+
+            if (isChanneling) {
+                // Center-screen cast bar below crosshair so players always read Ritual/Sigil timing
+                int cw = 92;
+                int cx = screenWidth / 2 - cw / 2;
+                int cy = screenHeight / 2 + 34;
+                S2CPlayerSkillStatePacket.SlotSync activeSlot = channelSlot == 0 ? slot0 : slot1;
+                int cColor = resolveElementColor(activeSlot.elementId());
+                roundedRect(g, cx - 1, cy - 1, cw + 2, 5, 0xCC0A0A12);
+                g.fill(cx, cy, cx + cw, cy + 3, 0x88000000);
+                int cFill = Math.max(1, Math.round(cw * Mth.clamp(channelProgress, 0.0f, 1.0f)));
+                g.fill(cx, cy, cx + cFill, cy + 3, cColor);
             }
 
             if (drawBadges) {
@@ -225,14 +245,22 @@ public final class ElementSkillHudOverlay {
                     badge0X = badge1X - BADGE_SIZE - BADGE_GAP;
                 }
 
-                renderCharmBadge(g, mc, badge0X, badgeY, "G", slot0, cd0,
+                String key0 = shortKeyLabel(ModKeybinds.KEY_CHARM_1.getTranslatedKeyMessage().getString(), "G");
+                String key1 = shortKeyLabel(ModKeybinds.KEY_CHARM_2.getTranslatedKeyMessage().getString(), "H");
+                renderCharmBadge(g, mc, badge0X, badgeY, key0, slot0, cd0,
                         channelSlot == 0 ? channelProgress : 0.0f, badgeAlpha);
-                renderCharmBadge(g, mc, badge1X, badgeY, "H", slot1, cd1,
+                renderCharmBadge(g, mc, badge1X, badgeY, key1, slot1, cd1,
                         channelSlot == 1 ? channelProgress : 0.0f, badgeAlpha);
             }
 
             RenderSystem.disableBlend();
         }
+    }
+
+    private static String shortKeyLabel(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String trimmed = raw.trim().toUpperCase(Locale.ROOT);
+        return trimmed.length() > 3 ? trimmed.substring(0, 3) : trimmed;
     }
 
     private static void renderCharmBadge(GuiGraphics g, Minecraft mc, int x, int y, String keyLabel,

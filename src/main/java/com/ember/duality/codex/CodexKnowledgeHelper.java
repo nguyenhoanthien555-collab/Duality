@@ -24,9 +24,9 @@ public final class CodexKnowledgeHelper {
     }
 
     public static CodexDiscoveryState getStateFromKills(int totalKills) {
-        if (totalKills >= 200) return CodexDiscoveryState.LEGENDARY;
-        if (totalKills >= 50) return CodexDiscoveryState.MASTERED;
-        if (totalKills >= 10) return CodexDiscoveryState.UNDERSTOOD;
+        if (totalKills >= 10) return CodexDiscoveryState.LEGENDARY;
+        if (totalKills >= 5) return CodexDiscoveryState.MASTERED;
+        if (totalKills >= 2) return CodexDiscoveryState.UNDERSTOOD;
         if (totalKills >= 1) return CodexDiscoveryState.DISCOVERED;
         return CodexDiscoveryState.UNKNOWN;
     }

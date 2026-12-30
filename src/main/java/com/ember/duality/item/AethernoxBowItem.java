@@ -1032,7 +1032,7 @@ public class AethernoxBowItem extends BowItem {
         if (amount <= 0f) return;
         afterTicks(target, delay, () -> {
             target.invulnerableTime = 0;
-            target.hurt(target.damageSources().indirectMagic(target, source), amount);
+            target.hurt(target.damageSources().indirectMagic(null, source), amount);
         });
     }
 
@@ -1164,6 +1164,29 @@ public class AethernoxBowItem extends BowItem {
         }
     }
 
+    @Override
+    public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
+        return repair.is(com.ember.duality.registry.ModItems.CELESTIAL_INGOT.get())
+                || repair.is(com.ember.duality.registry.ModItems.SOLAR_ESSENCE.get())
+                || super.isValidRepairItem(toRepair, repair);
+    }
+
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        if (enchantment == Enchantments.INFINITY_ARROWS) {
+            return false;
+        }
+        return super.canApplyAtEnchantingTable(stack, enchantment);
+    }
+
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        if (EnchantmentHelper.getEnchantments(book).containsKey(Enchantments.INFINITY_ARROWS)) {
+            return false;
+        }
+        return super.isBookEnchantable(stack, book);
+    }
+
     // ═══════════════════════════════════════════
     // TARGETING
     // ═══════════════════════════════════════════
@@ -1233,7 +1256,7 @@ public class AethernoxBowItem extends BowItem {
         // (eliminating the unconditional 128x128x128 AbstractArrow world scan for every player).
         if (!holding) return;
         for (LivingEntity marked : level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(40), e -> e.isAlive() && !(e instanceof Player))) {
+                player.getBoundingBox().inflate(20), e -> e.isAlive() && !(e instanceof Player))) {
             if (getMark(marked, player, MARK_LIGHT) > 0) {
                 level.sendParticles(ParticleTypes.END_ROD,
                         marked.getX(), marked.getY() + marked.getBbHeight() + 0.5, marked.getZ(),

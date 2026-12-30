@@ -1,6 +1,7 @@
 package com.ember.duality.client.ui;
 
 import com.ember.duality.Duality;
+import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.ui.UIContext;
 import com.ember.duality.ui.UIProfile;
 import net.minecraft.client.Minecraft;
@@ -57,8 +58,11 @@ public final class ToastRenderer {
     public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
 
-        // Dequeue to visible slots
-        while (visible.size() < MAX_VISIBLE && !queue.isEmpty()) {
+        // Dequeue to visible slots (respects config max_visible_toasts)
+        int maxVis = (DualityConfig.maxVisibleToasts != null && DualityConfig.COMMON_SPEC.isLoaded())
+                ? Math.max(1, Math.min(16, DualityConfig.maxVisibleToasts.get()))
+                : MAX_VISIBLE;
+        while (visible.size() < maxVis && !queue.isEmpty()) {
             ToastEntry next = queue.pollFirst();
             if (next != null) visible.add(next);
         }
@@ -89,7 +93,7 @@ public final class ToastRenderer {
         if (visible.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) return;
+        if (mc.options.hideGui || mc.screen != null) return;
         GuiGraphics g = event.getGuiGraphics();
         int w = mc.getWindow().getGuiScaledWidth();
         int startY = 40;
@@ -108,7 +112,8 @@ public final class ToastRenderer {
             g.fill(x, y, x + 190, y + TOAST_HEIGHT, (alpha << 24) | bgColor);
 
             int textAlpha = (int)(t.fadeAlpha * 255);
-            g.drawString(mc.font, t.message, x + 6, y + 8, (textAlpha << 24) | 0xFFFFFF);
+            String clipped = mc.font.plainSubstrByWidth(t.message, 178);
+            g.drawString(mc.font, clipped, x + 6, y + 8, (textAlpha << 24) | 0xFFFFFF);
         }
     }
 

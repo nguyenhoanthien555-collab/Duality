@@ -224,14 +224,14 @@ public final class ElementSkillCastManager {
     private static final float CHANNEL_BREAK_DAMAGE = 4.0f;
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity == null || entity.level().isClientSide()) return;
 
         ActiveCast cast = ACTIVE_CASTS.get(entity.getUUID());
         if (cast == null) return;
 
-        // Any damage at all forfeits a perfect channel, even damage too light to break it.
+        // Post-armor damage: tiny chip hits through strong armor never shatter a 4s Ritual!
         cast.disturbed().set(true);
 
         if (cast.skill().isInterruptible() && event.getAmount() > CHANNEL_BREAK_DAMAGE) {
@@ -272,6 +272,12 @@ public final class ElementSkillCastManager {
             // observe the caster as already free.
             com.ember.duality.element.skill.controller.PlayerSkillController.onChannelEnded(cast.caster());
             return;
+        }
+
+        if (cast.skill().getId().getPath().endsWith("_ritual") && now % 10 == 0) {
+            entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+                    14, 0, true, false, false));
         }
 
         emitChannelTell(cast, entity, now);

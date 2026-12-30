@@ -84,8 +84,6 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
             java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000102");
     private static final java.util.UUID LIGHTNING_SPEED_UUID =
             java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000103");
-    private static final java.util.UUID WIND_HASTE_UUID =
-            java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000104");
 
     private final TridentAspect aspect;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -116,6 +114,32 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
     @Override
     public int getMaxDamage(ItemStack stack) {
         return isAwakened(stack) ? AWAKENED_DURABILITY : BASE_DURABILITY;
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
+        return repair.is(net.minecraft.world.item.Items.PRISMARINE_SHARD)
+                || repair.is(com.ember.duality.registry.ModItems.PRISMATIC_GEM.get())
+                || super.isValidRepairItem(toRepair, repair);
+    }
+
+    @Override
+    public boolean canApplyAtEnchantingTable(ItemStack stack, net.minecraft.world.item.enchantment.Enchantment enchantment) {
+        if (enchantment == net.minecraft.world.item.enchantment.Enchantments.LOYALTY
+                || enchantment == net.minecraft.world.item.enchantment.Enchantments.CHANNELING) {
+            return false;
+        }
+        return super.canApplyAtEnchantingTable(stack, enchantment);
+    }
+
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        var enchants = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(book);
+        if (enchants.containsKey(net.minecraft.world.item.enchantment.Enchantments.LOYALTY)
+                || enchants.containsKey(net.minecraft.world.item.enchantment.Enchantments.CHANNELING)) {
+            return false;
+        }
+        return super.isBookEnchantable(stack, book);
     }
 
     @Override
@@ -329,10 +353,8 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
         // silent here and say so plainly in the dev-state line below. No aspect claims a passive it
         // does not have.
         if (this.aspect.implemented()) {
-            tooltip.add(Component.translatable(base + ".passive")
-                    .withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable(base + ".wielder")
-                    .withStyle(ChatFormatting.GREEN));
+            addWrappedTooltip(tooltip, Component.translatable(base + ".passive").getString(), 48, ChatFormatting.AQUA);
+            addWrappedTooltip(tooltip, Component.translatable(base + ".wielder").getString(), 48, ChatFormatting.GREEN);
         }
 
         if (isAwakened(stack)) {
@@ -356,6 +378,22 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
         tooltip.add(Component.translatable(this.aspect.implemented()
                         ? base + ".lore" : "item.duality.primordial_trident.lore.locked")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+    }
+
+    private static void addWrappedTooltip(List<Component> tooltip, String text, int maxChars, ChatFormatting color) {
+        if (text == null || text.isBlank()) return;
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split("\\s+")) {
+            if (line.length() > 0 && line.length() + 1 + word.length() > maxChars) {
+                tooltip.add(Component.literal(line.toString()).withStyle(color));
+                line.setLength(0);
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(word);
+        }
+        if (line.length() > 0) {
+            tooltip.add(Component.literal(line.toString()).withStyle(color));
+        }
     }
 
     // ------------------------------------------------------------------

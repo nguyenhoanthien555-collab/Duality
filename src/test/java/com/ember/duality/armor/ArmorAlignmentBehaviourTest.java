@@ -188,17 +188,17 @@ class ArmorAlignmentBehaviourTest {
     }
 
     @Test
-    @DisplayName("The Heavy cost is -40%, and no partial set can ever be charged it")
+    @DisplayName("The Heavy cost is -14%, and no partial set can ever be charged it")
     void heavyMovementPenaltyIsFullSetOnly() throws IOException {
-        assertEquals(-0.40, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
-                "The design figure is -40% movement speed on a full Heavy set");
+        assertEquals(-0.14, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
+                "The design figure is -14% movement speed on a full Heavy set");
         assertEquals(ArmorTierSource.declaredHeavyPenalty(), DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
                 1.0e-9, "The compiled constant and the source declaration must be the same number. They "
                         + "can only differ if this fixture is reading the wrong declaration.");
 
         Map<String, ArmorTierSource.Tier> tiers = ArmorTierSource.tiers();
         for (String heavy : HEAVY) {
-            assertEquals(-0.40, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
+            assertEquals(-0.14, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
                     heavy + " must carry the full Heavy cost");
             assertTrue(tiers.get(heavy).isHeavy());
         }

@@ -181,11 +181,9 @@ public final class PrimordialTridentEvents {
         event.setAmount(event.getAmount() * WindTridentAspectBehavior.AIR_CRIT_MULTIPLIER);
     }
 
+    /** Mainhand only so offhand stat-sticking cannot grant permanent immunities & buffs. */
     private static ItemStack findHeldTrident(ServerPlayer player) {
         ItemStack main = player.getMainHandItem();
-        if (main.getItem() instanceof PrimordialTridentItem) return main;
-        ItemStack off = player.getOffhandItem();
-        if (off.getItem() instanceof PrimordialTridentItem) return off;
-        return ItemStack.EMPTY;
+        return main.getItem() instanceof PrimordialTridentItem ? main : ItemStack.EMPTY;
     }
 }

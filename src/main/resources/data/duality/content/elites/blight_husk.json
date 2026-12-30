@@ -21,11 +21,11 @@
   "vfxSpawn": "duality:vfx/elite_spawn_desert",
   "vfxAbility": "duality:vfx/sand_burst",
   "vfxDeath": "duality:vfx/elite_dissolve",
-  "soundSpawn": "duality:sound/elite_spawn_undead",
-  "soundAttack": "duality:sound/desert_hit",
-  "soundAbility": "duality:sound/sand_burst",
-  "soundDeath": "duality:sound/elite_death_undead",
-  "soundAmbient": "duality:sound/elite_ambient_desert",
+  "soundSpawn": "duality:element_earth_charge",
+  "soundAttack": "duality:element_earth_impact",
+  "soundAbility": "duality:element_earth_release",
+  "soundDeath": "duality:element_earth_impact",
+  "soundAmbient": "duality:element_wind_charge",
   "indicatorColor": "#DAA520",
   "showMiniBossBar": false
 }

@@ -10,7 +10,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Press $(k:duality.open_codex) to open the $(6)v2.0.0$() Gothic/Celestial Living Codex & Chronicle interface. Browse Bestiary, Bosses, Weapons, Relics, Artifacts, Locations, $(l)36 Elemental Reactions$(), Mastery challenges, and the Chronicle Timeline — complete with live rotating $(l)3D Boss & Weapon previews$()."
+      "text": "Press $(k:duality.open_codex) to open the $(6)v3.3.0$() Gothic/Celestial Living Codex & Chronicle interface. Browse Bestiary, Bosses, Weapons, Relics, Artifacts, Locations, $(l)36 Elemental Reactions$(), Mastery challenges, and the Chronicle Timeline — complete with live rotating $(l)3D Boss & Weapon previews$()."
     }
   ]
 }

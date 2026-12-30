@@ -593,9 +593,18 @@ public class WardenDepthsData extends SavedData {
         return set == null ? 0 : set.size();
     }
 
-    /** Whether this arena's boss has been killed. A beaten arena stays beaten. */
+    /** Whether this arena's boss has been killed. A beaten arena stays beaten unless re-awakened. */
     public boolean isBossDefeated(long arena) {
         return this.bossesDefeated.contains(arena);
+    }
+
+    /** Clears the defeated mark so players can rematch the Warden Dragon via Echo Core / Warden Heart. */
+    public boolean clearBossDefeated(long arena) {
+        boolean removed = this.bossesDefeated.remove(arena);
+        if (removed) {
+            setDirty();
+        }
+        return removed;
     }
 
     /** How many boss arenas have been beaten across the save. */

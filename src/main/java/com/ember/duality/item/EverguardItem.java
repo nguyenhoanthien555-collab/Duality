@@ -195,6 +195,7 @@ public class EverguardItem extends SwordItem {
             CombatState.markCombat(player);
             long now = player.level().getGameTime();
             if (WeaponStacks.ready(player, KEY_HIT_GAIN_CD, now, 12)) {
+                WeaponStacks.stamp(player, KEY_HIT_GAIN_CD, now);
                 int after = WeaponStacks.add(player, KEY_BRACE, player.getUUID(), now, MAX_STACKS, STACK_DURATION);
                 EverguardEvents.reconcile(player, after);
             }

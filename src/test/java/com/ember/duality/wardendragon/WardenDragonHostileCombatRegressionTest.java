@@ -155,9 +155,10 @@ class WardenDragonHostileCombatRegressionTest {
     @DisplayName("a marker's damage is spent through vanilla's own paths, on the server only")
     void damageMarkersDispatchRealServerDamage() throws IOException {
         String source = Files.readString(IMPACT).replace("\r\n", "\n");
-        // Melee is the ATTACK_DAMAGE attribute through vanilla's own melee path: enchantments,
-        // shields and kill credit behave as they do for any mob, and no melee number lives here.
-        assertTrue(source.contains("case MELEE -> dragon.doHurtTarget(victim);"));
+        // Melee differentiates WORLD_BREAK (shield-disable + sonic shockwave) and slams from base bites/claws.
+        assertTrue(source.contains("case MELEE ->"));
+        assertTrue(source.contains("dragon.doHurtTarget(victim);"));
+        assertTrue(source.contains("WardenDragonAttack.WORLD_BREAK"));
         // Sonic uses primary/secondary constants (10F/1.2 vs 5F/0.4) to break knockback treadmill.
         assertTrue(source.contains("damageSources().sonicBoom(dragon), damage"));
         assertTrue(source.contains("WardenDragonAttack.SONIC_SECONDARY_DAMAGE"));

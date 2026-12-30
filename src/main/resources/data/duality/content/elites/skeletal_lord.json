@@ -22,11 +22,11 @@
   "vfxSpawn": "duality:vfx/elite_spawn_skeletal",
   "vfxAbility": "duality:vfx/arrow_volley",
   "vfxDeath": "duality:vfx/elite_crumble",
-  "soundSpawn": "duality:sound/elite_spawn_skeletal",
-  "soundAttack": "duality:sound/arrow_volley",
-  "soundAbility": "duality:sound/arrow_volley",
-  "soundDeath": "duality:sound/elite_death_skeletal",
-  "soundAmbient": "duality:sound/elite_ambient_skeletal",
+  "soundSpawn": "duality:depths_awaken",
+  "soundAttack": "duality:element_wind_release",
+  "soundAbility": "duality:element_wind_impact",
+  "soundDeath": "duality:depths_seal_shatter",
+  "soundAmbient": "duality:depths_arena_enter",
   "indicatorColor": "#C0C0C0",
   "showMiniBossBar": false
 }

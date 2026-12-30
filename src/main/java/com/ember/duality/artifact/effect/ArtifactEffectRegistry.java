@@ -600,7 +600,7 @@ public final class ArtifactEffectRegistry {
                 .alignmentWeight(AlignmentWeight.balanced(6, 12))
                 .addEquipmentEffect(EquipmentEffect.builder(ExperienceBonusEffectType.ID)
                         .trigger(EquipmentTrigger.XP_GAIN)
-                        .param("value", 0.05)
+                        .param("value", 0.25)
                         .build())
                 .addEquipmentEffect(EquipmentEffect.builder(AmbientSparkleEffectType.ID)
                         .trigger(EquipmentTrigger.TICK)

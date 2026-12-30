@@ -208,8 +208,9 @@ public final class ClientElementCache {
         if (sound != null) {
             // 2026-09-15 global tone-down: the flash and the sound both came down - a reaction is
             // a cue, not an event.
+            float pitch = 0.93f + mc.level.random.nextFloat() * 0.14f;
             mc.level.playLocalSound(originX, originY, originZ, sound,
-                    SoundSource.PLAYERS, 0.45f, 1.0f, false);
+                    SoundSource.PLAYERS, 0.45f, pitch, false);
         }
     }
 

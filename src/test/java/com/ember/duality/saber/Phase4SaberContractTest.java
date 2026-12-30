@@ -38,11 +38,11 @@ class Phase4SaberContractTest {
     }
 
     @Test
-    @DisplayName("SecretSaberItem defines Shift+RMB Phase Dash (Z) and Void Deflect 8t (ZX) on 4s CD")
+    @DisplayName("SecretSaberItem defines Shift+RMB Phase Dash (Z) and Void Deflect 14t (ZX) on 4s CD")
     void shiftRmbFlourishes() throws IOException {
         String item = read("SecretSaberItem.java");
         assertTrue(item.contains("FLOURISH_COOLDOWN_TICKS = 80"));
-        assertTrue(item.contains("VOID_DEFLECT_WINDOW_TICKS = 8"));
+        assertTrue(item.contains("VOID_DEFLECT_WINDOW_TICKS = 14"));
         assertTrue(item.contains("InteractionResultHolder<ItemStack> use("));
         assertTrue(item.contains("player.isShiftKeyDown()"));
     }

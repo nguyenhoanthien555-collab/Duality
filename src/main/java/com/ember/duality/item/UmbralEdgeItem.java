@@ -180,13 +180,26 @@ public class UmbralEdgeItem extends SwordItem {
             dest = player.position().add(flatLook.normalize().scale(Math.min(BLINK_RANGE * 0.75D, 6.0D)));
         }
 
-        if (level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(dest))) {
+        boolean safeGround = false;
+        net.minecraft.core.BlockPos destPos = net.minecraft.core.BlockPos.containing(dest);
+        for (int dy = 0; dy <= 2; dy++) {
+            var below = level.getBlockState(destPos.below(dy));
+            if (below.isSolidRender(level, destPos.below(dy))
+                    && below.getFluidState().isEmpty()) {
+                safeGround = true;
+                break;
+            }
+        }
+        if (safeGround && level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(dest))) {
             player.teleportTo(dest.x, dest.y, dest.z);
         } else if (best != null) {
             Vec3 alt = best.position().add(0, 0.5D, 0);
             if (level.noCollision(player.getDimensions(player.getPose()).makeBoundingBox(alt))) {
                 player.teleportTo(alt.x, alt.y, alt.z);
             }
+        }
+        if (best != null) {
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, best.getEyePosition());
         }
 
         player.getPersistentData().putBoolean(KEY_GUARANTEED_STRIKE, true);
@@ -239,7 +252,7 @@ public class UmbralEdgeItem extends SwordItem {
 
         WeaponStacks.stamp(player, KEY_COOLDOWN, now);
         DualityDamageTypes.through(target,
-                player.level().damageSources().indirectMagic(target, player), damage);
+                player.level().damageSources().indirectMagic(null, player), damage);
         if (target.isAlive()) {
             ElementAPI.addElement(target, ElementIds.DARKNESS, 80, 1,
                     AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "umbral_edge")));

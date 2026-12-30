@@ -112,7 +112,7 @@ class WeaponLadderResourceWiringTest {
         tip("thunderheart", "title", 0);
         tip("thunderheart", "lore", 0);
         tip("thunderheart", "energize", 2);
-        tip("thunderheart", "gain", 2);
+        tip("thunderheart", "gain", 1);
         tip("thunderheart", "armed", 0);
         tip("thunderheart", "strike", 1);
         tip("thunderheart", "light", 1);

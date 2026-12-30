@@ -210,7 +210,7 @@ class FrostSporeLifecycleTest {
     @Test
     @DisplayName("(7) Each pulse is one capped Ice splash (0.5f); no damage exists anywhere else")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(0.5f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage stays at 0.5 (2x0.5 = 1.0)");
+        assertEquals(1.25f, constFloat("TICK_DAMAGE"), 0.001f, "Per-pulse damage tuned to 1.25 (2x1.25 = 2.5)");
         assertEquals(2.5, constDouble("SPORE_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(patch, "\\bhurt\\s*\\("),

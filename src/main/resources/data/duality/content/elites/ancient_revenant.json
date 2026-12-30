@@ -22,11 +22,11 @@
   "vfxSpawn": "duality:vfx/elite_spawn_necrotic",
   "vfxAbility": "duality:vfx/necrotic_strike",
   "vfxDeath": "duality:vfx/elite_dissolve",
-  "soundSpawn": "duality:sound/elite_spawn_undead",
-  "soundAttack": "duality:sound/necrotic_hit",
-  "soundAbility": "duality:sound/necrotic_strike",
-  "soundDeath": "duality:sound/elite_death_undead",
-  "soundAmbient": "duality:sound/elite_ambient_undead",
+  "soundSpawn": "duality:depths_awaken",
+  "soundAttack": "duality:abyssal_carve",
+  "soundAbility": "duality:element_darkness_release",
+  "soundDeath": "duality:soulreaper_execute",
+  "soundAmbient": "duality:depths_arena_enter",
   "indicatorColor": "#4B0082",
   "showMiniBossBar": false
 }

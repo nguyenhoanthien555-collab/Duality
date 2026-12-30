@@ -527,6 +527,13 @@ public final class WardenDepthsCombatTracker {
         }
 
         if (combatRooms == 0 || clearedRooms < combatRooms || gate == null) {
+            if (combatRooms > 0 && clearedRooms > 0) {
+                Component progress = Component.literal("Warden Depths: " + clearedRooms + "/" + combatRooms + " rooms cleared")
+                        .withStyle(ChatFormatting.GOLD);
+                for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, AABB.of(layout.bounds()))) {
+                    player.displayClientMessage(progress, true);
+                }
+            }
             return;
         }
 

@@ -220,9 +220,10 @@ class ReactionV3BugfixesAndRebalanceTest {
     @Test
     @DisplayName("Bug 9: Opposite-element amplifying arithmetic (Melt 2.0x, Steam 1.65x, Eclipse 1.85x) respects caps and fallbacks")
     void oppositeElementAmplifierArithmetic() {
-        // Melt 2.0x: 8.0 hit -> +8.0 bonus (total 16.0); 20.0 hit -> capped at +14.0; no direct hit -> 5.5 fallback
+        // Melt 2.0x: 8.0 hit -> +8.0 bonus; 20.0 hit -> +20.0 bonus; 50.0 hit -> capped at +36.0; no hit -> 5.5 fallback
         assertEquals(8.0f, ReactionStateManager.computeAmplifiedBonus(8.0f, MeltReaction.TRIGGER_MULTIPLIER, MeltReaction.FALLBACK_BURST, MeltReaction.MAX_BONUS_CAP), 1e-6f);
-        assertEquals(14.0f, ReactionStateManager.computeAmplifiedBonus(20.0f, MeltReaction.TRIGGER_MULTIPLIER, MeltReaction.FALLBACK_BURST, MeltReaction.MAX_BONUS_CAP), 1e-6f);
+        assertEquals(20.0f, ReactionStateManager.computeAmplifiedBonus(20.0f, MeltReaction.TRIGGER_MULTIPLIER, MeltReaction.FALLBACK_BURST, MeltReaction.MAX_BONUS_CAP), 1e-6f);
+        assertEquals(36.0f, ReactionStateManager.computeAmplifiedBonus(50.0f, MeltReaction.TRIGGER_MULTIPLIER, MeltReaction.FALLBACK_BURST, MeltReaction.MAX_BONUS_CAP), 1e-6f);
         assertEquals(5.5f, ReactionStateManager.computeAmplifiedBonus(0.0f, MeltReaction.TRIGGER_MULTIPLIER, MeltReaction.FALLBACK_BURST, MeltReaction.MAX_BONUS_CAP), 1e-6f);
 
         // Steam 1.65x: 8.0 hit -> +5.2 bonus (total 13.2); no hit -> 4.0 fallback

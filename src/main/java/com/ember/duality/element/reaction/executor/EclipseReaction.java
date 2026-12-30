@@ -29,7 +29,7 @@ public final class EclipseReaction implements ReactionExecutor {
 
     public static final float TRIGGER_MULTIPLIER = 1.85f;
     public static final float FALLBACK_BURST = 5.5f;
-    public static final float MAX_BONUS_CAP = 12.0f;
+    public static final float MAX_BONUS_CAP = 32.0f;
 
     private static final int SUPPRESSION_TICKS = 30;
     private static final double SUPPRESSION_RADIUS = 5.0;

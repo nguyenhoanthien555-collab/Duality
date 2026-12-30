@@ -373,7 +373,10 @@ public class BloodfireReaverItem extends SwordItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Static 3D GeoItem crimson saber with overdrive phantom-ring VFX.
+        controllers.add(new software.bernie.geckolib.core.animation.AnimationController<>(this, "main", 2, state -> {
+            state.setAndContinue(software.bernie.geckolib.core.animation.RawAnimation.begin().thenLoop("idle"));
+            return software.bernie.geckolib.core.object.PlayState.CONTINUE;
+        }));
     }
 
     @Override

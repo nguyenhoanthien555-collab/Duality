@@ -3,7 +3,7 @@
   "pattern": [
     " L ",
     "GSG",
-    " D "
+    "FDF"
   ],
   "key": {
     "L": {
@@ -16,7 +16,10 @@
       "item": "duality:greater_essence"
     },
     "S": {
-      "item": "duality:sovereign_scale"
+      "item": "duality:soul_infused_leather"
+    },
+    "F": {
+      "item": "duality:eclipse_fragment"
     }
   },
   "result": {

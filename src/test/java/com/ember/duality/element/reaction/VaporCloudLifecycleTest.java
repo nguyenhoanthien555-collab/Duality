@@ -200,7 +200,7 @@ class VaporCloudLifecycleTest {
     @Test
     @DisplayName("(7) Each pulse is a thin 0.0-damage obscuring cloud routed through the shared splash seam")
     void thePulseUsesTheSharedSplash() {
-        assertEquals(0.0f, constFloat("TICK_DAMAGE"), 0.001f, "VaporCloud deals 0.0 damage in v3.0.0");
+        assertEquals(1.0f, constFloat("TICK_DAMAGE"), 0.001f, "VaporCloud deals 1.0 scalding tick damage in v3.3.0");
         assertEquals(2.5, constDouble("CLOUD_RADIUS"), 0.001, "Pulse reach stays small");
 
         assertEquals(0, count(cloud, "\\bhurt\\s*\\("),

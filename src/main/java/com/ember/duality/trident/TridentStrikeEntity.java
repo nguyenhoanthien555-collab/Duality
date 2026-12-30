@@ -169,6 +169,10 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
             }
         }
 
+        if (getState() == State.FLYING && !level().isClientSide && getY() < level().getMinBuildHeight() + 2.0D) {
+            beginReturn();
+        }
+
         if (getState() == State.RETURNING) {
             Entity owner = getOwner();
             if (!ownerCanReceiveReturn()) {

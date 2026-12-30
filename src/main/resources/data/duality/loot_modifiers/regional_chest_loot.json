@@ -1,0 +1,5 @@
+{
+  "type": "duality:add_regional_chest_loot",
+  "conditions": [],
+  "chance": 0.22
+}

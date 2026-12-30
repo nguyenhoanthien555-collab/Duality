@@ -103,7 +103,7 @@ class RitualCastTransactionTest {
                 "A Ritual costs " + cost + " and the pool holds " + state.getCurrentMana());
 
         assertTrue(startCast(RITUAL, cost, false), "A ritual the player can afford was refused");
-        assertEquals(160.0 - cost, state.getCurrentMana(), 1e-9,
+        assertEquals(220.0 - cost, state.getCurrentMana(), 1e-9,
                 "The pool did not drop by exactly the surcharged price");
         assertEquals(CastState.CASTING, state.getCastState(),
                 "The cast state machine is inert again, which is the root of the reported defect");
@@ -145,13 +145,13 @@ class RitualCastTransactionTest {
         String controller = source("element", "skill", "controller", "PlayerSkillController.java");
         assertTrue(controller.contains("public static double refundRatioFor("),
                 "Missing refundRatioFor policy helper");
-        assertTrue(controller.contains("return 0.50;"),
-                "Interrupted Rituals must refund 50% mana alongside the backlash burst");
+        assertTrue(controller.contains("return 0.85;"),
+                "Interrupted Rituals must refund 85% mana alongside the backlash burst");
 
         double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         assertTrue(startCast(RITUAL, cost, false));
         interruptChannel(RITUAL);
-        assertEquals(160.0, state.getCurrentMana(), 1e-9,
+        assertEquals(220.0, state.getCurrentMana(), 1e-9,
                 "Modelled single-shot consume returned exact recorded charge");
         assertEquals(CastState.IDLE, state.getCastState(),
                 "An interrupted ritual left a cast state above IDLE, which locks the player out of casting");
@@ -209,7 +209,7 @@ class RitualCastTransactionTest {
             interruptChannel(RITUAL);
             interruptChannel(RITUAL);
             interruptChannel(RITUAL);
-            assertEquals(160.0, state.getCurrentMana(), 1e-9,
+            assertEquals(220.0, state.getCurrentMana(), 1e-9,
                     "Round " + round + ": the pool drifted. Repeated interrupts either double-refunded or"
                             + " under-refunded, and 25 rounds of either turns mana into a fiction");
             assertEquals(CastState.IDLE, state.getCastState(), "Round " + round + ": stuck cast state");
@@ -221,9 +221,9 @@ class RitualCastTransactionTest {
         for (int tick = 0; tick < 600; tick++) {
             state.tickManaRegen();
         }
-        assertEquals(160.0, state.getCurrentMana(), 1e-9, "Regen overfilled the pool");
+        assertEquals(220.0, state.getCurrentMana(), 1e-9, "Regen overfilled the pool");
         interruptChannel(RITUAL);
-        assertEquals(160.0, state.getCurrentMana(), 1e-9,
+        assertEquals(220.0, state.getCurrentMana(), 1e-9,
                 "A refund on a full pool pushed it over maximum");
     }
 

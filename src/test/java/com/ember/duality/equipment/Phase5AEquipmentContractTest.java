@@ -152,7 +152,7 @@ class Phase5AEquipmentContractTest {
         assertEquals("MYTHIC", trophy.getRarity());
         assertTrue(trophy.getEquipmentEffects().stream().anyMatch(e ->
                 ExperienceBonusEffectType.ID.equals(e.typeId())
-                        && Math.abs(e.params().getDouble("value", 0.0) - 0.05) < 1.0e-6));
+                        && Math.abs(e.params().getDouble("value", 0.0) - 0.25) < 1.0e-6));
         assertTrue(trophy.getEquipmentEffects().stream().anyMatch(e ->
                 AmbientSparkleEffectType.ID.equals(e.typeId())));
         assertTrue(trophy.getEquipmentEffects().stream().noneMatch(e ->

@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Beyond Charms",
-      "text": "Sigils and Rituals occupy the exact same $(k:duality.charm_slot_1) and $(k:duality.charm_slot_2) $(l)duality_element_charm$() slots as Element Charms, trading instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored $(6)v2.0.0$() skill definition."
+      "text": "Sigils and Rituals occupy the exact same $(k:duality.charm_slot_1) and $(k:duality.charm_slot_2) $(l)duality_element_charm$() slots as Element Charms, trading instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored $(6)v3.3.0$() skill definition."
     },
     {
       "type": "patchouli:text",
@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Perfect Channels",
-      "text": "Taking more than $(o)4.0$() damage during an interruptible channel cancels the cast, collapses the Spell Circle, triggers an $(o)INTERRUPTED!$() popup and refunds your exact mana cost.$(br2)Holding any channel from start to finish untouched earns a $(l)Perfect Channel$() bonus: $(o)+1$() elemental intensity and $(o)x1.25$() aura duration on release.$(br2)Crafting or finding any Sigil or Ritual earns the $(l)Focus Artificer$() mastery title."
+      "text": "Taking more than $(o)4.0$() damage during an interruptible channel cancels the cast, collapses the Spell Circle, triggers an $(o)INTERRUPTED!$() popup and refunds 85% of your mana cost (with non-lethal recoil).$(br2)Holding any channel from start to finish untouched earns a $(l)Perfect Channel$() bonus: $(o)+1$() elemental intensity and $(o)x1.25$() aura duration on release.$(br2)Crafting or finding any Sigil or Ritual earns the $(l)Focus Artificer$() mastery title."
     }
   ]
 }

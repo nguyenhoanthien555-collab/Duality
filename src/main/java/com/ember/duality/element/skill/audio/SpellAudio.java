@@ -72,8 +72,9 @@ public final class SpellAudio {
         for (SpellAudioCue c : chord) {
             SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(c.sound());
             if (event == null) continue;
+            float pitch = c.pitch() * (0.94f + level.random.nextFloat() * 0.12f);
             level.playSound(null, at.x, at.y, at.z, event, SoundSource.PLAYERS,
-                    c.volume() * volumeScale, c.pitch());
+                    c.volume() * volumeScale, pitch);
             played = true;
         }
         return played;

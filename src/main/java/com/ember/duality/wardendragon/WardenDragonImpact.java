@@ -99,7 +99,9 @@ public final class WardenDragonImpact {
                 LivingEntity::getBoundingBox, reachScale, innerReach);
 
         boolean secondary = marker == WardenDragonMarker.SECONDARY_IMPACT;
-        boolean checkOcclusion = attack.emitsFromMouth();
+        boolean checkOcclusion = attack.emitsFromMouth()
+                && attack != WardenDragonAttack.SONIC_ROAR
+                && attack != WardenDragonAttack.WORLD_BREAK;
         int hit = 0;
         for (LivingEntity victim : victims) {
             if (checkOcclusion && isOccluded(level, dragon, origin, victim.getEyePosition())) {
@@ -143,7 +145,9 @@ public final class WardenDragonImpact {
                 candidate -> candidate.isAlive() && !candidate.isSpectator() && !candidate.isAlliedTo(dragon),
                 LivingEntity::getBoundingBox);
 
-        boolean checkOcclusion = attack.emitsFromMouth();
+        boolean checkOcclusion = attack.emitsFromMouth()
+                && attack != WardenDragonAttack.SONIC_ROAR
+                && attack != WardenDragonAttack.WORLD_BREAK;
         int hit = 0;
         for (LivingEntity victim : victims) {
             if (checkOcclusion && isOccluded(level, dragon, origin, victim.getEyePosition())) {
@@ -252,9 +256,26 @@ public final class WardenDragonImpact {
     private static void deal(WardenDragonEntity dragon, WardenDragonAttack attack, LivingEntity victim,
                              Vec3 origin, boolean secondary) {
         switch (attack.damageKind()) {
-            // The ATTACK_DAMAGE attribute and ATTACK_KNOCKBACK, spent by vanilla's own melee path so that
-            // enchantments, mob effects, shields and kill credit all behave the way they do for any mob.
-            case MELEE -> dragon.doHurtTarget(victim);
+            case MELEE -> {
+                if (attack == WardenDragonAttack.WORLD_BREAK) {
+                    if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
+                        p.disableShield(true);
+                    }
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.45D));
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 12.0F);
+                } else if (attack == WardenDragonAttack.GROUND_POUND
+                        || attack == WardenDragonAttack.ELEMENTAL_POUND
+                        || attack == WardenDragonAttack.CRYSTAL_ERUPTION) {
+                    if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
+                        p.disableShield(false);
+                    }
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
+                } else {
+                    dragon.doHurtTarget(victim);
+                }
+            }
             case SONIC -> sonic(dragon, victim, origin, secondary);
         }
     }

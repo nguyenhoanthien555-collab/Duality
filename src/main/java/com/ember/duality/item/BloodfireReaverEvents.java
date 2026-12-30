@@ -136,7 +136,7 @@ public final class BloodfireReaverEvents {
         return until > player.level().getGameTime();
     }
 
-    /** 15% lifesteal during Crimson Overdrive on damage dealt by this wielder. */
+    /** 15% lifesteal during Crimson Overdrive on damage dealt while holding Reaver. */
     @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;

@@ -164,7 +164,7 @@ class ReactionDamageBalanceTest {
         Row melt = row("melt");
         assertEquals(5.5f, melt.v3Direct(), 0.001f);
         assertEquals(2.0f, MeltReaction.TRIGGER_MULTIPLIER, 0.001f);
-        assertEquals(14.0f, MeltReaction.MAX_BONUS_CAP, 0.001f);
+        assertEquals(36.0f, MeltReaction.MAX_BONUS_CAP, 0.001f);
     }
 
     @Test
@@ -226,13 +226,13 @@ class ReactionDamageBalanceTest {
     @DisplayName("Hazard entities stay nerfed and bounded (<= 2.5s)")
     void hazardTotalsStayBounded() throws IOException {
         float magmaTotal = entityFloat("MagmaPuddle", "TICK_DAMAGE") * entityInt("MagmaPuddle", "MAX_PULSES");
-        assertEquals(1.5f, magmaTotal, 0.001f, "MagmaPuddle deals 3 x 0.5 = 1.5 over 50t");
+        assertEquals(4.5f, magmaTotal, 0.001f, "MagmaPuddle deals 3 x 1.5 = 4.5 over 50t");
         assertEquals(50, entityInt("MagmaPuddle", "LIFETIME_TICKS"));
 
-        assertEquals(0.0f, entityFloat("VaporCloud", "TICK_DAMAGE"), 0.001f, "VaporCloud deals 0.0 damage");
+        assertEquals(1.0f, entityFloat("VaporCloud", "TICK_DAMAGE"), 0.001f, "VaporCloud deals 1.0 damage");
         assertEquals(40, entityInt("VaporCloud", "LIFETIME_TICKS"));
 
-        assertEquals(2.25f, entityFloat("BloomCore", "BURST_DAMAGE"), 0.001f);
+        assertEquals(5.0f, entityFloat("BloomCore", "BURST_DAMAGE"), 0.001f);
         assertEquals(40, entityInt("BloomCore", "LIFETIME_TICKS"));
 
         assertEquals(1.25f, entityFloat("StormCell", "ZAP_DAMAGE"), 0.001f);
@@ -241,7 +241,7 @@ class ReactionDamageBalanceTest {
         assertEquals(1.5f, entityFloat("SporeBattery", "ZAP_DAMAGE"), 0.001f);
         assertEquals(40, entityInt("SporeBattery", "LIFETIME_TICKS"));
 
-        assertEquals(0.5f, entityFloat("FrostSpore", "TICK_DAMAGE"), 0.001f);
+        assertEquals(1.25f, entityFloat("FrostSpore", "TICK_DAMAGE"), 0.001f);
         assertEquals(40, entityInt("FrostSpore", "LIFETIME_TICKS"));
     }
 

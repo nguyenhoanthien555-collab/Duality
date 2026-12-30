@@ -150,10 +150,10 @@ public final class SaberCombatEvents {
 
         long now = level.getGameTime();
 
-        // Victim-side ZX Saber: Void Deflect 8t window OR melee hit grants Counter Edge with VFX/SFX.
+        // Victim-side ZX Saber: Void Deflect 14t window halves any incoming direct/ranged hit and grants Counter Edge.
         if (target instanceof Player victim
                 && event.getAmount() > 0.0F
-                && event.getSource().getDirectEntity() instanceof LivingEntity
+                && event.getSource().getDirectEntity() != null
                 && isHoldingZxSaber(victim)) {
             long deflectUntil = victim.getPersistentData().getLong(SecretSaberItem.KEY_VOID_DEFLECT_UNTIL);
             if (deflectUntil > now) {
@@ -219,12 +219,13 @@ public final class SaberCombatEvents {
                 incoming *= (1.0F + SaberTier.SEVERED_DAMAGE_PER_STACK * currentMarks);
             }
 
-            Long lastRupture = RUPTURE_COOLDOWN.get(targetId);
-            boolean ruptureReady = lastRupture == null || now - lastRupture >= SaberTier.RUPTURE_COOLDOWN_TICKS;
+            long lastRupture = target.getPersistentData().getLong("duality_saber_rupture_cd");
+            boolean ruptureReady = lastRupture == 0L || now - lastRupture >= SaberTier.RUPTURE_COOLDOWN_TICKS;
 
             if (isCrit && currentMarks >= SaberTier.SEVERED_MAX_STACKS && ruptureReady) {
                 // Zero-Point Rupture: consume 3 marks, deal capped max-HP bonus, 30% bypass, break guard.
                 clearStacksPersistent(target, KEY_SEVERED_STACKS, KEY_SEVERED_EXPIRES, SEVERED_MARKS, targetId);
+                target.getPersistentData().putLong("duality_saber_rupture_cd", now);
                 RUPTURE_COOLDOWN.put(targetId, now);
                 incoming += SaberTier.computeRuptureDamage(target.getMaxHealth());
                 bypassFraction = SaberTier.RUPTURE_ARMOR_BYPASS;
@@ -235,7 +236,7 @@ public final class SaberCombatEvents {
                 }
                 fxType = SaberHitVfxPacket.FX_RUPTURE_ZX;
                 triggeredRupture = true;
-            } else if (isCrit || (fullCharge && (target.getArmorValue() > 0 || target.isBlocking()))) {
+            } else if (isCrit || fullCharge) {
                 int nextMarks = Math.min(SaberTier.SEVERED_MAX_STACKS, currentMarks + 1);
                 putStacksPersistent(target, KEY_SEVERED_STACKS, KEY_SEVERED_EXPIRES, SEVERED_MARKS, targetId,
                         nextMarks, now + SaberTier.SEVERED_DURATION_TICKS);

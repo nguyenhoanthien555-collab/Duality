@@ -446,7 +446,7 @@ class TridentPresentationTest {
     void gameplayClaimsAreGatedByImplementation() throws IOException {
         String src = read(ITEM);
         assertTrue(Pattern.compile("if \\(this\\.aspect\\.implemented\\(\\)\\) \\{\\s*"
-                        + "tooltip\\.add\\(Component\\.translatable\\(base \\+ \"\\.passive\"")
+                        + "addWrappedTooltip\\(tooltip, Component\\.translatable\\(base \\+ \"\\.passive\"")
                         .matcher(src).find(),
                 "the passive line must sit inside the implemented() gate");
         assertTrue(Pattern.compile("if \\(!this\\.aspect\\.implemented\\(\\)\\) \\{\\s*"
