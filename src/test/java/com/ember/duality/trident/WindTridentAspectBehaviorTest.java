@@ -62,7 +62,7 @@ class WindTridentAspectBehaviorTest {
         String src = read(WIND);
         assertTrue(src.contains("public static final WindTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private WindTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Wind must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Wind exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Wind must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Wind must opt out through the interface default");
         assertTrue(src.contains("public static final int WIND_INTENSITY = 1;"));
@@ -81,7 +81,7 @@ class WindTridentAspectBehaviorTest {
         assertTrue(index(src, "if (target instanceof Player)") < index(src, "ElementAPI.apply("),
                 "the exclusion must precede the element application — displacement must respect "
                         + "players, who receive only the vanilla knockback every hit already carries");
-        assertTrue(index(src, "if (target instanceof Player)") < index(src, "gale(owner, target);"),
+        assertTrue(index(src, "if (target instanceof Player)") < index(src, "gale(owner, target, awakened);"),
                 "no extra hidden push may land on a player");
     }
 
@@ -94,8 +94,8 @@ class WindTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.WIND,\\s*WIND_INTENSITY,\\s*"
-                        + "WIND_DURATION_TICKS,\\s*owner,\\s*WIND_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.WIND,\\s*awakened \\? 2 : WIND_INTENSITY,\\s*"
+                        + "awakened \\? 90 : WIND_DURATION_TICKS,\\s*owner,\\s*WIND_TRIDENT_ABILITY_ID\\)\\);")
                         .matcher(src).find(), "Wind must flow through ElementApplication and ElementAPI");
     }
 
@@ -107,7 +107,7 @@ class WindTridentAspectBehaviorTest {
         assertTrue(src.contains("AIR_CRIT_WINDOW_TICKS = 40"), "Air-Crit window must be 40 ticks");
         assertTrue(src.contains("AIR_CRIT_MULTIPLIER = 1.35f"), "Air-Crit multiplier must be +35%");
         assertTrue(src.contains("if (target.onGround())"), "vertical lift must be gated on grounded target");
-        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_UPDRAFT"), "must send updraft 3D VFX");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_WIND"), "must send Wind 3D VFX");
         assertFalse(src.contains("target.hurt("), "the gale itself deals no extra direct damage");
     }
 
@@ -152,13 +152,13 @@ class WindTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                         .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

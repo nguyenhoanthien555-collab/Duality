@@ -50,20 +50,22 @@ public final class IceTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
 
-        // Ice, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.ICE, ICE_INTENSITY, ICE_DURATION_TICKS,
+                target, ElementIds.ICE, awakened ? 2 : ICE_INTENSITY,
+                awakened ? 140 : ICE_DURATION_TICKS,
                 owner, ICE_TRIDENT_ABILITY_ID));
 
-        // The setup: two hits bank rime, the third shatters it and the count starts over. Reading
-        // before adding means the cap is never overshot, and clearing on the shatter — rather than
-        // letting the window lapse — is what makes the cadence deterministic instead of fuzzy.
         int rime = WeaponStacks.stacks(target, CHILL_KEY, owner.getUUID(), now);
         if (rime + 1 >= CHILL_MAX) {
             WeaponStacks.clear(target, CHILL_KEY, owner.getUUID());
-            shatter(owner, target);
+            shatter(owner, target, awakened);
         } else {
             WeaponStacks.add(target, CHILL_KEY, owner.getUUID(), now, CHILL_MAX, CHILL_WINDOW_TICKS);
         }
@@ -73,18 +75,17 @@ public final class IceTridentAspectBehavior implements TridentAspectBehavior {
     // internals
     // ------------------------------------------------------------------
 
-    private static void shatter(ServerPlayer owner, LivingEntity target) {
+    private static void shatter(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), SHATTER_DAMAGE);
+        float dmg = awakened ? 8.5f : SHATTER_DAMAGE;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
         level.sendParticles(ParticleTypes.SNOWFLAKE,
                 target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
                 6, 0.3, 0.45, 0.3, 0.05);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7f, 0.8f);
+                SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7f, awakened ? 0.95f : 0.8f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.ICE.accentColor(),
-                TridentImpactVfxPacket.STYLE_RING,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_ICE, awakened);
     }
 }

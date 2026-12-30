@@ -22,6 +22,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -150,12 +152,23 @@ public class StormchainItem extends SwordItem {
      * the lowest of the Light weapons, which is correct -- what the buff bought is the crowd figure, and a
      * crowd is the only place this weapon is supposed to lead.
      */
-    /** v3.0.0 stat line & Tempest Tether active skill tuning. */
+    /** v3.2.0 stat line, anytime Tempest Lash, and Overloaded Tempest Tether tuning. */
     public static final float ATTACK_DAMAGE = 8.5f;
     public static final float ATTACK_SPEED = 1.85f;
+    public static final int LASH_COOLDOWN_TICKS = 60;
+    public static final int LASH_WHIFF_COOLDOWN_TICKS = 25;
+    public static final int LASH_MAX_TARGETS = 3;
+    public static final float LASH_DAMAGE = 10.0f;
+    public static final float LASH_FALLOFF = 0.85f;
+    public static final double LASH_RANGE = 10.0D;
+    public static final int LASH_CHARGE_GAIN = 25;
+
     public static final int TETHER_COOLDOWN_TICKS = 70;
     public static final int TETHER_MAX_TARGETS = 6;
-    public static final float TETHER_DAMAGE = 14.0f;
+    public static final float TETHER_DAMAGE = 16.0f;
+    public static final float TETHER_FALLOFF = 0.90f;
+    public static final double TETHER_RANGE = 12.0D;
+    public static final double TETHER_JUMP_RANGE = 8.0D;
 
     public StormchainItem() {
         super(Tiers.DIAMOND, 4, -2.15F, new Item.Properties()
@@ -188,67 +201,103 @@ public class StormchainItem extends SwordItem {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResultHolder.pass(stack);
         }
-        if (!isOverloaded(stack) || player.getCooldowns().isOnCooldown(this)) {
+        if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
         }
+        boolean overloaded = isOverloaded(stack);
+        int cd = overloaded ? TETHER_COOLDOWN_TICKS : LASH_COOLDOWN_TICKS;
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-            setCharge(stack, 0);
-            stack.getOrCreateTag().putLong(KEY_COOLDOWN, level.getGameTime());
-            performTempestTether(serverLevel, serverPlayer);
+            boolean hitAny = performTempestTether(serverLevel, serverPlayer, stack, overloaded);
+            if (!hitAny) {
+                cd = LASH_WHIFF_COOLDOWN_TICKS;
+            }
         }
-        player.getCooldowns().addCooldown(this, TETHER_COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(this, cd);
         player.swing(hand, true);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    private void performTempestTether(ServerLevel level, ServerPlayer player) {
-        AABB reach = player.getBoundingBox().inflate(CHAIN_JUMP_RANGE + 1.0D);
+    private boolean performTempestTether(ServerLevel level, ServerPlayer player, ItemStack stack, boolean overloaded) {
+        double reachRadius = overloaded ? TETHER_RANGE : LASH_RANGE;
+        double jumpRange = overloaded ? TETHER_JUMP_RANGE : CHAIN_JUMP_RANGE;
+        int maxTargets = overloaded ? TETHER_MAX_TARGETS : LASH_MAX_TARGETS;
+        float baseDmg = overloaded ? TETHER_DAMAGE : LASH_DAMAGE;
+        float falloff = overloaded ? TETHER_FALLOFF : LASH_FALLOFF;
+
+        Vec3 eye = player.getEyePosition().add(0, -0.2D, 0);
+        Vec3 look = player.getLookAngle().normalize();
+        AABB reach = player.getBoundingBox().inflate(reachRadius);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,
-                e -> WeaponTargeting.isHostile(player, e));
+                e -> EclipseBladeItem.isDetonatableTarget(player, e));
         if (candidates.isEmpty()) {
+            Vec3 end = eye.add(look.scale(7.0D));
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, 0.85f, 1.25f);
+                    ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, 0.75f, 1.35f);
             FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
                     FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER,
-                    player.getX(), player.getEyeY() - 0.2D, player.getZ(),
-                    player.getX() + player.getLookAngle().x * 5.0D,
-                    player.getEyeY() - 0.2D + player.getLookAngle().y * 5.0D,
-                    player.getZ() + player.getLookAngle().z * 5.0D,
-                    player.getYRot(), 1.0f, 1));
-            return;
+                    eye.x, eye.y, eye.z, end.x, end.y, end.z,
+                    player.getYRot(), overloaded ? 1.15f : 0.85f, 1));
+            return false;
         }
 
-        // Seed from closest hostile near aim line.
-        candidates.sort((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)));
+        // Prioritize target closest to the player's aim ray, falling back to nearest valid mob.
+        candidates.sort((a, b) -> {
+            Vec3 toA = a.getBoundingBox().getCenter().subtract(eye).normalize();
+            Vec3 toB = b.getBoundingBox().getCenter().subtract(eye).normalize();
+            double dotA = toA.dot(look);
+            double dotB = toB.dot(look);
+            boolean aimA = dotA > 0.35D;
+            boolean aimB = dotB > 0.35D;
+            if (aimA != aimB) return aimA ? -1 : 1;
+            if (aimA) return Double.compare(dotB, dotA);
+            return Double.compare(a.distanceToSqr(player), b.distanceToSqr(player));
+        });
+
+        // Spend Overload ONLY now that at least 1 valid target is guaranteed to be struck.
+        if (overloaded) {
+            setCharge(stack, 0);
+            stack.getOrCreateTag().putLong(KEY_COOLDOWN, level.getGameTime());
+        } else {
+            setCharge(stack, charge(stack) + LASH_CHARGE_GAIN);
+        }
+
         List<UUID> visited = new ArrayList<>();
         LivingEntity node = candidates.get(0);
         visited.add(node.getUUID());
-        Vec3 fromPos = player.getEyePosition().add(0, -0.2D, 0);
+        Vec3 fromPos = eye;
+        float linkDmg = baseDmg;
 
-        for (int link = 0; link < TETHER_MAX_TARGETS; link++) {
+        for (int link = 0; link < maxTargets; link++) {
             if (link > 0) {
-                LivingEntity next = nearestUnvisited(level, player, node, visited);
+                LivingEntity next = nearestUnvisited(level, player, node, visited, jumpRange);
                 if (next == null) break;
                 fromPos = node.getBoundingBox().getCenter();
                 node = next;
                 visited.add(node.getUUID());
+                linkDmg *= falloff;
             }
             Vec3 toPos = node.getBoundingBox().getCenter();
-            DualityDamageTypes.through(node, level.damageSources().indirectMagic(node, player), TETHER_DAMAGE);
+            DualityDamageTypes.through(node, level.damageSources().indirectMagic(null, player), linkDmg);
             if (node.isAlive()) {
-                ElementAPI.addElement(node, ElementIds.LIGHTNING, 80, 1,
+                ElementAPI.addElement(node, ElementIds.LIGHTNING, overloaded ? 100 : 60, overloaded ? 2 : 1,
                         AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "stormchain")));
+                if (overloaded) {
+                    node.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 16, 1, false, true, true));
+                }
             }
             FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
                     FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER,
                     fromPos.x, fromPos.y, fromPos.z, toPos.x, toPos.y, toPos.z,
-                    player.getYRot(), 1.0f, link + 1));
+                    player.getYRot(), overloaded ? 1.25f : 0.95f, link + 1));
             burst(level, node);
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, 1.0f, 1.05f);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                ModSounds.STORMCHAIN_DISCHARGE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
+                ModSounds.STORMCHAIN_ARC.get(), SoundSource.PLAYERS, overloaded ? 1.0f : 0.85f, overloaded ? 1.05f : 1.22f);
+        if (overloaded) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    ModSounds.STORMCHAIN_DISCHARGE.get(), SoundSource.PLAYERS, 0.8f, 1.15f);
+        }
+        return true;
     }
 
     // ---- Charge store ----
@@ -343,12 +392,17 @@ public class StormchainItem extends SwordItem {
 
         for (int link = 0; link < MAX_TARGETS; link++) {
             if (link > 0) {
-                LivingEntity next = nearestUnvisited(level, player, node, visited);
+                LivingEntity next = nearestUnvisited(level, player, node, visited, CHAIN_JUMP_RANGE);
                 if (next == null) {
                     break;
                 }
                 visited.add(next.getUUID());
-                arc(level, node, next);
+                Vec3 a = node.getBoundingBox().getCenter();
+                Vec3 b = next.getBoundingBox().getCenter();
+                FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.line(
+                        FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER,
+                        a.x, a.y, a.z, b.x, b.y, b.z,
+                        player.getYRot(), 1.0f, link + 1));
                 node = next;
             }
 
@@ -369,13 +423,13 @@ public class StormchainItem extends SwordItem {
                 1, 0, 0, 0, 0);
     }
 
-    /** Nearest hostile within one jump of {@code from} that the walk has not already spent a link on. */
+    /** Nearest non-allied living mob within {@code jumpRange} of {@code from} not yet visited. */
     @Nullable
     private LivingEntity nearestUnvisited(ServerLevel level, ServerPlayer player,
-                                          LivingEntity from, List<UUID> visited) {
-        AABB reach = from.getBoundingBox().inflate(CHAIN_JUMP_RANGE);
+                                          LivingEntity from, List<UUID> visited, double jumpRange) {
+        AABB reach = from.getBoundingBox().inflate(jumpRange);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,
-                e -> WeaponTargeting.isHostile(player, e) && !visited.contains(e.getUUID()));
+                e -> EclipseBladeItem.isDetonatableTarget(player, e) && !visited.contains(e.getUUID()));
 
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -387,23 +441,6 @@ public class StormchainItem extends SwordItem {
             }
         }
         return best;
-    }
-
-    /**
-     * The visible jump: sparks stepped along the line between two nodes.
-     *
-     * <p>Drawn between the nodes rather than at them, because the shape a player has to be able to read is
-     * the connection. A burst at each end without the line between would look like two unrelated procs.
-     */
-    private void arc(ServerLevel level, LivingEntity from, LivingEntity to) {
-        Vec3 a = from.position().add(0, from.getBbHeight() * 0.6, 0);
-        Vec3 b = to.position().add(0, to.getBbHeight() * 0.6, 0);
-        int steps = Math.max(4, (int) (a.distanceTo(b) * 3));
-
-        for (int i = 0; i <= steps; i++) {
-            Vec3 at = a.lerp(b, i / (double) steps);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.04, 0.04, 0.04, 0.0);
-        }
     }
 
     /** Where a bolt lands. */

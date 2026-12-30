@@ -56,7 +56,7 @@ class DarknessTridentAspectBehaviorTest {
         String src = read(DARKNESS);
         assertTrue(src.contains("public static final DarknessTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private DarknessTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Darkness must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Darkness exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Darkness must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Darkness must opt out through the interface default");
         assertTrue(src.contains("public static final int DARKNESS_INTENSITY = 1;"));
@@ -77,8 +77,8 @@ class DarknessTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.DARKNESS,\\s*DARKNESS_INTENSITY,\\s*"
-                        + "DARKNESS_DURATION_TICKS,\\s*owner,\\s*DARKNESS_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.DARKNESS,\\s*awakened \\? 2 : DARKNESS_INTENSITY,\\s*"
+                        + "awakened \\? 140 : DARKNESS_DURATION_TICKS,\\s*owner,\\s*DARKNESS_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(),
                 "Darkness must flow through ElementApplication and ElementAPI");
     }
@@ -90,7 +90,7 @@ class DarknessTridentAspectBehaviorTest {
         assertTrue(Pattern.compile(
                         "int brand = WeaponStacks\\.stacks\\(target, BRAND_KEY, owner\\.getUUID\\(\\), now\\);\\s*"
                                 + "if \\(brand > 0\\) \\{\\s*"
-                                + "erode\\(owner, target, brand\\);\\s*"
+                                + "erode\\(owner, target, brand, awakened\\);\\s*"
                                 + "\\}\\s*"
                                 + "WeaponStacks\\.add\\(target, BRAND_KEY, owner\\.getUUID\\(\\), now, BRAND_MAX,"
                                 + "\\s*BRAND_WINDOW_TICKS\\);")
@@ -99,7 +99,7 @@ class DarknessTridentAspectBehaviorTest {
                         + "brand already there, then deepens it — read, toll, add, in that order");
         assertEquals(1, occurrences(src, "WeaponStacks.stacks("), "exactly one brand read");
         assertEquals(1, occurrences(src, "WeaponStacks.add("), "exactly one brand deepening per hit");
-        assertEquals(1, occurrences(src, "erode(owner, target, brand);"), "exactly one toll");
+        assertEquals(1, occurrences(src, "erode(owner, target, brand, awakened);"), "exactly one toll");
         // Differentiation: the brand is NEVER consumed — that is Frostveil's shatter shape, and
         // the tithe's ramp identity depends on the brand enduring while strikes continue.
         assertFalse(code(DARKNESS).contains("WeaponStacks.clear("),
@@ -112,7 +112,7 @@ class DarknessTridentAspectBehaviorTest {
     @DisplayName("the toll is direct magic scaled by brand stacks with portal presentation")
     void tollIsScaledIndirectMagicWithPortalPresentation() throws IOException {
         String src = read(DARKNESS);
-        assertTrue(Pattern.compile("float toll = EROSION_PER_STACK \\* brand;").matcher(src).find(),
+        assertTrue(Pattern.compile("float toll = \\(awakened \\? 0\\.85f : EROSION_PER_STACK\\) \\* brand;").matcher(src).find(),
                 "the toll must scale with the brand stacks already on the target");
         assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
                         + "\\s*toll\\)")
@@ -156,13 +156,13 @@ class DarknessTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

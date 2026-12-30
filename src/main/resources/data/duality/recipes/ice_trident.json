@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TCT",
-    "GRG",
+    "MGM",
     " R "
   ],
   "key": {
@@ -10,13 +10,16 @@
       "item": "duality:titanium_plate"
     },
     "C": {
-      "tag": "duality:charms/ice"
+      "item": "duality:advanced_ice_charm"
+    },
+    "M": {
+      "item": "minecraft:packed_ice"
     },
     "G": {
-      "item": "duality:prismatic_gem"
+      "item": "minecraft:blue_ice"
     },
     "R": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:trident"
     }
   },
   "result": {

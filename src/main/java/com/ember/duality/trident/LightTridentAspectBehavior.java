@@ -54,23 +54,26 @@ public final class LightTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
-        // Friend/foe separation first: a struck player is cleansed by nothing here.
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         if (target instanceof Player) {
             return;
         }
 
-        // v3.0.0: Verdict triggers against LIGHT, DARKNESS, or Undead targets (read before applying).
         boolean verdictTarget = ElementAPI.hasElement(target, ElementIds.DARKNESS)
                 || ElementAPI.hasElement(target, ElementIds.LIGHT)
                 || target.getMobType() == MobType.UNDEAD;
 
-        // Light, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.LIGHT, LIGHT_INTENSITY, LIGHT_DURATION_TICKS,
+                target, ElementIds.LIGHT, awakened ? 2 : LIGHT_INTENSITY,
+                awakened ? 140 : LIGHT_DURATION_TICKS,
                 owner, LIGHT_TRIDENT_ABILITY_ID));
 
         if (verdictTarget) {
-            verdict(owner, target);
+            verdict(owner, target, awakened);
         }
     }
 
@@ -78,18 +81,17 @@ public final class LightTridentAspectBehavior implements TridentAspectBehavior {
     // internals
     // ------------------------------------------------------------------
 
-    private static void verdict(ServerPlayer owner, LivingEntity target) {
+    private static void verdict(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), VERDICT_DAMAGE);
+        float dmg = awakened ? 5.5f : VERDICT_DAMAGE;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
         level.sendParticles(ParticleTypes.END_ROD,
                 target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
                 6, 0.2, 0.3, 0.2, 0.06);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5f, 1.5f);
+                SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5f, awakened ? 1.65f : 1.5f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.LIGHT.accentColor(),
-                TridentImpactVfxPacket.STYLE_PILLAR,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_LIGHT, awakened);
     }
 }

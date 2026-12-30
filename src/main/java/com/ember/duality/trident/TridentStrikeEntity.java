@@ -277,7 +277,7 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
                 TridentAspect aspect = getAspect();
                 TridentAspectBehavior behavior = behavior();
                 if (behavior != null) {
-                    behavior.onHit(player, living);
+                    behavior.onHit(player, living, awakened);
                 }
                 if (aspect != null && TridentAspectRegistry.FIRE.id().equals(aspect.id())) {
                     FireTridentAspectBehavior.triggerMoltenImpale(player, living, awakened);
@@ -288,16 +288,9 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
                             living.getX(), hitY, living.getZ());
                     TridentAspectVfx.emitFleshImpactAccent(serverLevel,
                             living.getX(), hitY, living.getZ());
-                    byte style = TridentAspectRegistry.LIGHT.id().equals(aspect.id())
-                            || TridentAspectRegistry.LIGHTNING.id().equals(aspect.id())
-                            ? TridentImpactVfxPacket.STYLE_PILLAR
-                            : TridentAspectRegistry.FIRE.id().equals(aspect.id())
-                            ? TridentImpactVfxPacket.STYLE_MOLTEN
-                            : TridentAspectRegistry.WIND.id().equals(aspect.id())
-                            ? TridentImpactVfxPacket.STYLE_UPDRAFT
-                            : TridentImpactVfxPacket.STYLE_RING;
                     TridentImpactVfxPacket.send(serverLevel, living.getX(), hitY, living.getZ(),
-                            aspect.accentColor(), style, awakened);
+                            aspect.accentColor(), styleFor(aspect), awakened);
+                    playLocal(timbreFor(aspect), 0.72f, awakened ? 1.12f : 1.0f);
                 }
             }
         }
@@ -328,6 +321,33 @@ public class TridentStrikeEntity extends ThrownTrident implements GeoEntity {
 
     private void playLocal(SoundEvent sound, float volume, float pitch) {
         level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /** Maps each Aspect to its dedicated 3D impact silhouette style. */
+    public static byte styleFor(TridentAspect aspect) {
+        if (aspect == null) return TridentImpactVfxPacket.STYLE_RING;
+        return switch (aspect.id().getPath()) {
+            case "water" -> TridentImpactVfxPacket.STYLE_WATER;
+            case "fire" -> TridentImpactVfxPacket.STYLE_FIRE;
+            case "earth" -> TridentImpactVfxPacket.STYLE_EARTH;
+            case "lightning" -> TridentImpactVfxPacket.STYLE_LIGHTNING;
+            case "ice" -> TridentImpactVfxPacket.STYLE_ICE;
+            case "nature" -> TridentImpactVfxPacket.STYLE_NATURE;
+            case "light" -> TridentImpactVfxPacket.STYLE_LIGHT;
+            case "darkness" -> TridentImpactVfxPacket.STYLE_DARKNESS;
+            case "wind" -> TridentImpactVfxPacket.STYLE_WIND;
+            default -> TridentImpactVfxPacket.STYLE_RING;
+        };
+    }
+
+    /** Maps each Aspect to its layered elemental impact timbre sound event. */
+    public static SoundEvent timbreFor(TridentAspect aspect) {
+        if (aspect == null) return ModSounds.TRIDENT_IMPACT_KINETIC.get();
+        return switch (aspect.id().getPath()) {
+            case "fire", "darkness" -> ModSounds.TRIDENT_IMPACT_ABYSSAL.get();
+            case "lightning", "light", "wind", "nature" -> ModSounds.TRIDENT_IMPACT_ARCANA.get();
+            default -> ModSounds.TRIDENT_IMPACT_KINETIC.get();
+        };
     }
 
     // ------------------------------------------------------------------

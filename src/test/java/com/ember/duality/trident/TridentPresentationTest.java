@@ -389,8 +389,12 @@ class TridentPresentationTest {
     void sharedPresentationKeysExist() throws IOException {
         JsonObject lang = lang();
         require(lang, "item.duality.primordial_trident.active");
+        require(lang, "item.duality.primordial_trident.awakened");
         require(lang, "item.duality.primordial_trident.unattuned");
         require(lang, "item.duality.primordial_trident.lore.locked");
+        for (TridentAspect aspect : TridentAspectRegistry.all()) {
+            require(lang, base(aspect) + ".wielder");
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------

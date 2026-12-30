@@ -189,6 +189,11 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> TRIDENT_THROW = register("trident_throw");
     public static final RegistryObject<SoundEvent> TRIDENT_IMPALE = register("trident_impale");
 
+    // v3.2.0 Primordial Trident elemental impact timbre layers
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPACT_KINETIC = register("trident_impact_kinetic");
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPACT_ARCANA = register("trident_impact_arcana");
+    public static final RegistryObject<SoundEvent> TRIDENT_IMPACT_ABYSSAL = register("trident_impact_abyssal");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

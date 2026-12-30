@@ -61,44 +61,45 @@ public final class WindTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
-        // Friend/foe separation first: the extra push is reserved for monsters — players receive
-        // only the vanilla knockback every hit already carries.
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         if (target instanceof Player) {
             return;
         }
 
-        // Wind, through the one pipeline elemental state is allowed to change through. The slowing
-        // catalyst belongs to WindBehavior, not to this weapon.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.WIND, WIND_INTENSITY, WIND_DURATION_TICKS,
+                target, ElementIds.WIND, awakened ? 2 : WIND_INTENSITY,
+                awakened ? 90 : WIND_DURATION_TICKS,
                 owner, WIND_TRIDENT_ABILITY_ID));
 
-        gale(owner, target);
+        gale(owner, target, awakened);
     }
 
     // ------------------------------------------------------------------
     // internals
     // ------------------------------------------------------------------
 
-    private static void gale(ServerPlayer owner, LivingEntity target) {
+    private static void gale(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
         if (target.onGround()) {
-            // Gale Updraft: vertical lift (+0.45 Y) instead of frustrating horizontal shove-away.
             double resist = Math.max(0.0D, Math.min(1.0D,
                     target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)));
-            double lift = UPDRAFT_LIFT_Y * (1.0D - resist * 0.65D);
+            double lift = (awakened ? 0.58D : UPDRAFT_LIFT_Y) * (1.0D - resist * 0.65D);
             target.setDeltaMovement(target.getDeltaMovement().x, Math.max(target.getDeltaMovement().y, lift),
                     target.getDeltaMovement().z);
             target.hurtMarked = true;
         }
-        target.getPersistentData().putLong(KEY_AIR_CRIT_UNTIL, level.getGameTime() + AIR_CRIT_WINDOW_TICKS);
+        int airWindow = awakened ? 60 : AIR_CRIT_WINDOW_TICKS;
+        target.getPersistentData().putLong(KEY_AIR_CRIT_UNTIL, level.getGameTime() + airWindow);
         level.sendParticles(ParticleTypes.CLOUD,
                 target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
                 6, 0.2, 0.3, 0.2, 0.05);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5f, 1.2f);
+                SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5f, awakened ? 1.35f : 1.2f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + 0.35D, target.getZ(),
-                TridentAspectRegistry.WIND.accentColor(), TridentImpactVfxPacket.STYLE_UPDRAFT,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentAspectRegistry.WIND.accentColor(), TridentImpactVfxPacket.STYLE_WIND, awakened);
     }
 }

@@ -5,8 +5,8 @@ import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
 import com.ember.duality.item.DualityDamageTypes;
+import com.ember.duality.item.EclipseBladeItem;
 import com.ember.duality.item.WeaponStacks;
-import com.ember.duality.item.WeaponTargeting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -38,43 +38,51 @@ public final class FireTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
         ElementAPI.apply(ElementApplication.fromAbility(
                 target,
                 ElementIds.FIRE,
-                FIRE_INTENSITY,
-                FIRE_DURATION_TICKS,
+                awakened ? 2 : FIRE_INTENSITY,
+                awakened ? 140 : FIRE_DURATION_TICKS,
                 owner,
                 FIRE_TRIDENT_ABILITY_ID));
 
         int stacks = WeaponStacks.stacks(target, MOLTEN_STACK_KEY, owner.getUUID(), now);
         if (stacks + 1 >= MOLTEN_HITS) {
             WeaponStacks.clear(target, MOLTEN_STACK_KEY, owner.getUUID());
-            triggerMoltenImpale(owner, target, PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+            triggerMoltenImpale(owner, target, awakened);
         } else {
             WeaponStacks.add(target, MOLTEN_STACK_KEY, owner.getUUID(), now, MOLTEN_HITS, MOLTEN_WINDOW_TICKS);
         }
     }
 
-    /** Triggers Molten Impale (+5.0 Fire through i-frames + 2.5-block splash ignite). */
+    /** Triggers Molten Impale (+5.0/+8.0 Fire through i-frames + 2.5/3.5-block splash ignite). */
     public static void triggerMoltenImpale(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), MOLTEN_DAMAGE);
-        AABB box = target.getBoundingBox().inflate(MOLTEN_RADIUS);
+        float dmg = awakened ? 8.0f : MOLTEN_DAMAGE;
+        double rad = awakened ? 3.5D : MOLTEN_RADIUS;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
+        AABB box = target.getBoundingBox().inflate(rad);
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> WeaponTargeting.isHostile(owner, e))) {
-            near.setSecondsOnFire(3);
+                e -> EclipseBladeItem.isDetonatableTarget(owner, e))) {
+            near.setSecondsOnFire(awakened ? 5 : 3);
             if (near != target) {
                 ElementAPI.apply(ElementApplication.fromAbility(
-                        near, ElementIds.FIRE, FIRE_INTENSITY, 60, owner, FIRE_TRIDENT_ABILITY_ID));
+                        near, ElementIds.FIRE, awakened ? 2 : FIRE_INTENSITY, awakened ? 80 : 60,
+                        owner, FIRE_TRIDENT_ABILITY_ID));
             }
         }
         level.sendParticles(ParticleTypes.FLAME,
                 target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                 6, 0.4, 0.35, 0.4, 0.06);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 0.9f);
+                SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, awakened ? 1.05f : 0.9f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + 0.35D, target.getZ(),
-                TridentAspectRegistry.FIRE.accentColor(), TridentImpactVfxPacket.STYLE_MOLTEN, awakened);
+                TridentAspectRegistry.FIRE.accentColor(), TridentImpactVfxPacket.STYLE_FIRE, awakened);
     }
 }

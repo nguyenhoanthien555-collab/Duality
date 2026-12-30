@@ -50,19 +50,21 @@ public final class DarknessTridentAspectBehavior implements TridentAspectBehavio
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
 
-        // Darkness, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.DARKNESS, DARKNESS_INTENSITY, DARKNESS_DURATION_TICKS,
+                target, ElementIds.DARKNESS, awakened ? 2 : DARKNESS_INTENSITY,
+                awakened ? 140 : DARKNESS_DURATION_TICKS,
                 owner, DARKNESS_TRIDENT_ABILITY_ID));
 
-        // The tithe reads the brand BEFORE this hit deepens it: the first strike marks, the second
-        // begins to collect. The brand is not consumed — it holds at the cap while the wielder
-        // keeps striking and lapses whole when they stop, so the ramp must be re-earned.
         int brand = WeaponStacks.stacks(target, BRAND_KEY, owner.getUUID(), now);
         if (brand > 0) {
-            erode(owner, target, brand);
+            erode(owner, target, brand, awakened);
         }
         WeaponStacks.add(target, BRAND_KEY, owner.getUUID(), now, BRAND_MAX, BRAND_WINDOW_TICKS);
     }
@@ -71,19 +73,17 @@ public final class DarknessTridentAspectBehavior implements TridentAspectBehavio
     // internals
     // ------------------------------------------------------------------
 
-    private static void erode(ServerPlayer owner, LivingEntity target, int brand) {
+    private static void erode(ServerPlayer owner, LivingEntity target, int brand, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        float toll = EROSION_PER_STACK * brand;
-        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
+        float toll = (awakened ? 0.85f : EROSION_PER_STACK) * brand;
         DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), toll);
         level.sendParticles(ParticleTypes.PORTAL,
                 target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
                 6, 0.25, 0.35, 0.25, 0.05);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6f, 0.7f);
+                SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 0.6f, awakened ? 0.6f : 0.7f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.DARKNESS.accentColor(),
-                TridentImpactVfxPacket.STYLE_RING,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_DARKNESS, awakened);
     }
 }

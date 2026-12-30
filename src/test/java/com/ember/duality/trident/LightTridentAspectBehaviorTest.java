@@ -62,7 +62,7 @@ class LightTridentAspectBehaviorTest {
         String src = read(LIGHT);
         assertTrue(src.contains("public static final LightTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private LightTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Light must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Light exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Light must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Light must opt out through the interface default");
         assertTrue(src.contains("public static final int LIGHT_INTENSITY = 1;"));
@@ -94,8 +94,8 @@ class LightTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.LIGHT,\\s*LIGHT_INTENSITY,\\s*"
-                        + "LIGHT_DURATION_TICKS,\\s*owner,\\s*LIGHT_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.LIGHT,\\s*awakened \\? 2 : LIGHT_INTENSITY,\\s*"
+                        + "awakened \\? 140 : LIGHT_DURATION_TICKS,\\s*owner,\\s*LIGHT_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Light must flow through ElementApplication and ElementAPI");
     }
 
@@ -110,21 +110,21 @@ class LightTridentAspectBehaviorTest {
         assertTrue(src.contains("ElementIds.DARKNESS") && src.contains("ElementIds.LIGHT")
                 && src.contains("MobType.UNDEAD"),
                 "v3.0.0: Verdict must trigger on DARKNESS, LIGHT, or Undead targets");
-        assertTrue(Pattern.compile("if \\(verdictTarget\\) \\{\\s*verdict\\(owner, target\\);\\s*\\}")
+        assertTrue(Pattern.compile("if \\(verdictTarget\\) \\{\\s*verdict\\(owner, target, awakened\\);\\s*\\}")
                 .matcher(src).find(), "the verdict must be gated on verdictTarget");
-        assertEquals(1, occurrences(src, "verdict(owner, target);"), "exactly one verdict");
+        assertEquals(1, occurrences(src, "verdict(owner, target, awakened);"), "exactly one verdict");
     }
 
     @Test
-    @DisplayName("the verdict is indirect magic through i-frames with END_ROD and pillar VFX")
+    @DisplayName("the verdict is indirect magic through i-frames with END_ROD and Light 3D pillar VFX")
     void verdictIsIndirectMagicWithEndRodPresentation() throws IOException {
         String src = read(LIGHT);
-        assertTrue(src.contains("DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), VERDICT_DAMAGE)"),
+        assertTrue(src.contains("DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg)"),
                 "the verdict must bypass i-frames via DualityDamageTypes.through");
         assertTrue(src.contains("ParticleTypes.END_ROD"),
                 "the verdict's presentation is the END_ROD signature, per the VFX contract");
-        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_PILLAR"),
-                "v3.0.0: Verdict must emit a 3D light pillar");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_LIGHT"),
+                "v3.2.0: Verdict must emit a Light 3D pillar");
     }
 
     @Test
@@ -156,13 +156,13 @@ class LightTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

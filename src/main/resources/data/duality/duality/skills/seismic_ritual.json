@@ -1,31 +1,31 @@
 {
   "id": "duality:seismic_ritual",
   "display_name": "Seismic Ritual",
-  "description": "The longest channel of the nine. The ground is worked loose for three and a half seconds before it goes, and the aftershocks keep shoving anything that stays inside the widest footprint in the set.",
+  "description": "Fractures bedrock across the domain, delivering heavy aftershock slams for 7 seconds.",
   "element_id": "duality:earth",
-  "cooldown_ticks": 300,
-  "cast_time_ticks": 75,
-  "mana_cost": 76.0,
+  "cooldown_ticks": 270,
+  "cast_time_ticks": 52,
+  "mana_cost": 70.0,
   "stamina_cost": 0.0,
   "range": 14.0,
-  "radius": 10.0,
-  "base_damage": 30.0,
+  "radius": 8.0,
+  "base_damage": 35.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
   "sound_id": "duality:element_earth_impact",
-  "particle_id": "minecraft:ash",
+  "particle_id": "minecraft:crit",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 30.0
+      "value": 35.0
     },
     {
       "type": "KNOCKBACK",
-      "value": 1.4
+      "value": 1.8
     },
     {
       "type": "APPLY_ELEMENT",
@@ -35,22 +35,22 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:ash",
-      "count": 30
+      "particle": "minecraft:crit",
+      "count": 20
     }
   ],
   "field": {
     "duration_ticks": 140,
     "interval_ticks": 20,
-    "radius": 8.0,
+    "radius": 6.5,
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 6.0
+        "value": 5.5
       },
       {
         "type": "KNOCKBACK",
-        "value": 0.5
+        "value": 1.1
       },
       {
         "type": "APPLY_ELEMENT",
@@ -65,7 +65,6 @@
     "earth",
     "ritual",
     "area",
-    "field",
-    "displacement"
+    "field"
   ]
 }

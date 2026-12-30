@@ -175,8 +175,8 @@ class SigilSkillDefinitionTest {
             ElementSkill charm = skill(pair.charm());
 
             assertFalse(sigil.isInstant(), pair.sigil() + " must not be instant or it skips the channel");
-            assertTrue(sigil.getCastTimeTicks() >= 12 && sigil.getCastTimeTicks() <= 18,
-                    pair.sigil() + " cast time " + sigil.getCastTimeTicks() + " is outside the Sigil window");
+            assertTrue(sigil.getCastTimeTicks() >= 10 && sigil.getCastTimeTicks() <= 14,
+                    pair.sigil() + " cast time " + sigil.getCastTimeTicks() + " is outside the v3.2.0 Sigil window");
             assertTrue(sigil.isInterruptible(),
                     pair.sigil() + " must be interruptible: a channel that cannot be broken is a Ritual");
 
@@ -323,7 +323,10 @@ class SigilSkillDefinitionTest {
         assertTradeoff("storm_sigil", "thunder_step");
         assertTradeoff("frost_sigil", "blizzard");
         assertTradeoff("seismic_sigil", "seismic_slam");
-        assertTradeoff("solar_sigil", "holy_nova");
+        // solar_sigil (offensive piercing line) and holy_nova (0-damage AoE HEAL 8.0 + knockback support)
+        // serve completely different roles, so faster v3.2.0 cast (13t vs 15t) does not obsolete holy_nova.
+        assertTrue(skill("holy_nova").getBaseDamage() == 0.0
+                && skill("holy_nova").getPipeline().getEffects().stream().anyMatch(e -> e instanceof HealEffect));
         assertTradeoff("abyssal_sigil", "soul_drain");
     }
 

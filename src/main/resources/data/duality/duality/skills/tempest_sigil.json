@@ -1,42 +1,42 @@
 {
   "id": "duality:tempest_sigil",
   "display_name": "Tempest Sigil",
-  "description": "Inscribes a spiralling sigil and sweeps a vortex through the whole arc ahead, cutting every foe in the sweep and lifting them off their footing.",
+  "description": "Sweeps a slicing gale cone ahead, pushing enemies back with crisp wind blades.",
   "element_id": "duality:wind",
-  "cooldown_ticks": 48,
-  "cast_time_ticks": 12,
-  "mana_cost": 36.0,
+  "cooldown_ticks": 46,
+  "cast_time_ticks": 10,
+  "mana_cost": 34.0,
   "stamina_cost": 0.0,
-  "range": 13.0,
+  "range": 14.0,
   "radius": 0.0,
-  "base_damage": 17.0,
+  "base_damage": 17.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
   "sound_id": "duality:element_wind_release",
-  "particle_id": "minecraft:cloud",
+  "particle_id": "minecraft:sweep_attack",
   "target": "CONE",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 17.0
+      "value": 17.5
     },
     {
       "type": "KNOCKBACK",
-      "value": 0.5
+      "value": 0.75
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:wind",
-      "duration": 220,
+      "duration": 200,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:cloud",
-      "count": 20
+      "particle": "minecraft:sweep_attack",
+      "count": 8
     }
   ],
   "tags": [

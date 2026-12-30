@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TCT",
-    "GRG",
+    "MGM",
     " R "
   ],
   "key": {
@@ -10,13 +10,16 @@
       "item": "duality:titanium_plate"
     },
     "C": {
-      "tag": "duality:charms/water"
+      "item": "duality:advanced_water_charm"
+    },
+    "M": {
+      "item": "minecraft:prismarine_shard"
     },
     "G": {
-      "item": "duality:prismatic_gem"
+      "item": "minecraft:heart_of_the_sea"
     },
     "R": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:trident"
     }
   },
   "result": {

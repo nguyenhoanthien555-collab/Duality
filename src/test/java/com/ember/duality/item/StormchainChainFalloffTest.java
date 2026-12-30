@@ -110,7 +110,7 @@ class StormchainChainFalloffTest {
         assertEquals(6.5, LegendaryRules.Stormchain.CHAIN_JUMP_RANGE, 1.0e-9);
 
         String source = javaSource(STORMCHAIN_SOURCE);
-        assertTrue(source.contains("inflate(CHAIN_JUMP_RANGE)"),
+        assertTrue(source.contains("inflate(jumpRange)") && source.contains("CHAIN_JUMP_RANGE"),
                 "The discharge no longer bounds its own search radius by the jump range, so the arc can "
                         + "cross a room");
         assertFalse(source.contains("inflate(32.0)"),

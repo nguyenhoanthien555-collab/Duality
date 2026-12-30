@@ -37,8 +37,13 @@ class Phase4WeaponsContractTest {
         for (String[] pair : weapons) {
             String src = read(JAVA.resolve("item").resolve(pair[0]));
             assertTrue(src.contains("implements GeoItem"), pair[0] + " must implement GeoItem");
-            assertTrue(src.contains("new FactionWeaponGeoRenderer<>(\"" + pair[1] + "\")"),
-                    pair[0] + " must wire FactionWeaponGeoRenderer");
+            if (pair[0].equals("VoidforgedAegisItem.java")) {
+                assertTrue(src.contains("new VoidforgedAegisGeoRenderer()"),
+                        pair[0] + " must wire VoidforgedAegisGeoRenderer");
+            } else {
+                assertTrue(src.contains("new FactionWeaponGeoRenderer<>(\"" + pair[1] + "\")"),
+                        pair[0] + " must wire FactionWeaponGeoRenderer");
+            }
             assertTrue(src.contains("getAnimatableInstanceCache()"), pair[0] + " must expose animatable cache");
             String model = read(MODELS.resolve(pair[1] + ".json"));
             assertTrue(model.contains("\"parent\": \"builtin/entity\""),

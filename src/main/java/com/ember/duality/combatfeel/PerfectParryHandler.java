@@ -83,8 +83,15 @@ public final class PerfectParryHandler {
         long now = player.level().getGameTime();
         long raiseTick = SHIELD_RAISE_TICK.getOrDefault(player.getUUID(), ParryRules.NO_RAISE);
         long lastParryTick = LAST_PARRY_TICK.getOrDefault(player.getUUID(), ParryRules.NEVER_PARRIED);
-        if (!ParryRules.isParry(raiseTick, now, lastParryTick,
-                DualityConfig.parryWindowTicks.get(), DualityConfig.parryCooldownTicks.get())) {
+        int windowTicks = DualityConfig.parryWindowTicks.get();
+        int cooldownTicks = DualityConfig.parryCooldownTicks.get();
+        if (player.getUseItem().getItem() instanceof com.ember.duality.item.VoidforgedAegisItem) {
+            windowTicks = Math.max(windowTicks, ParryRules.DEFAULT_WINDOW_TICKS)
+                    + com.ember.duality.item.VoidforgedAegisItem.AEGIS_PARRY_WINDOW_BONUS_TICKS;
+            cooldownTicks = Math.min(cooldownTicks,
+                    com.ember.duality.item.VoidforgedAegisItem.AEGIS_PARRY_COOLDOWN_TICKS);
+        }
+        if (!ParryRules.isParry(raiseTick, now, lastParryTick, windowTicks, cooldownTicks)) {
             return;
         }
 

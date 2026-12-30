@@ -56,7 +56,7 @@ class EarthTridentAspectBehaviorTest {
         String src = read(EARTH);
         assertTrue(src.contains("public static final EarthTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private EarthTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Earth must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Earth exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Earth must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Earth must opt out through the interface default");
         assertTrue(src.contains("public static final int EARTH_INTENSITY = 1;"));
@@ -75,8 +75,8 @@ class EarthTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.EARTH,\\s*EARTH_INTENSITY,\\s*"
-                        + "EARTH_DURATION_TICKS,\\s*owner,\\s*EARTH_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.EARTH,\\s*awakened \\? 2 : EARTH_INTENSITY,\\s*"
+                        + "awakened \\? 140 : EARTH_DURATION_TICKS,\\s*owner,\\s*EARTH_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Earth must flow through ElementApplication and ElementAPI");
     }
 
@@ -85,15 +85,16 @@ class EarthTridentAspectBehaviorTest {
     void heavyStrikeIsWielderCadenceNotTargetState() throws IOException {
         String src = read(EARTH);
         assertTrue(Pattern.compile(
-                        "if \\(WeaponStacks\\.ready\\(owner, HEAVY_COOLDOWN_KEY, now, HEAVY_COOLDOWN_TICKS\\)\\) \\{\\s*"
+                        "int cd = awakened \\? 75 : HEAVY_COOLDOWN_TICKS;\\s*"
+                                + "if \\(WeaponStacks\\.ready\\(owner, HEAVY_COOLDOWN_KEY, now, cd\\)\\) \\{\\s*"
                                 + "WeaponStacks\\.stamp\\(owner, HEAVY_COOLDOWN_KEY, now\\);\\s*"
-                                + "heavyStrike\\(owner, target\\);\\s*\\}")
+                                + "heavyStrike\\(owner, target, awakened\\);\\s*\\}")
                         .matcher(src).find(),
                 "the gate must be ready-then-stamp on the WIELDER — the first hit after the "
                         + "grounding lands heavy on whatever it meets");
         assertEquals(1, occurrences(src, "WeaponStacks.ready("), "exactly one readiness check");
         assertEquals(1, occurrences(src, "WeaponStacks.stamp("), "exactly one stamp, before the strike");
-        assertEquals(1, occurrences(src, "heavyStrike(owner, target);"), "exactly one heavy strike");
+        assertEquals(1, occurrences(src, "heavyStrike(owner, target, awakened);"), "exactly one heavy strike");
         // Differentiation: the other proc Aspects keep their gates on the TARGET. Worldshard's
         // identity is that it books nothing on the target — the cadence is the wielder's own.
         String stripped = code(EARTH);
@@ -123,8 +124,9 @@ class EarthTridentAspectBehaviorTest {
     @DisplayName("the heavy strike is one-body force — no knockback, no area, no block, no entity")
     void heavyStrikeDisplacesNothingAndTouchesOneBody() throws IOException {
         String src = read(EARTH);
-        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
-                        + "\\s*HEAVY_DAMAGE\\)")
+        assertTrue(Pattern.compile("float dmg = awakened \\? 9\\.0f : HEAVY_DAMAGE;\\s*"
+                        + "DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+                        + "\\s*dmg\\)")
                 .matcher(src).find(),
                 "the heavy strike must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.POOF"),
@@ -160,13 +162,13 @@ class EarthTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

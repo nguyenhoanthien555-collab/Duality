@@ -49,21 +49,22 @@ public final class EarthTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
 
-        // Earth, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.EARTH, EARTH_INTENSITY, EARTH_DURATION_TICKS,
+                target, ElementIds.EARTH, awakened ? 2 : EARTH_INTENSITY,
+                awakened ? 140 : EARTH_DURATION_TICKS,
                 owner, EARTH_TRIDENT_ABILITY_ID));
 
-        // The heavy strike: ready/stamp on the WIELDER, so the trident's first hit after the
-        // grounding lands heavy on whatever it meets — no per-target bookkeeping, no stranded
-        // state. The stamp is written before the strike, exactly like Tideborn's arc and
-        // Stormcall's discharge write their marker before rolling damage: a blocked hurt() still
-        // spends the cadence.
-        if (WeaponStacks.ready(owner, HEAVY_COOLDOWN_KEY, now, HEAVY_COOLDOWN_TICKS)) {
+        int cd = awakened ? 75 : HEAVY_COOLDOWN_TICKS;
+        if (WeaponStacks.ready(owner, HEAVY_COOLDOWN_KEY, now, cd)) {
             WeaponStacks.stamp(owner, HEAVY_COOLDOWN_KEY, now);
-            heavyStrike(owner, target);
+            heavyStrike(owner, target, awakened);
         }
     }
 
@@ -71,18 +72,17 @@ public final class EarthTridentAspectBehavior implements TridentAspectBehavior {
     // internals
     // ------------------------------------------------------------------
 
-    private static void heavyStrike(ServerPlayer owner, LivingEntity target) {
+    private static void heavyStrike(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), HEAVY_DAMAGE);
+        float dmg = awakened ? 9.0f : HEAVY_DAMAGE;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
         level.sendParticles(ParticleTypes.POOF,
                 target.getX(), target.getBbHeight() * 0.5 + target.getY(), target.getZ(),
                 6, 0.25, 0.35, 0.25, 0.05);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 1.3f);
+                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.45f, awakened ? 1.1f : 1.3f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.EARTH.accentColor(),
-                TridentImpactVfxPacket.STYLE_RING,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_EARTH, awakened);
     }
 }

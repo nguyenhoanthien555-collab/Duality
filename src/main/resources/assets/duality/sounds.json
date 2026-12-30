@@ -1470,5 +1470,32 @@
         "volume": 0.95
       }
     ]
+  },
+  "trident_impact_kinetic": {
+    "subtitle": "subtitles.duality.trident_impact_kinetic",
+    "sounds": [
+      {
+        "name": "duality:trident/trident_impact_kinetic",
+        "volume": 0.85
+      }
+    ]
+  },
+  "trident_impact_arcana": {
+    "subtitle": "subtitles.duality.trident_impact_arcana",
+    "sounds": [
+      {
+        "name": "duality:trident/trident_impact_arcana",
+        "volume": 0.82
+      }
+    ]
+  },
+  "trident_impact_abyssal": {
+    "subtitle": "subtitles.duality.trident_impact_abyssal",
+    "sounds": [
+      {
+        "name": "duality:trident/trident_impact_abyssal",
+        "volume": 0.88
+      }
+    ]
   }
 }

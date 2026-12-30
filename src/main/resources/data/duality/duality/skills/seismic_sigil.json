@@ -1,48 +1,54 @@
 {
   "id": "duality:seismic_sigil",
   "display_name": "Seismic Sigil",
-  "description": "Inscribes a weighted sigil on the ground and drops it, cracking the earth beneath everything standing on the mark and throwing it clear.",
+  "description": "Shatters the stone beneath the mark, hurling foes back and sapping their attack speed.",
   "element_id": "duality:earth",
-  "cooldown_ticks": 48,
+  "cooldown_ticks": 46,
   "cast_time_ticks": 14,
-  "mana_cost": 32.0,
+  "mana_cost": 30.0,
   "stamina_cost": 0.0,
-  "range": 16.0,
+  "range": 12.0,
   "radius": 5.5,
-  "base_damage": 21.0,
+  "base_damage": 20.0,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
   "sound_id": "duality:element_earth_release",
-  "particle_id": "minecraft:ash",
+  "particle_id": "minecraft:poof",
   "target": "AREA",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 21.0
+      "value": 20.0
     },
     {
       "type": "KNOCKBACK",
-      "value": 0.9
+      "value": 1.1
+    },
+    {
+      "type": "STATUS",
+      "status": "minecraft:mining_fatigue",
+      "duration": 100,
+      "intensity": 0
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:earth",
-      "duration": 260,
+      "duration": 280,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:ash",
-      "count": 20
+      "particle": "minecraft:crit",
+      "count": 12
     }
   ],
   "tags": [
     "offense",
     "earth",
     "sigil",
-    "aoe"
+    "area"
   ]
 }

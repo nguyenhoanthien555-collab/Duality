@@ -3,12 +3,18 @@ package com.ember.duality.item;
 import com.ember.duality.Duality;
 import com.ember.duality.combatfeel.CombatFeelEvents;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
@@ -75,11 +81,40 @@ public final class VoidforgedAegisEvents {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
 
-        boolean fighting = !held(player).isEmpty() && CombatState.inCombat(player);
+        boolean holding = !held(player).isEmpty();
+        reconcileShieldAttributes(player, holding);
+
+        boolean fighting = holding && CombatState.inCombat(player);
         if (fighting) return;
 
         if (stacks(player) > 0) {
             WeaponStacks.clear(player, VoidforgedAegisItem.KEY_WARD, player.getUUID());
+        }
+    }
+
+    /** Single non-stacking attribute set — safe across 'F' hand-swaps and dual-wielding. */
+    private static void reconcileShieldAttributes(Player player, boolean active) {
+        syncModifier(player, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR,
+                VoidforgedAegisItem.SHIELD_ARMOR_UUID, "Aegis shield armor",
+                VoidforgedAegisItem.BONUS_ARMOR, active);
+        syncModifier(player, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS,
+                VoidforgedAegisItem.SHIELD_TOUGH_UUID, "Aegis shield toughness",
+                VoidforgedAegisItem.BONUS_TOUGHNESS, active);
+        syncModifier(player, net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE,
+                VoidforgedAegisItem.SHIELD_KB_UUID, "Aegis shield knockback",
+                VoidforgedAegisItem.BONUS_KB_RES, active);
+    }
+
+    private static void syncModifier(Player player, net.minecraft.world.entity.ai.attributes.Attribute attr,
+                                     java.util.UUID id, String name, double amount, boolean active) {
+        var inst = player.getAttribute(attr);
+        if (inst == null) return;
+        boolean has = inst.getModifier(id) != null;
+        if (active && !has) {
+            inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    id, name, amount, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+        } else if (!active && has) {
+            inst.removeModifier(id);
         }
     }
 
@@ -140,11 +175,35 @@ public final class VoidforgedAegisEvents {
         int after = WeaponStacks.add(player, VoidforgedAegisItem.KEY_WARD, player.getUUID(),
                 player.level().getGameTime(), VoidforgedAegisItem.MAX_STACKS,
                 VoidforgedAegisItem.STACK_DURATION);
-        if (after >= VoidforgedAegisItem.MAX_STACKS && before < VoidforgedAegisItem.MAX_STACKS) {
-            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.VOIDFORGED_BULWARK.get(), SoundSource.PLAYERS, 0.7f, 1.1f);
+
+        // Counter-shock reflection & stagger on Voidforged Aegis Perfect Parry.
+        ServerLevel level = player.serverLevel();
+        float reflected = Mth.clamp(
+                event.getContext().getDamage() * VoidforgedAegisItem.PARRY_REFLECT_FRACTION,
+                VoidforgedAegisItem.PARRY_REFLECT_MIN,
+                VoidforgedAegisItem.PARRY_REFLECT_MAX);
+        LivingEntity attacker = event.getContext().getSourceEntity();
+        if (attacker != null && EclipseBladeItem.isDetonatableTarget(player, attacker)) {
+            DualityDamageTypes.through(attacker, level.damageSources().indirectMagic(null, player), reflected);
+            if (attacker.isAlive()) {
+                attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        VoidforgedAegisItem.PARRY_STAGGER_TICKS, 3, false, true, true));
+                attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
+                        VoidforgedAegisItem.PARRY_STAGGER_TICKS, 1, false, true, true));
+            }
         }
-        spawnWardVfx(player.serverLevel(), player, after);
+        player.setAbsorptionAmount(Math.min(
+                VoidforgedAegisItem.PARRY_ABSORPTION_CAP,
+                player.getAbsorptionAmount() + VoidforgedAegisItem.PARRY_ABSORPTION_GRANT));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.VOIDFORGED_BULWARK.get(), SoundSource.PLAYERS, 0.9f, 1.15f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.45f);
+        FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
+                FactionWeaponVfxPacket.KIND_AEGIS_SLAM,
+                player.getX(), player.getY() + 0.35D, player.getZ(),
+                player.getYRot(), 0.72f, Math.max(1, after)));
+        spawnWardVfx(level, player, after);
     }
 
     // ------------------------------------------------------------------

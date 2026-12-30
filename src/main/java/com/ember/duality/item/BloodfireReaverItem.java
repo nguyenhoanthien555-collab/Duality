@@ -1,6 +1,9 @@
 package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
+import com.ember.duality.element.AfflictionSource;
+import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementIds;
 import com.ember.duality.equipment.EquipmentRarity;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
@@ -10,9 +13,13 @@ import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -105,15 +112,21 @@ import java.util.function.Consumer;
  */
 public class BloodfireReaverItem extends SwordItem implements GeoItem {
 
-    /** v3.0.0 base stat line & Crimson Overdrive tuning (8.5/1.7, ramps to 2.2 in 3 stacks). */
+    /** v3.2.0 stat line & Bloodrend Cleave + Crimson Overdrive tuning. */
     public static final float ATTACK_DAMAGE = 8.5f;
     public static final float ATTACK_SPEED = 1.7f;
     public static final float MAX_RAMP_ATTACK_SPEED = 2.2f;
     public static final int FAST_SEETHING_STACKS = 3;
-    public static final int OVERDRIVE_COOLDOWN_TICKS = 140;
+    public static final int OVERDRIVE_COOLDOWN_TICKS = 120;
     public static final int OVERDRIVE_DURATION_TICKS = 80;
-    public static final float OVERDRIVE_HP_COST_FRACTION = 0.15f;
+    public static final float OVERDRIVE_HP_COST_FRACTION = 0.10f;
     public static final float OVERDRIVE_LIFESTEAL_FRACTION = 0.15f;
+    public static final double CLEAVE_RANGE = 6.5D;
+    public static final float CLEAVE_BASE_DAMAGE = 12.0f;
+    public static final float CLEAVE_SEETHING_BONUS = 2.0f;
+    public static final float CLEAVE_PHANTOM_BONUS = 2.5f;
+    public static final float CLEAVE_LIFESTEAL_FRACTION = 0.20f;
+    public static final float CLEAVE_LIFESTEAL_CAP = 8.0f;
     public static final String KEY_OVERDRIVE_UNTIL = "duality_bloodfire_overdrive_until";
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -275,9 +288,52 @@ public class BloodfireReaverItem extends SwordItem implements GeoItem {
 
     private void activateCrimsonOverdrive(ServerLevel level, ServerPlayer player) {
         long now = level.getGameTime();
+        int preSeething = BloodfireReaverEvents.seething(player);
+        int prePhantom = BloodfireReaverEvents.phantom(player);
+
         float cost = nonLethalCost(player.getHealth());
         if (cost > 0.0f) {
             player.setHealth(Math.max(1.0f, player.getHealth() - cost));
+        }
+
+        // Bloodrend Cleave: sweeping 6.5b, 140-deg forward crimson slash hitting all non-allied mobs!
+        float cleaveDmg = CLEAVE_BASE_DAMAGE + preSeething * CLEAVE_SEETHING_BONUS + prePhantom * CLEAVE_PHANTOM_BONUS;
+        Vec3 origin = player.position();
+        Vec3 lookHoriz = new Vec3(player.getLookAngle().x, 0.0, player.getLookAngle().z);
+        if (lookHoriz.lengthSqr() > 1.0e-4) lookHoriz = lookHoriz.normalize();
+        else lookHoriz = new Vec3(0.0, 0.0, 1.0);
+
+        AABB sweep = player.getBoundingBox().inflate(CLEAVE_RANGE);
+        float totalDealt = 0.0f;
+        LivingEntity closestStruck = null;
+        double closestDistSqr = Double.MAX_VALUE;
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, sweep,
+                e -> EclipseBladeItem.isDetonatableTarget(player, e))) {
+            Vec3 toTarget = target.position().subtract(origin);
+            Vec3 horiz = new Vec3(toTarget.x, 0.0, toTarget.z);
+            double dist = horiz.length();
+            if (dist > CLEAVE_RANGE) continue;
+            boolean inArc = dist <= 2.2D || (dist > 1.0e-4 && horiz.normalize().dot(lookHoriz) >= -0.34D);
+            if (!inArc) continue;
+
+            DualityDamageTypes.through(target, level.damageSources().mobAttack(player), cleaveDmg * 0.65f);
+            if (target.isAlive()) {
+                DualityDamageTypes.through(target, level.damageSources().indirectMagic(null, player), cleaveDmg * 0.35f);
+                ElementAPI.addElement(target, ElementIds.FIRE, 100, 2,
+                        AfflictionSource.weapon(player.getUUID(), new ResourceLocation("duality", "bloodfire_reaver")));
+            }
+            totalDealt += cleaveDmg;
+            double dSqr = target.distanceToSqr(player);
+            if (target.isAlive() && dSqr < closestDistSqr) {
+                closestDistSqr = dSqr;
+                closestStruck = target;
+            }
+        }
+        if (totalDealt > 0.0f) {
+            player.heal(Math.min(CLEAVE_LIFESTEAL_CAP, totalDealt * CLEAVE_LIFESTEAL_FRACTION));
+        }
+        if (closestStruck != null) {
+            BloodfireReaverEvents.schedule(player, closestStruck, now);
         }
 
         // Fill Seething to max and grant +3 Phantom Hits + 80t Crimson Overdrive lifesteal (15%).
@@ -295,9 +351,11 @@ public class BloodfireReaverItem extends SwordItem implements GeoItem {
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 ModSounds.BLOODFIRE_OVERDRIVE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9f, 0.8f);
         FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
                 FactionWeaponVfxPacket.KIND_BLOODFIRE_OVERDRIVE,
-                player.getX(), player.getY() + 0.2D, player.getZ(), player.getYRot(), 1.0f, 3));
+                player.getX(), player.getY() + 0.2D, player.getZ(), player.getYRot(), 1.15f, 3));
     }
 
     @Override

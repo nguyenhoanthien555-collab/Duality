@@ -8,6 +8,7 @@ import com.ember.duality.registry.ModSounds;
 import com.ember.duality.state.DualityState;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -268,8 +269,13 @@ public final class DualityCapability {
         });
     }
 
-    @SubscribeEvent
+    /** Re-entrancy guard so relic Smite/Corruption burst damage never retriggers onPlayerAttack. */
+    private static final ThreadLocal<Boolean> IN_RELIC_BURST = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onPlayerAttack(LivingHurtEvent event) {
+        if (event.isCanceled()) return;
+        if (Boolean.TRUE.equals(IN_RELIC_BURST.get())) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         LivingEntity target = event.getEntity();
 
@@ -283,8 +289,10 @@ public final class DualityCapability {
             DualityState state = data.getActiveState();
             if (state == null) return;
 
+            ServerLevel sLevel = player.serverLevel();
+
             if (state == DualityState.HOLY) {
-                // Divine Smite: 3 hits on SAME target → burst
+                // Divine Smite: 3 hits on SAME target → light burst under the mob's feet
                 long now = player.level().getGameTime();
                 boolean smiteOnCooldown = false;
                 Long lastSmite = SMITE_LAST_TRIGGER.get(player.getUUID());
@@ -301,34 +309,54 @@ public final class DualityCapability {
                     SMITE_LAST_TRIGGER.put(player.getUUID(), now);
                     data.setHolyHitCount(0);
 
-                    // Smite burst — holy explosion
-                    target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                            SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 2.0F);
-                    target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                            SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.5F);
-                    target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
-                            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.5F, 2.5F);
+                    // Smite burst — audible chime + crisp golden ring detonation directly under the mob's feet
+                    sLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                            SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.0F, 1.9F);
+                    sLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                            SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.6F);
+                    sLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
+                            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.65F, 2.2F);
 
-                    for (int i = 0; i < 12; i++) {
-                        double a = Math.PI * 2 * i / 12;
-                        double r = 2.0;
-                        target.level().addParticle(ParticleTypes.END_ROD,
-                                target.getX() + Math.cos(a) * r, target.getY() + 0.3 + i * 0.1, target.getZ() + Math.sin(a) * r, 0, 0.08, 0);
+                    double footY = target.getY() + 0.12;
+                    for (int i = 0; i < 14; i++) {
+                        double a = Math.PI * 2.0 * i / 14.0;
+                        double r = 1.35;
+                        sLevel.sendParticles(ParticleTypes.END_ROD,
+                                target.getX() + Math.cos(a) * r, footY, target.getZ() + Math.sin(a) * r,
+                                1, 0.03, 0.10, 0.03, 0.04);
                     }
-                    for (int i = 0; i < 8; i++) {
-                        double a = Math.PI * 2 * i / 8;
-                        double r = 2.5;
-                        target.level().addParticle(ParticleTypes.INSTANT_EFFECT,
-                                target.getX() + Math.cos(a) * r, target.getY() + 1.5, target.getZ() + Math.sin(a) * r, 0, 0.1, 0);
+                    for (int i = 0; i < 6; i++) {
+                        double a = Math.PI * 2.0 * i / 6.0;
+                        double r = 0.55;
+                        sLevel.sendParticles(ParticleTypes.FIREWORK,
+                                target.getX() + Math.cos(a) * r, footY + 0.08, target.getZ() + Math.sin(a) * r,
+                                1, 0.02, 0.18, 0.02, 0.05);
                     }
+                    sLevel.sendParticles(ParticleTypes.INSTANT_EFFECT,
+                            target.getX(), footY + 0.15, target.getZ(),
+                            8, 0.45, 0.12, 0.45, 0.04);
 
                     float dmg = target.isInvertedHealAndHarm() ? 10f : 4f;
-                    target.hurt(player.level().damageSources().magic(), dmg);
-                    spawnParticleCircleAtPlayer(player, target.position(), ParticleTypes.END_ROD, 3.0, 10);
+                    IN_RELIC_BURST.set(Boolean.TRUE);
+                    try {
+                        com.ember.duality.item.DualityDamageTypes.through(
+                                target, player.level().damageSources().indirectMagic(null, player), dmg);
+                    } finally {
+                        IN_RELIC_BURST.remove();
+                    }
 
                     ModNetwork.syncState(player, data);
                 } else {
-                    // Realtime sync dots on each hit
+                    // Subtle golden stack progress pips under the mob's feet on hit 1 & hit 2
+                    int pips = hits % 3;
+                    for (int i = 0; i < pips; i++) {
+                        double a = Math.PI * 2.0 * i / 3.0 + now * 0.12;
+                        sLevel.sendParticles(ParticleTypes.END_ROD,
+                                target.getX() + Math.cos(a) * 0.65,
+                                target.getY() + 0.14,
+                                target.getZ() + Math.sin(a) * 0.65,
+                                1, 0.0, 0.04, 0.0, 0.01);
+                    }
                     ModNetwork.syncState(player, data);
                 }
             }
@@ -342,35 +370,42 @@ public final class DualityCapability {
                     marks.put(targetId, markCount);
 
                     // Visible mark on enemy
-                    target.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME,
-                            target.getX(), target.getY() + target.getBbHeight() + 0.8, target.getZ(), 0, 0.03, 0);
+                    sLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                            target.getX(), target.getY() + target.getBbHeight() + 0.45, target.getZ(),
+                            2, 0.08, 0.04, 0.08, 0.02);
 
                     if (markCount >= 3) {
                         marks.remove(targetId);
                         // Big Corruption Burst
-                        target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                        sLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
                                 net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.4F);
-                        target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                        sLevel.playSound(null, target.getX(), target.getY(), target.getZ(),
                                 net.minecraft.sounds.SoundEvents.WITHER_HURT, net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 0.6F);
 
                         AABB burstArea = target.getBoundingBox().inflate(3.5);
-                        for (LivingEntity e : target.level().getEntitiesOfClass(LivingEntity.class, burstArea,
-                                e -> e != player && e.isAlive())) {
-                            e.hurt(player.level().damageSources().magic(), 6f);
+                        IN_RELIC_BURST.set(Boolean.TRUE);
+                        try {
+                            for (LivingEntity e : sLevel.getEntitiesOfClass(LivingEntity.class, burstArea,
+                                    e -> com.ember.duality.item.WeaponTargeting.isHostile(player, e))) {
+                                com.ember.duality.item.DualityDamageTypes.through(
+                                        e, player.level().damageSources().indirectMagic(null, player), 6f);
+                            }
+                        } finally {
+                            IN_RELIC_BURST.remove();
                         }
-                        // Big burst particles — throttled
+                        // Big burst particles — broadcast properly via sendParticles
                         for (int i = 0; i < 12; i++) {
                             double a = Math.PI * 2 * i / 12;
-                            target.level().addParticle(ParticleTypes.SOUL_FIRE_FLAME,
-                                    target.getX(), target.getY() + 1.0, target.getZ(),
-                                    Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3);
+                            sLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                                    target.getX(), target.getY() + 0.5, target.getZ(),
+                                    1, Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3, 0.08);
                         }
                         for (int i = 0; i < 8; i++) {
                             double a = Math.PI * 2 * i / 8;
-                            double r = 2.5;
-                            target.level().addParticle(ParticleTypes.DRAGON_BREATH,
-                                    target.getX() + Math.cos(a) * r, target.getY() + 0.5, target.getZ() + Math.sin(a) * r,
-                                    0, 0.02, 0);
+                            double r = 2.0;
+                            sLevel.sendParticles(ParticleTypes.DRAGON_BREATH,
+                                    target.getX() + Math.cos(a) * r, target.getY() + 0.3, target.getZ() + Math.sin(a) * r,
+                                    1, 0, 0.02, 0, 0.02);
                         }
                         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false));
 

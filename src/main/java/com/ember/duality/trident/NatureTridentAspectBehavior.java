@@ -51,37 +51,39 @@ public final class NatureTridentAspectBehavior implements TridentAspectBehavior 
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
-        // Friend/foe separation first: a struck player is healed by nothing here, and no sustain
-        // is drawn from striking one.
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         if (target instanceof Player) {
             return;
         }
 
-        // Nature, through the one pipeline elemental state is allowed to change through. The
-        // entangle that roots the foe belongs to NatureBehavior, not to this weapon.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.NATURE, NATURE_INTENSITY, NATURE_DURATION_TICKS,
+                target, ElementIds.NATURE, awakened ? 2 : NATURE_INTENSITY,
+                awakened ? 140 : NATURE_DURATION_TICKS,
                 owner, NATURE_TRIDENT_ABILITY_ID));
 
-        regrowth(owner);
+        regrowth(owner, target, awakened);
     }
 
     // ------------------------------------------------------------------
     // internals
     // ------------------------------------------------------------------
 
-    private static void regrowth(ServerPlayer owner) {
-        // Measured sustain: only what is missing, never a point more — the growth stops at full
-        // health, so it is bounded by the wielder's own wounds and the rate they land hits.
+    private static void regrowth(ServerPlayer owner, LivingEntity target, boolean awakened) {
         if (owner.getHealth() >= owner.getMaxHealth()) {
             return;
         }
-        owner.heal(REGROWTH_HEAL);
+        owner.heal(awakened ? 1.8f : REGROWTH_HEAL);
         ServerLevel level = owner.serverLevel();
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                 owner.getX(), owner.getBbHeight() * 0.5 + owner.getY(), owner.getZ(),
                 6, 0.2, 0.3, 0.2, 0.05);
         level.playSound(null, owner.getX(), owner.getY(), owner.getZ(),
                 SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.PLAYERS, 0.5f, 1.4f);
+        TridentImpactVfxPacket.send(level, target.getX(), target.getY() + 0.25D, target.getZ(),
+                TridentAspectRegistry.NATURE.accentColor(), TridentImpactVfxPacket.STYLE_NATURE, awakened);
     }
 }

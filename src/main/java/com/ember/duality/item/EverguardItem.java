@@ -143,17 +143,22 @@ public class EverguardItem extends SwordItem {
      * brought, has to be paid for in six hits taken, and buys nothing at all in the first second of a fight.
      * Two different answers to pressure rather than two sizes of the same one.
      */
-    /** v3.0.0 stat line, 200t Brace window (no-relic safe), and Bastion Rally active skill tuning. */
-    public static final float ATTACK_DAMAGE = 8.5f;
-    public static final float ATTACK_SPEED = 1.7f;
+    /** v3.2.0 Oathbound Vanguard Blade stats (zero parry mechanics). */
+    public static final float ATTACK_DAMAGE = 9.0f;
+    public static final float ATTACK_SPEED = 1.75f;
     public static final int BRACE_COMBAT_WINDOW = 200;
-    public static final int RALLY_COOLDOWN_TICKS = 120;
-    public static final double RALLY_RADIUS = 6.0D;
-    public static final float RALLY_ABSORPTION_PER_STACK = 2.0f;
-    public static final float RALLY_MAX_ABSORPTION = 12.0f;
+    public static final float MELEE_DMG_PER_STACK = 0.06f;
+    public static final int RALLY_COOLDOWN_TICKS = 110;
+    public static final double RALLY_RADIUS = 6.5D;
+    public static final float RALLY_BASE_DAMAGE = 10.0f;
+    public static final float RALLY_DAMAGE_PER_STACK = 2.5f;
+    public static final float RALLY_ABSORPTION_BASE = 4.0f;
+    public static final float RALLY_ABSORPTION_PER_STACK = 1.5f;
+    public static final float RALLY_MAX_ABSORPTION = 13.0f;
+    static final String KEY_HIT_GAIN_CD = "duality_everguard_hit_cd";
 
     public EverguardItem() {
-        super(Tiers.NETHERITE, 4, -2.3F, new Item.Properties()
+        super(Tiers.NETHERITE, 4, -2.25F, new Item.Properties()
                 .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
@@ -172,16 +177,27 @@ public class EverguardItem extends SwordItem {
         return builder.build();
     }
 
-    /** Pure helper: Bastion Rally absorption grant (+2 per Brace stack, max 12). */
+    /** Pure helper: Sovereign Banner Cleave absorption grant (4 + 1.5 per Resolve stack, max 13). */
     public static float rallyAbsorptionFor(int stacks) {
         int clamped = Math.max(0, Math.min(MAX_STACKS, stacks));
-        return Math.min(RALLY_MAX_ABSORPTION, Math.max(RALLY_ABSORPTION_PER_STACK, clamped * RALLY_ABSORPTION_PER_STACK));
+        return Math.min(RALLY_MAX_ABSORPTION, RALLY_ABSORPTION_BASE + clamped * RALLY_ABSORPTION_PER_STACK);
+    }
+
+    /** Pure helper: Oathbound Vanguard bonus melee damage fraction (+6% per Resolve stack, max +36%). */
+    public static float meleeDamageBonus(int stacks) {
+        int clamped = Math.max(0, Math.min(MAX_STACKS, stacks));
+        return clamped * MELEE_DMG_PER_STACK;
     }
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (attacker instanceof Player player && !player.level().isClientSide()) {
+        if (attacker instanceof ServerPlayer player && !player.level().isClientSide()) {
             CombatState.markCombat(player);
+            long now = player.level().getGameTime();
+            if (WeaponStacks.ready(player, KEY_HIT_GAIN_CD, now, 12)) {
+                int after = WeaponStacks.add(player, KEY_BRACE, player.getUUID(), now, MAX_STACKS, STACK_DURATION);
+                EverguardEvents.reconcile(player, after);
+            }
         }
         return super.hurtEnemy(stack, target, attacker);
     }
@@ -210,7 +226,10 @@ public class EverguardItem extends SwordItem {
         CombatState.markCombat(player);
 
         float absorption = rallyAbsorptionFor(stacks);
+        float cleaveDmg = RALLY_BASE_DAMAGE + stacks * RALLY_DAMAGE_PER_STACK;
         player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), absorption));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, true, true));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, true, true));
 
         AABB box = player.getBoundingBox().inflate(RALLY_RADIUS);
         Vec3 center = player.position();
@@ -218,13 +237,22 @@ public class EverguardItem extends SwordItem {
             if (entity == player) continue;
             if (WeaponTargeting.isAlly(player, entity)) {
                 entity.setAbsorptionAmount(Math.max(entity.getAbsorptionAmount(), absorption));
-            } else if (WeaponTargeting.isHostile(player, entity)) {
-                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, true, true));
-                Vec3 push = entity.position().subtract(center);
-                double len = push.horizontalDistance();
-                if (len > 0.1D) {
-                    entity.setDeltaMovement(entity.getDeltaMovement().add(push.x / len * 0.4D, 0.14D, push.z / len * 0.4D));
-                    entity.hurtMarked = true;
+                entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, false, true, true));
+                entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, true, true));
+            } else if (EclipseBladeItem.isDetonatableTarget(player, entity)) {
+                DualityDamageTypes.through(entity, level.damageSources().mobAttack(player), cleaveDmg * 0.65f);
+                if (entity.isAlive()) {
+                    DualityDamageTypes.through(entity, level.damageSources().indirectMagic(null, player), cleaveDmg * 0.35f);
+                }
+                if (entity.isAlive()) {
+                    entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1, false, true, true));
+                    entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, false, true, true));
+                    Vec3 push = entity.position().subtract(center);
+                    double len = push.horizontalDistance();
+                    if (len > 0.1D) {
+                        entity.setDeltaMovement(entity.getDeltaMovement().add(push.x / len * 0.55D, 0.18D, push.z / len * 0.55D));
+                        entity.hurtMarked = true;
+                    }
                 }
             }
         }
@@ -234,7 +262,7 @@ public class EverguardItem extends SwordItem {
         FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
                 FactionWeaponVfxPacket.KIND_EVERGUARD_RALLY,
                 player.getX(), player.getY() + 0.15D, player.getZ(),
-                player.getYRot(), 1.0f, Math.max(1, stacks)));
+                player.getYRot(), 1.08f, Math.max(1, stacks)));
     }
 
     /**
@@ -275,14 +303,6 @@ public class EverguardItem extends SwordItem {
         tooltip.add(Component.translatable("item.duality.everguard.tooltip.brace.window",
                         String.format("%.0f", STACK_DURATION / 20.0))
                 .withStyle(ChatFormatting.DARK_GRAY));
-        // The parry line, because it is the one way to bank Brace that is not "be hit" -- and the only one a
-        // player has to practice to use. Stated up front in the weapon's own colour rather than as a footnote.
-        tooltip.add(Component.translatable("item.duality.everguard.tooltip.brace.parry", PARRY_STACKS)
-                .withStyle(ChatFormatting.YELLOW));
-
-        // Stated because it is the one thing about this weapon a player can measure and get wrong. Somebody in
-        // full netherite who watches their armour bar not move will conclude the weapon is broken; it is not,
-        // the bar simply does not draw the pierce protection they just bought.
         tooltip.add(Component.translatable("item.duality.everguard.tooltip.brace.note")
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }

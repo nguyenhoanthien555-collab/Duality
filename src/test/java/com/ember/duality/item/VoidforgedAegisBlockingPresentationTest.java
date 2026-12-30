@@ -224,10 +224,18 @@ class VoidforgedAegisBlockingPresentationTest {
                 "Missing GeckoLib animation file for voidforged_aegis");
 
         String aegisSource = javaSource(AEGIS_SOURCE);
+        assertTrue(aegisSource.contains("extends ShieldItem"),
+                "v3.2.0 VoidforgedAegisItem must extend ShieldItem (pure shield, zero sword damage)");
+        assertFalse(aegisSource.contains("Attributes.ATTACK_DAMAGE"),
+                "v3.2.0 VoidforgedAegisItem must not grant ATTACK_DAMAGE");
         assertTrue(aegisSource.contains("implements GeoItem"),
                 "VoidforgedAegisItem must implement GeoItem in v3.0.0");
-        assertTrue(aegisSource.contains("new FactionWeaponGeoRenderer<>(\"voidforged_aegis\")"),
-                "VoidforgedAegisItem must instantiate FactionWeaponGeoRenderer<>(\"voidforged_aegis\")");
+        assertTrue(aegisSource.contains("new VoidforgedAegisGeoRenderer()"),
+                "VoidforgedAegisItem must instantiate VoidforgedAegisGeoRenderer");
+        String animJson = Files.readString(Path.of("src/main/resources/assets/duality/animations/item/voidforged_aegis.animation.json"),
+                StandardCharsets.UTF_8);
+        assertTrue(animJson.contains("\"parry_pulse\""),
+                "v3.2.0 voidforged_aegis.animation.json must include parry_pulse clip");
 
         String profiles = javaSource("com/ember/duality/client/DefaultProfiles.java");
         int at = profiles.indexOf("ModItems.VOIDFORGED_AEGIS.get(), new ResourceLocation(\"blocking\")");

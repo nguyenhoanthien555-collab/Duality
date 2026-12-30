@@ -136,7 +136,7 @@ public final class FactionWeaponVfxRenderer {
                 case FactionWeaponVfxPacket.KIND_AEGIS_SLAM -> drawAegisDome(pose, vc, cam, v, p);
                 case FactionWeaponVfxPacket.KIND_THUNDERHEART_SLAM -> drawLightningPillar(pose, vc, cam, v, p);
                 case FactionWeaponVfxPacket.KIND_BLOODFIRE_OVERDRIVE -> drawBloodfireOverdrive(pose, vc, cam, v, p);
-                case FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER -> drawChainArc(pose, vc, cam, v, p);
+                case FactionWeaponVfxPacket.KIND_STORMCHAIN_TETHER -> drawChainArc(pose, vc, cam, v, p, now);
                 case FactionWeaponVfxPacket.KIND_ASTRAL_LUNGE -> drawAstralLunge(pose, vc, cam, v, p);
                 case FactionWeaponVfxPacket.KIND_LEVIATHAN_RIPTIDE -> drawWaterVortex(pose, vc, cam, v, p);
                 case FactionWeaponVfxPacket.KIND_UMBRAL_BLINK -> drawShadowBlink(pose, vc, cam, v, p);
@@ -236,32 +236,93 @@ public final class FactionWeaponVfxRenderer {
 
     private static void drawBloodfireOverdrive(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxInstance v, float p) {
         float ease = easeOut(p);
-        float fade = (1.0F - p) * (1.0F - p * 0.25F);
+        float fade = (1.0F - p) * (1.0F - p * 0.22F);
         float cx = (float) (v.x() - cam.x);
         float cy = (float) (v.y() - cam.y);
         float cz = (float) (v.z() - cam.z);
+        float yawRad = v.yaw() * Mth.DEG_TO_RAD;
 
-        // Twin tilted crimson phantom rings spiraling upward around the wielder.
-        float r = (0.9F + 1.5F * ease) * v.scale();
-        emitGroundRing(pose, vc, cx, cy + 0.3F + 1.4F * ease, cz, r, 0.16F * (1.0F - p * 0.6F),
-                0.95F, 0.14F, 0.16F, fade * 0.72F);
-        emitGroundRing(pose, vc, cx, cy + 1.5F - 1.0F * ease, cz, r * 0.82F, 0.10F * (1.0F - p * 0.6F),
-                1.00F, 0.54F, 0.18F, fade * 0.68F);
-        // Phantom cross-slash.
-        emitHorizontalArc(pose, vc, cx, cy + 0.9F, cz, v.yaw() * Mth.DEG_TO_RAD, -1.35F, 1.35F,
-                1.4F + 1.2F * ease, 0.24F * (1.0F - p * 0.55F), 1.00F, 0.20F, 0.22F, fade * 0.78F);
+        // Forward sweeping twin crimson Bloodrend Cleave slash waves (6.5b reach).
+        float fx = -Mth.sin(yawRad);
+        float fz = Mth.cos(yawRad);
+        double advance = 0.6D + 5.0D * ease;
+        float sx = (float) (v.x() + fx * advance - cam.x);
+        float sy = (float) (v.y() + 0.9D - cam.y);
+        float sz = (float) (v.z() + fz * advance - cam.z);
+        float radius = (2.1F + 1.8F * ease) * v.scale();
+        emitHorizontalArc(pose, vc, sx, sy, sz, yawRad, -1.25F, 1.25F, radius, 0.42F * (1.0F - p * 0.52F),
+                0.96F, 0.10F, 0.14F, fade * 0.80F);
+        emitHorizontalArc(pose, vc, sx, sy + 0.08F, sz, yawRad, -1.15F, 1.15F, radius + 0.16F, 0.14F * (1.0F - p * 0.50F),
+                1.00F, 0.72F, 0.28F, fade * 0.90F);
+        emitHorizontalArc(pose, vc, sx, sy - 0.12F, sz, yawRad, -1.05F, 1.05F, radius * 0.86F, 0.20F * (1.0F - p * 0.58F),
+                0.68F, 0.05F, 0.18F, fade * 0.70F);
+
+        // Twin spiraling scarlet ember vortex rings around the wielder.
+        float r = (0.95F + 1.55F * ease) * v.scale();
+        emitGroundRing(pose, vc, cx, cy + 0.30F + 1.35F * ease, cz, r, 0.14F * (1.0F - p * 0.6F),
+                0.95F, 0.14F, 0.16F, fade * 0.68F);
+        emitGroundRing(pose, vc, cx, cy + 1.45F - 0.95F * ease, cz, r * 0.80F, 0.09F * (1.0F - p * 0.6F),
+                1.00F, 0.54F, 0.18F, fade * 0.64F);
     }
 
-    private static void drawChainArc(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxInstance v, float p) {
-        float fade = (1.0F - p) * (1.0F - p * 0.2F);
-        emitJaggedBeam(pose, vc,
-                (float) (v.x() - cam.x), (float) (v.y() - cam.y), (float) (v.z() - cam.z),
-                (float) (v.tx() - cam.x), (float) (v.ty() - cam.y), (float) (v.tz() - cam.z),
-                0.11F * (1.0F - p * 0.55F), 0.32F, 0.86F, 1.00F, fade * 0.74F, v.bornTick() + v.intensity());
-        emitJaggedBeam(pose, vc,
-                (float) (v.x() - cam.x), (float) (v.y() - cam.y), (float) (v.z() - cam.z),
-                (float) (v.tx() - cam.x), (float) (v.ty() - cam.y), (float) (v.tz() - cam.z),
-                0.045F * (1.0F - p * 0.55F), 0.94F, 0.99F, 1.00F, fade * 0.90F, v.bornTick() + v.intensity());
+    private static void drawChainArc(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxInstance v, float p, long now) {
+        float fade = (1.0F - p) * (1.0F - p * 0.18F);
+        float x0 = (float) (v.x() - cam.x), y0 = (float) (v.y() - cam.y), z0 = (float) (v.z() - cam.z);
+        float x1 = (float) (v.tx() - cam.x), y1 = (float) (v.ty() - cam.y), z1 = (float) (v.tz() - cam.z);
+        // Re-seed every 2 ticks so electricity visibly crackles & jumps!
+        long seed = v.bornTick() + v.intensity() * 31L + (now / 2L) * 17L;
+        float wScale = v.scale() * (1.0F - p * 0.45F);
+
+        emitForkedBolt(pose, vc, x0, y0, z0, x1, y1, z1, 10, 0.36F,
+                0.095F * wScale, 0.032F * wScale, fade, seed, true);
+
+        // Electric impact discharge ring + 4 micro-sparks at endpoint.
+        float r = (0.28F + 0.95F * easeOut(p)) * v.scale();
+        emitGroundRing(pose, vc, x1, y1, z1, r, 0.09F * wScale, 0.18F, 0.90F, 1.00F, fade * 0.78F);
+        for (int s = 0; s < 4; s++) {
+            float ang = (s * Mth.HALF_PI) + (seed % 7) * 0.4F;
+            float dist = (0.22F + 0.70F * easeOut(p)) * v.scale();
+            emitStraightBeam(pose, vc,
+                    x1, y1, z1,
+                    x1 + Mth.cos(ang) * dist, y1 + ((s & 1) == 0 ? 0.35F : -0.22F) * v.scale(), z1 + Mth.sin(ang) * dist,
+                    0.025F * wScale, 0.90F, 0.98F, 1.00F, fade * 0.85F);
+        }
+    }
+
+    private static void emitForkedBolt(Matrix4f pose, VertexConsumer vc,
+                                       float x0, float y0, float z0, float x1, float y1, float z1,
+                                       int segs, float jitter, float outerW, float coreW,
+                                       float fade, long seed, boolean spawnBranches) {
+        float px = x0, py = y0, pz = z0;
+        for (int i = 1; i <= segs; i++) {
+            float t = i / (float) segs;
+            float nx = Mth.lerp(t, x0, x1);
+            float ny = Mth.lerp(t, y0, y1);
+            float nz = Mth.lerp(t, z0, z1);
+            if (i < segs) {
+                float env = Mth.sin(t * Mth.PI);
+                float h1 = Mth.sin(seed * 13.7F + i * 3.1F);
+                float h2 = Mth.cos(seed * 7.3F + i * 4.3F);
+                float h3 = Mth.sin(seed * 5.1F - i * 2.7F);
+                nx += h1 * jitter * env;
+                ny += h2 * jitter * 0.75F * env;
+                nz += h3 * jitter * env;
+            }
+            emitStraightBeam(pose, vc, px, py, pz, nx, ny, nz, outerW, 0.18F, 0.86F, 1.00F, fade * 0.76F);
+            emitStraightBeam(pose, vc, px, py, pz, nx, ny, nz, coreW, 0.95F, 0.99F, 1.00F, fade * 0.94F);
+
+            // Spawn 2-3 thinner forked side arcs splitting off mid-bolt segments.
+            if (spawnBranches && (i == 3 || i == 6 || (segs >= 10 && i == 8))) {
+                float bx = nx + Mth.sin(seed * 19.3F + i * 5.7F) * 1.15F;
+                float by = ny + Mth.cos(seed * 11.1F + i * 2.3F) * 0.65F;
+                float bz = nz + Mth.sin(seed * 23.9F - i * 4.1F) * 1.15F;
+                emitForkedBolt(pose, vc, nx, ny, nz, bx, by, bz, 4, 0.18F,
+                        outerW * 0.45F, coreW * 0.45F, fade * 0.72F, seed + i * 13L, false);
+            }
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
     }
 
     private static void drawAstralLunge(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxInstance v, float p) {
@@ -344,16 +405,23 @@ public final class FactionWeaponVfxRenderer {
 
     private static void drawBastionRally(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxInstance v, float p) {
         float ease = easeOut(p);
-        float fade = (1.0F - p) * (1.0F - p * 0.28F);
+        float fade = (1.0F - p) * (1.0F - p * 0.25F);
         float cx = (float) (v.x() - cam.x);
         float cy = (float) (v.y() - cam.y);
         float cz = (float) (v.z() - cam.z);
-        float r = (1.0F + 5.0F * ease) * v.scale();
-        // Expanding jade-gold shockwave ring + rising aura ring.
+        float yawRad = v.yaw() * Mth.DEG_TO_RAD;
+        float r = (1.2F + 5.3F * ease) * v.scale();
+        // Wide golden-jade Sovereign Banner Cleave horizontal arc + sanctuary rings + light banner column.
+        emitHorizontalArc(pose, vc, cx, cy + 0.85F, cz, yawRad, -1.65F, 1.65F,
+                Math.min(6.5F, 1.6F + 4.9F * ease), 0.38F * (1.0F - p * 0.55F), 0.98F, 0.84F, 0.34F, fade * 0.82F);
+        emitHorizontalArc(pose, vc, cx, cy + 0.90F, cz, yawRad, -1.45F, 1.45F,
+                Math.min(6.5F, 1.75F + 4.9F * ease), 0.14F * (1.0F - p * 0.50F), 0.24F, 0.92F, 0.66F, fade * 0.88F);
         emitGroundRing(pose, vc, cx, cy + 0.12F, cz, r, 0.28F * (1.0F - p * 0.65F),
-                0.24F, 0.90F, 0.64F, fade * 0.70F);
-        emitGroundRing(pose, vc, cx, cy + 0.35F + 0.9F * ease, cz, r * 0.86F, 0.14F * (1.0F - p * 0.65F),
+                0.24F, 0.90F, 0.64F, fade * 0.72F);
+        emitGroundRing(pose, vc, cx, cy + 0.35F + 0.95F * ease, cz, r * 0.86F, 0.14F * (1.0F - p * 0.65F),
                 0.98F, 0.84F, 0.34F, fade * 0.78F);
+        emitVerticalCylinder(pose, vc, cx, cy, cz, 0.36F * (1.0F - p * 0.65F), 5.6F * (0.4F + 0.6F * ease),
+                0.98F, 0.88F, 0.42F, fade * 0.45F);
     }
 
     // ---- Low-level geometry emitters ----

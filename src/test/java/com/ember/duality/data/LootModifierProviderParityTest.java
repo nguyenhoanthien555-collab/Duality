@@ -145,10 +145,18 @@ class LootModifierProviderParityTest {
                 "registry", "ModItems.java"));
         Matcher m = Pattern.compile("RegistryObject<Item>\\s+" + constant
                 + "\\s*=\\s*[^;]*?register\\w*\\(\\s*\"([a-z0-9_]+)\"", Pattern.DOTALL).matcher(modItems);
-        assertTrue(m.find(), "ModItems does not register a constant named " + constant);
-        assertEquals(constant, m.group(1).toUpperCase(Locale.ROOT),
-                "ModItems constants are named after their id upper-cased everywhere else");
-        return "duality:" + m.group(1);
+        if (m.find()) {
+            assertEquals(constant, m.group(1).toUpperCase(Locale.ROOT),
+                    "ModItems constants are named after their id upper-cased everywhere else");
+            return "duality:" + m.group(1);
+        }
+        Matcher trident = Pattern.compile("RegistryObject<Item>\\s+" + constant
+                + "\\s*=\\s*registerTrident\\(com\\.ember\\.duality\\.trident\\.TridentAspectRegistry\\.([A-Z]+)\\)")
+                .matcher(modItems);
+        assertTrue(trident.find(), "ModItems does not register a constant named " + constant);
+        String id = trident.group(1).toLowerCase(Locale.ROOT) + "_trident";
+        assertEquals(constant, id.toUpperCase(Locale.ROOT));
+        return "duality:" + id;
     }
 
     @Test

@@ -41,6 +41,15 @@
     "duality:sigil_bastion_treasure",
     "duality:sigil_woodland_mansion",
     "duality:secret_saber_ancient_city",
-    "duality:zx_saber_ancient_city"
+    "duality:zx_saber_ancient_city",
+    "duality:trident_water",
+    "duality:trident_fire",
+    "duality:trident_earth",
+    "duality:trident_lightning",
+    "duality:trident_ice",
+    "duality:trident_nature",
+    "duality:trident_light",
+    "duality:trident_darkness",
+    "duality:trident_wind"
   ]
 }

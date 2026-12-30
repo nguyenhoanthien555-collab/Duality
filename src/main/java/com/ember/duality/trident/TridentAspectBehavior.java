@@ -32,6 +32,14 @@ public interface TridentAspectBehavior {
     void onHit(ServerPlayer owner, LivingEntity target);
 
     /**
+     * Awakened-aware hit entry point (v3.2.0). Implementations may scale procs when Tier 2 Awakened;
+     * defaults cleanly to {@link #onHit(ServerPlayer, LivingEntity)} for backward compatibility.
+     */
+    default void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
+        onHit(owner, target);
+    }
+
+    /**
      * One second has passed for a target carrying this Aspect's optional timed state.
      *
      * <p>Hit-only behaviours keep the no-op default and return {@code null} from {@link #soakKey()}.

@@ -56,7 +56,7 @@ class IceTridentAspectBehaviorTest {
         String src = read(ICE);
         assertTrue(src.contains("public static final IceTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private IceTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Ice must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Ice exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Ice must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Ice must opt out through the interface default");
         assertTrue(src.contains("public static final int ICE_INTENSITY = 1;"));
@@ -88,8 +88,8 @@ class IceTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.ICE,\\s*ICE_INTENSITY,\\s*"
-                        + "ICE_DURATION_TICKS,\\s*owner,\\s*ICE_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.ICE,\\s*awakened \\? 2 : ICE_INTENSITY,\\s*"
+                        + "awakened \\? 140 : ICE_DURATION_TICKS,\\s*owner,\\s*ICE_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Ice must flow through ElementApplication and ElementAPI");
     }
 
@@ -101,7 +101,7 @@ class IceTridentAspectBehaviorTest {
                         "int rime = WeaponStacks\\.stacks\\(target, CHILL_KEY, owner\\.getUUID\\(\\), now\\);\\s*"
                                 + "if \\(rime \\+ 1 >= CHILL_MAX\\) \\{\\s*"
                                 + "WeaponStacks\\.clear\\(target, CHILL_KEY, owner\\.getUUID\\(\\)\\);\\s*"
-                                + "shatter\\(owner, target\\);\\s*"
+                                + "shatter\\(owner, target, awakened\\);\\s*"
                                 + "\\} else \\{\\s*"
                                 + "WeaponStacks\\.add\\(target, CHILL_KEY, owner\\.getUUID\\(\\), now, CHILL_MAX,"
                                 + "\\s*CHILL_WINDOW_TICKS\\);\\s*"
@@ -112,15 +112,16 @@ class IceTridentAspectBehaviorTest {
                         + "clearing is what makes the cadence restart");
         assertEquals(1, occurrences(src, "WeaponStacks.clear("), "exactly one consume, on the shatter");
         assertEquals(1, occurrences(src, "WeaponStacks.add("), "exactly one bank, in the else branch");
-        assertEquals(1, occurrences(src, "shatter(owner, target);"), "exactly one shatter call");
+        assertEquals(1, occurrences(src, "shatter(owner, target, awakened);"), "exactly one shatter call");
     }
 
     @Test
     @DisplayName("the shatter is direct server magic with snowflake presentation — never a freeze")
     void shatterNeverFreezesOrSpawnsAnything() throws IOException {
         String src = read(ICE);
-        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
-                        + "\\s*SHATTER_DAMAGE\\)")
+        assertTrue(Pattern.compile("float dmg = awakened \\? 8\\.5f : SHATTER_DAMAGE;\\s*"
+                        + "DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+                        + "\\s*dmg\\)")
                 .matcher(src).find(),
                 "the shatter must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.SNOWFLAKE"),
@@ -153,13 +154,13 @@ class IceTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

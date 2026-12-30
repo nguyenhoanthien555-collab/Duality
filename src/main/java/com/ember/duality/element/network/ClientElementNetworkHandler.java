@@ -41,11 +41,21 @@ public final class ClientElementNetworkHandler {
     public static void handleSpellCastVFX(S2CSpellCastVFXPacket packet) {
         if (packet == null) return;
         com.ember.duality.client.vfx.SpellCastAnimationController.startCastSequence(packet.casterEntityId(), packet.elementId(), packet.skillId());
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level != null) {
+            net.minecraft.world.entity.Entity caster = mc.level.getEntity(packet.casterEntityId());
+            if (caster != null) {
+                com.ember.duality.client.vfx.SigilRitualVfxRenderer.onCast(
+                        caster.getX(), caster.getY(), caster.getZ(), packet.elementId(), packet.skillId());
+            }
+        }
     }
 
     public static void handleSpellImpactVFX(S2CSpellImpactVFXPacket packet) {
         if (packet == null) return;
         com.ember.duality.client.vfx.SpellVFXEngine.triggerImpactVFX(packet.x(), packet.y(), packet.z(), packet.elementId(), packet.skillId());
+        com.ember.duality.client.vfx.SigilRitualVfxRenderer.onImpact(
+                packet.x(), packet.y(), packet.z(), packet.elementId(), packet.skillId());
     }
 
     /** A spell circle phase the server reported. The renderer only interpolates inside the given window. */

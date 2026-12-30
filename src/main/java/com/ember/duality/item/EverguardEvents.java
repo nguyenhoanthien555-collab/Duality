@@ -1,7 +1,6 @@
 package com.ember.duality.item;
 
 import com.ember.duality.Duality;
-import com.ember.duality.combatfeel.CombatFeelEvents;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -130,45 +131,18 @@ public final class EverguardEvents {
     }
 
     // ------------------------------------------------------------------
-    // The parry
+    // Vanguard Resolve Melee Damage Bonus (ZERO parry mechanics)
     // ------------------------------------------------------------------
 
-    /**
-     * A perfect parry banks {@link EverguardItem#PARRY_STACKS} Brace while the weapon is held, in either hand.
-     *
-     * <p>This is the only way a parry builds Brace. A fully negated hit never reaches the
-     * {@code LivingDamageEvent} the ramp feeds on, so without this listener a parry would be worth less to this
-     * weapon than standing still and taking the swing -- the one inversion a defensive Balance weapon cannot
-     * carry. The grant goes through the same {@link WeaponStacks#add} the ramp uses, so the cap and the window
-     * refresh apply, and the board still clears on combat end exactly as before.
-     *
-     * <p>Subscribed to the parry event rather than to {@code ShieldBlockEvent}: the window rule is A1's to
-     * decide, and this weapon reacts to the verdict instead of re-deriving it.
-     */
     @SubscribeEvent
-    public static void onPerfectParry(CombatFeelEvents.PerfectParryTriggered event) {
-        if (!(event.getContext().getPlayer() instanceof ServerPlayer player)) return;
-        if (held(player).isEmpty()) return;   // either hand, matching the ramp's own retention rule
-
-        CombatState.markCombat(player);
-
-        long now = player.level().getGameTime();
-        int before = stacks(player);
-        int after = before;
-        for (int i = 0; i < EverguardItem.PARRY_STACKS; i++) {
-            after = WeaponStacks.add(player, EverguardItem.KEY_BRACE, player.getUUID(), now,
-                    EverguardItem.MAX_STACKS, EverguardItem.STACK_DURATION);
-        }
-
-        // Same shape as onDamage: live immediately for the next hit, the board legible as plates, and the
-        // full-board tell fired once on the transition -- at a higher pitch than the hit-eaten one, so a
-        // parry-built board is audible as a different event from a chewed-through one.
-        reconcile(player, after);
-        spawnBraceVfx(player.serverLevel(), player, after);
-        if (after >= EverguardItem.MAX_STACKS && before < EverguardItem.MAX_STACKS) {
-            player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(),
-                    ModSounds.EVERGUARD_BRACE.get(), SoundSource.PLAYERS, 0.8f, 1.1f);
-        }
+    public static void onAttack(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (event.getSource().getDirectEntity() != player) return;
+        if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) return;
+        if (!(player.getMainHandItem().getItem() instanceof EverguardItem)) return;
+        int current = stacks(player);
+        if (current <= 0) return;
+        event.setAmount(event.getAmount() * (1.0f + EverguardItem.meleeDamageBonus(current)));
     }
 
     // ------------------------------------------------------------------

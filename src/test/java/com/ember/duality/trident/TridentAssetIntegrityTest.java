@@ -482,7 +482,7 @@ class TridentAssetIntegrityTest {
     }
 
     @Test
-    @DisplayName("(tex) nine 32x32 item icons exist and match the Aspect ids")
+    @DisplayName("(tex) nine 32x192 animated 6-frame item icons + .mcmeta exist and match the Aspect ids")
     void itemIconsExist() throws IOException {
         for (String aspect : ASPECTS) {
             Path path = ASSETS.resolve("duality").resolve("textures/item")
@@ -490,7 +490,10 @@ class TridentAssetIntegrityTest {
             assertTrue(Files.isRegularFile(path), "missing item icon " + path.toAbsolutePath());
             BufferedImage image = readPng(path);
             assertEquals(32, image.getWidth(), path.getFileName().toString());
-            assertEquals(32, image.getHeight(), path.getFileName().toString());
+            assertEquals(192, image.getHeight(), path.getFileName().toString());
+            Path mcmeta = ASSETS.resolve("duality").resolve("textures/item")
+                    .resolve(aspect + "_trident.png.mcmeta");
+            assertTrue(Files.isRegularFile(mcmeta), "missing animation mcmeta " + mcmeta.toAbsolutePath());
         }
     }
 

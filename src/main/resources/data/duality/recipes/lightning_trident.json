@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TCT",
-    "GRG",
+    "MGM",
     " R "
   ],
   "key": {
@@ -10,13 +10,16 @@
       "item": "duality:titanium_plate"
     },
     "C": {
-      "tag": "duality:charms/lightning"
+      "item": "duality:advanced_lightning_charm"
+    },
+    "M": {
+      "item": "minecraft:copper_ingot"
     },
     "G": {
-      "item": "duality:prismatic_gem"
+      "item": "minecraft:lightning_rod"
     },
     "R": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:trident"
     }
   },
   "result": {

@@ -1,38 +1,38 @@
 {
   "id": "duality:infernal_sigil",
   "display_name": "Infernal Sigil",
-  "description": "Inscribes a burning sigil and breathes a fan of conflagration across every foe ahead, searing them with a far deeper Fire aura than a charm can carry.",
+  "description": "Inscribes a searing crest that sweeps a fast fan of flame across every foe ahead.",
   "element_id": "duality:fire",
-  "cooldown_ticks": 50,
-  "cast_time_ticks": 14,
-  "mana_cost": 36.0,
+  "cooldown_ticks": 48,
+  "cast_time_ticks": 12,
+  "mana_cost": 34.0,
   "stamina_cost": 0.0,
-  "range": 12.0,
+  "range": 13.0,
   "radius": 0.0,
-  "base_damage": 17.0,
+  "base_damage": 17.5,
   "is_projectile": false,
   "is_instant": false,
   "friendly_fire": false,
   "interruptible": true,
   "animation_id": "duality:cast_sigil",
   "sound_id": "duality:element_fire_release",
-  "particle_id": "minecraft:soul_fire_flame",
+  "particle_id": "minecraft:flame",
   "target": "CONE",
   "effects": [
     {
       "type": "DAMAGE",
-      "value": 17.0
+      "value": 17.5
     },
     {
       "type": "APPLY_ELEMENT",
       "element": "duality:fire",
-      "duration": 280,
+      "duration": 220,
       "intensity": 2
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:soul_fire_flame",
-      "count": 20
+      "particle": "minecraft:flame",
+      "count": 14
     }
   ],
   "tags": [

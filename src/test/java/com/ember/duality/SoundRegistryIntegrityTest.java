@@ -97,7 +97,8 @@ class SoundRegistryIntegrityTest {
             "godslayer_cleave", "godslayer_hit", "aegis_slam", "thunderheart_slam",
             "bloodfire_overdrive", "stormchain_arc", "astral_lunge", "leviathan_riptide",
             "umbral_blink", "soulreaper_arc", "abyssal_sunder", "everguard_rally",
-            "trident_throw", "trident_impale"));
+            "trident_throw", "trident_impale",
+            "trident_impact_kinetic", "trident_impact_arcana", "trident_impact_abyssal"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TCT",
-    "GRG",
+    "MGM",
     " R "
   ],
   "key": {
@@ -10,13 +10,16 @@
       "item": "duality:titanium_plate"
     },
     "C": {
-      "tag": "duality:charms/darkness"
+      "item": "duality:advanced_darkness_charm"
+    },
+    "M": {
+      "item": "minecraft:crying_obsidian"
     },
     "G": {
-      "item": "duality:prismatic_gem"
+      "item": "minecraft:echo_shard"
     },
     "R": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:trident"
     }
   },
   "result": {

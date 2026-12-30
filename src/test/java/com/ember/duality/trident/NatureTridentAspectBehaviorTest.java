@@ -62,7 +62,7 @@ class NatureTridentAspectBehaviorTest {
         String src = read(NATURE);
         assertTrue(src.contains("public static final NatureTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private NatureTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Nature must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Nature exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Nature must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Nature must opt out through the interface default");
         assertTrue(src.contains("public static final int NATURE_INTENSITY = 1;"));
@@ -81,7 +81,7 @@ class NatureTridentAspectBehaviorTest {
         assertTrue(index(src, "if (target instanceof Player)") < index(src, "ElementAPI.apply("),
                 "the exclusion must precede the element application — a struck player would be "
                         + "HEALED by NatureBehavior, the design's named accidental-hostile-healing trap");
-        assertTrue(index(src, "if (target instanceof Player)") < index(src, "regrowth(owner);"),
+        assertTrue(index(src, "if (target instanceof Player)") < index(src, "regrowth(owner, target, awakened);"),
                 "no sustain may be drawn from striking a player either");
     }
 
@@ -94,8 +94,8 @@ class NatureTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.NATURE,\\s*NATURE_INTENSITY,\\s*"
-                        + "NATURE_DURATION_TICKS,\\s*owner,\\s*NATURE_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.NATURE,\\s*awakened \\? 2 : NATURE_INTENSITY,\\s*"
+                        + "awakened \\? 140 : NATURE_DURATION_TICKS,\\s*owner,\\s*NATURE_TRIDENT_ABILITY_ID\\)\\);")
                         .matcher(src).find(), "Nature must flow through ElementApplication and ElementAPI");
     }
 
@@ -108,7 +108,7 @@ class NatureTridentAspectBehaviorTest {
                         .matcher(src).find(),
                 "measured sustain: the regrowth must stop at full health — only the wielder's "
                         + "wounds set the limit");
-        assertTrue(src.contains("owner.heal(REGROWTH_HEAL);"),
+        assertTrue(src.contains("owner.heal(awakened ? 1.8f : REGROWTH_HEAL);"),
                 "the payoff lands on the wielder — the only Aspect whose does");
         assertFalse(src.contains("target.heal("),
                 "the struck foe is never healed — the entangle belongs to the element, the growth "
@@ -159,13 +159,13 @@ class NatureTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                         .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

@@ -84,22 +84,26 @@ public final class WaterTridentAspectBehavior implements TridentAspectBehavior {
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
 
-        // Wet II, through the one pipeline elemental state is allowed to change through.
+        // Wet II (III when Awakened), through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.WATER, 2, 100, owner, ABILITY_ID));
+                target, ElementIds.WATER, awakened ? 3 : 2, awakened ? 140 : 100, owner, ABILITY_ID));
 
         // One soak stack: capped at 10, window refreshed even at the cap.
         WeaponStacks.add(target, SOAK_KEY, owner.getUUID(), now, SOAK_MAX, SOAK_WINDOW_TICKS);
 
-        // The arc's cooldown rides the same per-target store: a fresh add would also REFRESH an
-        // unexpired marker's window, so the gate has to be a read, not an add — otherwise repeated
-        // hits inside the cooldown would keep pushing it back and the arc could never fire twice.
+        float chance = awakened ? 0.25f : ARC_CHANCE;
+        int cd = awakened ? 45 : ARC_COOLDOWN_TICKS;
         if (WeaponStacks.stacks(target, ARC_COOLDOWN_KEY, owner.getUUID(), now) == 0
-                && owner.getRandom().nextFloat() < ARC_CHANCE) {
-            WeaponStacks.add(target, ARC_COOLDOWN_KEY, owner.getUUID(), now, 1, ARC_COOLDOWN_TICKS);
-            waterArc(owner, target);
+                && owner.getRandom().nextFloat() < chance) {
+            WeaponStacks.add(target, ARC_COOLDOWN_KEY, owner.getUUID(), now, 1, cd);
+            waterArc(owner, target, awakened);
         }
     }
 
@@ -142,19 +146,19 @@ public final class WaterTridentAspectBehavior implements TridentAspectBehavior {
     // internals
     // ------------------------------------------------------------------
 
-    private static void waterArc(ServerPlayer owner, LivingEntity target) {
+    private static void waterArc(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
+        float dmg = awakened ? 6.0f : ARC_DAMAGE;
         // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), ARC_DAMAGE);
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                 target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
                 6, 0.25, 0.35, 0.25, 0.08);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.5f, 1.6f);
+                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.5f, awakened ? 1.75f : 1.6f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.WATER.accentColor(),
-                TridentImpactVfxPacket.STYLE_RING,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_WATER, awakened);
     }
 
     /**

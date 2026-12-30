@@ -1,14 +1,14 @@
 {
   "id": "duality:tempest_ritual",
   "display_name": "Tempest Ritual",
-  "description": "The cheapest ritual and the fastest to come off cooldown, paid for in damage. What it does instead is move people: the cyclone throws everything off the circle and keeps the ground unusable.",
+  "description": "Summons the widest cyclone sanctum at low mana cost, hurling enemies outward for 6 seconds.",
   "element_id": "duality:wind",
-  "cooldown_ticks": 260,
-  "cast_time_ticks": 55,
-  "mana_cost": 68.0,
+  "cooldown_ticks": 245,
+  "cast_time_ticks": 42,
+  "mana_cost": 62.0,
   "stamina_cost": 0.0,
   "range": 14.0,
-  "radius": 11.0,
+  "radius": 10.5,
   "base_damage": 26.0,
   "is_projectile": false,
   "is_instant": false,
@@ -16,7 +16,7 @@
   "interruptible": true,
   "animation_id": "duality:cast_ritual",
   "sound_id": "duality:element_wind_impact",
-  "particle_id": "minecraft:cloud",
+  "particle_id": "minecraft:sweep_attack",
   "target": "AREA",
   "effects": [
     {
@@ -35,8 +35,8 @@
     },
     {
       "type": "PARTICLE",
-      "particle": "minecraft:cloud",
-      "count": 30
+      "particle": "minecraft:sweep_attack",
+      "count": 12
     }
   ],
   "field": {
@@ -46,7 +46,7 @@
     "effects": [
       {
         "type": "DAMAGE",
-        "value": 4.0
+        "value": 3.5
       },
       {
         "type": "KNOCKBACK",
@@ -65,7 +65,6 @@
     "wind",
     "ritual",
     "area",
-    "field",
-    "displacement"
+    "field"
   ]
 }

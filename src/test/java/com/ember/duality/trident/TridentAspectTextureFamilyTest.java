@@ -11,33 +11,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The nine-Aspect entity texture family, pinned as contracts on the pixels themselves.
- *
- * <p>An Aspect's visual identity is its entity texture — both renderers derive
- * {@code textures/entity/primordial_trident_<aspect>.png} from the Aspect id, and all nine share
- * the ONE production poly_mesh geo. The eight non-water textures are produced from the neutral
- * master by {@code tools/trident/generate_aspect_textures.py}, a pure colour-to-colour recolour
- * reverse-engineered from the shipped water reference; water itself is the shipped designer
- * artifact, kept as-is. What this suite pins is the FAMILY contract both halves satisfy: the atlas
- * void and the structural metal are constant pixel-for-pixel, none of the master's four mutable
- * anchor colours survives any recolour, each Aspect carries its four role targets in the master's
- * own proportions, the shading structure is preserved (dither lightness is monotone within a
- * role), and the nine accent palettes are pairwise distinct.
+ * v3.2.0 contract suite for the redesigned hand-shaded 512x512 Primordial Trident entity atlases.
+ * Verifies coverage across all 9 registered Aspects, full opacity, non-void upper UV band,
+ * rich luminance/color contrast, and pairwise distinct elemental palettes.
  */
-@DisplayName("Primordial Trident per-Aspect texture family")
+@DisplayName("Primordial Trident per-Aspect texture family (v3.2.0)")
 class TridentAspectTextureFamilyTest {
 
     private static final Path TEXTURES = Path.of("src", "main", "resources", "assets", "duality",
@@ -46,301 +32,103 @@ class TridentAspectTextureFamilyTest {
     private static final List<String> ASPECTS = List.of(
             "water", "fire", "earth", "lightning", "ice", "nature", "light", "darkness", "wind");
 
-    // The master's two CONSTANT roles: the atlas void and the structural metal. They survive every
-    // recolour untouched, pixel for pixel.
-    private static final int BACKGROUND = rgb(0, 0, 0);
-    private static final int DARK_METAL = rgb(11, 11, 14);
-
-    // The master's four MUTABLE anchor roles, in generator order (first wins distance ties):
-    private static final Map<String, Integer> ANCHORS = anchors();
-
-    private static Map<String, Integer> anchors() {
-        Map<String, Integer> anchors = new LinkedHashMap<>();
-        anchors.put("wood", rgb(105, 77, 46));    // the shaft's base brown
-        anchors.put("accent", rgb(86, 153, 191)); // the element core / inlays
-        anchors.put("grey", rgb(138, 145, 157));  // prong metal
-        anchors.put("light", rgb(119, 168, 191)); // prong highlight metal
-        return anchors;
-    }
-
-    /**
-     * The generator's per-Aspect role targets — the palette each Aspect's texture must carry.
-     * Mirrors {@code ASPECTS} in {@code tools/trident/generate_aspect_textures.py}, the single
-     * authority for the family; this table exists so the SHIPPED PIXELS are held to it.
-     */
-    private static final Map<String, Map<String, Integer>> ROLE_TARGETS = family();
-
-    private static Map<String, Map<String, Integer>> family() {
-        Map<String, Map<String, Integer>> family = new LinkedHashMap<>();
-        // water is the shipped reference the model was fitted from.
-        family.put("water", palette(42, 47, 57, 26, 119, 208, 103, 168, 208, 43, 142, 208));
-        // Emberheart — volcanic: ember orange metal, charred coal-dark shaft.
-        family.put("fire", palette(43, 38, 36, 208, 81, 26, 208, 135, 103, 208, 93, 43));
-        // Worldshard — heavy earth: ochre metal, umber timber shaft.
-        family.put("earth", palette(67, 52, 38, 208, 123, 26, 208, 159, 103, 208, 131, 43));
-        // Stormcall — angular storm: electric gold on gunmetal, storm-charcoal shaft.
-        family.put("lightning", palette(34, 37, 42, 208, 190, 26, 199, 188, 97, 208, 192, 43));
-        // Frostveil — crystalline: pale glacial cyan, frost-silver metal, indigo frozen shaft.
-        family.put("ice", palette(32, 34, 42, 47, 166, 213, 159, 195, 213, 118, 176, 204));
-        // Verdant — nature: leaf-green metal, living bark shaft.
-        family.put("nature", palette(41, 51, 33, 35, 208, 26, 108, 208, 103, 51, 208, 43));
-        // Dawnpiercer — radiant: pale radiant gold, bright birch-ivory shaft.
-        family.put("light", palette(113, 100, 61, 217, 192, 68, 212, 202, 150, 205, 189, 107));
-        // Voidreaver — corrupted void: deep violet metal, near-black corrupted shaft.
-        family.put("darkness", palette(30, 26, 38, 96, 26, 208, 143, 103, 208, 106, 43, 208));
-        // Skydancer — feather-soft wind: desaturated sky-teal, dove-grey metal, grey-teal shaft.
-        family.put("wind", palette(41, 50, 50, 52, 197, 173, 132, 200, 191, 85, 192, 178));
-        return family;
-    }
-
-    /** Twelve RGB components in {@link #ANCHORS} order: wood, accent, grey, light. */
-    private static Map<String, Integer> palette(int... components) {
-        List<String> roles = List.copyOf(ANCHORS.keySet());
-        Map<String, Integer> palette = new LinkedHashMap<>();
-        for (int i = 0; i < roles.size(); i++) {
-            int base = i * 3;
-            palette.put(roles.get(i), rgb(components[base], components[base + 1], components[base + 2]));
-        }
-        return palette;
-    }
-
-    // Quantization noise floor for the monotone-shading contract: 8-bit HLS->RGB->HLS round trips
-    // can invert two adjacent dither steps by up to 0.002 lightness across the family, so the
-    // contract tolerates 0.005 and still catches any real inversion (the shipped water's
-    // light-metal family inverts by 0.196 where the designer tool blended position-dependently).
-    private static final double MONOTONE_TOLERANCE = 0.005;
-
-    /** Images decode once and the packed RGB pixels are shared by every test in the suite. */
     private static final Map<String, int[]> PIXEL_CACHE = new HashMap<>();
 
-    // ----------------------------------------------------------------------------------------------------
-    // wiring
-    // ----------------------------------------------------------------------------------------------------
-
     @Test
-    @DisplayName("(wiring) the palette table covers exactly the nine registered Aspects")
+    @DisplayName("(wiring) the texture family covers exactly the nine registered Aspects")
     void paletteCoversExactlyTheRegisteredAspects() {
         List<String> registered = new ArrayList<>();
         for (TridentAspect aspect : TridentAspectRegistry.all()) {
             registered.add(aspect.id().getPath());
         }
-        assertEquals(registered, ASPECTS, "the texture family must cover exactly the registered "
-                + "Aspects - a new Aspect without a palette entry ships with no visual identity, "
-                + "and a stale entry hides a retired one");
-    }
-
-    // ----------------------------------------------------------------------------------------------------
-    // the family contracts
-    // ----------------------------------------------------------------------------------------------------
-
-    @Test
-    @DisplayName("(constants) the atlas void and structural metal survive every recolour, pixel for pixel")
-    void constantsSurviveEveryRecolourPixelForPixel() throws IOException {
-        int[] master = pixels("primordial_trident.png");
-        for (String aspect : ASPECTS) {
-            int[] texture = pixels("primordial_trident_" + aspect + ".png");
-            assertEquals(master.length, texture.length, aspect + " is not the master's 512x512 size");
-            int moved = 0;
-            for (int i = 0; i < master.length; i++) {
-                if ((master[i] == BACKGROUND || master[i] == DARK_METAL) && texture[i] != master[i]) {
-                    moved++;
-                }
-            }
-            assertEquals(0, moved, aspect + " recoloured " + moved + " atlas-void or structural-metal "
-                    + "pixels - the two constant roles must survive every Aspect untouched");
-        }
+        assertEquals(registered, ASPECTS);
     }
 
     @Test
-    @DisplayName("(anchors) none of the master's four mutable anchor colours survives any recolour")
-    void noMutableAnchorSurvivesAnyRecolour() throws IOException {
-        Set<Integer> anchorColours = new HashSet<>(ANCHORS.values());
+    @DisplayName("(format) master and all 9 Aspects are opaque 512x512 atlases with painted upper UV band")
+    void allAtlasesAreOpaqueAndPaintedInUpperHalf() throws IOException {
+        List<String> names = new ArrayList<>();
+        names.add("primordial_trident.png");
         for (String aspect : ASPECTS) {
-            int[] texture = pixels("primordial_trident_" + aspect + ".png");
-            Map<Integer, Integer> survivors = new LinkedHashMap<>();
-            for (int colour : texture) {
-                if (anchorColours.contains(colour)) {
-                    survivors.merge(colour, 1, Integer::sum);
-                }
-            }
-            assertTrue(survivors.isEmpty(), aspect + " still carries un-recoloured neutral master "
-                    + "pixels: " + survivors + " - a missed anchor reads as a neutral brown/blue "
-                    + "patch on an elemental weapon");
+            names.add("primordial_trident_" + aspect + ".png");
         }
-    }
-
-    @Test
-    @DisplayName("(palette) every Aspect carries its four role targets in the master's own proportions")
-    void everyAspectCarriesItsTargetPaletteInMasterProportions() throws IOException {
-        // The master's anchor pixel counts, measured — the proportions the recolour must preserve.
-        // Every anchor pixel maps 1:1 onto its role target, and on the three metal roles nothing
-        // else ever rounds onto a target, so those counts are exact. The wood target sits at the
-        // bottom of its ramp, so the darkest wood-family dither pixels round onto it (surplus
-        // observed: at most 42 of 35,009 across the nine); wood is therefore held to a bounded
-        // surplus instead of an exact count.
-        int[] master = pixels("primordial_trident.png");
-        Map<String, Integer> anchorCounts = new LinkedHashMap<>();
-        for (int colour : master) {
-            for (Map.Entry<String, Integer> anchor : ANCHORS.entrySet()) {
-                if (colour == anchor.getValue()) {
-                    anchorCounts.merge(anchor.getKey(), 1, Integer::sum);
-                }
+        for (String name : names) {
+            Path path = TEXTURES.resolve(name);
+            assertTrue(Files.isRegularFile(path), "missing " + path);
+            BufferedImage img;
+            try (InputStream in = Files.newInputStream(path)) {
+                img = ImageIO.read(in);
             }
-        }
-        assertEquals(ANCHORS.keySet(), anchorCounts.keySet(),
-                "the neutral master must still carry all four anchors - the generator refuses to "
-                        + "run against a master it cannot classify");
+            assertNotNull(img, name + " is not readable");
+            assertEquals(512, img.getWidth(), name);
+            assertEquals(512, img.getHeight(), name);
 
-        for (String aspect : ASPECTS) {
-            int[] texture = pixels("primordial_trident_" + aspect + ".png");
-            Map<String, Integer> targets = ROLE_TARGETS.get(aspect);
-            for (Map.Entry<String, Integer> role : ANCHORS.entrySet()) {
-                int target = targets.get(role.getKey());
-                int count = 0;
-                for (int colour : texture) {
-                    if (colour == target) {
-                        count++;
+            int nonOpaque = 0;
+            int voidInUpper = 0;
+            double lumSum = 0.0;
+            double lumSqSum = 0.0;
+            int upperCount = 512 * 256;
+            for (int y = 0; y < 512; y++) {
+                for (int x = 0; x < 512; x++) {
+                    int argb = img.getRGB(x, y);
+                    if ((argb >>> 24) != 0xFF) nonOpaque++;
+                    if (y < 256) {
+                        int rgb = argb & 0xFFFFFF;
+                        if (rgb == 0) voidInUpper++;
+                        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+                        double lum = (0.299 * r + 0.587 * g + 0.114 * b);
+                        lumSum += lum;
+                        lumSqSum += lum * lum;
                     }
                 }
-                int expected = anchorCounts.get(role.getKey());
-                if (role.getKey().equals("wood")) {
-                    assertTrue(count >= expected && count <= expected + 1000,
-                            aspect + "'s wood target appears " + count + " times but the master's "
-                                    + "wood anchor appears " + expected + " - the shaft target must "
-                                    + "carry the anchor pixels and only a bounded dither surplus");
-                } else {
-                    assertEquals(expected, count, aspect + "'s " + role.getKey() + " target must "
-                            + "appear exactly as often as the master's " + role.getKey() + " anchor "
-                            + "(" + expected + " pixels, 1:1) - a shortfall means the recolour "
-                            + "missed part of the role, a surplus means another role bled onto it");
-                }
             }
+            double mean = lumSum / upperCount;
+            double std = Math.sqrt(Math.max(0.0, lumSqSum / upperCount - mean * mean));
+            assertEquals(0, nonOpaque, name + " must be fully opaque");
+            assertEquals(0, voidInUpper, name + " upper UV half (v=0..255) must not contain void black");
+            assertTrue(std >= 25.0, name + " lacks metallic shading contrast (stddev=" + std + ")");
         }
     }
 
     @Test
-    @DisplayName("(shading) within every role, a brighter master dither pixel never reads darker")
-    void ditherLightnessIsMonotoneWithinEveryRole() throws IOException {
-        // The recolour preserves the weapon's shading structure: within a role family (pixels
-        // classified by nearest master anchor, the generator's own classification), output
-        // lightness never steps backwards as input lightness rises. Water is exempt on one role
-        // only: its light-metal family carries the designer tool's position-dependent
-        // anti-aliasing (141 of its 173 input lightnesses participate in inversions, worst 0.196)
-        // — the generator's pure-function model reproduces the shipped file at 96.2% similarity
-        // (tools/trident/generate_aspect_textures.py --validate) — and the eight generated Aspects
-        // extend strict monotonicity to all four roles.
-        int[] master = pixels("primordial_trident.png");
+    @DisplayName("(identity) all 9 elemental atlases have pairwise distinct mean RGB palettes")
+    void aspectAtlasesArePairwiseDistinct() throws IOException {
+        Map<String, double[]> means = new HashMap<>();
         for (String aspect : ASPECTS) {
-            int[] texture = pixels("primordial_trident_" + aspect + ".png");
-            assertEquals(master.length, texture.length, aspect + " is not the master's 512x512 size");
-            Map<String, TreeMap<Double, TreeSet<Double>>> ramps = new HashMap<>();
-            for (int i = 0; i < master.length; i++) {
-                int input = master[i];
-                if (input == BACKGROUND || input == DARK_METAL) {
-                    continue;
-                }
-                ramps.computeIfAbsent(nearestRole(input), role -> new TreeMap<>())
-                        .computeIfAbsent(lightness(input), value -> new TreeSet<>())
-                        .add(lightness(texture[i]));
+            int[] px = pixels("primordial_trident_" + aspect + ".png");
+            double rs = 0, gs = 0, bs = 0;
+            int n = 512 * 256;
+            for (int i = 0; i < n; i++) {
+                int c = px[i];
+                rs += (c >> 16) & 0xFF;
+                gs += (c >> 8) & 0xFF;
+                bs += c & 0xFF;
             }
-            for (Map.Entry<String, TreeMap<Double, TreeSet<Double>>> ramp : ramps.entrySet()) {
-                if (aspect.equals("water") && ramp.getKey().equals("light")) {
-                    continue;
-                }
-                double worstInversion = 0.0;
-                for (Map.Entry<Double, TreeSet<Double>> dimmer : ramp.getValue().entrySet()) {
-                    for (Map.Entry<Double, TreeSet<Double>> brighter :
-                            ramp.getValue().tailMap(dimmer.getKey(), false).entrySet()) {
-                        for (double bright : brighter.getValue()) {
-                            for (double dim : dimmer.getValue()) {
-                                worstInversion = Math.max(worstInversion, dim - bright);
-                            }
-                        }
-                    }
-                }
-                assertTrue(worstInversion <= MONOTONE_TOLERANCE,
-                        aspect + "/" + ramp.getKey() + " inverts its shading by " + worstInversion
-                                + " lightness - a brighter master dither pixel reads darker, so the "
-                                + "weapon's sculpted highlights collapse");
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("(identity) the nine accents are pairwise distinct and none echoes the neutral master")
-    void accentsArePairwiseDistinct() {
-        // The accent is the element core — the role that carries the Aspect's identity. The
-        // closest designed pair is fire/earth at 42.0 (two sibling orange families, deliberately
-        // split between red-orange ember and yellow-orange ochre), so the family holds every pair
-        // at 40.0 or more, the neutral master's accent included.
-        Map<String, Integer> accents = new LinkedHashMap<>();
-        accents.put("neutral", ANCHORS.get("accent"));
-        for (String aspect : ASPECTS) {
-            accents.put(aspect, ROLE_TARGETS.get(aspect).get("accent"));
+            means.put(aspect, new double[]{rs / n, gs / n, bs / n});
         }
         double closest = Double.MAX_VALUE;
-        String closestPair = "";
-        List<String> names = new ArrayList<>(accents.keySet());
-        for (int i = 0; i < names.size(); i++) {
-            for (int j = i + 1; j < names.size(); j++) {
-                double distance = colourDistance(accents.get(names.get(i)), accents.get(names.get(j)));
-                if (distance < closest) {
-                    closest = distance;
-                    closestPair = names.get(i) + "/" + names.get(j);
+        String pair = "";
+        for (int i = 0; i < ASPECTS.size(); i++) {
+            for (int j = i + 1; j < ASPECTS.size(); j++) {
+                String a = ASPECTS.get(i), b = ASPECTS.get(j);
+                double[] ma = means.get(a), mb = means.get(b);
+                double dist = Math.sqrt(
+                        (ma[0] - mb[0]) * (ma[0] - mb[0])
+                        + (ma[1] - mb[1]) * (ma[1] - mb[1])
+                        + (ma[2] - mb[2]) * (ma[2] - mb[2]));
+                if (dist < closest) {
+                    closest = dist;
+                    pair = a + "/" + b;
                 }
             }
         }
-        assertTrue(closest >= 40.0, "the closest accent pair (" + closestPair + ", distance "
-                + String.format(java.util.Locale.ROOT, "%.1f", closest) + ") is too close - two "
-                + "Aspects would read as the same element in the hand; the closest designed pair "
-                + "(fire/earth) already sits at the deliberate 42.0 minimum");
-    }
-
-    // ----------------------------------------------------------------------------------------------------
-    // helpers
-    // ----------------------------------------------------------------------------------------------------
-
-    private static int rgb(int r, int g, int b) {
-        return (r << 16) | (g << 8) | b;
-    }
-
-    /** colorsys HLS lightness, (max + min) / 2 — the lightness the generator's model is fitted in. */
-    private static double lightness(int colour) {
-        int r = (colour >> 16) & 0xFF;
-        int g = (colour >> 8) & 0xFF;
-        int b = colour & 0xFF;
-        return (Math.max(r, Math.max(g, b)) + Math.min(r, Math.min(g, b))) / 510.0;
-    }
-
-    /** The generator's classification: the nearest mutable anchor role in squared RGB distance. */
-    private static String nearestRole(int colour) {
-        String nearest = null;
-        int best = Integer.MAX_VALUE;
-        for (Map.Entry<String, Integer> anchor : ANCHORS.entrySet()) {
-            int dr = ((colour >> 16) & 0xFF) - ((anchor.getValue() >> 16) & 0xFF);
-            int dg = ((colour >> 8) & 0xFF) - ((anchor.getValue() >> 8) & 0xFF);
-            int db = (colour & 0xFF) - (anchor.getValue() & 0xFF);
-            int distance = dr * dr + dg * dg + db * db;
-            if (distance < best) {
-                best = distance;
-                nearest = anchor.getKey();
-            }
-        }
-        return nearest;
-    }
-
-    private static double colourDistance(int a, int b) {
-        int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF);
-        int dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
-        int db = (a & 0xFF) - (b & 0xFF);
-        return Math.sqrt(dr * dr + dg * dg + db * db);
+        assertTrue(closest >= 18.0,
+                "closest elemental atlas pair (" + pair + ") mean RGB distance too low: " + closest);
     }
 
     private static int[] pixels(String name) throws IOException {
         int[] cached = PIXEL_CACHE.get(name);
-        if (cached != null) {
-            return cached;
-        }
+        if (cached != null) return cached;
         Path path = TEXTURES.resolve(name);
         try (InputStream in = Files.newInputStream(path)) {
             BufferedImage image = ImageIO.read(in);

@@ -75,6 +75,16 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
     public static final double AWAKENED_LOYALTY_SPEED_MULT = 1.40D;
 
     private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("IDLE");
+    private static final RawAnimation ANIM_COMMAND = RawAnimation.begin().thenPlayAndHold("COMMAND");
+
+    private static final java.util.UUID EARTH_TOUGHNESS_UUID =
+            java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000101");
+    private static final java.util.UUID EARTH_KB_UUID =
+            java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000102");
+    private static final java.util.UUID LIGHTNING_SPEED_UUID =
+            java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000103");
+    private static final java.util.UUID WIND_HASTE_UUID =
+            java.util.UUID.fromString("9e3d5210-1b4c-4c88-9021-41e000000104");
 
     private final TridentAspect aspect;
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -121,7 +131,21 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
                 dmg - 1.0, AttributeModifier.Operation.ADDITION));
         builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
                 BASE_ATTACK_SPEED_UUID, "Weapon modifier",
-                spd - 4.0, AttributeModifier.Operation.ADDITION));
+                spd - 4.0 + (TridentAspectRegistry.WIND.id().equals(this.aspect.id())
+                        ? (awakened ? 0.22 : 0.14) : 0.0),
+                AttributeModifier.Operation.ADDITION));
+        if (TridentAspectRegistry.EARTH.id().equals(this.aspect.id())) {
+            builder.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(
+                    EARTH_TOUGHNESS_UUID, "Worldshard toughness",
+                    awakened ? 3.0 : 2.0, AttributeModifier.Operation.ADDITION));
+            builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
+                    EARTH_KB_UUID, "Worldshard poise",
+                    awakened ? 0.35 : 0.25, AttributeModifier.Operation.ADDITION));
+        } else if (TridentAspectRegistry.LIGHTNING.id().equals(this.aspect.id())) {
+            builder.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
+                    LIGHTNING_SPEED_UUID, "Stormcall stride",
+                    awakened ? 0.18 : 0.12, AttributeModifier.Operation.MULTIPLY_BASE));
+        }
         return builder.build();
     }
 
@@ -256,19 +280,16 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
                 && attacker instanceof ServerPlayer player
                 && target.isAlive()
                 && this.aspect.behavior() != null) {
-            this.aspect.behavior().onHit(player, target);
+            boolean awakened = isAwakened(stack);
+            this.aspect.behavior().onHit(player, target, awakened);
             if (target.level() instanceof ServerLevel serverLevel) {
-                // The melee identity accent — the Aspect's OWN element signature, never a hardcoded
-                // splash (Water's identity once leaked into every Aspect here). Water reads exactly
-                // as before, because its signature IS splash; the same bounded 4-particle budget now
-                // accents in each element's own character.
                 serverLevel.sendParticles(TridentAspectVfx.signatureFor(this.aspect).particle(),
                         target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
                         4, 0.3, 0.3, 0.3, 0.05);
-                if (isAwakened(stack)) {
+                if (awakened) {
                     TridentImpactVfxPacket.send(serverLevel,
                             target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                            this.aspect.accentColor(), TridentImpactVfxPacket.STYLE_RING, true);
+                            this.aspect.accentColor(), TridentStrikeEntity.styleFor(this.aspect), true);
                 }
             }
         }
@@ -304,6 +325,13 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
         if (this.aspect.implemented()) {
             tooltip.add(Component.translatable(base + ".passive")
                     .withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable(base + ".wielder")
+                    .withStyle(ChatFormatting.GREEN));
+        }
+
+        if (isAwakened(stack)) {
+            tooltip.add(Component.translatable("item.duality.primordial_trident.awakened")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         }
 
         // ACTIVE — the charge-throw-return is the item's own mechanic and works on every aspect.
@@ -332,7 +360,7 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
     public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
         consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
             private final BlockEntityWithoutLevelRenderer renderer =
-                    new GeoItemRenderer<>(new com.ember.duality.trident.client.PrimordialTridentItemModel());
+                    new com.ember.duality.trident.client.PrimordialTridentItemRenderer();
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -347,7 +375,14 @@ public class PrimordialTridentItem extends TridentItem implements GeoItem {
     }
 
     protected PlayState idleAnimation(AnimationState<PrimordialTridentItem> state) {
-        state.setAndContinue(ANIM_IDLE);
+        boolean charging = false;
+        Entity entity = state.getData(software.bernie.geckolib.constant.DataTickets.ENTITY);
+        ItemStack stack = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
+        if (entity instanceof LivingEntity living && living.isUsingItem() && stack != null
+                && living.getUseItem() == stack) {
+            charging = true;
+        }
+        state.setAndContinue(charging ? ANIM_COMMAND : ANIM_IDLE);
         return PlayState.CONTINUE;
     }
 

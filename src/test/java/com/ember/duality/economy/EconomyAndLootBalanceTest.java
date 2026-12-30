@@ -169,10 +169,10 @@ class EconomyAndLootBalanceTest {
     }
 
     @Test
-    @DisplayName("All 41 GLMs match ModGlobalLootModifierProvider and global index 1:1")
+    @DisplayName("All 50 GLMs match ModGlobalLootModifierProvider and global index 1:1")
     void all41GlmsMatchProviderAndIndex() throws IOException {
         List<Path> glmFiles = jsonFiles(GLM_DIR);
-        assertEquals(41, glmFiles.size(), "Expected exactly 41 shipped GLMs");
+        assertEquals(50, glmFiles.size(), "Expected exactly 50 shipped GLMs (41 + 9 v3.2.0 trident loot modifiers)");
 
         TreeSet<String> onDisk = new TreeSet<>();
         for (Path f : glmFiles) {

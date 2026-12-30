@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TCT",
-    "GRG",
+    "MGM",
     " R "
   ],
   "key": {
@@ -10,13 +10,16 @@
       "item": "duality:titanium_plate"
     },
     "C": {
-      "tag": "duality:charms/wind"
+      "item": "duality:advanced_wind_charm"
+    },
+    "M": {
+      "item": "minecraft:feather"
     },
     "G": {
-      "item": "duality:prismatic_gem"
+      "item": "minecraft:phantom_membrane"
     },
     "R": {
-      "item": "minecraft:netherite_ingot"
+      "item": "minecraft:trident"
     }
   },
   "result": {

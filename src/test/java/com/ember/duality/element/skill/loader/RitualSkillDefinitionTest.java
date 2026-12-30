@@ -165,8 +165,8 @@ class RitualSkillDefinitionTest {
             ElementSkill sigil = skill(row.sigil());
 
             assertFalse(ritual.isInstant(), row.ritual() + " is instant, so it never channels at all");
-            assertTrue(ritual.getCastTimeTicks() >= 50 && ritual.getCastTimeTicks() <= 75,
-                    row.ritual() + " cast time " + ritual.getCastTimeTicks() + " is outside the Ritual window");
+            assertTrue(ritual.getCastTimeTicks() >= 38 && ritual.getCastTimeTicks() <= 52,
+                    row.ritual() + " cast time " + ritual.getCastTimeTicks() + " is outside the v3.2.0 Ritual window");
             assertTrue(ritual.getCastTimeTicks() > sigil.getCastTimeTicks() * 2,
                     row.ritual() + " does not channel meaningfully longer than " + row.sigil());
             assertTrue(ritual.getManaCost() > sigil.getManaCost(),
@@ -376,8 +376,8 @@ class RitualSkillDefinitionTest {
             ElementSkill sigil = skill(row.sigil());
             assertEquals(row.element(), sigil.getElementId(), row.sigil() + " changed element");
             assertFalse(sigil.isInstant(), row.sigil() + " stopped channelling");
-            assertTrue(sigil.getCastTimeTicks() >= 12 && sigil.getCastTimeTicks() <= 18,
-                    row.sigil() + " cast time moved out of the Sigil window: " + sigil.getCastTimeTicks());
+            assertTrue(sigil.getCastTimeTicks() >= 10 && sigil.getCastTimeTicks() <= 14,
+                    row.sigil() + " cast time moved out of the v3.2.0 Sigil window: " + sigil.getCastTimeTicks());
             assertFalse(sigil.hasField(),
                     row.sigil() + " gained a field, which is the Ritual tier's own mechanic");
         }

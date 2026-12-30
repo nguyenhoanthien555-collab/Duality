@@ -149,9 +149,44 @@ public final class SkillFieldManager {
 
         emitBoundary(field, definition);
         emitPulseVoice(field, definition, now);
+        applySanctuaryAllyEffects(field, definition);
 
         if (targets.isEmpty()) return;
         definition.pipeline().execute(field.context(), field.skill(), targets);
+    }
+
+    /**
+     * Ally-only sanctuary blessings for redesigned v3.2.0 Ritual domains.
+     * Kept separate from {@link SkillTargetSelector} so hostile targets never receive healing or cleanses.
+     */
+    private static void applySanctuaryAllyEffects(@Nonnull ActiveField field, @Nonnull SkillField definition) {
+        String skillPath = field.skill().getId().getPath();
+        boolean isVerdant = "verdant_ritual".equals(skillPath);
+        boolean isSolar = "solar_ritual".equals(skillPath);
+        if (!isVerdant && !isSolar) return;
+
+        LivingEntity caster = field.caster();
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
+                field.center().x - definition.radius(), field.center().y - 2.5, field.center().z - definition.radius(),
+                field.center().x + definition.radius(), field.center().y + 4.0, field.center().z + definition.radius());
+        for (LivingEntity e : field.level().getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
+            boolean isAlly = e == caster
+                    || (e instanceof net.minecraft.world.entity.player.Player && e.isAlliedTo(caster))
+                    || (e instanceof net.minecraft.world.entity.player.Player && !field.skill().isFriendlyFire())
+                    || (e instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() && caster.equals(t.getOwner()));
+            if (!isAlly) continue;
+            if (isVerdant) {
+                if (e.getHealth() < e.getMaxHealth()) {
+                    e.heal(2.0f);
+                }
+                e.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.REGENERATION, 60, 0, true, false, true));
+            } else {
+                e.removeEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+                e.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
+                e.removeEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+            }
+        }
     }
 
     /**

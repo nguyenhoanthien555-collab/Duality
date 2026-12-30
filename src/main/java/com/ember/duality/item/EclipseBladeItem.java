@@ -287,18 +287,7 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
 
         sp.swing(InteractionHand.MAIN_HAND, true);
 
-        EclipseVisualState vis = EclipseMartialState.visualStateForStack(stage, holyBranch, unholyBranch);
-        // Crisp muzzle cleave arc scaled by tier
-        EclipseMartialVfxPacket.broadcast(sp.serverLevel(), origin.x, origin.y, origin.z,
-                new EclipseMartialVfxPacket(
-                        EclipseMartialVfxPacket.KIND_COMBO_ARC,
-                        origin.x, origin.y, origin.z,
-                        origin.x + dir.x * 2.0, origin.y + dir.y * 2.0, origin.z + dir.z * 2.0,
-                        yaw, pitch,
-                        vis, tier >= EclipseMartialState.TIER_3 ? 3 : 0,
-                        tier == EclipseMartialState.TIER_1 ? 1.15f : (tier == EclipseMartialState.TIER_2 ? 1.65f : 2.35f)));
-
-        // Layered tier-scaled release SFX (+ shockwave flash on Tier 3)
+        // Layered tier-scaled release SFX (strictly one pure crescent Sword-Qi entity — no extra muzzle/clash VFX clutter)
         if (tier == EclipseMartialState.TIER_1) {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 0.75f, 1.22f);
@@ -310,14 +299,6 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     ModSounds.ECLIPSE_DASH.get(), SoundSource.PLAYERS, 0.75f, 0.85f);
         } else {
-            Vec3 flash = origin.add(dir.scale(1.2));
-            EclipseMartialVfxPacket.broadcast(sp.serverLevel(), flash.x, flash.y, flash.z,
-                    new EclipseMartialVfxPacket(
-                            EclipseMartialVfxPacket.KIND_PARRY_CLASH,
-                            flash.x, flash.y, flash.z,
-                            flash.x, flash.y, flash.z,
-                            yaw, pitch,
-                            vis, tier, 1.35f));
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     ModSounds.ECLIPSE_WAVE.get(), SoundSource.PLAYERS, 1.25f, 0.65f);
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
@@ -349,6 +330,9 @@ public class EclipseBladeItem extends SwordItem implements GeoItem {
         if (target == null || !target.isAlive() || target.isSpectator()) return false;
         if (target instanceof Player) return false;
         if (target instanceof ArmorStand) return false;
+        if (target instanceof net.minecraft.world.entity.npc.AbstractVillager) return false;
+        if (target instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()) return false;
+        if (target instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse && horse.isTamed()) return false;
         if (wielder != null) {
             if (target == wielder) return false;
             if (target.isAlliedTo(wielder) || wielder.isAlliedTo(target)) return false;

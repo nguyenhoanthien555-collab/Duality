@@ -614,8 +614,8 @@ class LegendaryWeaponModelTest {
             assertTrue(source("item/VoidforgedAegisItem.java").contains("implements GeoItem"),
                     "VoidforgedAegisItem must implement GeoItem");
             assertTrue(source("item/VoidforgedAegisItem.java")
-                            .contains("new FactionWeaponGeoRenderer<>(\"voidforged_aegis\")"),
-                    "VoidforgedAegisItem must instantiate FactionWeaponGeoRenderer<>(\"voidforged_aegis\")");
+                            .contains("new VoidforgedAegisGeoRenderer()"),
+                    "VoidforgedAegisItem must instantiate VoidforgedAegisGeoRenderer()");
         }
 
         @Test

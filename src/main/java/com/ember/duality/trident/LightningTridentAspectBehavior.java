@@ -49,22 +49,24 @@ public final class LightningTridentAspectBehavior implements TridentAspectBehavi
 
     @Override
     public void onHit(ServerPlayer owner, LivingEntity target) {
+        onHit(owner, target, false);
+    }
+
+    @Override
+    public void onHit(ServerPlayer owner, LivingEntity target, boolean awakened) {
         long now = owner.serverLevel().getGameTime();
 
-        // Lightning, through the one pipeline elemental state is allowed to change through.
         ElementAPI.apply(ElementApplication.fromAbility(
-                target, ElementIds.LIGHTNING, LIGHTNING_INTENSITY, LIGHTNING_DURATION_TICKS,
+                target, ElementIds.LIGHTNING, awakened ? 2 : LIGHTNING_INTENSITY,
+                awakened ? 120 : LIGHTNING_DURATION_TICKS,
                 owner, LIGHTNING_TRIDENT_ABILITY_ID));
 
-        // The discharge's cooldown rides the same per-target store Water's arc uses: a fresh add
-        // would also REFRESH an unexpired marker's window, so the gate has to be a read, not an
-        // add — otherwise repeated hits inside the cooldown would keep pushing it back and the
-        // discharge could never fire twice.
+        float chance = awakened ? 0.35f : DISCHARGE_CHANCE;
+        int cd = awakened ? 30 : DISCHARGE_COOLDOWN_TICKS;
         if (WeaponStacks.stacks(target, DISCHARGE_COOLDOWN_KEY, owner.getUUID(), now) == 0
-                && owner.getRandom().nextFloat() < DISCHARGE_CHANCE) {
-            WeaponStacks.add(target, DISCHARGE_COOLDOWN_KEY, owner.getUUID(), now, 1,
-                    DISCHARGE_COOLDOWN_TICKS);
-            staticDischarge(owner, target);
+                && owner.getRandom().nextFloat() < chance) {
+            WeaponStacks.add(target, DISCHARGE_COOLDOWN_KEY, owner.getUUID(), now, 1, cd);
+            staticDischarge(owner, target, awakened);
         }
     }
 
@@ -72,18 +74,17 @@ public final class LightningTridentAspectBehavior implements TridentAspectBehavi
     // internals
     // ------------------------------------------------------------------
 
-    private static void staticDischarge(ServerPlayer owner, LivingEntity target) {
+    private static void staticDischarge(ServerPlayer owner, LivingEntity target, boolean awakened) {
         ServerLevel level = owner.serverLevel();
-        // Wrapped in DualityDamageTypes.through so melee/throw i-frames never swallow the proc.
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), DISCHARGE_DAMAGE);
+        float dmg = awakened ? 5.5f : DISCHARGE_DAMAGE;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(owner, owner), dmg);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                 target.getX(), target.getBbHeight() * 0.75 + target.getY(), target.getZ(),
                 6, 0.3, 0.4, 0.3, 0.12);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.6f, 1.2f);
+                SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.6f, awakened ? 1.35f : 1.2f);
         TridentImpactVfxPacket.send(level, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), TridentAspectRegistry.LIGHTNING.accentColor(),
-                TridentImpactVfxPacket.STYLE_PILLAR,
-                PrimordialTridentItem.isAwakened(owner.getMainHandItem()));
+                TridentImpactVfxPacket.STYLE_LIGHTNING, awakened);
     }
 }

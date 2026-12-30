@@ -1,0 +1,11 @@
+{
+  "type": "duality:add_item",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/jungle_temple"
+    }
+  ],
+  "item": "duality:nature_trident",
+  "chance": 0.012
+}

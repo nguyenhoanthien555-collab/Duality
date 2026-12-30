@@ -2,9 +2,10 @@ package com.ember.duality.item;
 
 import com.ember.duality.alignment.Affinity;
 import com.ember.duality.equipment.EquipmentRarity;
+import com.ember.duality.registry.ModItems;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.weapon3d.FactionWeaponVfxPacket;
-import com.ember.duality.weapon3d.client.FactionWeaponGeoRenderer;
+import com.ember.duality.weapon3d.client.VoidforgedAegisGeoRenderer;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -25,9 +26,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
@@ -40,9 +41,14 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -105,12 +111,34 @@ import java.util.function.Consumer;
  *
  * @see VoidforgedAegisEvents for the ramp and the reduction
  */
-public class VoidforgedAegisItem extends SwordItem implements GeoItem {
+public class VoidforgedAegisItem extends ShieldItem implements GeoItem {
 
-    public static final float ATTACK_DAMAGE = 9.5f;
-    public static final float ATTACK_SPEED = 1.8f;
+    // Pure-shield defensive attributes (ZERO sword attack damage!), reconciled once by VoidforgedAegisEvents
+    // so swapping hands with 'F' never wipes stats and dual-wielding never stacks twice.
+    public static final double BONUS_ARMOR = 4.0;
+    public static final double BONUS_TOUGHNESS = 3.0;
+    public static final double BONUS_KB_RES = 0.15;
+    static final UUID SHIELD_ARMOR_UUID = UUID.fromString("a19f0e44-5b2c-4d30-9f1a-77e800a3c101");
+    static final UUID SHIELD_TOUGH_UUID = UUID.fromString("a19f0e44-5b2c-4d30-9f1a-77e800a3c102");
+    static final UUID SHIELD_KB_UUID = UUID.fromString("a19f0e44-5b2c-4d30-9f1a-77e800a3c103");
+    static final String KEY_SLAM_CD = "duality_aegis_slam_cd";
+
+    // Forgiving Aegis Perfect Parry window (+8t bonus -> 19t total / 14t = 0.70s real blockable window!)
+    public static final int AEGIS_PARRY_WINDOW_BONUS_TICKS = 8;
+    public static final int AEGIS_PARRY_COOLDOWN_TICKS = 24;
+    public static final float PARRY_REFLECT_FRACTION = 0.35f;
+    public static final float PARRY_REFLECT_MIN = 6.0f;
+    public static final float PARRY_REFLECT_MAX = 24.0f;
+    public static final float PARRY_ABSORPTION_GRANT = 4.0f;
+    public static final float PARRY_ABSORPTION_CAP = 12.0f;
+    public static final int PARRY_STAGGER_TICKS = 50;
+
     public static final int SLAM_COOLDOWN_TICKS = 100;
-    public static final double SLAM_RADIUS = 5.0D;
+    public static final double SLAM_RADIUS = 5.5D;
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_BLOCK = RawAnimation.begin().thenLoop("block");
+    private static final RawAnimation ANIM_PARRY_PULSE = RawAnimation.begin().thenPlay("parry_pulse");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -178,11 +206,11 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
      * one can.
      */
     public VoidforgedAegisItem() {
-        super(Tiers.NETHERITE, 3, -2.2F, new Item.Properties()
-                .stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+        super(new Item.Properties()
+                .durability(2400).stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     }
 
-    /** Keep the weapon's sword attributes while exposing the vanilla shield use presentation. */
+    /** Expose the vanilla shield use presentation explicitly. */
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.BLOCK;
@@ -194,18 +222,8 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
     }
 
     @Override
-    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
-        if (slot != EquipmentSlot.MAINHAND) {
-            return super.getAttributeModifiers(slot, stack);
-        }
-        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-        builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
-                ATTACK_DAMAGE - 1.0, AttributeModifier.Operation.ADDITION));
-        builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(
-                BASE_ATTACK_SPEED_UUID, "Weapon modifier",
-                ATTACK_SPEED - 4.0, AttributeModifier.Operation.ADDITION));
-        return builder.build();
+    public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
+        return repair.is(ModItems.ABYSSAL_INGOT.get()) || repair.is(Items.NETHERITE_INGOT);
     }
 
     @Override
@@ -219,14 +237,16 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND) {
-            if (player.getCooldowns().isOnCooldown(this)) {
+        if (player.isShiftKeyDown()) {
+            long now = level.getGameTime();
+            if (!WeaponStacks.ready(player, KEY_SLAM_CD, now, SLAM_COOLDOWN_TICKS)) {
                 return InteractionResultHolder.fail(stack);
             }
             if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                // Separate cooldown from vanilla ItemCooldowns so Slam never locks out right-click blocking/parrying.
+                WeaponStacks.stamp(player, KEY_SLAM_CD, now);
                 performVoidRetributionSlam(serverLevel, serverPlayer);
             }
-            player.getCooldowns().addCooldown(this, SLAM_COOLDOWN_TICKS);
             player.swing(hand, true);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
@@ -239,15 +259,15 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
         WeaponStacks.clear(player, KEY_WARD, player.getUUID());
         CombatState.markCombat(player);
 
-        float damage = 8.0f + stacks * 3.0f;
+        float damage = 6.0f + stacks * 3.5f;
         AABB box = player.getBoundingBox().inflate(SLAM_RADIUS);
         Vec3 center = player.position();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> WeaponTargeting.isHostile(player, e))) {
+                e -> EclipseBladeItem.isDetonatableTarget(player, e))) {
             DualityDamageTypes.through(target,
-                    level.damageSources().indirectMagic(target, player), damage);
+                    level.damageSources().indirectMagic(null, player), damage);
             if (target.isAlive()) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2, false, true, true));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 2, false, true, true));
                 Vec3 pull = center.subtract(target.position());
                 double len = pull.horizontalDistance();
                 if (len > 0.2D) {
@@ -256,10 +276,10 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
                 }
             }
         }
+        float shieldRestore = Math.min(14.0f, Math.max(4.0f, 4.0f + stacks * 1.7f));
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), shieldRestore));
         if (stacks > 0) {
-            float shieldRestore = Math.min(12.0f, Math.max(4.0f, player.getMaxHealth() * 0.20f * (stacks / (float) MAX_STACKS)));
-            player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), shieldRestore));
-            player.heal(Math.min(4.0f, stacks * 0.7f));
+            player.heal(Math.min(6.0f, stacks * 1.0f));
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -267,14 +287,14 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
         FactionWeaponVfxPacket.send(level, FactionWeaponVfxPacket.point(
                 FactionWeaponVfxPacket.KIND_AEGIS_SLAM,
                 player.getX(), player.getY() + 0.15D, player.getZ(),
-                player.getYRot(), 1.0f, Math.max(1, stacks)));
+                player.getYRot(), 1.1f, Math.max(1, stacks)));
     }
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private final BlockEntityWithoutLevelRenderer renderer =
-                    new FactionWeaponGeoRenderer<>("voidforged_aegis");
+                    new VoidforgedAegisGeoRenderer();
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -285,7 +305,20 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Static 3D GeoItem shield-blade with gravity-dome active VFX.
+        controllers.add(new AnimationController<>(this, "main", 3, this::aegisAnimation)
+                .triggerableAnim("parry_pulse", ANIM_PARRY_PULSE));
+    }
+
+    private PlayState aegisAnimation(AnimationState<VoidforgedAegisItem> state) {
+        boolean blocking = false;
+        net.minecraft.world.entity.Entity entity = state.getData(software.bernie.geckolib.constant.DataTickets.ENTITY);
+        ItemStack stack = state.getData(software.bernie.geckolib.constant.DataTickets.ITEMSTACK);
+        if (entity instanceof LivingEntity living && living.isUsingItem() && stack != null
+                && living.getUseItem() == stack) {
+            blocking = true;
+        }
+        state.setAndContinue(blocking ? ANIM_BLOCK : ANIM_IDLE);
+        return PlayState.CONTINUE;
     }
 
     @Override
@@ -295,7 +328,7 @@ public class VoidforgedAegisItem extends SwordItem implements GeoItem {
 
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction toolAction) {
-        return ToolActions.DEFAULT_SWORD_ACTIONS.contains(toolAction)
+        return ToolActions.DEFAULT_SHIELD_ACTIONS.contains(toolAction)
                 || ToolActions.SHIELD_BLOCK.equals(toolAction);
     }
 

@@ -46,7 +46,7 @@ class LightningTridentAspectBehaviorTest {
         String src = read(LIGHTNING);
         assertTrue(src.contains("public static final LightningTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private LightningTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Lightning must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Lightning exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Lightning must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Lightning must opt out through the interface default");
         assertTrue(src.contains("public static final int LIGHTNING_INTENSITY = 1;"));
@@ -67,8 +67,8 @@ class LightningTridentAspectBehaviorTest {
         assertEquals(1, occurrences(src, "ElementApplication.fromAbility("),
                 "one attributed request per hit");
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.LIGHTNING,\\s*LIGHTNING_INTENSITY,\\s*"
-                        + "LIGHTNING_DURATION_TICKS,\\s*owner,\\s*LIGHTNING_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.LIGHTNING,\\s*awakened \\? 2 : LIGHTNING_INTENSITY,\\s*"
+                        + "awakened \\? 120 : LIGHTNING_DURATION_TICKS,\\s*owner,\\s*LIGHTNING_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Lightning must flow through ElementApplication and ElementAPI");
     }
 
@@ -77,16 +77,17 @@ class LightningTridentAspectBehaviorTest {
     void dischargeIsGatedByReadThenAddCooldown() throws IOException {
         String src = read(LIGHTNING);
         assertTrue(Pattern.compile(
-                        "if \\(WeaponStacks\\.stacks\\(target, DISCHARGE_COOLDOWN_KEY, owner\\.getUUID\\(\\), now\\) == 0\\s*"
-                                + "&& owner\\.getRandom\\(\\)\\.nextFloat\\(\\) < DISCHARGE_CHANCE\\) \\{\\s*"
-                                + "WeaponStacks\\.add\\(target, DISCHARGE_COOLDOWN_KEY, owner\\.getUUID\\(\\), now, 1,\\s*"
-                                + "DISCHARGE_COOLDOWN_TICKS\\);\\s*"
-                                + "staticDischarge\\(owner, target\\);\\s*\\}")
+                        "float chance = awakened \\? 0\\.35f : DISCHARGE_CHANCE;\\s*"
+                                + "int cd = awakened \\? 30 : DISCHARGE_COOLDOWN_TICKS;\\s*"
+                                + "if \\(WeaponStacks\\.stacks\\(target, DISCHARGE_COOLDOWN_KEY, owner\\.getUUID\\(\\), now\\) == 0\\s*"
+                                + "&& owner\\.getRandom\\(\\)\\.nextFloat\\(\\) < chance\\) \\{\\s*"
+                                + "WeaponStacks\\.add\\(target, DISCHARGE_COOLDOWN_KEY, owner\\.getUUID\\(\\), now, 1, cd\\);\\s*"
+                                + "staticDischarge\\(owner, target, awakened\\);\\s*\\}")
                         .matcher(src).find(),
                 "the gate must read the cooldown marker before rolling, then add it — an add-first "
                         + "gate would REFRESH the window on every hit and the discharge could never "
                         + "fire twice");
-        assertEquals(1, occurrences(src, "staticDischarge(owner, target);"),
+        assertEquals(1, occurrences(src, "staticDischarge(owner, target, awakened);"),
                 "exactly one discharge per gated roll");
     }
 
@@ -94,8 +95,9 @@ class LightningTridentAspectBehaviorTest {
     @DisplayName("the discharge is direct server magic with spark presentation — never a LightningBolt")
     void dischargeNeverSpawnsALightningBolt() throws IOException {
         String src = read(LIGHTNING);
-        assertTrue(Pattern.compile("DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
-                        + "\\s*DISCHARGE_DAMAGE\\)")
+        assertTrue(Pattern.compile("float dmg = awakened \\? 5\\.5f : DISCHARGE_DAMAGE;\\s*"
+                        + "DualityDamageTypes\\.through\\(target,\\s*target\\.damageSources\\(\\)\\.indirectMagic\\(owner, owner\\),"
+                        + "\\s*dmg\\)")
                 .matcher(src).find(),
                 "the discharge must be direct indirectMagic damage wrapped in DualityDamageTypes.through attributed to the wielder");
         assertTrue(src.contains("ParticleTypes.ELECTRIC_SPARK"),
@@ -135,13 +137,13 @@ class LightningTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"),
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"),
                 "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         assertTrue(Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")

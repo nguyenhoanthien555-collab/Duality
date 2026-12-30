@@ -264,6 +264,35 @@ public class ModGlobalLootModifierProvider extends GlobalLootModifierProvider {
                 ModItems.SECRET_SABER.get(),
                 0.002F,
                 "black"));
+
+        // ===== Primordial Tridents (v3.2.0 low-rate themed chest loot: 1.2%) =====
+        add("trident_water", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/buried_treasure")).build()},
+                ModItems.WATER_TRIDENT.get(), 0.012F));
+        add("trident_fire", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/bastion_treasure")).build()},
+                ModItems.FIRE_TRIDENT.get(), 0.012F));
+        add("trident_earth", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/stronghold_crossing")).build()},
+                ModItems.EARTH_TRIDENT.get(), 0.012F));
+        add("trident_lightning", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/pillager_outpost")).build()},
+                ModItems.LIGHTNING_TRIDENT.get(), 0.012F));
+        add("trident_ice", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/igloo_chest")).build()},
+                ModItems.ICE_TRIDENT.get(), 0.012F));
+        add("trident_nature", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/jungle_temple")).build()},
+                ModItems.NATURE_TRIDENT.get(), 0.012F));
+        add("trident_light", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/end_city_treasure")).build()},
+                ModItems.LIGHT_TRIDENT.get(), 0.012F));
+        add("trident_darkness", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/ancient_city")).build()},
+                ModItems.DARKNESS_TRIDENT.get(), 0.012F));
+        add("trident_wind", new AddItemModifier(
+                new LootItemCondition[]{LootTableIdCondition.builder(new ResourceLocation("chests/woodland_mansion")).build()},
+                ModItems.WIND_TRIDENT.get(), 0.012F));
     }
 
     /** The nine Sigils, in the order {@code ModItems} registers them. */

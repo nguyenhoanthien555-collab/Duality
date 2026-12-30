@@ -43,7 +43,7 @@ class FireTridentAspectBehaviorTest {
         String src = read(FIRE);
         assertTrue(src.contains("public static final FireTridentAspectBehavior INSTANCE"));
         assertTrue(src.contains("private FireTridentAspectBehavior() {}"));
-        assertEquals(1, occurrences(src, "void onHit("), "Fire must expose only one hit callback");
+        assertEquals(2, occurrences(src, "void onHit("), "Fire exposes onHit(owner, target) and Awakened overload");
         assertFalse(src.contains("onSoakSecond("), "Fire must not invent timed soak behavior");
         assertFalse(src.contains("soakKey("), "Fire must opt out through the interface default");
         assertTrue(src.contains("public static final int FIRE_INTENSITY = 1;"));
@@ -56,8 +56,8 @@ class FireTridentAspectBehaviorTest {
     void hitMakesOneAttributedFireApplication() throws IOException {
         String src = read(FIRE);
         assertTrue(Pattern.compile("ElementAPI\\.apply\\(ElementApplication\\.fromAbility\\(\\s*"
-                        + "target,\\s*ElementIds\\.FIRE,\\s*FIRE_INTENSITY,\\s*"
-                        + "FIRE_DURATION_TICKS,\\s*owner,\\s*FIRE_TRIDENT_ABILITY_ID\\)\\);")
+                        + "target,\\s*ElementIds\\.FIRE,\\s*awakened \\? 2 : FIRE_INTENSITY,\\s*"
+                        + "awakened \\? 140 : FIRE_DURATION_TICKS,\\s*owner,\\s*FIRE_TRIDENT_ABILITY_ID\\)\\);")
                 .matcher(src).find(), "Fire must flow through ElementApplication and ElementAPI");
         assertTrue(src.contains("triggerMoltenImpale"), "v3.0.0: Fire must include Molten Impale");
         assertTrue(src.contains("DualityDamageTypes.through("), "Molten Impale must bypass i-frames");
@@ -69,8 +69,8 @@ class FireTridentAspectBehaviorTest {
     @DisplayName("Emberheart uses WeaponTargeting for Molten Impale splash and never spawns LightningBolt")
     void behaviorContainsNoParallelGameplaySystem() throws IOException {
         String src = read(FIRE);
-        assertTrue(src.contains("WeaponTargeting.isHostile"), "Molten Impale must guard friendly fire");
-        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_MOLTEN"), "Molten Impale must send molten 3D VFX");
+        assertTrue(src.contains("EclipseBladeItem.isDetonatableTarget"), "Molten Impale must guard friendly fire");
+        assertTrue(src.contains("TridentImpactVfxPacket.STYLE_FIRE"), "Molten Impale must send Fire 3D VFX");
         for (String forbidden : new String[] {
                 "ElementStorage", "ElementManager", "ReactionManager", "ReactionExecutor", "LightningBolt"
         }) {
@@ -83,18 +83,18 @@ class FireTridentAspectBehaviorTest {
     void sharedCallersDispatchExactlyOnce() throws IOException {
         String item = read(ITEM);
         String entity = read(ENTITY);
-        assertEquals(1, occurrences(item, ".onHit(player, target);"), "melee dispatch must occur once");
+        assertEquals(1, occurrences(item, ".onHit(player, target, awakened);"), "melee dispatch must occur once");
         assertTrue(Pattern.compile("if \\(!target\\.level\\(\\)\\.isClientSide\\s*"
                         + "&& attacker instanceof ServerPlayer player\\s*"
                         + "&& target\\.isAlive\\(\\)")
                 .matcher(item).find(), "melee dispatch must remain server/player/alive gated");
-        assertEquals(1, occurrences(entity, "behavior.onHit(player, living);"),
+        assertEquals(1, occurrences(entity, "behavior.onHit(player, living, awakened);"),
                 "projectile dispatch must occur once");
         Matcher damage = Pattern.compile("if \\(target\\.hurt\\(source, damage\\)\\) \\{([\\s\\S]*?)"
                         + "setDeltaMovement\\(")
                 .matcher(entity);
         assertTrue(damage.find(), "projectile success branch must be present");
-        assertTrue(damage.group(1).contains("behavior.onHit(player, living);"),
+        assertTrue(damage.group(1).contains("behavior.onHit(player, living, awakened);"),
                 "projectile behavior must run only after damage succeeds");
     }
 

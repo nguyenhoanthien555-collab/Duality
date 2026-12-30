@@ -22,6 +22,17 @@ public final class TridentImpactVfxPacket {
     public static final byte STYLE_MOLTEN = 2;
     public static final byte STYLE_UPDRAFT = 3;
 
+    // v3.2.0 — 9 distinct elemental impact silhouettes (one per Aspect).
+    public static final byte STYLE_WATER = 10;
+    public static final byte STYLE_FIRE = 11;
+    public static final byte STYLE_EARTH = 12;
+    public static final byte STYLE_LIGHTNING = 13;
+    public static final byte STYLE_ICE = 14;
+    public static final byte STYLE_NATURE = 15;
+    public static final byte STYLE_LIGHT = 16;
+    public static final byte STYLE_DARKNESS = 17;
+    public static final byte STYLE_WIND = 18;
+
     public final double x;
     public final double y;
     public final double z;

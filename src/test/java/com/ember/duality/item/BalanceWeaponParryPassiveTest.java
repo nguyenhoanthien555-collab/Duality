@@ -155,13 +155,10 @@ class BalanceWeaponParryPassiveTest {
     // ===== THE CONTRACTS =====
 
     @Test
-    @DisplayName("The parry event's gameplay subscribers are the two Balance weapons plus D7's Arbiter")
+    @DisplayName("The parry event's gameplay subscribers are Voidforged Aegis plus D7's Arbiter (Everguard removed in v3.2.0)")
     void exactlyTwoParrySubscribers() throws IOException {
-        // No other weapon, artifact or relic may react to a parry. The event type and its poster are
-        // framework; everyone else is a gameplay subscriber, and this is where that set is pinned —
-        // the two Balance weapons' passives, and the Arbiter's inversion-ender (D7: a parry ends the
-        // Balance Inversion early; the engine reacts to the verdict, it never detects the window).
-        List<String> expected = new ArrayList<>(List.of(path(AEGIS_EVENTS), path(EVERGUARD_EVENTS), path(ARBITER_ENGINE)));
+        // v3.2.0 removed Perfect Parry from Everguard entirely; only Voidforged Aegis and D7's Arbiter listen.
+        List<String> expected = new ArrayList<>(List.of(path(AEGIS_EVENTS), path(ARBITER_ENGINE)));
         List<String> subscribers = new ArrayList<>();
         for (String file : javaFilesUnder(MAIN)) {
             String source = code(file);
@@ -169,26 +166,23 @@ class BalanceWeaponParryPassiveTest {
                 subscribers.add(file);
             }
         }
-        // Files.walk order is filesystem-dependent; both sides are sorted so the comparison is order-blind.
         expected.sort(String::compareTo);
         subscribers.sort(String::compareTo);
         assertEquals(expected, subscribers,
-                "the parry event's gameplay subscribers must be exactly the two Balance weapons "
+                "the parry event's gameplay subscribers must be exactly Voidforged Aegis "
                         + "and the Arbiter's D7 listener");
     }
 
     @Test
-    @DisplayName("Everguard gates on the weapon being held and grants through its own store")
+    @DisplayName("Everguard no longer subscribes to PerfectParryTriggered or ShieldBlockEvent (v3.2.0 rework)")
     void everguardGateAndGrant() throws IOException {
         String events = code(EVERGUARD_EVENTS);
-        assertTrue(events.contains("CombatFeelEvents.PerfectParryTriggered event"),
-                "the passive must listen to the parry event, not to the block");
-        assertTrue(events.contains("if (held(player).isEmpty()) return;"),
-                "no Everguard in either hand means no Brace from the parry");
-        assertTrue(events.contains("EverguardItem.KEY_BRACE"),
-                "the grant must go through the same store the ramp uses, cap and window included");
-        assertTrue(events.contains("reconcile(player, after)"),
-                "the parry-banked board must be live for the very next hit, like any other add");
+        assertFalse(events.contains("PerfectParryTriggered"),
+                "v3.2.0 Everguard must have zero parry handling");
+        assertFalse(events.contains("ShieldBlockEvent"),
+                "Everguard earns by damage taken and melee hits only -- never by block or parry");
+        assertFalse(events.contains("CombatFeelEvents"),
+                "EverguardEvents must not depend on CombatFeelEvents");
     }
 
     @Test
@@ -229,12 +223,11 @@ class BalanceWeaponParryPassiveTest {
     }
 
     @Test
-    @DisplayName("Both items alias the parry constants and carry the new tooltip lines")
+    @DisplayName("Aegis aliases its parry constant and tooltip; Everguard dropped PARRY_STACKS tooltip (v3.2.0)")
     void itemsAliasConstantsAndTooltips() throws IOException {
         String everguard = code(EVERGUARD_ITEM);
-        assertTrue(everguard.contains(
-                "public static final int PARRY_STACKS = LegendaryRules.Everguard.PARRY_STACKS;"));
-        assertTrue(everguard.contains("item.duality.everguard.tooltip.brace.parry"));
+        assertFalse(everguard.contains("item.duality.everguard.tooltip.brace.parry"),
+                "v3.2.0 Everguard tooltip must not advertise Perfect Parry");
 
         String aegis = code(AEGIS_ITEM);
         assertTrue(aegis.contains(
@@ -242,8 +235,6 @@ class BalanceWeaponParryPassiveTest {
         assertTrue(aegis.contains("item.duality.voidforged_aegis.tooltip.ward.parry"));
 
         String lang = new String(Files.readAllBytes(Path.of(LANG)), StandardCharsets.UTF_8);
-        assertTrue(lang.contains("item.duality.everguard.tooltip.brace.parry"),
-                "the Everguard parry line must exist in en_us.json");
         assertTrue(lang.contains("item.duality.voidforged_aegis.tooltip.ward.parry"),
                 "the Aegis parry line must exist in en_us.json");
     }

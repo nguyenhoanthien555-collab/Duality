@@ -57,7 +57,6 @@ class FactionWeaponBalanceBenchmarkTest {
         WEAPONS.put("Soulreaper", "SoulreaperItem.java");
         WEAPONS.put("Abyssal Cleaver", "AbyssalCleaverItem.java");
         WEAPONS.put("Godslayer's Pride", "GodslayersPrideItem.java");
-        WEAPONS.put("Voidforged Aegis", "VoidforgedAegisItem.java");
         WEAPONS.put("Everguard", "EverguardItem.java");
         WEAPONS.put("Bloodfire Reaver", "BloodfireReaverItem.java");
 
@@ -69,8 +68,7 @@ class FactionWeaponBalanceBenchmarkTest {
         EXPECTED_DAMAGE.put("Soulreaper", 9.5);
         EXPECTED_DAMAGE.put("Abyssal Cleaver", 10.5);
         EXPECTED_DAMAGE.put("Godslayer's Pride", 12.0);
-        EXPECTED_DAMAGE.put("Voidforged Aegis", 9.5);
-        EXPECTED_DAMAGE.put("Everguard", 8.5);
+        EXPECTED_DAMAGE.put("Everguard", 9.0);
         EXPECTED_DAMAGE.put("Bloodfire Reaver", 8.5);
 
         EXPECTED_SPEED.put("Leviathan Fang", 2.0);
@@ -81,8 +79,7 @@ class FactionWeaponBalanceBenchmarkTest {
         EXPECTED_SPEED.put("Soulreaper", 1.75);
         EXPECTED_SPEED.put("Abyssal Cleaver", 1.45);
         EXPECTED_SPEED.put("Godslayer's Pride", 1.7);
-        EXPECTED_SPEED.put("Voidforged Aegis", 1.8);
-        EXPECTED_SPEED.put("Everguard", 1.7);
+        EXPECTED_SPEED.put("Everguard", 1.75);
         EXPECTED_SPEED.put("Bloodfire Reaver", 1.7);
     }
 
@@ -100,6 +97,8 @@ class FactionWeaponBalanceBenchmarkTest {
         for (String file : WEAPONS.values()) {
             SOURCE.put(file, Files.readString(ITEMS.resolve(file), StandardCharsets.UTF_8).replace("\r\n", "\n"));
         }
+        SOURCE.put("VoidforgedAegisItem.java", Files.readString(ITEMS.resolve("VoidforgedAegisItem.java"),
+                StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("AethernoxBowItem.java", Files.readString(ITEMS.resolve("AethernoxBowItem.java"),
                 StandardCharsets.UTF_8).replace("\r\n", "\n"));
         SOURCE.put("EclipseBladeItem.java", Files.readString(ITEMS.resolve("EclipseBladeItem.java"),
@@ -192,6 +191,10 @@ class FactionWeaponBalanceBenchmarkTest {
         assertTrue(maximumDps / minimumDps < 1.6,
                 "A faction weapon has become an accidental raw-stat outlier: " + minimumDps + ".."
                         + maximumDps + " DPS");
+
+        String aegis = source("VoidforgedAegisItem.java");
+        assertTrue(aegis.contains("extends ShieldItem"), "v3.2.0 Voidforged Aegis must be a pure ShieldItem");
+        assertFalse(aegis.contains("Attributes.ATTACK_DAMAGE"), "v3.2.0 Voidforged Aegis must grant zero ATTACK_DAMAGE");
     }
 
     @Test
