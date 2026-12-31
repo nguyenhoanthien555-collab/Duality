@@ -119,7 +119,14 @@ public final class DebugCommands {
                                 ctx.getSource(),
                                 StringArgumentType.getString(ctx, "preset"))));
 
+        var testCapstone = Commands.literal("capstone")
+                .then(Commands.argument("branchId", StringArgumentType.word())
+                        .executes(ctx -> testCapstone(
+                                ctx.getSource(),
+                                StringArgumentType.getString(ctx, "branchId"))));
+
         testCmd.then(testCombatFeel);
+        testCmd.then(testCapstone);
         duality.then(testCmd);
 
         d.register(duality);
@@ -442,6 +449,25 @@ public final class DebugCommands {
         }
 
         src.sendSuccess(() -> Component.literal("Triggered combatfeel preset '" + preset + "' on " + finalTarget.getDisplayName().getString()), true);
+        return 1;
+    }
+
+    private static int testCapstone(CommandSourceStack src, String branchId) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+        com.ember.duality.skilltree.AnimeBranchId branch = com.ember.duality.skilltree.AnimeBranchId.byId(branchId);
+        if (branch == null) {
+            src.sendFailure(Component.literal("Unknown capstone branch: " + branchId));
+            return 0;
+        }
+        boolean ok = com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.scheduleCast(player, branch.id());
+        if (!ok) {
+            src.sendFailure(Component.literal("Could not schedule capstone '" + branch.id() + "' (busy or frozen)."));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal("Cast capstone: " + branch.displayName() + " (" + branch.id() + ")"), false);
         return 1;
     }
 }

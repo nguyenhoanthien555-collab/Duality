@@ -24,9 +24,9 @@ public enum AnimeBranchId {
             0xFF3FA9F5,
             34,
             19,
-            32.0,
-            180,
-            CastMode.HOLD_CHARGE,
+            42.0,
+            300,
+            CastMode.INSTANT,
             0.0
     ),
     HEAVENLY_FLASH(
@@ -38,9 +38,9 @@ public enum AnimeBranchId {
             0xFF1A0A14,
             22,
             10,
-            28.0,
-            140,
-            CastMode.HOLD_CHARGE,
+            38.0,
+            240,
+            CastMode.INSTANT,
             0.0
     ),
     HOLLOW_COLLAPSE(
@@ -52,9 +52,9 @@ public enum AnimeBranchId {
             0xFF3BE8FF,
             40,
             27,
-            70.0,
-            320,
-            CastMode.HOLD_CHARGE,
+            80.0,
+            480,
+            CastMode.INSTANT,
             0.0
     ),
     GETSUGA_ECLIPSE(
@@ -66,9 +66,9 @@ public enum AnimeBranchId {
             0xFF11070C,
             30,
             17,
-            45.0,
-            200,
-            CastMode.HOLD_CHARGE,
+            55.0,
+            320,
+            CastMode.INSTANT,
             0.0
     ),
     SENBONZAKURA_BLOOM(
@@ -94,9 +94,9 @@ public enum AnimeBranchId {
             0xFFE8FBFF,
             38,
             25,
-            65.0,
-            300,
-            CastMode.HOLD_CHARGE,
+            75.0,
+            440,
+            CastMode.INSTANT,
             0.0
     ),
     CHIDORI_RAIKIRI(
@@ -108,9 +108,9 @@ public enum AnimeBranchId {
             0xFFFFFFFF,
             32,
             19,
-            48.0,
-            220,
-            CastMode.HOLD_CHARGE,
+            56.0,
+            340,
+            CastMode.INSTANT,
             0.0
     ),
     SOLAR_JUDGMENT(
@@ -122,9 +122,9 @@ public enum AnimeBranchId {
             0xFFFFE57A,
             34,
             15,
-            58.0,
-            260,
-            CastMode.HOLD_CHARGE,
+            66.0,
+            400,
+            CastMode.INSTANT,
             0.0
     ),
     CONQUEROR_WRATH(
@@ -136,9 +136,9 @@ public enum AnimeBranchId {
             0xFF12080E,
             34,
             21,
-            55.0,
-            260,
-            CastMode.HOLD_CHARGE,
+            64.0,
+            400,
+            CastMode.INSTANT,
             0.0
     ),
     AZURE_LOTUS_DOMAIN(
@@ -164,9 +164,9 @@ public enum AnimeBranchId {
             0xFF9E38FF,
             38,
             24,
-            65.0,
-            300,
-            CastMode.HOLD_CHARGE,
+            76.0,
+            460,
+            CastMode.INSTANT,
             0.0
     ),
     SOVEREIGN_ASTRAL_AVATAR(
@@ -186,8 +186,8 @@ public enum AnimeBranchId {
 
     /** Casting input mode for the Capstone Ultimate on {@code V}. */
     public enum CastMode {
-        /** Hold {@code V} to charge mana and release for a mana-scaled burst. */
-        HOLD_CHARGE,
+        /** Press {@code V} to immediately cast the full-strength Capstone skill with cooldown. */
+        INSTANT,
         /** Tap {@code V} to toggle a continuous mana-draining domain/aura on or off. */
         TOGGLE_DRAIN
     }

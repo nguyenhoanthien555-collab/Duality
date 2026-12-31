@@ -105,16 +105,9 @@ public final class WeaponSkillHudOverlay {
             int cd = ClientSkillTreeState.getUltimateCooldownTicks();
             int maxCd = Math.max(1, ClientSkillTreeState.getUltimateMaxCooldownTicks());
             boolean toggleActive = ClientSkillTreeState.isToggleActive();
-            boolean charging = ClientSkillTreeState.isCharging();
             int barW = Math.max(16, Math.min(48, scaledW));
 
-            if (charging) {
-                float chargeFrac = Mth.clamp((ClientSkillTreeState.getChargingPowerScale() - 1.0f) / 1.4f, 0.0f, 1.0f);
-                int chargeRgb = blendTowardWhiteGold(rgb, chargeFrac * 0.72f);
-                gg.fill(x + 5, y + 8, x + 5 + barW, y + 9, 0x70101520);
-                int fillW = Math.max(2, Math.round(barW * (0.18f + 0.82f * chargeFrac)));
-                gg.fill(x + 5, y + 8, x + 5 + fillW, y + 9, 0xF0000000 | chargeRgb);
-            } else if (toggleActive) {
+            if (toggleActive) {
                 float pulse = 0.55f + 0.45f * Mth.sin((System.currentTimeMillis() % 1200L) / 1200.0f * Mth.TWO_PI);
                 int pulseA = Mth.clamp((int) (pulse * 240.0f), 110, 255);
                 int pulseRgb = blendTowardWhiteGold(rgb, pulse * 0.35f);
@@ -132,16 +125,12 @@ public final class WeaponSkillHudOverlay {
 
     /**
      * Minimal sleek Capstone diamond pip + hairline recharge bar beside the hotbar (zero text spam).
-     * Pulses an outer rim when a {@code TOGGLE_DRAIN} domain/avatar is active, or brightens smoothly
-     * as {@code HOLD_CHARGE} powerScale climbs from {@code 1.0x -> 2.4x}.
+     * Pulses an outer rim when a {@code TOGGLE_DRAIN} domain/avatar is active.
      */
     private static void renderMinimalCapstonePip(GuiGraphics gg, int w, int h, AnimeBranchId branch) {
         int cd = ClientSkillTreeState.getUltimateCooldownTicks();
         int maxCd = Math.max(1, ClientSkillTreeState.getUltimateMaxCooldownTicks());
         boolean toggleActive = ClientSkillTreeState.isToggleActive();
-        boolean charging = ClientSkillTreeState.isCharging();
-        float powerScale = ClientSkillTreeState.getChargingPowerScale();
-        float chargeFrac = charging ? Mth.clamp((powerScale - 1.0f) / 1.4f, 0.0f, 1.0f) : 0.0f;
 
         boolean ready = cd <= 0;
         float readyFrac = ready ? 1.0f : Mth.clamp(1.0f - (float) cd / (float) maxCd, 0.0f, 1.0f);
@@ -149,7 +138,6 @@ public final class WeaponSkillHudOverlay {
         int x = Math.min(w - 22, w / 2 + 136);
         int y = h - 13;
         int baseRgb = branch.primaryRgb() & 0x00FFFFFF;
-        int activeRgb = charging ? blendTowardWhiteGold(baseRgb, chargeFrac * 0.78f) : baseRgb;
 
         // Compact obsidian frame with sleek centered emblem diamond
         int cx = x + 4;
@@ -162,20 +150,13 @@ public final class WeaponSkillHudOverlay {
             int rimCol = (rimA << 24) | rimRgb;
             gg.fill(cx - 4, cy - 1, cx + 5, cy + 2, rimCol);
             gg.fill(cx - 1, cy - 4, cx + 2, cy + 5, rimCol);
-        } else if (charging) {
-            int rimA = Mth.clamp((int) ((0.45f + 0.55f * chargeFrac) * 245.0f), 110, 255);
-            int rimCol = (rimA << 24) | activeRgb;
-            gg.fill(cx - 4, cy - 1, cx + 5, cy + 2, rimCol);
-            gg.fill(cx - 1, cy - 4, cx + 2, cy + 5, rimCol);
         }
 
-        int outerAlpha = (ready || toggleActive || charging) ? 0xD8 : 0x58;
-        int coreColor = (ready || toggleActive || charging)
-                ? (0xF2000000 | activeRgb)
+        int outerAlpha = (ready || toggleActive) ? 0xD8 : 0x58;
+        int coreColor = (ready || toggleActive)
+                ? (0xF2000000 | baseRgb)
                 : (0x66000000 | baseRgb);
-        int centerRgb = charging
-                ? blendTowardWhiteGold(0xF2E2B8, chargeFrac * 0.85f)
-                : ((ready || toggleActive) ? 0xF2E2B8 : baseRgb);
+        int centerRgb = (ready || toggleActive) ? 0xF2E2B8 : baseRgb;
 
         gg.fill(cx - 3, cy - 1, cx + 4, cy + 2, 0x7807090F);
         gg.fill(cx - 1, cy - 3, cx + 2, cy + 4, 0x7807090F);
@@ -183,15 +164,12 @@ public final class WeaponSkillHudOverlay {
         gg.fill(cx, cy - 2, cx + 1, cy + 3, coreColor);
         gg.fill(cx - 1, cy - 1, cx + 2, cy + 2, (outerAlpha << 24) | centerRgb);
 
-        // Subtle 14px hairline readiness / charge / active bar beside the diamond pip
+        // Subtle 14px hairline readiness / active bar beside the diamond pip
         int barX = x + 10;
         int barY = y + 3;
         int barW = 14;
         gg.fill(barX, barY, barX + barW, barY + 2, 0x55090D16);
-        if (charging) {
-            int fillW = Math.max(2, Math.round(barW * (0.16f + 0.84f * chargeFrac)));
-            gg.fill(barX, barY, barX + fillW, barY + 2, 0xF4000000 | activeRgb);
-        } else if (toggleActive) {
+        if (toggleActive) {
             float pulse = 0.50f + 0.50f * Mth.sin((System.currentTimeMillis() % 1100L) / 1100.0f * Mth.TWO_PI);
             int barA = Mth.clamp((int) ((0.55f + 0.45f * pulse) * 245.0f), 120, 255);
             gg.fill(barX, barY, barX + barW, barY + 2, (barA << 24) | blendTowardWhiteGold(baseRgb, pulse * 0.35f));

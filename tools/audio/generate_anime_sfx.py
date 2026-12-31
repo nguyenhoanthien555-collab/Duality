@@ -419,96 +419,104 @@ def gen_perfect_flash() -> List[float]:
 
 
 def gen_black_flash_charge() -> List[float]:
-    """3. Black Flash Charge: rising ominous sub-bass hum 50Hz->130Hz + crackling dark-energy static (~1.22s)."""
+    """3. Black Flash Charge: tight rising cursed-static tension hum (~0.88s)."""
     rng = random.Random(103)
-    dur = 1.22
+    dur = 0.88
     buf = make_buf(dur)
 
-    # Rising ominous sub-bass hum
+    # Tight rising sub-tension hum
     hum = chirp_sine(
-        dur, 48.0, 132.0, curve=1.45,
-        amp_fn=lambda t, u: min(1.0, t / 0.12) * (0.45 + 0.55 * (u ** 1.3)) * (1.0 + 0.18 * math.sin(TWO_PI * (7.0 + 18.0 * u) * t)),
-        harmonic2=0.35, harmonic3=0.18,
+        dur, 58.0, 148.0, curve=1.5,
+        amp_fn=lambda t, u: min(1.0, t / 0.08) * (0.40 + 0.60 * (u ** 1.35)) * (1.0 + 0.16 * math.sin(TWO_PI * (9.0 + 22.0 * u) * t)),
+        harmonic2=0.30, harmonic3=0.14,
     )
-    mix_into(buf, soft_clip(hum, 2.3), 0.0, 0.82)
+    mix_into(buf, soft_clip(hum, 2.2), 0.0, 0.72)
 
-    # Escalating dark-energy static crackle pulses
-    pulse_times = [0.08, 0.21, 0.33, 0.44, 0.54, 0.63, 0.71, 0.78, 0.85, 0.91, 0.97, 1.03, 1.08, 1.13]
-    for idx, pt in enumerate(pulse_times):
+    # Crisp dry static crackle pulses accelerating toward impact
+    pulse_times = [0.06, 0.17, 0.27, 0.36, 0.44, 0.51, 0.58, 0.64, 0.69, 0.74, 0.78, 0.82]
+    for pt in pulse_times:
         u = pt / dur
-        pn = int((0.045 + 0.025 * (1.0 - u)) * SR)
+        pn = int(0.032 * SR)
         crk = white_noise(pn, rng)
-        crk = biquad_filter(crk, "bandpass", 1800.0 + 2400.0 * u + rng.uniform(-350, 350), q=4.5)
+        crk = biquad_filter(crk, "bandpass", 2200.0 + 2600.0 * u + rng.uniform(-300, 300), q=4.8)
         for i in range(pn):
             t = i / SR
-            crk[i] *= math.exp(-t / 0.011)
-        crk = soft_clip(crk, 3.2)
-        mix_into(buf, crk, pt, 0.40 + 0.55 * u)
+            crk[i] *= math.exp(-t / 0.008)
+        crk = soft_clip(crk, 3.6)
+        mix_into(buf, crk, pt, 0.42 + 0.56 * u)
 
-    # Tense metallic singularity whine
-    whine = chirp_sine(
-        dur, 320.0, 1180.0, curve=1.8,
-        amp_fn=lambda t, u: (u ** 2.0) * 0.28,
-    )
-    mix_into(buf, whine, 0.0, 0.65)
-
-    buf = schroeder_reverb(buf, wet=0.22, decay=0.58, damp=0.4)
-    return master_buffer(buf, fade_in_ms=10.0, fade_out_ms=25.0)
+    buf = schroeder_reverb(buf, wet=0.10, decay=0.28, damp=0.45)
+    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=14.0)
 
 
 def gen_black_flash_impact() -> List[float]:
-    """4. SIGNATURE JJK BLACK FLASH: 35ms vacuum suck-in -> massive 28-110Hz sub-bass drop +
-    distorted electric snap + metallic glass-shatter screech + dark cavernous echo tail (~1.46s)."""
+    """4. SIGNATURE JJK BLACK FLASH: ultra-fast, razor-sharp, brutal bone-cracking impact (~0.52s).
+    Dry transient snap + layered bone-fracture crunch bursts + tight punch sub-thud + black-lightning whip."""
     rng = random.Random(104)
-    dur = 1.46
+    dur = 0.52
     buf = make_buf(dur)
 
-    # 0.000 - 0.035s: Vacuum suck-in + 6ms dead-air micro-gap for maximum impact contrast!
-    suck_n = int(0.035 * SR)
-    suck = white_noise(suck_n, rng)
-    suck = biquad_sweep(suck, "bandpass", lambda t: 500.0 + 2800.0 * (t / 0.035), q=2.5)
-    for i in range(suck_n):
-        u = i / suck_n
-        suck[i] *= (u ** 2.0) * (1.0 if u < 0.85 else (1.0 - u) / 0.15)
-    mix_into(buf, suck, 0.0, 0.45)
+    # Ultra-short 10ms air-bite transient right at punch contact
+    bite_n = int(0.010 * SR)
+    bite = biquad_filter(white_noise(bite_n, rng), "highpass", 1800.0, q=0.9)
+    for i in range(bite_n):
+        bite[i] *= (i / max(1, bite_n)) ** 1.4
+    mix_into(buf, soft_clip(bite, 3.0), 0.0, 0.55)
 
-    t0 = 0.041  # Impact instant after vacuum
+    t0 = 0.008
 
-    # MASSIVE 110Hz -> 28Hz sub-bass drop (heart of Black Flash!)
+    # 1) Brutal dry chest-punch sub-thud (148Hz -> 32Hz, ultra-tight decay, ZERO muddy drone!)
     sub = chirp_sine(
-        1.15, 112.0, 28.0, curve=0.42,
-        amp_fn=lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.36),
-        harmonic2=0.28, harmonic3=0.14,
+        0.26, 148.0, 32.0, curve=0.38,
+        amp_fn=lambda t, u: min(1.0, t / 0.002) * math.exp(-t / 0.075),
+        harmonic2=0.34, harmonic3=0.18,
     )
-    sub = soft_clip(sub, 2.8)
-    mix_into(buf, sub, t0, 1.25)
+    mix_into(buf, soft_clip(sub, 3.4), t0, 1.28)
 
-    # Distorted crimson-black electric snap (3 staggered lightning cracks)
-    for dt, g, f_bp in ((0.0, 1.10, 3400.0), (0.028, 0.80, 4600.0), (0.068, 0.58, 2800.0)):
-        sn = int(0.095 * SR)
-        snap = white_noise(sn, rng)
-        snap = biquad_filter(snap, "bandpass", f_bp, q=2.4)
-        for i in range(sn):
+    # 2) Sharp physical bone-crack / dry-fracture crunch bursts (4 crisp staggered snaps)
+    bone_cracks = (
+        (0.000, 0.036, 1280.0, 4.2, 0.006, 1.25),
+        (0.011, 0.042, 2350.0, 3.8, 0.007, 1.32),
+        (0.026, 0.038, 3420.0, 4.6, 0.006, 1.05),
+        (0.049, 0.034, 1820.0, 5.2, 0.005, 0.85),
+        (0.068, 0.028, 4380.0, 4.0, 0.005, 0.72),
+    )
+    for dt, cdur, f_bp, q_bp, dec, gain in bone_cracks:
+        cn = int(cdur * SR)
+        crk = biquad_filter(white_noise(cn, rng), "bandpass", f_bp, q=q_bp)
+        for i in range(cn):
             t = i / SR
-            snap[i] *= min(1.0, t / 0.002) * math.exp(-t / 0.017)
-        snap = soft_clip(snap, 4.2)
-        mix_into(buf, snap, t0 + dt, g)
+            crk[i] *= min(1.0, t / 0.0012) * math.exp(-t / dec)
+        # Hard-drive transient to sound like crisp snapping bone/hardwood
+        mix_into(buf, soft_clip(crk, 5.5), t0 + dt, gain)
 
-    # Metallic glass-shatter spatial screech
-    screech1 = fm_metallic(
-        0.72, 1680.0, [(2.37, 3.8, 0.18), (4.13, 2.2, 0.11)],
-        decay_s=0.22, attack_s=0.003, pitch_drop=1.35,
+    # Dry wooden/bone resonant knock transient (~920Hz -> 310Hz in 22ms)
+    knock = chirp_sine(
+        0.045, 920.0, 310.0, curve=0.55,
+        amp_fn=lambda t, u: min(1.0, t / 0.001) * math.exp(-t / 0.010),
+        harmonic2=0.45,
     )
-    screech2 = fm_metallic(
-        0.65, 2940.0, [(1.71, 2.9, 0.14), (3.41, 1.8, 0.09)],
-        decay_s=0.18, attack_s=0.005, pitch_drop=0.82,
-    )
-    mix_into(buf, soft_clip(screech1, 2.0), t0 + 0.004, 0.55)
-    mix_into(buf, soft_clip(screech2, 1.8), t0 + 0.014, 0.42)
+    mix_into(buf, soft_clip(knock, 3.8), t0, 0.82)
+    mix_into(buf, soft_clip(knock, 3.8), t0 + 0.019, 0.56)
 
-    # Dark cavernous reverb tail
-    buf = schroeder_reverb(buf, wet=0.38, decay=0.74, damp=0.42)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=45.0)
+    # 3) Razor-sharp black-lightning whip crack (5.8kHz -> 1.3kHz fast sweep)
+    whip_n = int(0.16 * SR)
+    whip = biquad_sweep(white_noise(whip_n, rng), "bandpass", lambda t: 5800.0 * math.exp(-t / 0.028) + 1250.0, q=2.6)
+    for i in range(whip_n):
+        t = i / SR
+        whip[i] *= min(1.0, t / 0.0015) * math.exp(-t / 0.036)
+    mix_into(buf, soft_clip(whip, 4.4), t0 + 0.002, 0.96)
+
+    # 4) Ultra-short dry metallic fracture glint (NO lingering screech!)
+    glint = fm_metallic(
+        0.16, 2180.0, [(2.43, 3.1, 0.032), (4.17, 1.8, 0.018)],
+        decay_s=0.042, attack_s=0.0015, pitch_drop=1.35,
+    )
+    mix_into(buf, soft_clip(glint, 2.2), t0 + 0.003, 0.42)
+
+    # Minimal tight room tail — ZERO cavernous mud!
+    buf = schroeder_reverb(buf, wet=0.09, decay=0.26, damp=0.48)
+    return master_buffer(buf, fade_in_ms=2.0, fade_out_ms=22.0)
 
 
 def gen_heavenly_slash() -> List[float]:
@@ -589,305 +597,362 @@ def gen_hollow_purple_charge() -> List[float]:
 
 
 def gen_hollow_purple_fire() -> List[float]:
-    """7. Hollow Purple Fire: deep gravity-tearing beam roar + implosion glass crack + sub shockwave (~1.60s)."""
+    """7. Hollow Purple Fire: reality-tearing vacuum snap -> crushing deep void bass roar +
+    shattering spatial glass + crackling cosmic lightning + falling debris crunch (~1.55s)."""
     rng = random.Random(107)
-    dur = 1.60
+    dur = 1.55
     buf = make_buf(dur)
 
-    # Brief 32ms implosion suck-in
-    sn = int(0.032 * SR)
-    suck = biquad_sweep(white_noise(sn, rng), "bandpass", lambda t: 1800.0 - 1300.0 * (t / 0.032), q=2.5)
+    # Brief 28ms inward vacuum pull
+    sn = int(0.028 * SR)
+    suck = biquad_sweep(white_noise(sn, rng), "bandpass", lambda t: 2200.0 - 1700.0 * (t / 0.028), q=2.8)
     for i in range(sn):
-        suck[i] *= (i / sn) ** 1.6
-    mix_into(buf, suck, 0.0, 0.50)
+        suck[i] *= (i / max(1, sn)) ** 1.5
+    mix_into(buf, suck, 0.0, 0.58)
 
-    t0 = 0.035
+    t0 = 0.032
 
-    # Implosion glass crack
-    crack = fm_metallic(0.45, 2480.0, [(2.19, 4.0, 0.09), (3.87, 2.5, 0.06)], decay_s=0.14, attack_s=0.002, pitch_drop=1.4)
-    mix_into(buf, soft_clip(crack, 2.6), t0, 0.72)
+    # Reality-tearing spatial glass fracture (3 sharp staggered crystal cracks)
+    for dt, f0, g in ((0.0, 2650.0, 0.85), (0.018, 3920.0, 0.62), (0.044, 1840.0, 0.55)):
+        crack = fm_metallic(0.32, f0, [(2.31, 4.2, 0.07), (4.09, 2.6, 0.04)], decay_s=0.10, attack_s=0.0015, pitch_drop=1.42)
+        mix_into(buf, soft_clip(crack, 3.0), t0 + dt, g)
 
-    # Sub-bass gravity shockwave
+    # Massive gravitational void sub-bass drop
     sub = chirp_sine(
-        1.42, 104.0, 30.0, curve=0.50,
-        amp_fn=lambda t, u: min(1.0, t / 0.005) * math.exp(-t / 0.52) * (1.0 + 0.14 * math.sin(TWO_PI * 19.0 * t)),
-        harmonic2=0.32, harmonic3=0.16,
+        1.38, 122.0, 26.0, curve=0.44,
+        amp_fn=lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.44) * (1.0 + 0.16 * math.sin(TWO_PI * 17.0 * t)),
+        harmonic2=0.36, harmonic3=0.18,
     )
-    mix_into(buf, soft_clip(sub, 2.6), t0, 1.15)
+    mix_into(buf, soft_clip(sub, 3.2), t0, 1.30)
 
-    # Deep gravity-tearing beam roar (layered swirling filtered noise)
-    rn = int(1.48 * SR)
+    # Tearing void plasma roar (heavy low-mid vortex + searing cosmic high-end)
+    rn = int(1.42 * SR)
     roar = white_noise(rn, rng)
-    roar_lo = biquad_sweep(roar, "bandpass", lambda t: 380.0 * math.exp(-t / 0.65) + 120.0, q=1.8)
-    roar_hi = biquad_sweep(roar, "bandpass", lambda t: 2200.0 * math.exp(-t / 0.45) + 650.0, q=3.0)
+    roar_lo = biquad_sweep(roar, "bandpass", lambda t: 520.0 * math.exp(-t / 0.55) + 115.0, q=1.5)
+    roar_mid = biquad_sweep(roar, "bandpass", lambda t: 1850.0 * math.exp(-t / 0.35) + 460.0, q=2.2)
+    roar_hi = biquad_sweep(roar, "bandpass", lambda t: 4800.0 * math.exp(-t / 0.25) + 1400.0, q=2.6)
     for i in range(rn):
         t = i / SR
-        env = min(1.0, t / 0.018) * math.exp(-t / 0.48)
-        wob = 0.8 + 0.2 * math.sin(TWO_PI * 13.0 * t)
-        buf[int(t0 * SR) + i] += (roar_lo[i] * 0.95 + roar_hi[i] * 0.48) * env * wob
+        env = min(1.0, t / 0.012) * math.exp(-t / 0.44)
+        wob = 0.76 + 0.24 * math.sin(TWO_PI * 15.0 * t)
+        buf[int(t0 * SR) + i] += (roar_lo[i] * 1.15 + roar_mid[i] * 0.65 + roar_hi[i] * 0.42) * env * wob
 
-    buf = schroeder_reverb(buf, wet=0.36, decay=0.72, damp=0.38)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=50.0)
+    # Disintegrating debris crackles
+    for k in range(10):
+        pt = t0 + 0.08 + k * 0.085 + rng.uniform(-0.02, 0.02)
+        dn = int(0.030 * SR)
+        deb = biquad_filter(white_noise(dn, rng), "bandpass", rng.uniform(900.0, 2800.0), q=3.2)
+        for i in range(dn):
+            deb[i] *= math.exp(-(i / SR) / 0.008)
+        mix_into(buf, soft_clip(deb, 3.0), pt, 0.28 + 0.22 * (1.0 - k / 10.0))
+
+    buf = schroeder_reverb(buf, wet=0.28, decay=0.62, damp=0.38)
+    return master_buffer(buf, fade_in_ms=3.0, fade_out_ms=42.0)
 
 
 def gen_getsuga_fire() -> List[float]:
-    """8. Getsuga Tensho: razor katana SHING harmonic -> roaring deep wind-gale spiritual slash boom (~1.12s)."""
+    """8. Getsuga Tensho (Kuroi Getsuga): colossal metallic Zangetsu SHING -> ferocious dark-wind
+    crescent cleave roar tearing straight through the air (~0.98s)."""
     rng = random.Random(108)
-    dur = 1.12
+    dur = 0.98
     buf = make_buf(dur)
 
-    # 1) Razor katana SHING harmonic
-    shing1 = fm_metallic(0.45, 1920.0, [(1.62, 2.2, 0.12), (3.11, 1.3, 0.08)], decay_s=0.16, attack_s=0.004, pitch_drop=0.86)
-    shing2 = fm_metallic(0.40, 3260.0, [(1.41, 1.5, 0.09)], decay_s=0.12, attack_s=0.006, pitch_drop=1.12)
-    mix_into(buf, shing1, 0.0, 0.72)
-    mix_into(buf, shing2, 0.008, 0.48)
+    # 1) Massive dark-steel Zangetsu SHING harmonic + crisp air-snap blade whip
+    shing1 = fm_metallic(0.42, 1860.0, [(1.62, 2.8, 0.13), (3.11, 1.6, 0.08)], decay_s=0.16, attack_s=0.003, pitch_drop=0.84)
+    shing2 = fm_metallic(0.36, 3380.0, [(1.41, 1.8, 0.09)], decay_s=0.11, attack_s=0.004, pitch_drop=1.16)
+    mix_into(buf, soft_clip(shing1, 1.9), 0.0, 0.95)
+    mix_into(buf, shing2, 0.005, 0.68)
 
-    # 2) Spiritual slash sub-boom
+    # 2) Heavy spiritual slash sub-cleave roar
     boom = chirp_sine(
-        0.85, 118.0, 34.0, curve=0.52,
-        amp_fn=lambda t, u: min(1.0, t / 0.008) * math.exp(-t / 0.24),
-        harmonic2=0.25,
+        0.58, 152.0, 34.0, curve=0.45,
+        amp_fn=lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.19),
+        harmonic2=0.34, harmonic3=0.16,
     )
-    mix_into(buf, soft_clip(boom, 2.4), 0.055, 1.05)
+    mix_into(buf, soft_clip(boom, 3.1), 0.018, 1.18)
 
-    # 3) Roaring deep wind-gale crescent sweep
-    wn = int(1.02 * SR)
-    wind = white_noise(wn, rng)
-    wind = biquad_sweep(wind, "bandpass", lambda t: 1900.0 * math.exp(-t / 0.22) + 210.0, q=1.7)
+    # 3) Ferocious ripping crescent air-gale (wide dual-band sweep for true power + edge!)
+    wn = int(0.88 * SR)
+    nz = white_noise(wn, rng)
+    gale_lo = biquad_sweep(nz, "bandpass", lambda t: 1450.0 * math.exp(-t / 0.22) + 210.0, q=1.5)
+    gale_hi = biquad_sweep(nz, "bandpass", lambda t: 5200.0 * math.exp(-t / 0.16) + 980.0, q=2.3)
     for i in range(wn):
         t = i / SR
-        wind[i] *= min(1.0, t / 0.025) * math.exp(-t / 0.30)
-    mix_into(buf, soft_clip(wind, 1.7), 0.045, 1.0)
+        env = min(1.0, t / 0.009) * math.exp(-t / 0.24)
+        buf[int(0.015 * SR) + i] += (gale_lo[i] * 1.18 + gale_hi[i] * 0.72) * env
 
-    buf = schroeder_reverb(buf, wet=0.30, decay=0.64, damp=0.35)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=35.0)
+    # Gritty black-reiatsu flame crackle along the crescent wake
+    crk_n = int(0.45 * SR)
+    crk = biquad_filter(white_noise(crk_n, rng), "bandpass", 2900.0, q=1.8)
+    for i in range(crk_n):
+        t = i / SR
+        crk[i] *= min(1.0, t / 0.006) * math.exp(-t / 0.14) * (0.65 + 0.35 * math.sin(TWO_PI * 38.0 * t))
+    mix_into(buf, soft_clip(crk, 3.4), 0.028, 0.56)
+
+    buf = schroeder_reverb(buf, wet=0.20, decay=0.45, damp=0.34)
+    return master_buffer(buf, fade_in_ms=3.0, fade_out_ms=30.0)
 
 
 def gen_senbonzakura_open() -> List[float]:
-    """9. Senbonzakura Open: ethereal shimmering steel wind-chimes blooming into soft whir (~0.92s)."""
+    """9. Senbonzakura Open: deep sword-sink ripple -> massive surging gale-force wind burst
+    carrying a roaring tornado of shimmering steel sakura blades (~1.24s)."""
     rng = random.Random(109)
-    dur = 0.92
-    buf = make_buf(dur)
-
-    # Staggered shimmering steel wind-chimes (B minor / Japanese Hirajoshi-inspired sparkle)
-    chimes = [
-        (0.00, 1480.0, 0.55),
-        (0.04, 1975.5, 0.50),
-        (0.09, 2217.5, 0.52),
-        (0.15, 2960.0, 0.48),
-        (0.22, 3322.4, 0.44),
-        (0.30, 3951.1, 0.38),
-        (0.39, 2637.0, 0.34),
-    ]
-    for dt, f0, g in chimes:
-        ch = fm_metallic(0.50, f0, [(2.76, 0.95, 0.14), (4.07, 0.45, 0.08)], decay_s=0.19, attack_s=0.004)
-        mix_into(buf, ch, dt, g)
-
-    # Blooming petal-blade whir
-    wn = int(0.84 * SR)
-    whir = white_noise(wn, rng)
-    whir = biquad_sweep(whir, "bandpass", lambda t: 750.0 + 1350.0 * min(1.0, t / 0.45), q=3.2)
-    for i in range(wn):
-        t = i / SR
-        u = i / wn
-        env = min(1.0, t / 0.28) * (1.0 - 0.35 * max(0.0, (u - 0.65) / 0.35))
-        swirl = 0.72 + 0.28 * math.sin(TWO_PI * 9.5 * t)
-        whir[i] *= env * swirl
-    mix_into(buf, whir, 0.06, 0.62)
-
-    buf = schroeder_reverb(buf, wet=0.34, decay=0.66, damp=0.22)
-    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=35.0)
-
-
-def gen_senbonzakura_loop() -> List[float]:
-    """10. Senbonzakura Loop: swirling metallic petal-blade turbine whir + subtle chime sparkles (~1.12s)."""
-    rng = random.Random(110)
-    dur = 1.12
+    dur = 1.24
     buf = make_buf(dur)
     n = len(buf)
 
-    # Dual swirling metallic petal-blade noise layers
+    # 1) Low resonant sword-drop ripple (subtle weight anchoring the burst)
+    drop = chirp_sine(0.42, 165.0, 52.0, 0.55, lambda t, u: min(1.0, t / 0.008) * math.exp(-t / 0.14), harmonic2=0.24)
+    mix_into(buf, soft_clip(drop, 1.8), 0.0, 0.65)
+
+    # 2) Massive surging gale-force wind whoosh carrying thousands of petals!
     nz1 = white_noise(n, rng)
     nz2 = white_noise(n, rng)
-    w1 = biquad_sweep(nz1, "bandpass", lambda t: 1050.0 + 380.0 * math.sin(TWO_PI * 2.68 * t), q=3.6)
-    w2 = biquad_sweep(nz2, "bandpass", lambda t: 2450.0 + 620.0 * math.cos(TWO_PI * 4.46 * t), q=4.8)
+    gale_body = biquad_sweep(nz1, "bandpass", lambda t: 380.0 + 1850.0 * math.sin(math.pi * min(1.0, t / 0.92)), q=1.4)
+    gale_edge = biquad_sweep(nz2, "bandpass", lambda t: 2600.0 + 2800.0 * math.sin(math.pi * min(1.0, t / 0.85)), q=2.2)
     for i in range(n):
         t = i / SR
-        s1 = 0.75 + 0.25 * math.sin(TWO_PI * 5.36 * t)
-        s2 = 0.70 + 0.30 * math.sin(TWO_PI * 8.93 * t + 1.1)
-        buf[i] += w1[i] * 0.75 * s1 + w2[i] * 0.48 * s2
+        u = i / n
+        swell = min(1.0, t / 0.14) * (1.0 - 0.55 * max(0.0, (u - 0.72) / 0.28))
+        flutter = 0.72 + 0.28 * math.sin(TWO_PI * (11.0 + 8.0 * u) * t)
+        buf[i] += (gale_body[i] * 1.35 + gale_edge[i] * 0.78) * swell * flutter
 
-    # Subtle steel-petal chime sparkles
-    sparkle_freqs = [2217.5, 2960.0, 3322.4, 3951.1, 2637.0, 1975.5]
-    for k in range(11):
-        dt = 0.05 + k * 0.092 + rng.uniform(-0.015, 0.015)
-        f0 = sparkle_freqs[k % len(sparkle_freqs)]
-        sp = fm_metallic(0.18, f0, [(2.75, 0.75, 0.05)], decay_s=0.06, attack_s=0.003)
-        mix_into(buf, sp, max(0.0, dt), 0.24)
+    # 3) Dense whipping steel-blade shimmer bursts sweeping past ears
+    for k in range(14):
+        dt = 0.08 + k * 0.072 + rng.uniform(-0.015, 0.015)
+        sw_n = int(0.16 * SR)
+        sw = biquad_sweep(white_noise(sw_n, rng), "bandpass",
+                          lambda t, f=rng.uniform(2200.0, 4800.0): f * (0.65 + 0.7 * (t / 0.16)), q=5.5)
+        for i in range(sw_n):
+            u = i / sw_n
+            sw[i] *= math.sin(math.pi * u)
+        mix_into(buf, sw, dt, rng.uniform(0.32, 0.54))
 
-    buf = schroeder_reverb(buf, wet=0.22, decay=0.45, damp=0.25)
-    return master_buffer(buf, fade_in_ms=28.0, fade_out_ms=32.0)
+    # Subtle steel-petal sparkle chimes layered quietly under the rushing wind
+    for dt, f0, g in ((0.14, 1975.5, 0.22), (0.28, 2960.0, 0.20), (0.44, 3322.4, 0.18), (0.62, 2637.0, 0.16)):
+        ch = fm_metallic(0.38, f0, [(2.76, 0.9, 0.10)], decay_s=0.14, attack_s=0.006)
+        mix_into(buf, ch, dt, g)
 
-
-def gen_senbonzakura_close() -> List[float]:
-    """11. Senbonzakura Close: crisp blade-sheath recall chime (~0.62s)."""
-    rng = random.Random(111)
-    dur = 0.62
-    buf = make_buf(dur)
-
-    # Collapsing inward petal whir
-    wn = int(0.24 * SR)
-    w = white_noise(wn, rng)
-    w = biquad_sweep(w, "bandpass", lambda t: 2500.0 * math.exp(-t / 0.09) + 520.0, q=3.2)
-    for i in range(wn):
-        u = i / wn
-        w[i] *= math.sin(math.pi * u)
-    mix_into(buf, w, 0.0, 0.60)
-
-    # Crisp sheath lock-in click + pure ringing steel harmonic
-    click = biquad_filter(white_noise(int(0.03 * SR), rng), "bandpass", 3800.0, q=2.5)
-    for i in range(len(click)):
-        click[i] *= math.exp(-(i / SR) / 0.006)
-    mix_into(buf, soft_clip(click, 2.2), 0.16, 0.72)
-
-    chime = fm_metallic(0.45, 1760.0, [(2.0, 1.3, 0.10), (3.5, 0.6, 0.06)], decay_s=0.16, attack_s=0.003)
-    mix_into(buf, chime, 0.162, 0.90)
-
-    buf = schroeder_reverb(buf, wet=0.26, decay=0.52, damp=0.22)
-    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=25.0)
+    buf = schroeder_reverb(buf, wet=0.26, decay=0.56, damp=0.26)
+    return master_buffer(buf, fade_in_ms=5.0, fade_out_ms=34.0)
 
 
-def gen_rasenshuriken_charge() -> List[float]:
-    """12. Rasenshuriken Charge: iconic howling high-pitched turbine wind-shriek + rapid spinning pulse (~1.32s)."""
-    rng = random.Random(112)
+def gen_senbonzakura_loop() -> List[float]:
+    """10. Senbonzakura Loop: relentless sweeping wind gale carrying thousands of razor-sharp
+    cherry-blossom blades rushing past (~1.32s seamless loop feel)."""
+    rng = random.Random(110)
     dur = 1.32
     buf = make_buf(dur)
     n = len(buf)
 
-    # High-Q howling turbine wind-shriek
-    nz = white_noise(n, rng)
-    shriek = biquad_sweep(nz, "bandpass", lambda t: 920.0 + 1850.0 * ((t / dur) ** 1.15), q=10.5)
-    hiss = biquad_sweep(nz, "bandpass", lambda t: 3200.0 + 2100.0 * (t / dur), q=3.5)
+    # Rich canyon-gale wind rushing continuously (multiple swirling bands!)
+    nz1 = white_noise(n, rng)
+    nz2 = white_noise(n, rng)
+    nz3 = white_noise(n, rng)
+    wind_lo = biquad_sweep(nz1, "bandpass", lambda t: 460.0 + 340.0 * math.sin(TWO_PI * 1.52 * t), q=1.5)
+    wind_mid = biquad_sweep(nz2, "bandpass", lambda t: 1380.0 + 780.0 * math.cos(TWO_PI * 2.27 * t), q=2.0)
+    blade_air = biquad_sweep(nz3, "bandpass", lambda t: 3600.0 + 1600.0 * math.sin(TWO_PI * 3.03 * t + 0.8), q=2.8)
+    for i in range(n):
+        t = i / SR
+        g1 = 0.72 + 0.28 * math.sin(TWO_PI * 1.52 * t)
+        g2 = 0.65 + 0.35 * math.sin(TWO_PI * 3.03 * t + 1.1)
+        g3 = 0.58 + 0.42 * math.sin(TWO_PI * 6.06 * t + 0.4)
+        buf[i] += wind_lo[i] * 1.25 * g1 + wind_mid[i] * 0.96 * g2 + blade_air[i] * 0.68 * g3
 
-    # Blended pure turbine whistle with rapid spinning blade pulse modulation (16Hz -> 44Hz)
-    phase = 0.0
+    # Subtle steel-petal shimmer glints buried gracefully inside the gale
+    for k in range(10):
+        dt = 0.04 + k * 0.122
+        sw_n = int(0.11 * SR)
+        sw = biquad_sweep(white_noise(sw_n, rng), "bandpass", lambda t, f=2800.0 + (k % 3) * 1100.0: f * (1.2 - 0.5 * (t / 0.11)), q=6.0)
+        for i in range(sw_n):
+            sw[i] *= math.sin(math.pi * (i / sw_n))
+        mix_into(buf, sw, dt, 0.36)
+
+    buf = schroeder_reverb(buf, wet=0.20, decay=0.42, damp=0.28)
+    return master_buffer(buf, fade_in_ms=32.0, fade_out_ms=36.0)
+
+
+def gen_senbonzakura_close() -> List[float]:
+    """11. Senbonzakura Close: rushing inward wind recall collapsing cleanly into blade-sheath lock (~0.68s)."""
+    rng = random.Random(111)
+    dur = 0.68
+    buf = make_buf(dur)
+
+    wn = int(0.32 * SR)
+    w = biquad_sweep(white_noise(wn, rng), "bandpass", lambda t: 3200.0 * math.exp(-t / 0.11) + 480.0, q=2.0)
+    for i in range(wn):
+        w[i] *= math.sin(math.pi * (i / wn))
+    mix_into(buf, w, 0.0, 0.98)
+
+    click = biquad_filter(white_noise(int(0.03 * SR), rng), "bandpass", 3800.0, q=2.5)
+    for i in range(len(click)):
+        click[i] *= math.exp(-(i / SR) / 0.006)
+    mix_into(buf, soft_clip(click, 2.2), 0.24, 0.72)
+
+    chime = fm_metallic(0.42, 1760.0, [(2.0, 1.3, 0.10), (3.5, 0.6, 0.06)], decay_s=0.14, attack_s=0.003)
+    mix_into(buf, chime, 0.242, 0.80)
+
+    buf = schroeder_reverb(buf, wet=0.22, decay=0.46, damp=0.24)
+    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=25.0)
+
+
+def gen_rasenshuriken_charge() -> List[float]:
+    """12. Rasenshuriken Charge: clean cinematic rushing wind-vortex spin-up (smooth swirling
+    Fūton blade air, ZERO harsh piercing siren oscillators) (~1.12s)."""
+    rng = random.Random(112)
+    dur = 1.12
+    buf = make_buf(dur)
+    n = len(buf)
+
+    # Rich swirling broadband wind bands (warm body + airy slicing blade edge)
+    nz1 = white_noise(n, rng)
+    nz2 = white_noise(n, rng)
+    nz3 = white_noise(n, rng)
+    low_gale = biquad_sweep(nz1, "bandpass", lambda t: 280.0 + 460.0 * (t / dur), q=1.3)
+    mid_vortex = biquad_sweep(nz2, "bandpass", lambda t: 720.0 + 980.0 * ((t / dur) ** 1.1), q=2.1)
+    blade_air = biquad_sweep(nz3, "bandpass", lambda t: 2100.0 + 1850.0 * ((t / dur) ** 1.05), q=2.8)
+
     inv_sr = 1.0 / SR
     sin = math.sin
     for i in range(n):
         t = i * inv_sr
         u = i / n
-        env = min(1.0, t / 0.10) * (0.45 + 0.55 * u)
-        spin_rate = 16.0 + 28.0 * (u ** 1.3)
-        pulse = 0.62 + 0.38 * sin(TWO_PI * spin_rate * t)
-        f_w = 920.0 + 1850.0 * (u ** 1.15) + 45.0 * sin(TWO_PI * spin_rate * t)
-        phase += TWO_PI * f_w * inv_sr
-        whistle = (sin(phase) + 0.25 * sin(2.0 * phase)) * 0.42
-        buf[i] = (shriek[i] * 1.15 + hiss[i] * 0.38 + whistle) * env * pulse
+        env = min(1.0, t / 0.10) * (0.42 + 0.58 * math.sin(min(1.0, u / 0.92) * math.pi * 0.5))
+        # Soft aerodynamic 4-blade whoosh pulse (10Hz -> 24Hz, pleasant rushing air!)
+        spin_rate = 10.0 + 14.0 * u
+        chop = 0.62 + 0.38 * sin(TWO_PI * spin_rate * t)
+        buf[i] = (low_gale[i] * 0.95 + mid_vortex[i] * 0.88 * chop + blade_air[i] * 0.44 * chop) * env
 
-    buf = soft_clip(buf, 1.6)
-    buf = schroeder_reverb(buf, wet=0.22, decay=0.52, damp=0.28)
-    return master_buffer(buf, fade_in_ms=10.0, fade_out_ms=24.0)
+    buf = soft_clip(buf, 1.35)
+    buf = schroeder_reverb(buf, wet=0.14, decay=0.36, damp=0.34)
+    return master_buffer(buf, target_peak=0.72, fade_in_ms=10.0, fade_out_ms=28.0)
 
 
 def gen_rasenshuriken_boom() -> List[float]:
-    """13. Rasenshuriken Boom: cataclysmic swirling wind-vortex dome roar + tearing needle hiss + bass implosion (~1.56s)."""
+    """13. Rasenshuriken Boom: deep wind-vortex implosion boom + wide rushing cyclone dome
+    (clean cinematic air roar, ZERO ear-splitting sine whistle!) (~1.38s)."""
     rng = random.Random(113)
-    dur = 1.56
+    dur = 1.38
     buf = make_buf(dur)
     n = len(buf)
 
-    # Bass implosion
+    # Warm sub-bass pressure drop
     sub = chirp_sine(
-        1.15, 98.0, 28.0, curve=0.45,
-        amp_fn=lambda t, u: min(1.0, t / 0.006) * math.exp(-t / 0.38),
-        harmonic2=0.26,
+        0.92, 108.0, 28.0, curve=0.45,
+        amp_fn=lambda t, u: min(1.0, t / 0.008) * math.exp(-t / 0.32),
+        harmonic2=0.22,
     )
-    mix_into(buf, soft_clip(sub, 2.5), 0.015, 1.05)
+    mix_into(buf, soft_clip(sub, 2.0), 0.010, 1.02)
 
-    # Swirling wind-vortex dome roar
-    nz = white_noise(n, rng)
-    vortex = biquad_sweep(nz, "bandpass", lambda t: 1100.0 * math.exp(-t / 0.55) + 280.0, q=1.8)
-    # Tearing microscopic wind-needle hiss (4.5k - 8.5kHz)
-    needles = biquad_sweep(nz, "bandpass", lambda t: 6200.0 - 2200.0 * (t / dur), q=2.2)
+    # Smooth wide cyclone wind roar + airy blade hiss tapering naturally
+    nz1 = white_noise(n, rng)
+    nz2 = white_noise(n, rng)
+    gale = biquad_sweep(nz1, "bandpass", lambda t: 1280.0 * math.exp(-t / 0.52) + 260.0, q=1.4)
+    swirl = biquad_sweep(nz2, "bandpass", lambda t: 2200.0 * math.exp(-t / 0.42) + 640.0, q=2.6)
+    mist = biquad_sweep(nz2, "bandpass", lambda t: 4800.0 * math.exp(-t / 0.38) + 1800.0, q=1.8)
 
+    inv_sr = 1.0 / SR
     for i in range(n):
-        t = i / SR
-        env = min(1.0, t / 0.025) * math.exp(-t / 0.52)
-        spin = 0.72 + 0.28 * math.sin(TWO_PI * (24.0 - 14.0 * (t / dur)) * t)
-        buf[i] += (vortex[i] * 0.95 + needles[i] * 0.58) * env * spin
+        t = i * inv_sr
+        u = i / n
+        env = min(1.0, t / 0.020) * math.exp(-t / 0.48)
+        spin_hz = 20.0 - 11.0 * u
+        chop = 0.72 + 0.28 * math.sin(TWO_PI * spin_hz * t)
+        buf[i] += (gale[i] * 1.12 + swirl[i] * 0.68 * chop + mist[i] * 0.38) * env
 
-    buf = schroeder_reverb(buf, wet=0.35, decay=0.70, damp=0.34)
-    return master_buffer(buf, fade_in_ms=5.0, fade_out_ms=48.0)
+    buf = soft_clip(buf, 1.45)
+    buf = schroeder_reverb(buf, wet=0.22, decay=0.48, damp=0.36)
+    return master_buffer(buf, target_peak=0.78, fade_in_ms=6.0, fade_out_ms=42.0)
 
 
 def gen_chidori_charge() -> List[float]:
-    """14. Chidori Charge: iconic thousand-bird chirping high-Q bandpass electrical static (~1.22s)."""
+    """14. Chidori Charge: raw crackling high-voltage plasma arc & Tesla static surge
+    (real electrical sparks + tight mains buzz — NO flock of bird chirps!) (~1.05s)."""
     rng = random.Random(114)
-    dur = 1.22
+    dur = 1.05
     buf = make_buf(dur)
     n = len(buf)
+    inv_sr = 1.0 / SR
 
-    # Energetic 120Hz electric core hum + crisp high-frequency arc bed
-    nz = white_noise(n, rng)
-    arc = biquad_filter(nz, "highpass", 2800.0, q=0.9)
+    # 1) Grounded 100Hz/200Hz electrical transformer arc buzz (gritty ionized air core)
+    buzz_nz = biquad_filter(white_noise(n, rng), "bandpass", 1650.0, q=1.5)
     for i in range(n):
-        t = i / SR
+        t = i * inv_sr
         u = i / n
-        env = min(1.0, t / 0.08) * (0.55 + 0.45 * u)
-        hum = math.tanh((math.sin(TWO_PI * 120.0 * t) + 0.6 * math.sin(TWO_PI * 240.0 * t)) * 2.0) * 0.18
-        buf[i] += (arc[i] * 0.34 + hum) * env
+        env = min(1.0, t / 0.05) * (0.50 + 0.50 * (u ** 0.8))
+        # Saw/clipped transformer hum
+        hum = math.tanh((math.sin(TWO_PI * 100.0 * t) + 0.72 * math.sin(TWO_PI * 200.0 * t)
+                         + 0.40 * math.sin(TWO_PI * 300.0 * t)) * 2.6) * 0.24
+        # Ionized air flutter at 60Hz
+        mod = 0.55 + 0.45 * abs(math.sin(TWO_PI * 30.0 * t))
+        buf[i] += (hum + buzz_nz[i] * 0.32) * env * mod
 
-    # Dense overlapping "thousand-bird" high-Q chirping sweeps!
-    for k in range(34):
-        dt = rng.uniform(0.01, dur - 0.12)
-        cdur = rng.uniform(0.045, 0.115)
-        cn = int(cdur * SR)
-        f_start = rng.uniform(2100.0, 5400.0)
-        f_end = f_start * rng.uniform(0.48, 1.55)
-        f_end = max(1400.0, min(6800.0, f_end))
+    # 2) Sharp erratic high-voltage spark pops & lightning crackles (true electricity!)
+    for k in range(52):
+        dt = rng.uniform(0.01, dur - 0.035)
+        u = dt / dur
+        pn = int(rng.uniform(0.004, 0.018) * SR)
+        f_bp = rng.uniform(1800.0, 6800.0)
+        pop = biquad_filter(white_noise(pn, rng), "bandpass", f_bp, q=rng.uniform(1.6, 3.6))
+        for i in range(pn):
+            t = i * inv_sr
+            pop[i] *= min(1.0, t / 0.0008) * math.exp(-t / rng.uniform(0.0018, 0.0055))
+        mix_into(buf, soft_clip(pop, 4.8), dt, rng.uniform(0.45, 0.95) * (0.65 + 0.35 * u))
 
-        # Blend high-Q filtered noise chirp + resonant sine trill
-        cnz = white_noise(cn, rng)
-        chirp_nz = biquad_sweep(cnz, "bandpass", lambda t, a=f_start, b=f_end, d=cdur: a + (b - a) * (t / d), q=16.0, update_step=16)
-        chirp_tone = chirp_sine(cdur, f_start, f_end, 0.8, lambda t, u: math.sin(math.pi * u))
-        merged = [chirp_nz[i] * 1.45 + chirp_tone[i] * 0.22 for i in range(cn)]
-        mix_into(buf, soft_clip(merged, 2.2), dt, rng.uniform(0.32, 0.58))
+    # 3) Just 4 crisp short electrostatic plasma zaps (subtle signature sheen, ZERO bird flock!)
+    for dt in (0.14, 0.36, 0.62, 0.84):
+        zn = int(0.055 * SR)
+        zap_nz = biquad_sweep(white_noise(zn, rng), "bandpass",
+                              lambda t: 4200.0 - 2200.0 * (t / 0.055), q=4.5, update_step=16)
+        for i in range(zn):
+            t = i * inv_sr
+            zap_nz[i] *= math.exp(-t / 0.018)
+        mix_into(buf, soft_clip(zap_nz, 3.4), dt, 0.58)
 
-    buf = schroeder_reverb(buf, wet=0.18, decay=0.45, damp=0.25)
-    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=26.0)
+    buf = schroeder_reverb(buf, wet=0.14, decay=0.32, damp=0.35)
+    return master_buffer(buf, target_peak=0.80, fade_in_ms=4.0, fade_out_ms=22.0)
 
 
 def gen_chidori_lunge() -> List[float]:
-    """15. Chidori Lunge: blinding spear-thunderbolt crack + screeching bird-arc Doppler pass (~0.76s)."""
+    """15. Chidori Lunge: explosive high-voltage thunderbolt spear crack + sizzling plasma arc
+    rip + punchy sub-bass lightning impact (ZERO bird whistle!) (~0.72s)."""
     rng = random.Random(115)
-    dur = 0.76
+    dur = 0.72
     buf = make_buf(dur)
+    inv_sr = 1.0 / SR
 
-    # Blinding thunderbolt crack
-    cn = int(0.18 * SR)
-    crack = biquad_filter(white_noise(cn, rng), "bandpass", 3200.0, q=1.4)
+    # 1) Sharp blinding lightning bolt whip-crack
+    cn = int(0.16 * SR)
+    crack = biquad_sweep(white_noise(cn, rng), "bandpass", lambda t: 5400.0 * math.exp(-t / 0.030) + 1150.0, q=1.5)
     for i in range(cn):
-        t = i / SR
-        crack[i] *= min(1.0, t / 0.002) * math.exp(-t / 0.032)
-    mix_into(buf, soft_clip(crack, 4.0), 0.0, 1.10)
+        t = i * inv_sr
+        crack[i] *= min(1.0, t / 0.0015) * math.exp(-t / 0.028)
+    mix_into(buf, soft_clip(crack, 4.6), 0.0, 1.18)
 
-    # Thunder punch
-    punch = chirp_sine(0.32, 155.0, 38.0, 0.45, lambda t, u: math.exp(-t / 0.085), harmonic2=0.30)
-    mix_into(buf, soft_clip(punch, 2.6), 0.0, 0.95)
+    # 2) Heavy thunderclap sub-punch
+    punch = chirp_sine(0.36, 165.0, 34.0, 0.42, lambda t, u: min(1.0, t / 0.002) * math.exp(-t / 0.095),
+                       harmonic2=0.34, harmonic3=0.16)
+    mix_into(buf, soft_clip(punch, 2.9), 0.0, 1.08)
 
-    # Screeching bird-arc Doppler pass
-    dn = int(0.68 * SR)
-    dop = white_noise(dn, rng)
-    dop = biquad_sweep(dop, "bandpass", lambda t: 4800.0 * math.exp(-t / 0.16) + 950.0, q=12.0, update_step=16)
-    dop_tone = chirp_sine(0.55, 4400.0, 1050.0, 0.65, lambda t, u: min(1.0, t / 0.015) * math.exp(-t / 0.18))
-    for i in range(dn):
-        t = i / SR
-        dop[i] *= min(1.0, t / 0.01) * math.exp(-t / 0.20)
-    mix_into(buf, soft_clip(dop, 2.4), 0.015, 0.85)
-    mix_into(buf, dop_tone, 0.015, 0.35)
+    # 3) Sizzling electric arc discharge trailing through ionized air
+    sn = int(0.56 * SR)
+    sizzle = biquad_sweep(white_noise(sn, rng), "bandpass", lambda t: 4600.0 * math.exp(-t / 0.14) + 880.0, q=2.0)
+    for i in range(sn):
+        t = i * inv_sr
+        sizzle[i] *= min(1.0, t / 0.004) * math.exp(-t / 0.16) * (0.55 + 0.45 * abs(math.sin(TWO_PI * 44.0 * t)))
+    mix_into(buf, soft_clip(sizzle, 3.6), 0.012, 0.86)
 
-    buf = schroeder_reverb(buf, wet=0.26, decay=0.58, damp=0.28)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=28.0)
+    # Erratic follow-up spark pops
+    for k in range(18):
+        dt = 0.04 + k * 0.026 + rng.uniform(-0.008, 0.008)
+        pn = int(0.012 * SR)
+        pop = biquad_filter(white_noise(pn, rng), "bandpass", rng.uniform(2200.0, 6200.0), q=2.8)
+        for i in range(pn):
+            pop[i] *= math.exp(-(i * inv_sr) / 0.0032)
+        mix_into(buf, soft_clip(pop, 4.5), dt, 0.55 * (1.0 - k / 20.0))
+
+    buf = schroeder_reverb(buf, wet=0.18, decay=0.40, damp=0.34)
+    return master_buffer(buf, target_peak=0.82, fade_in_ms=3.0, fade_out_ms=26.0)
 
 
 def gen_solar_judgment() -> List[float]:
@@ -961,8 +1026,8 @@ def gen_conqueror_wrath() -> List[float]:
     slam = chirp_sine(0.95, 125.0, 28.0, 0.42, lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.32), harmonic2=0.30)
     mix_into(buf, soft_clip(slam, 2.8), t0, 1.20)
 
-    buf = schroeder_reverb(buf, wet=0.36, decay=0.72, damp=0.40)
-    return master_buffer(buf, fade_in_ms=8.0, fade_out_ms=45.0)
+    buf = schroeder_reverb(buf, wet=0.20, decay=0.46, damp=0.40)
+    return master_buffer(buf, fade_in_ms=6.0, fade_out_ms=32.0)
 
 
 def gen_azure_lotus_open() -> List[float]:
@@ -1021,35 +1086,40 @@ def gen_azure_lotus_strike() -> List[float]:
 
 
 def gen_azure_lotus_plunge() -> List[float]:
-    """20. Azure Lotus Plunge: descending meteor-sword scream -> colossal temple-bell/anvil sky-sword crash (~1.36s)."""
+    """20. Azure Lotus Plunge: razor-sharp descending celestial sword wind scream -> colossal
+    crystalline-jade impact boom + heroic steel resonance (NO dull temple bell!) (~1.18s)."""
     rng = random.Random(120)
-    dur = 1.36
+    dur = 1.18
     buf = make_buf(dur)
 
-    # 0.00 - 0.35s: Descending meteor-sword scream
-    dn = int(0.36 * SR)
-    air = biquad_sweep(white_noise(dn, rng), "bandpass", lambda t: 3400.0 * math.exp(-t / 0.16) + 380.0, q=4.2)
-    scream = chirp_sine(0.35, 2800.0, 360.0, 0.75, lambda t, u: min(1.0, t / 0.04) * (0.4 + 0.6 * u))
+    # 0.00 - 0.24s: Fast descending celestial sword air-cleave
+    dn = int(0.26 * SR)
+    air = biquad_sweep(white_noise(dn, rng), "bandpass", lambda t: 3800.0 * math.exp(-t / 0.11) + 460.0, q=3.2)
     for i in range(dn):
         u = i / dn
         air[i] *= (0.35 + 0.65 * u)
-    mix_into(buf, air, 0.0, 0.68)
-    mix_into(buf, scream, 0.0, 0.38)
+    mix_into(buf, air, 0.0, 0.82)
 
-    t0 = 0.34
+    t0 = 0.23
 
-    # Colossal sub-bass sky-sword impact
-    sub = chirp_sine(0.95, 118.0, 30.0, 0.45, lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.34), harmonic2=0.28)
-    mix_into(buf, soft_clip(sub, 2.7), t0, 1.15)
+    # Heavy sub-bass earth-cleaving shockwave
+    sub = chirp_sine(0.84, 132.0, 28.0, 0.42, lambda t, u: min(1.0, t / 0.003) * math.exp(-t / 0.28),
+                       harmonic2=0.30, harmonic3=0.14)
+    mix_into(buf, soft_clip(sub, 2.8), t0, 1.18)
 
-    # Temple-bell + anvil colossal metallic crash
-    bell = fm_metallic(1.00, 293.66, [(2.01, 2.8, 0.24), (2.76, 2.1, 0.18), (4.07, 1.5, 0.12)], decay_s=0.38, attack_s=0.003)
-    anvil = fm_metallic(0.85, 880.0, [(1.68, 3.2, 0.14), (3.19, 1.9, 0.09)], decay_s=0.24, attack_s=0.002)
-    mix_into(buf, soft_clip(bell, 1.7), t0, 0.85)
-    mix_into(buf, soft_clip(anvil, 1.9), t0 + 0.002, 0.62)
+    # Sharp steel-blade heaven-cleave roar + crystalline jade ring
+    roar_n = int(0.76 * SR)
+    roar = biquad_sweep(white_noise(roar_n, rng), "bandpass", lambda t: 1850.0 * math.exp(-t / 0.26) + 280.0, q=1.6)
+    for i in range(roar_n):
+        t = i / SR
+        roar[i] *= min(1.0, t / 0.006) * math.exp(-t / 0.24)
+    mix_into(buf, soft_clip(roar, 2.1), t0, 0.88)
 
-    buf = schroeder_reverb(buf, wet=0.36, decay=0.74, damp=0.30)
-    return master_buffer(buf, fade_in_ms=5.0, fade_out_ms=48.0)
+    blade_ring = fm_metallic(0.68, 1318.5, [(1.99, 1.6, 0.14), (3.02, 0.8, 0.09)], decay_s=0.22, attack_s=0.002)
+    mix_into(buf, blade_ring, t0 + 0.002, 0.52)
+
+    buf = schroeder_reverb(buf, wet=0.24, decay=0.52, damp=0.32)
+    return master_buffer(buf, target_peak=0.80, fade_in_ms=4.0, fade_out_ms=36.0)
 
 
 def gen_fury_lotus_charge() -> List[float]:
@@ -1125,61 +1195,73 @@ def gen_fury_lotus_boom() -> List[float]:
 
 
 def gen_sovereign_avatar_open() -> List[float]:
-    """23. Sovereign Avatar Open: majestic resonant golden temple gong/bell + rising harmonic choir-like pad (~1.46s)."""
-    dur = 1.46
+    """23. Sovereign Avatar Open: heroic golden-qi armor ascension surge + deep resonant
+    sub-bass shockwave + warm brass-harmonic aura ignition (NO monotonous temple bell!) (~1.18s)."""
+    rng = random.Random(123)
+    dur = 1.18
     buf = make_buf(dur)
     n = len(buf)
-
-    # Majestic golden temple gong/bell
-    gong1 = fm_metallic(1.42, 110.0, [(1.414, 2.2, 0.42), (2.756, 1.4, 0.30), (4.07, 0.9, 0.18)], decay_s=0.58, attack_s=0.012)
-    gong2 = fm_metallic(1.30, 440.0, [(2.0, 1.1, 0.28), (3.0, 0.6, 0.20)], decay_s=0.45, attack_s=0.008)
-    mix_into(buf, soft_clip(gong1, 1.5), 0.0, 0.92)
-    mix_into(buf, gong2, 0.012, 0.46)
-
-    # Rising harmonic choir-like pad (A2, E3, A3, C#4, E4 with warm formant filtering)
-    pad = make_buf(dur)
-    chord = [110.0, 164.81, 220.0, 277.18, 329.63, 440.0]
     inv_sr = 1.0 / SR
     sin = math.sin
+
+    # 1) Grounded heroic sub-bass barrier drop (142Hz -> 36Hz)
+    boom = chirp_sine(0.72, 142.0, 36.0, 0.44, lambda t, u: min(1.0, t / 0.006) * math.exp(-t / 0.26),
+                      harmonic2=0.26)
+    mix_into(buf, soft_clip(boom, 2.3), 0.0, 1.05)
+
+    # 2) Rising golden qi wind-surge sweeping upward into barrier lock
+    wn = int(0.88 * SR)
+    wind = biquad_sweep(white_noise(wn, rng), "bandpass", lambda t: 320.0 + 1850.0 * ((t / 0.88) ** 0.8), q=1.8)
+    for i in range(wn):
+        u = i / wn
+        wind[i] *= math.sin(math.pi * min(1.0, u / 0.92)) * (0.45 + 0.55 * u)
+    mix_into(buf, wind, 0.0, 0.72)
+
+    # 3) Warm heroic fifth-chord harmonic swell (A2 + E3 + A3 + E4 — noble golden aura, zero clangy bell!)
+    pad = make_buf(dur)
+    chord = [110.0, 164.81, 220.0, 329.63]
     for f in chord:
-        for detune in (-0.003, 0.003):
+        for detune in (-0.004, 0.004):
             freq = f * (1.0 + detune)
             for i in range(n):
                 t = i * inv_sr
                 u = i / n
-                swell = math.sin(math.pi * min(1.0, u / 0.85)) if u < 0.85 else math.exp(-(u - 0.85) / 0.12) * 0.2
-                pad[i] += (sin(TWO_PI * freq * t) + 0.35 * sin(TWO_PI * 2.0 * freq * t)) * swell * 0.09
-    pad = biquad_filter(pad, "bandpass", 680.0, q=1.2)
-    mix_into(buf, pad, 0.06, 1.15)
+                env = min(1.0, t / 0.14) * math.exp(-max(0.0, u - 0.22) * 2.8)
+                pad[i] += (sin(TWO_PI * freq * t) + 0.28 * sin(TWO_PI * 2.0 * freq * t)) * env * 0.14
+    pad = biquad_filter(pad, "lowpass", 1250.0, q=0.9)
+    mix_into(buf, pad, 0.02, 1.10)
 
-    buf = schroeder_reverb(buf, wet=0.40, decay=0.76, damp=0.28)
-    return master_buffer(buf, fade_in_ms=8.0, fade_out_ms=50.0)
+    buf = schroeder_reverb(buf, wet=0.28, decay=0.58, damp=0.34)
+    return master_buffer(buf, target_peak=0.78, fade_in_ms=6.0, fade_out_ms=40.0)
 
 
 def gen_sovereign_avatar_wave() -> List[float]:
-    """24. Sovereign Avatar Wave: heavy seismic shockwave thud + metallic gold ring (~0.66s)."""
+    """24. Sovereign Avatar Wave: crisp seismic golden shockwave slam + earthen crunch (~0.56s)."""
     rng = random.Random(124)
-    dur = 0.66
+    dur = 0.56
     buf = make_buf(dur)
 
-    # Heavy seismic shockwave thud
-    thud = chirp_sine(0.45, 112.0, 30.0, 0.44, lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.15), harmonic2=0.30)
-    mix_into(buf, soft_clip(thud, 2.7), 0.0, 1.15)
+    # Crisp seismic shockwave thud
+    thud = chirp_sine(0.42, 128.0, 32.0, 0.42, lambda t, u: min(1.0, t / 0.003) * math.exp(-t / 0.14), harmonic2=0.28)
+    mix_into(buf, soft_clip(thud, 2.5), 0.0, 1.15)
 
-    # Earthen crunch
-    cn = int(0.28 * SR)
-    crunch = biquad_sweep(white_noise(cn, rng), "lowpass", lambda t: 1100.0 * math.exp(-t / 0.07) + 180.0, q=1.1)
+    # Earthen sweep crunch
+    cn = int(0.32 * SR)
+    crunch = biquad_sweep(white_noise(cn, rng), "bandpass", lambda t: 1450.0 * math.exp(-t / 0.08) + 220.0, q=1.4)
     for i in range(cn):
         t = i / SR
-        crunch[i] *= min(1.0, t / 0.005) * math.exp(-t / 0.085)
-    mix_into(buf, soft_clip(crunch, 2.0), 0.0, 0.72)
+        crunch[i] *= min(1.0, t / 0.004) * math.exp(-t / 0.095)
+    mix_into(buf, soft_clip(crunch, 2.1), 0.0, 0.85)
 
-    # Metallic gold ring
-    ring = fm_metallic(0.62, 659.25, [(2.0, 1.3, 0.16), (3.01, 0.7, 0.10)], decay_s=0.22, attack_s=0.004)
-    mix_into(buf, ring, 0.006, 0.62)
+    # Subtle airy shimmer tail (no temple bell ring!)
+    shimmer = biquad_sweep(white_noise(int(0.28 * SR), rng), "bandpass",
+                           lambda t: 2800.0 * math.exp(-t / 0.12) + 950.0, q=3.2)
+    for i in range(len(shimmer)):
+        shimmer[i] *= math.exp(-(i / SR) / 0.10)
+    mix_into(buf, shimmer, 0.01, 0.36)
 
-    buf = schroeder_reverb(buf, wet=0.28, decay=0.60, damp=0.32)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=30.0)
+    buf = schroeder_reverb(buf, wet=0.18, decay=0.40, damp=0.38)
+    return master_buffer(buf, target_peak=0.78, fade_in_ms=4.0, fade_out_ms=26.0)
 
 
 # ---------------------------------------------------------------------------

@@ -40,8 +40,6 @@ public final class KeybindHandler {
     private static int activeCastIndex = 0;
     private static String activeCastFormKey = "";
     private static boolean capstoneCastWasDown = false;
-    private static boolean capstoneHoldActive = false;
-    private static String activeCapstoneHoldBranch = "";
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -67,7 +65,6 @@ public final class KeybindHandler {
             ritualFired = false;
             capstoneCastWasDown = false;
             flushCastRelease();
-            flushCapstoneHoldRelease();
             return;
         }
 
@@ -104,7 +101,6 @@ public final class KeybindHandler {
                     AnimeCapstoneWheelBridge.resolveWheelSkills(weaponSkills, capstoneBranchId);
             if (wheelSkills.isEmpty()) {
                 flushCastRelease();
-                flushCapstoneHoldRelease();
                 capstoneCastWasDown = false;
             } else {
                 if (castSkillWasDown && !formKey.equals(activeCastFormKey)) {
@@ -113,7 +109,6 @@ public final class KeybindHandler {
                 int selection = WeaponSkillSelection.getClientWithCapstone(formKey, weaponSkills.size(), hasCapstone);
                 if (ModKeybinds.SKILL_WHEEL.isDown()) {
                     flushCastRelease();
-                    flushCapstoneHoldRelease();
                     capstoneCastWasDown = false;
                     int initialSlot = AnimeCapstoneWheelBridge.slotIndexForSelection(
                             selection, weaponSkills.size(), hasCapstone);
@@ -128,7 +123,6 @@ public final class KeybindHandler {
                     flushCastRelease();
                     handleCapstoneKeyInput(capstoneBranchId, vDown);
                 } else {
-                    flushCapstoneHoldRelease();
                     capstoneCastWasDown = false;
                     int idx = WeaponSkillSelection.clampIndex(selection, weaponSkills.size());
                     if (vDown && !castSkillWasDown) {
@@ -151,7 +145,6 @@ public final class KeybindHandler {
                 List<WeaponSkillEntry> standalone =
                         AnimeCapstoneWheelBridge.resolveWheelSkills(List.of(), capstoneBranchId);
                 if (ModKeybinds.SKILL_WHEEL.isDown() && !standalone.isEmpty()) {
-                    flushCapstoneHoldRelease();
                     capstoneCastWasDown = false;
                     mc.setScreen(new WeaponSkillWheelScreen(
                             standalone, AnimeCapstoneWheelBridge.STANDALONE_CAPSTONE_FORM_KEY, 0, 0, true));
@@ -160,7 +153,6 @@ public final class KeybindHandler {
                 boolean vDown = ModKeybinds.CAST_WEAPON_SKILL.isDown();
                 handleCapstoneKeyInput(capstoneBranchId, vDown);
             } else {
-                flushCapstoneHoldRelease();
                 capstoneCastWasDown = false;
             }
         }
@@ -204,15 +196,10 @@ public final class KeybindHandler {
     private static void handleCapstoneKeyInput(String capstoneBranchId, boolean vDown) {
         AnimeBranchId branch = AnimeBranchId.byId(capstoneBranchId);
         if (branch == null) {
-            flushCapstoneHoldRelease();
             capstoneCastWasDown = false;
             return;
         }
-        if (capstoneHoldActive && !capstoneBranchId.equals(activeCapstoneHoldBranch)) {
-            flushCapstoneHoldRelease();
-        }
         if (branch.castMode() == AnimeBranchId.CastMode.TOGGLE_DRAIN) {
-            flushCapstoneHoldRelease();
             if (vDown && !capstoneCastWasDown) {
                 capstoneCastWasDown = true;
                 if (ClientSkillTreeState.isToggleActive() || ClientSkillTreeState.getUltimateCooldownTicks() <= 0) {
@@ -223,28 +210,16 @@ public final class KeybindHandler {
                 capstoneCastWasDown = false;
             }
         } else {
-            // HOLD_CHARGE mode: press V -> HOLD_START, release V -> HOLD_RELEASE
+            // INSTANT mode: single press V fires the full-strength Capstone skill immediately
             if (vDown && !capstoneCastWasDown) {
                 capstoneCastWasDown = true;
                 if (ClientSkillTreeState.getUltimateCooldownTicks() <= 0) {
-                    capstoneHoldActive = true;
-                    activeCapstoneHoldBranch = capstoneBranchId;
-                    ModNetwork.CHANNEL.sendToServer(new C2SSkillTreeActionPacket(
-                            C2SSkillTreeActionPacket.ACTION_CAPSTONE_HOLD_START, capstoneBranchId, 0));
+                    ModNetwork.CHANNEL.sendToServer(C2SSkillTreeActionPacket.castCapstone());
                 }
             } else if (!vDown) {
                 capstoneCastWasDown = false;
-                flushCapstoneHoldRelease();
             }
         }
-    }
-
-    private static void flushCapstoneHoldRelease() {
-        if (!capstoneHoldActive) return;
-        ModNetwork.CHANNEL.sendToServer(new C2SSkillTreeActionPacket(
-                C2SSkillTreeActionPacket.ACTION_CAPSTONE_HOLD_RELEASE, activeCapstoneHoldBranch, 0));
-        capstoneHoldActive = false;
-        activeCapstoneHoldBranch = "";
     }
 
     private static void flushCastRelease() {
@@ -265,7 +240,5 @@ public final class KeybindHandler {
         castSkillHeldTicks = 0;
         activeCastFormKey = "";
         capstoneCastWasDown = false;
-        capstoneHoldActive = false;
-        activeCapstoneHoldBranch = "";
     }
 }

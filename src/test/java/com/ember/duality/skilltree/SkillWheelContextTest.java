@@ -49,7 +49,7 @@ class SkillWheelContextTest {
         assertTrue(AnimeCapstoneWheelBridge.isCapstoneEntry(standalone.get(0)));
         assertEquals("Black Flash", standalone.get(0).displayName());
         assertEquals("Signature Technique", standalone.get(0).shortDesc());
-        assertEquals("Mana: 32", standalone.get(0).manaLabel());
+        assertEquals("Mana: 42", standalone.get(0).manaLabel());
         assertFalse(standalone.get(0).holdable());
 
         // Null weapon list behaves identically
@@ -142,10 +142,12 @@ class SkillWheelContextTest {
                 "R (SKILL_WHEEL) must remain the unified radial wheel key");
         assertTrue(keybindSrc.contains("ModKeybinds.CAST_WEAPON_SKILL.isDown()"),
                 "V (CAST_WEAPON_SKILL) must remain the unified cast key");
-        assertTrue(keybindSrc.contains("ACTION_CAPSTONE_HOLD_START")
-                        && keybindSrc.contains("ACTION_CAPSTONE_HOLD_RELEASE")
+        assertTrue(keybindSrc.contains("castCapstone()")
                         && keybindSrc.contains("ACTION_CAPSTONE_TOGGLE"),
-                "KeybindHandler must dispatch Hold-V and Toggle-V Capstone actions via C2SSkillTreeActionPacket");
+                "KeybindHandler must dispatch instant Capstone casts and Toggle-V actions via C2SSkillTreeActionPacket");
+        assertFalse(keybindSrc.contains("ACTION_CAPSTONE_HOLD_START")
+                        || keybindSrc.contains("ACTION_CAPSTONE_HOLD_RELEASE"),
+                "Hold-V charge-to-drain packets must not be dispatched by KeybindHandler");
         assertTrue(keybindSrc.contains("STANDALONE_CAPSTONE_FORM_KEY"),
                 "KeybindHandler must support standalone Capstone wheel when not holding a SkillWheelProvider");
 

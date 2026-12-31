@@ -243,22 +243,23 @@ public final class AnimeFirstPersonHandRenderer {
 
     private static float computeTensionJitter(String branchId, float vfxPhase, boolean isMainHand,
                                               byte animMode, float powerScale) {
-        float chargeBoost = animMode == 1 ? Mth.clamp(0.75f + (powerScale - 1.0f) * 0.45f, 0.75f, 1.45f) : 1.0f;
+        // Subtle energy buzz only — keep the Hold-V charging stance rock-steady (zero arm flailing)
+        float chargeBoost = animMode == 1 ? Mth.clamp(0.45f + (powerScale - 1.0f) * 0.30f, 0.45f, 0.90f) : 0.70f;
         if (AnimeAnimationCatalog.BLACK_FLASH.equals(branchId) && isMainHand
-                && (animMode == 1 || (vfxPhase >= 0.30f && vfxPhase <= 0.60f))) {
-            return 0.0080f * chargeBoost;
+                && (animMode == 1 || (vfxPhase >= 0.35f && vfxPhase <= 0.58f))) {
+            return 0.0018f * chargeBoost;
         }
         if (AnimeAnimationCatalog.CHIDORI_RAIKIRI.equals(branchId) && isMainHand
-                && (animMode == 1 || (vfxPhase >= 0.25f && vfxPhase <= 0.72f))) {
-            return 0.0095f * chargeBoost;
+                && (animMode == 1 || (vfxPhase >= 0.30f && vfxPhase <= 0.68f))) {
+            return 0.0022f * chargeBoost;
         }
         if ((AnimeAnimationCatalog.CONQUEROR_WRATH.equals(branchId)
                 || AnimeAnimationCatalog.SOVEREIGN_ASTRAL_AVATAR.equals(branchId)
                 || AnimeAnimationCatalog.RASENSHURIKEN_SPIRAL.equals(branchId)
                 || AnimeAnimationCatalog.HOLLOW_COLLAPSE.equals(branchId)
                 || AnimeAnimationCatalog.EQUINOX_FURY_LOTUS.equals(branchId))
-                && (animMode == 1 || (vfxPhase >= 0.35f && vfxPhase <= 0.65f))) {
-            return 0.0060f * chargeBoost;
+                && (animMode == 1 || (vfxPhase >= 0.38f && vfxPhase <= 0.62f))) {
+            return 0.0012f * chargeBoost;
         }
         return 0.0f;
     }

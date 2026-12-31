@@ -33,6 +33,28 @@ public final class ClientAnimeAnimState {
     /** Safety timeout for a charge-hold animation if a release/cancel packet is ever dropped (10s). */
     private static final float CHARGE_HOLD_SAFETY_MAX_TICKS = 200.0f;
 
+    /**
+     * Returns the calm, coiled charge-hold tick for {@code branchId}, strictly before any
+     * {@code SNAP_STRIKE} swing/punch transition so holding {@code V} holds one rock-steady
+     * charging stance with zero arm flailing or back-and-forth oscillation.
+     */
+    public static float chargeHoldTick(String branchId, int durationTicks, int climaxTick) {
+        float t = switch (branchId != null ? branchId : "") {
+            case AnimeAnimationCatalog.BLACK_FLASH -> 0.40f;
+            case AnimeAnimationCatalog.HEAVENLY_FLASH -> 0.34f;
+            case AnimeAnimationCatalog.HOLLOW_COLLAPSE -> 0.50f;
+            case AnimeAnimationCatalog.GETSUGA_ECLIPSE -> 0.42f;
+            case AnimeAnimationCatalog.RASENSHURIKEN_SPIRAL -> 0.48f;
+            case AnimeAnimationCatalog.CHIDORI_RAIKIRI -> 0.44f;
+            case AnimeAnimationCatalog.SOLAR_JUDGMENT -> 0.18f;
+            case AnimeAnimationCatalog.CONQUEROR_WRATH -> 0.44f;
+            case AnimeAnimationCatalog.EQUINOX_FURY_LOTUS -> 0.48f;
+            default -> 0.38f;
+        };
+        float maxSafe = Math.max(1.0f, climaxTick - 2.0f);
+        return Math.max(0.5f, Math.min(maxSafe, durationTicks * t));
+    }
+
     public record ActiveAnim(
             int entityId,
             String branchId,
@@ -52,14 +74,13 @@ public final class ClientAnimeAnimState {
         public float elapsedTicks(long currentGameTime, float partialTick) {
             float rawElapsed = Math.max(0.0f, (float) (currentGameTime - startGameTime) + partialTick);
             if (animMode == S2CAnimeAnimPacket.MODE_CHARGE_HOLD) {
-                float holdCap = Math.max(1.0f, climaxTick - 0.5f);
-                if (rawElapsed <= holdCap) {
-                    return rawElapsed;
-                }
-                // Hold & gently pulse right below climax until MODE_CLIMAX_RELEASE or MODE_CANCEL arrives
-                float overflow = rawElapsed - holdCap;
-                float pulse = (float) (0.5 - 0.5 * Math.cos(overflow * 0.42));
-                return Math.max(0.5f, holdCap - 1.35f * pulse);
+                float holdCap = chargeHoldTick(branchId, durationTicks, climaxTick);
+                // Smoothly ease into the coiled stance, then hold completely steady until release/cancel
+                return Math.min(rawElapsed, holdCap);
+            }
+            if (AnimeAnimationCatalog.BLACK_FLASH.equals(branchId)) {
+                // Keep Black Flash punch & follow-through ultra-snappy
+                return Math.min((float) durationTicks, rawElapsed * 1.40f);
             }
             return rawElapsed;
         }
@@ -75,6 +96,9 @@ public final class ClientAnimeAnimState {
             float rawElapsed = Math.max(0.0f, (float) (currentGameTime - startGameTime) + partialTick);
             if (animMode == S2CAnimeAnimPacket.MODE_CHARGE_HOLD) {
                 return rawElapsed >= CHARGE_HOLD_SAFETY_MAX_TICKS;
+            }
+            if (AnimeAnimationCatalog.BLACK_FLASH.equals(branchId)) {
+                return rawElapsed * 1.40f >= (float) Math.max(1, durationTicks);
             }
             return rawElapsed >= (float) Math.max(1, durationTicks);
         }

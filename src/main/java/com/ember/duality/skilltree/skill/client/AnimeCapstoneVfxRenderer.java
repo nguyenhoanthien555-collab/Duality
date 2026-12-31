@@ -157,19 +157,19 @@ public final class AnimeCapstoneVfxRenderer {
 
         switch (fx.branchId()) {
             case "black_flash" -> {
-                if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX && t < 0.74f) {
-                    float scale = 1.0f - t / 0.74f;
-                    int bolts = Math.min(16, 8 + (int) ((pScale - 1.0f) * 6.0f));
+                if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX && t < 0.72f) {
+                    float scale = 1.0f - t / 0.72f;
+                    int bolts = 10;
                     for (int i = 0; i < bolts; i++) {
                         float az = i * (Mth.TWO_PI / bolts) + 0.35f;
-                        float el = ((i % 3) - 1) * 0.45f;
-                        float len = (1.5f + easeOut(t) * 3.1f) * pScale;
+                        float el = ((i % 3) - 1) * 0.48f;
+                        float len = (1.6f + easeOut(t) * 2.8f) * (0.85f + 0.15f * pScale);
                         emitJaggedBolt(mat, vc, ox, oy, oz,
                                 ox + Mth.cos(az) * Mth.cos(el) * len,
                                 oy + Mth.sin(el) * len,
                                 oz + Mth.sin(az) * Mth.cos(el) * len,
-                                5, 0.052f * scale * (0.85f + 0.15f * pScale), 0.32f,
-                                i * 19 + (int) (age * 0.5f),
+                                5, 0.026f * scale, 0.28f,
+                                i * 19 + (int) (age * 0.8f),
                                 OBS_R, OBS_G, OBS_B, 1.0f);
                     }
                 }
@@ -197,51 +197,57 @@ public final class AnimeCapstoneVfxRenderer {
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
-                    float size = (1.0f - t * 0.16f) * (1.0f + (pScale - 1.0f) * 0.58f);
-                    // Solid obsidian inner razor core + blazing blood-crimson edge
-                    emitVerticalCrescent(mat, vc, px, py, pz, yaw, 2.70f * size, 0.42f * size, 144.0f,
-                            0.24f, OBS_R, OBS_G, OBS_B, 1.0f);
-                    emitVerticalCrescent(mat, vc, px, py, pz, yaw, 2.98f * size, 0.24f * size, 148.0f,
-                            0.24f, CRIM_R, CRIM_G, CRIM_B, 1.0f);
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
+                    // Unmistakable Kuroi Getsuga crescent: SHARPEST convex cutting edge leading FORWARD (+fx) into enemies!
+                    emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
+                            6.20f * size, 0.72f * size, 1.30f * size, 2.25f * size, 0.90f * size, 0.34f,
+                            0.0f, OBS_R, OBS_G, OBS_B, 1.0f);
                 }
             }
             case "senbonzakura_bloom" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    float fadeIn = Math.min(1.0f, age / 8.0f);
+                    float fadeIn = Math.min(1.0f, age / 7.0f);
                     float fadeOut = Math.min(1.0f, (fx.durationTicks() - age) / 14.0f);
                     float env = fadeIn * fadeOut;
                     if (env <= 0.04f) return;
-                    // Scatter outward gracefully when closing / toggling off
                     float scatter = 1.0f + (1.0f - fadeOut) * 0.72f;
-                    float rad = fx.radius() * (0.45f + 0.55f * fadeIn) * scatter;
+                    float rad = fx.radius() * (0.48f + 0.52f * fadeIn) * scatter;
 
-                    // 3 interlocking sinusoidal silk ribbons of gleaming silver-white & rose-pink 3D blade-petals
-                    int petalsPerRibbon = 18;
-                    for (int ribbon = 0; ribbon < 3; ribbon++) {
-                        float speed = (ribbon == 1 ? -0.15f : 0.17f + ribbon * 0.03f);
-                        float phaseOff = ribbon * (Mth.TWO_PI / 3.0f);
+                    // Brief ethereal dark-silver phantom blade silhouettes rising at opening (Senbonzakura Kageyoshi!)
+                    if (age < 12.0f) {
+                        float swordFade = 1.0f - age / 12.0f;
+                        emitOrbitalSwords(mat, vc, ox, oy + 2.2f * fadeIn, oz, 10, rad * 0.92f, 0.0f,
+                                3.8f * swordFade, 0.22f, 0.07f, SILVER_R, SILVER_G, SILVER_B, swordFade);
+                    }
+
+                    // 4 dense counter-flowing river torrents of 3D shimmering rose-pink & silver-steel sakura petals!
+                    int ribbons = 4;
+                    int petalsPerRibbon = 34;
+                    for (int ribbon = 0; ribbon < ribbons; ribbon++) {
+                        float speed = ((ribbon & 1) == 1 ? -0.18f : 0.21f) + ribbon * 0.018f;
+                        float phaseOff = ribbon * (Mth.TWO_PI / ribbons);
                         for (int i = 0; i < petalsPerRibbon; i++) {
                             float frac = i / (float) petalsPerRibbon;
                             float ang = age * speed + frac * Mth.TWO_PI + phaseOff;
-                            float radialWave = 0.70f + 0.28f * Mth.sin(ang * 2.0f + ribbon * 1.4f);
+                            float radialWave = 0.62f + 0.34f * Mth.sin(ang * 2.0f + ribbon * 1.55f);
                             float ringR = rad * radialWave;
-                            float yWave = 1.65f + Mth.sin(ang * 3.0f + age * 0.14f + ribbon * 2.1f) * 1.35f
-                                    + (ribbon - 1) * 0.42f;
+                            float yWave = 1.55f + Mth.sin(ang * 3.0f + age * 0.16f + ribbon * 1.9f) * 1.45f
+                                    + (ribbon - 1.5f) * 0.36f;
                             float px = ox + Mth.cos(ang) * ringR;
                             float py = oy + yWave;
                             float pz = oz + Mth.sin(ang) * ringR;
 
-                            float dirSign = ribbon == 1 ? -1.0f : 1.0f;
+                            float dirSign = (ribbon & 1) == 1 ? -1.0f : 1.0f;
                             float dx = -Mth.sin(ang) * dirSign;
                             float dz = Mth.cos(ang) * dirSign;
-                            float dy = Mth.cos(ang * 3.0f + age * 0.14f + ribbon * 2.1f) * 0.36f;
+                            float dy = Mth.cos(ang * 3.0f + age * 0.16f + ribbon * 1.9f) * 0.42f;
 
-                            boolean silver = ((i + ribbon) % 3 == 0);
+                            int cPick = (i + ribbon) % 3;
+                            float pr = cPick == 0 ? SILVER_R : (cPick == 1 ? PINK_R : 1.00f);
+                            float pg = cPick == 0 ? SILVER_G : (cPick == 1 ? PINK_G : 0.40f);
+                            float pb = cPick == 0 ? SILVER_B : (cPick == 1 ? PINK_B : 0.68f);
                             emitSakuraBladePetal(mat, vc, px, py, pz, dx, dy, dz,
-                                    0.34f * env, 0.115f * env,
-                                    silver ? SILVER_R : PINK_R,
-                                    silver ? SILVER_G : PINK_G,
-                                    silver ? SILVER_B : PINK_B, 1.0f);
+                                    0.32f * env, 0.105f * env, pr, pg, pb, 1.0f);
                         }
                     }
                 }
@@ -251,12 +257,13 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.55f;
-                    float spin = age * 0.96f;
-                    emitOctaSphere(mat, vc, px, py, pz, 0.36f * size, WHITE_R, WHITE_G, WHITE_B, 1.0f);
+                    float size = 1.0f + (pScale - 1.0f) * 0.36f;
+                    float spin = age * 1.05f;
+                    // Smooth bright cyan-white Rasengan core + 4 curved multi-segment Fūma-shuriken airfoil blades!
+                    emitOctaSphere(mat, vc, px, py, pz, 0.46f * size, WHITE_R, WHITE_G, WHITE_B, 1.0f);
                     for (int i = 0; i < 4; i++) {
                         float a = spin + i * Mth.HALF_PI;
-                        emitShurikenBlade(mat, vc, px, py, pz, a, 1.75f * size, 0.38f * size,
+                        emitCurvedShurikenBlade(mat, vc, px, py, pz, a, 2.25f * size, 0.34f * size,
                                 CYAN_R, CYAN_G, CYAN_B, 1.0f);
                     }
                 }
@@ -272,11 +279,9 @@ public final class AnimeCapstoneVfxRenderer {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
                     float env = Math.min(1.0f, age / 10.0f) * Math.min(1.0f, (fx.durationTicks() - age) / 16.0f);
                     if (env <= 0.04f) return;
-                    // 12 solid 3D jade-gold flying swords orbiting the mandala
-                    emitOrbitalSwords(mat, vc, ox, oy + 2.85f, oz, 12, fx.radius() * 0.86f, age * 0.055f,
-                            2.20f, 0.092f, 0.036f, JADE_R, JADE_G, JADE_B, 1.0f);
-                    emitOrbitalSwords(mat, vc, ox, oy + 2.95f, oz, 12, fx.radius() * 0.86f, age * 0.055f,
-                            0.65f, 0.14f, 0.048f, GOLD_R, GOLD_G, GOLD_B, 1.0f);
+                    // 12 sleek Xianxia flying swords orbiting gracefully with curved jade-gold crossguards!
+                    emitXianxiaFlyingSwords(mat, vc, ox, oy + 2.95f, oz, 12, fx.radius() * 0.82f, age * 0.055f,
+                            2.85f, 0.125f, 0.048f, JADE_R, JADE_G, JADE_B, GOLD_R, GOLD_G, GOLD_B, env);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK) {
                     float headT = Math.min(1.0f, easeOut(Math.min(1.0f, t * 1.45f)));
                     float hx = Mth.lerp(headT, ox, ex);
@@ -285,7 +290,7 @@ public final class AnimeCapstoneVfxRenderer {
                     float dx = ex - ox, dy = ey - oy, dz = ez - oz;
                     float len = Math.max(0.05f, Mth.sqrt(dx * dx + dy * dy + dz * dz));
                     emitDiamondSword(mat, vc, hx, hy, hz, dx / len, dy / len, dz / len,
-                            2.45f * (0.9f + 0.1f * pScale), 0.10f, 0.040f, JADE_R, JADE_G, JADE_B, 1.0f);
+                            2.95f * (0.9f + 0.1f * pScale), 0.12f, 0.044f, WHITE_R, 0.98f, 0.92f, 1.0f);
                 }
             }
             case "equinox_fury_lotus" -> {
@@ -339,22 +344,17 @@ public final class AnimeCapstoneVfxRenderer {
         switch (fx.branchId()) {
             case "black_flash" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    // Twisted 3D pitch-black fractured spatial diamond tear!
+                    // Ultra-sharp pitch-black spatial crack X/star ONLY (zero goofy giant black diamond polygon!)
                     float expand = easeOut(t);
-                    float tearR = (0.62f + expand * 1.65f) * pScale * (1.0f - t * 0.32f);
-                    emitTwistedDiamondTear(mat, vc, ox, oy, oz, tearR, age * 0.32f,
-                            OBS_R, OBS_G, OBS_B, fade * 0.92f);
-                    emitThinFlatRing(mat, vc, ox, oy - 0.75f, oz, (0.75f + expand * 4.2f) * pScale,
-                            0.38f * (1.0f - t * 0.45f), 32, OBS_R, OBS_G, OBS_B, fade * 0.76f);
-                    // 10 radiating obsidian spatial fracture cracks
-                    for (int i = 0; i < 10; i++) {
-                        float a = i * (Mth.TWO_PI / 10.0f) + 0.18f;
-                        float rLen = (1.7f + expand * 3.8f) * pScale;
-                        emitJaggedBolt(mat, vc, ox, oy - 0.85f, oz,
-                                ox + Mth.cos(a) * rLen, oy - 0.85f, oz + Mth.sin(a) * rLen,
-                                5, 0.092f * (1.0f - t * 0.48f), 0.26f, i * 31,
-                                OBS_R, OBS_G, OBS_B, fade * 0.84f);
-                    }
+                    float s = (0.85f + 0.15f * pScale);
+                    float xLen = (1.45f + expand * 2.55f) * s;
+                    float xW = 0.068f * (1.0f - t * 0.60f);
+                    emitRibbonSegment(mat, vc, ox - xLen * 0.72f, oy - xLen * 0.56f, oz - xLen * 0.25f,
+                            ox + xLen * 0.72f, oy + xLen * 0.56f, oz + xLen * 0.25f,
+                            xW, xW * 0.20f, OBS_R, OBS_G, OBS_B, fade * 0.96f, fade * 0.25f);
+                    emitRibbonSegment(mat, vc, ox - xLen * 0.72f, oy + xLen * 0.56f, oz + xLen * 0.25f,
+                            ox + xLen * 0.72f, oy - xLen * 0.56f, oz - xLen * 0.25f,
+                            xW, xW * 0.20f, OBS_R, OBS_G, OBS_B, fade * 0.96f, fade * 0.25f);
                 }
             }
             case "heavenly_flash" -> {
@@ -379,14 +379,14 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.55f;
-                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.08f;
-                    // Pitch-black void core of colossal Hollow Purple sphere
-                    emitOctaSphere(mat, vc, px, py, pz, 1.48f * size * pulse, 0.05f, 0.01f, 0.10f, 0.92f);
+                    float size = 1.0f + (pScale - 1.0f) * 0.40f;
+                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.06f;
+                    // Deep dark ultraviolet-black singularity core (ZERO washed-out pink onion sphere!)
+                    emitOctaSphere(mat, vc, px, py, pz, 1.38f * size * pulse, 0.04f, 0.00f, 0.10f, 0.96f);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    float r = (0.90f + easeOut(t) * fx.radius() * 0.68f) * (0.85f + 0.15f * pScale);
-                    emitOctaSphere(mat, vc, ox, oy, oz, r * (1.0f - t * 0.5f),
-                            0.05f, 0.01f, 0.10f, fade * 0.86f);
+                    float r = (0.85f + easeOut(t) * fx.radius() * 0.56f) * (0.85f + 0.15f * pScale);
+                    emitOctaSphere(mat, vc, ox, oy, oz, r * (1.0f - t * 0.55f),
+                            0.04f, 0.00f, 0.10f, fade * 0.90f);
                 }
             }
             case "getsuga_eclipse" -> {
@@ -395,9 +395,11 @@ public final class AnimeCapstoneVfxRenderer {
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
-                    float size = (1.0f - t * 0.14f) * (1.0f + (pScale - 1.0f) * 0.58f);
-                    emitVerticalCrescent(mat, vc, px, py, pz, yaw, 3.15f * size, 1.02f * size, 152.0f,
-                            0.24f, OBS_R, OBS_G, OBS_B, fade * 0.90f);
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
+                    // Pitch-black reiatsu shadow feather trailing strictly BEHIND (-fx) the razor forward blade!
+                    emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
+                            6.50f * size, 0.78f * size, 1.65f * size, 2.25f * size, 1.55f * size, 0.34f,
+                            -0.28f, OBS_R, OBS_G, OBS_B, fade * 0.65f);
                 }
             }
             case "solar_judgment" -> {
@@ -414,33 +416,23 @@ public final class AnimeCapstoneVfxRenderer {
             case "conqueror_wrath" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
                     float expand = easeOut(t);
-                    float r = (1.2f + expand * fx.radius()) * (0.88f + 0.12f * pScale);
-                    // Rippling concentric obsidian ground pressure waves
-                    emitThinFlatRing(mat, vc, ox, oy + 0.10f, oz, r, 0.62f * (1.0f - t * 0.4f), 36,
+                    float s = 0.88f + 0.12f * pScale;
+                    float r = (1.2f + expand * fx.radius()) * s;
+                    // Single crisp obsidian ground shockwave ring
+                    emitThinFlatRing(mat, vc, ox, oy + 0.10f, oz, r, 0.42f * (1.0f - t * 0.45f), 36,
                             OBS_R, OBS_G, OBS_B, fade * 0.86f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.12f, oz, r * 0.62f, 0.42f * (1.0f - t * 0.4f), 28,
-                            OBS_R, OBS_G, OBS_B, fade * 0.78f);
 
                     // Sky-splitting thick pitch-black Haki lightning pillars!
-                    int pillars = Math.min(7, 4 + (int) ((pScale - 1.0f) * 3.0f));
+                    int pillars = 5;
                     for (int p = 0; p < pillars; p++) {
                         float pa = p * (Mth.TWO_PI / pillars) + 0.35f;
-                        float dist = (p == 0) ? 0.0f : (1.8f + p * 0.65f) * pScale;
+                        float dist = (p == 0) ? 0.0f : (2.1f + p * 0.72f) * s;
                         float px = ox + Mth.cos(pa) * dist;
                         float pz = oz + Mth.sin(pa) * dist;
-                        float skyH = (9.5f + (p % 2) * 3.0f) * pScale;
+                        float skyH = (9.5f + (p % 2) * 2.8f) * s;
                         emitJaggedBolt(mat, vc, px, oy + 0.1f, pz, px, oy + skyH, pz,
-                                7, 0.24f * (1.0f - t * 0.42f) * (0.85f + 0.15f * pScale), 0.68f,
+                                7, 0.19f * (1.0f - t * 0.42f), 0.58f,
                                 p * 43 + (int) (age * 0.4f), OBS_R, OBS_G, OBS_B, fade * 0.90f);
-                    }
-
-                    for (int i = 0; i < 12; i++) {
-                        float a = i * (Mth.TWO_PI / 12.0f) + 0.12f;
-                        float len = (1.6f + expand * fx.radius()) * (0.88f + 0.12f * pScale);
-                        emitJaggedBolt(mat, vc, ox, oy + 0.18f, oz,
-                                ox + Mth.cos(a) * len, oy + 0.25f + (i % 3) * 0.35f, oz + Mth.sin(a) * len,
-                                6, 0.105f * (1.0f - t * 0.4f), 0.40f, i * 23 + (int) (age * 0.4f),
-                                OBS_R, OBS_G, OBS_B, fade * 0.88f);
                     }
                 }
             }
@@ -486,71 +478,48 @@ public final class AnimeCapstoneVfxRenderer {
         switch (fx.branchId()) {
             case "black_flash" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    boolean empowered = pScale >= 1.35f;
+                    boolean empowered = pScale >= 1.75f;
                     float expand = easeOut(t);
+                    float s = 0.85f + 0.15f * pScale;
 
-                    // Dense multi-forked obsidian-core crimson lightning web!
-                    int bolts = Math.min(18, 10 + (int) ((pScale - 1.0f) * 6.0f));
-                    int seedBase = (int) (age * 0.6f);
+                    // Razor-sharp forked crimson-black lightning web (sleek high-contrast anime arcs!)
+                    int bolts = 12;
+                    int seedBase = (int) (age * 0.8f);
                     for (int i = 0; i < bolts; i++) {
                         float az = i * (Mth.TWO_PI / bolts) + 0.18f;
-                        float el = ((i % 4) - 1.5f) * 0.40f;
-                        float len = (1.7f + expand * 3.8f) * pScale;
+                        float el = ((i % 4) - 1.5f) * 0.42f;
+                        float len = (1.7f + expand * 3.1f) * s;
                         float bx = ox + Mth.cos(az) * Mth.cos(el) * len;
                         float by = oy + Mth.sin(el) * len;
                         float bz = oz + Mth.sin(az) * Mth.cos(el) * len;
                         emitJaggedBolt(mat, vc, ox, oy, oz, bx, by, bz,
-                                6, 0.072f * (1.0f - t * 0.52f), 0.36f, i * 19 + seedBase,
+                                6, 0.036f * (1.0f - t * 0.56f), 0.30f, i * 19 + seedBase,
                                 CRIM_R, CRIM_G, CRIM_B, fade * 0.96f);
 
-                        // Forked secondary branch splitting off at 55% length
                         if ((i & 1) == 0) {
                             float mx = Mth.lerp(0.55f, ox, bx);
                             float my = Mth.lerp(0.55f, oy, by);
                             float mz = Mth.lerp(0.55f, oz, bz);
                             float forkAz = az + ((i % 4 == 0) ? 0.58f : -0.58f);
-                            float forkLen = len * 0.48f;
+                            float forkLen = len * 0.45f;
                             emitJaggedBolt(mat, vc, mx, my, mz,
                                     mx + Mth.cos(forkAz) * forkLen,
                                     my + (hashSigned(i * 37) * 0.65f) * forkLen,
                                     mz + Mth.sin(forkAz) * forkLen,
-                                    4, 0.042f * (1.0f - t * 0.52f), 0.24f, i * 41 + seedBase,
-                                    empowered ? SCARLET_R : CRIM_R,
-                                    empowered ? SCARLET_G : CRIM_G,
-                                    empowered ? SCARLET_B : CRIM_B, fade * 0.90f);
+                                    4, 0.022f * (1.0f - t * 0.56f), 0.22f, i * 41 + seedBase,
+                                    SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.90f);
                         }
                     }
 
-                    // Double expanding compression shock-rings (ground + impact-normal)
-                    emitThinFlatRing(mat, vc, ox, oy - 0.75f, oz, (0.8f + expand * 4.6f) * pScale,
-                            0.16f * (1.0f - t * 0.48f), 36, CRIM_R, CRIM_G, CRIM_B, fade * 0.90f);
-                    emitThinFlatRing(mat, vc, ox, oy - 0.72f, oz, (0.5f + expand * 3.1f) * pScale,
-                            0.10f * (1.0f - t * 0.48f), 28, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.85f);
+                    // Single crisp oriented compression ring along punch direction
                     emitThinOrientedRing(mat, vc, ox, oy, oz,
                             (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
-                            (0.65f + expand * 3.0f) * pScale, 0.12f * (1.0f - t * 0.42f), 26, age * 0.22f,
+                            (0.55f + expand * 2.55f) * s, 0.068f * (1.0f - t * 0.50f), 28, age * 0.22f,
                             SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.92f);
 
-                    // Flying crimson-black ink ember ribbons whipping outward
-                    for (int e = 0; e < 12; e++) {
-                        float ea = e * (Mth.TWO_PI / 12.0f) + age * 0.08f;
-                        float elev = ((e % 5) - 2) * 0.28f;
-                        float rTail = (0.4f + expand * 2.4f) * pScale;
-                        float rHead = rTail + (0.75f + 0.45f * expand) * pScale;
-                        float ce = Mth.cos(elev);
-                        emitRibbonSegment(mat, vc,
-                                ox + Mth.cos(ea) * ce * rTail, oy + Mth.sin(elev) * rTail, oz + Mth.sin(ea) * ce * rTail,
-                                ox + Mth.cos(ea) * ce * rHead, oy + Mth.sin(elev) * rHead, oz + Mth.sin(ea) * ce * rHead,
-                                0.015f, 0.055f * (1.0f - t * 0.5f),
-                                (e % 3 == 0) ? WHITE_R : CRIM_R,
-                                (e % 3 == 0) ? WHITE_G : CRIM_G,
-                                (e % 3 == 0) ? WHITE_B : CRIM_B,
-                                0.0f, fade * 0.90f);
-                    }
-
-                    emitStarBurst(mat, vc, ox, oy, oz, 12, (1.1f + expand * 2.9f) * pScale, 0.070f, age * 0.14f,
+                    emitStarBurst(mat, vc, ox, oy, oz, 10, (1.0f + expand * 2.6f) * s, 0.036f, age * 0.14f,
                             empowered ? GOLD_R : WHITE_R, empowered ? GOLD_G : WHITE_G, empowered ? GOLD_B : WHITE_B,
-                            fade * 0.88f);
+                            fade * 0.94f);
                 }
             }
             case "heavenly_flash" -> {
@@ -596,57 +565,43 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.55f;
-                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.09f;
-                    float spin = age * 0.30f;
+                    float size = 1.0f + (pScale - 1.0f) * 0.40f;
+                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.06f;
+                    float spin = age * 0.34f;
 
-                    // Glowing violet-magenta plasma shell + 3 counter-rotating accretion rings
-                    emitOctaSphere(mat, vc, px, py, pz, 1.82f * size * pulse, VIO_R, VIO_G, VIO_B, 0.46f);
-                    emitOctaSphere(mat, vc, px, py, pz, 2.08f * size * pulse, MAG_R, MAG_G, MAG_B, 0.24f);
-                    emitThinOrientedRing(mat, vc, px, py, pz, 0.25f, 0.94f, 0.22f,
-                            2.50f * size * pulse, 0.16f * size, 30, spin, VIO_R, VIO_G, VIO_B, 0.90f);
+                    // Authentic Gojo Hollow Purple: dark void core framed by subtle UV corona + thin distortion rings + fierce lightning!
+                    emitOctaSphere(mat, vc, px, py, pz, 1.56f * size * pulse, 0.48f, 0.10f, 1.00f, 0.20f);
+                    emitThinOrientedRing(mat, vc, px, py, pz, 0.22f, 0.94f, 0.24f,
+                            2.18f * size * pulse, 0.075f * size, 36, spin, 0.62f, 0.18f, 1.00f, 0.90f);
                     emitThinOrientedRing(mat, vc, px, py, pz, -0.78f, 0.42f, 0.46f,
-                            2.82f * size * pulse, 0.14f * size, 30, -spin * 1.35f, MAG_R, MAG_G, MAG_B, 0.84f);
-                    emitThinOrientedRing(mat, vc, px, py, pz, 0.48f, -0.35f, 0.80f,
-                            2.18f * size * pulse, 0.10f * size, 26, spin * 1.65f, WHITE_R, WHITE_G, WHITE_B, 0.80f);
-
-                    // Trailing spatial ripple rings left behind along the flight vector!
-                    float fdx = ex - ox, fdy = ey - oy, fdz = ez - oz;
-                    for (int r = 1; r <= 3; r++) {
-                        float trailT = Math.max(0.0f, t - r * 0.08f);
-                        float rx = Mth.lerp(trailT, ox, ex);
-                        float ry = Mth.lerp(trailT, oy, ey);
-                        float rz = Mth.lerp(trailT, oz, ez);
-                        float rippleR = (1.65f + r * 0.52f) * size;
-                        emitThinOrientedRing(mat, vc, rx, ry, rz, fdx, fdy, fdz,
-                                rippleR, 0.085f * size, 24, spin * (r % 2 == 0 ? 1.0f : -1.0f),
-                                r == 2 ? MAG_R : VIO_R, r == 2 ? MAG_G : VIO_G, r == 2 ? MAG_B : VIO_B,
-                                0.62f / r);
-                    }
-
-                    // Inward-pulling gravity distortion streaks
-                    for (int i = 0; i < 8; i++) {
-                        float a = spin * 1.2f + i * (Mth.TWO_PI / 8.0f);
-                        float el = ((i % 3) - 1) * 0.55f;
-                        float ce = Mth.cos(el);
-                        float rOut = (3.4f - ((age * 0.35f + i * 0.4f) % 1.9f)) * size;
-                        float rIn = Math.max(1.2f * size, rOut - 1.20f * size);
-                        emitRibbonSegment(mat, vc,
-                                px + Mth.cos(a) * ce * rOut, py + Mth.sin(el) * rOut, pz + Mth.sin(a) * ce * rOut,
-                                px + Mth.cos(a) * ce * rIn, py + Mth.sin(el) * rIn, pz + Mth.sin(a) * ce * rIn,
-                                0.015f, 0.060f * size, WHITE_R, WHITE_G, WHITE_B, 0.15f, 0.88f);
+                            2.46f * size * pulse, 0.060f * size, 36, -spin * 1.35f, 0.92f, 0.28f, 1.00f, 0.82f);
+                    emitThinOrientedRing(mat, vc, px, py, pz, 0.64f, -0.35f, -0.68f,
+                            2.72f * size * pulse, 0.036f * size, 36, spin * 1.80f, 0.45f, 0.86f, 1.00f, 0.64f);
+                    // High-contrast jagged electric purple/white arcs snapping violently around the void
+                    int seedBase = (int) (age * 1.3f);
+                    for (int k = 0; k < 7; k++) {
+                        float a0 = spin * 1.5f + k * (Mth.TWO_PI / 7.0f);
+                        float a1 = a0 + 1.12f;
+                        float ar = 1.72f * size;
+                        emitJaggedBolt(mat, vc,
+                                px + Mth.cos(a0) * ar, py + Mth.sin(a0 * 2.0f) * 0.95f * size, pz + Mth.sin(a0) * ar,
+                                px + Mth.cos(a1) * ar, py + Mth.cos(a1 * 2.0f) * 0.95f * size, pz + Mth.sin(a1) * ar,
+                                5, 0.032f * size, 0.28f * size, k * 23 + seedBase,
+                                (k % 3 == 0) ? WHITE_R : (k % 3 == 1 ? VIO_R : MAG_R),
+                                (k % 3 == 0) ? 0.82f : (k % 3 == 1 ? 0.30f : 0.24f),
+                                1.0f, 0.92f);
                     }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
                     float expand = easeOut(t);
-                    float r = (1.0f + expand * fx.radius() * 1.18f) * (0.85f + 0.15f * pScale);
-                    emitThinFlatRing(mat, vc, ox, oy, oz, r, 0.24f * (1.0f - t * 0.5f), 38,
-                            VIO_R, VIO_G, VIO_B, fade * 0.94f);
-                    emitThinOrientedRing(mat, vc, ox, oy, oz, 0.6f, 0.6f, 0.5f, r * 0.92f, 0.16f, 28, age * 0.2f,
-                            MAG_R, MAG_G, MAG_B, fade * 0.88f);
-                    emitThinOrientedRing(mat, vc, ox, oy, oz, -0.5f, 0.7f, 0.5f, r * 0.78f, 0.12f, 24, -age * 0.25f,
-                            WHITE_R, WHITE_G, WHITE_B, fade * 0.88f);
-                    emitStarBurst(mat, vc, ox, oy, oz, 14, (1.4f + expand * fx.radius()) * (0.85f + 0.15f * pScale),
-                            0.090f, age * 0.12f, WHITE_R, WHITE_G, WHITE_B, fade * 0.92f);
+                    float r = (1.0f + expand * fx.radius() * 1.12f) * (0.85f + 0.15f * pScale);
+                    emitThinFlatRing(mat, vc, ox, oy, oz, r, 0.18f * (1.0f - t * 0.5f), 40,
+                            VIO_R, VIO_G, VIO_B, fade * 0.92f);
+                    emitThinOrientedRing(mat, vc, ox, oy, oz, 0.6f, 0.6f, 0.5f, r * 0.90f, 0.11f, 32, age * 0.22f,
+                            MAG_R, MAG_G, MAG_B, fade * 0.86f);
+                    emitThinOrientedRing(mat, vc, ox, oy, oz, -0.5f, 0.7f, 0.5f, r * 0.74f, 0.08f, 28, -age * 0.28f,
+                            WHITE_R, 0.86f, 1.0f, fade * 0.84f);
+                    emitStarBurst(mat, vc, ox, oy, oz, 12, (1.3f + expand * fx.radius() * 0.92f) * (0.85f + 0.15f * pScale),
+                            0.068f, age * 0.14f, VIO_R, 0.56f, 1.0f, fade * 0.90f);
                 }
             }
             case "getsuga_eclipse" -> {
@@ -655,72 +610,67 @@ public final class AnimeCapstoneVfxRenderer {
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
-                    // Scales MASSIVELY with fx.intensity()!
-                    float size = (1.0f - t * 0.12f) * (1.0f + (pScale - 1.0f) * 0.58f);
+                    float fxDir = Mth.cos(yaw), fzDir = Mth.sin(yaw);
+                    float bx = -fxDir, bz = -fzDir;
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
 
-                    emitVerticalCrescent(mat, vc, px, py, pz, yaw, 3.30f * size, 0.82f * size, 158.0f,
-                            0.24f, CRIM_R, CRIM_G, CRIM_B, fade * 0.94f);
-                    emitVerticalCrescent(mat, vc, px, py, pz, yaw, 3.38f * size, 0.18f * size, 150.0f,
-                            0.24f, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.98f);
+                    // Blazing crimson Kuroi Getsuga aura wrapping strictly behind the forward-leading razor edge
+                    emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
+                            6.70f * size, 0.80f * size, 1.85f * size, 2.34f * size, 1.15f * size, 0.34f,
+                            -0.08f, CRIM_R, CRIM_G, CRIM_B, fade * 0.94f);
+                    // Razor bright scarlet-white leading crescent edge slicing straight FORWARD (+fx) into enemies!
+                    emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
+                            6.55f * size, 0.74f * size, 0.30f * size, 2.38f * size, 0.36f * size, 0.34f,
+                            0.14f, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.98f);
+                    emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
+                            6.25f * size, 0.72f * size, 0.14f * size, 2.40f * size, 0.22f * size, 0.34f,
+                            0.20f, WHITE_R, 0.90f, 0.92f, fade * 0.95f);
 
-                    // Spiraling dark-crimson reiatsu wake ribbons + trailing slash sparks
-                    float bx = -Mth.cos(yaw), bz = -Mth.sin(yaw);
+                    // Crisp sweeping wind-reiatsu streaks trailing smoothly behind the curved crescent horns
                     float rx = -bz, rz = bx;
-                    emitHelixRibbon(mat, vc, px, py, pz, bx, 0.0f, bz,
-                            4.6f * size, 18, 0.95f * size, 1.4f, age * 0.55f, 0.10f * size,
-                            CRIM_R, CRIM_G, CRIM_B, fade * 0.82f);
-                    emitHelixRibbon(mat, vc, px, py, pz, bx, 0.0f, bz,
-                            4.2f * size, 16, 0.72f * size, 1.4f, age * 0.55f + Mth.PI, 0.065f * size,
-                            SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.76f);
-                    for (int i = -2; i <= 2; i++) {
-                        float yOff = i * 0.70f * size;
-                        float sOff = i * 0.44f * size;
-                        float len = (3.4f + (2 - Math.abs(i)) * 0.8f) * size;
-                        emitRibbonSegment(mat, vc,
-                                px + rx * sOff, py + yOff, pz + rz * sOff,
-                                px + rx * sOff + bx * len, py + yOff, pz + rz * sOff + bz * len,
-                                0.095f * size, 0.012f,
-                                (i == 0) ? SCARLET_R : CRIM_R,
-                                (i == 0) ? SCARLET_G : CRIM_G,
-                                (i == 0) ? SCARLET_B : CRIM_B,
-                                fade * 0.82f, 0.0f);
+                    float cosT = Mth.cos(0.34f), sinT = Mth.sin(0.34f);
+                    for (int i = -3; i <= 3; i++) {
+                        float u = i / 3.0f;
+                        float chord = u * 2.85f * size;
+                        float arch = 1.0f - u * u;
+                        float bulge = arch * 0.72f * size;
+                        float sx = px + rx * (chord * cosT - bulge * sinT) + fxDir * (arch * 2.15f * size);
+                        float sy = py + chord * sinT + bulge * cosT;
+                        float sz = pz + rz * (chord * cosT - bulge * sinT) + fzDir * (arch * 2.15f * size);
+                        float wLen = (1.10f + arch * 0.95f) * size;
+                        emitRibbonSegment(mat, vc, sx, sy, sz, sx + bx * wLen, sy, sz + bz * wLen,
+                                0.048f * size, 0.006f,
+                                (i == 0) ? WHITE_R : CRIM_R,
+                                (i == 0) ? 0.86f : CRIM_G,
+                                (i == 0) ? 0.88f : CRIM_B,
+                                fade * 0.78f, 0.0f);
                     }
                 }
             }
             case "senbonzakura_bloom" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    float fadeIn = Math.min(1.0f, age / 8.0f);
+                    float fadeIn = Math.min(1.0f, age / 7.0f);
                     float fadeOut = Math.min(1.0f, (fx.durationTicks() - age) / 14.0f);
                     float env = fadeIn * fadeOut;
                     if (env <= 0.03f) return;
                     float scatter = 1.0f + (1.0f - fadeOut) * 0.72f;
-                    float rad = fx.radius() * (0.45f + 0.55f * fadeIn) * scatter;
+                    float rad = fx.radius() * (0.48f + 0.52f * fadeIn) * scatter;
 
-                    emitThinFlatRing(mat, vc, ox, oy + 0.08f, oz, rad, 0.13f, 44, PINK_R, PINK_G, PINK_B, env * 0.72f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.10f, oz, rad * 0.62f, 0.060f, 32, SILVER_R, SILVER_G, SILVER_B, env * 0.52f);
-
-                    // 3 interlocking sinusoidal silk wind ribbons carrying the gleaming petals
-                    for (int k = 0; k < 3; k++) {
-                        float yaw = age * (k == 1 ? -0.18f : 0.20f + k * 0.03f) + k * (Mth.TWO_PI / 3.0f);
-                        float rBand = rad * (0.58f + k * 0.14f);
-                        emitRazorCrescent(mat, vc, ox, oy + 0.85f + k * 0.72f, oz,
-                                yaw, rBand, 0.26f, 138.0f, (k % 2 == 0 ? 0.18f : -0.18f),
-                                k == 1 ? SILVER_R : PINK_R,
-                                k == 1 ? SILVER_G : PINK_G,
-                                k == 1 ? SILVER_B : PINK_B,
-                                env * 0.62f);
+                    // Translucent flowing rose-pink silk motion-blur wind currents weaving behind the petal river!
+                    emitThinFlatRing(mat, vc, ox, oy + 0.08f, oz, rad, 0.11f, 48, PINK_R, PINK_G, PINK_B, env * 0.52f);
+                    for (int h = 0; h < 3; h++) {
+                        float dir = (h == 1) ? -0.18f : 0.21f;
+                        emitHelixRibbon(mat, vc, ox, oy + 0.35f + h * 0.35f, oz, 0.0f, 1.0f, 0.0f,
+                                2.4f, 24, rad * (0.76f + h * 0.09f), 1.35f,
+                                age * dir + h * (Mth.TWO_PI / 3.0f), 0.16f * env,
+                                h == 1 ? SILVER_R : PINK_R,
+                                h == 1 ? SILVER_G : PINK_G,
+                                h == 1 ? SILVER_B : PINK_B, env * 0.30f);
                     }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK) {
                     float expand = easeOut(t);
-                    for (int k = 0; k < 3; k++) {
-                        float yaw = age * 0.48f + k * (Mth.TWO_PI / 3.0f);
-                        emitRazorCrescent(mat, vc, ox, oy + 0.9f + k * 0.48f, oz,
-                                yaw, fx.radius() * (0.45f + 0.48f * expand), 0.30f, 136.0f, (k - 1) * 0.24f,
-                                k == 1 ? SILVER_R : PINK_R,
-                                k == 1 ? SILVER_G : PINK_G,
-                                k == 1 ? SILVER_B : PINK_B,
-                                fade * 0.88f);
-                    }
+                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, fx.radius() * (0.40f + 0.56f * expand),
+                            0.10f, 40, PINK_R, PINK_G, PINK_B, fade * 0.48f);
                 }
             }
             case "rasenshuriken_spiral" -> {
@@ -728,50 +678,51 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.55f;
-                    float spin = age * 0.96f;
-                    emitThinFlatRing(mat, vc, px, py, pz, 1.90f * size, 0.18f * size, 30, CYAN_R, CYAN_G, CYAN_B, 0.90f);
+                    float size = 1.0f + (pScale - 1.0f) * 0.36f;
+                    float spin = age * 1.05f;
+                    emitOctaSphere(mat, vc, px, py, pz, 0.68f * size, CYAN_R, CYAN_G, CYAN_B, 0.52f);
+                    emitThinFlatRing(mat, vc, px, py, pz, 2.38f * size, 0.14f * size, 36, CYAN_R, CYAN_G, CYAN_B, 0.88f);
                     for (int i = 0; i < 4; i++) {
                         float a = spin + i * Mth.HALF_PI;
-                        emitShurikenBlade(mat, vc, px, py, pz, a, 2.05f * size, 0.48f * size,
-                                WHITE_R, WHITE_G, WHITE_B, 0.85f);
+                        emitCurvedShurikenBlade(mat, vc, px, py, pz, a, 2.52f * size, 0.46f * size,
+                                WHITE_R, WHITE_G, WHITE_B, 0.86f);
                     }
-                    emitRibbonSegment(mat, vc, ox, oy, oz, px, py, pz, 0.03f, 0.22f * size,
-                            CYAN_R, CYAN_G, CYAN_B, 0.0f, 0.60f);
+                    emitRibbonSegment(mat, vc, ox, oy, oz, px, py, pz, 0.03f, 0.18f * size,
+                            CYAN_R, CYAN_G, CYAN_B, 0.0f, 0.48f);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    // Towering multi-ring swirling translucent white-cyan cellular wind dome laced with needle slash arcs!
+                    // Towering smooth translucent cellular-wind dome hemisphere + spinning rings + needle slashes!
                     float env = Math.min(1.0f, age / 5.0f) * Math.min(1.0f, (fx.durationTicks() - age) / 10.0f);
-                    float size = 0.85f + 0.15f * pScale;
-                    float r = fx.radius() * (0.35f + 0.65f * easeOut(Math.min(1.0f, age / 8.0f))) * size;
-                    float spin = age * 0.50f;
+                    float size = 0.88f + 0.12f * pScale;
+                    float r = fx.radius() * (0.38f + 0.62f * easeOut(Math.min(1.0f, age / 8.0f))) * size;
+                    float spin = age * 0.55f;
 
-                    emitOctaSphere(mat, vc, ox, oy + 2.2f, oz, r * 0.36f, WHITE_R, WHITE_G, WHITE_B, env * 0.58f);
-                    // Multi-tiered concentric swirling wind dome rings
+                    // Smooth compact translucent cyan-white core + banded swirling cyclone dome (NEVER blown-out white!)
+                    emitOctaSphere(mat, vc, ox, oy + 1.6f, oz, r * 0.14f, CYAN_R, CYAN_G, WHITE_B, env * 0.30f);
+                    emitWindDomeShell(mat, vc, ox, oy + 0.12f, oz, r * 0.88f, r * 0.68f, spin,
+                            CYAN_R, CYAN_G, CYAN_B, env * 0.17f);
+
                     for (int tier = 0; tier < 4; tier++) {
                         float tierFrac = tier / 3.0f;
-                        float tierY = oy + 0.15f + tierFrac * (4.6f * size);
-                        float tierR = r * Mth.sin(0.28f + tierFrac * 1.15f);
-                        emitThinFlatRing(mat, vc, ox, tierY, oz, tierR, 0.16f, 36,
+                        float tierY = oy + 0.18f + tierFrac * (4.4f * size);
+                        float tierR = r * Mth.sin(0.32f + tierFrac * 1.15f);
+                        emitThinFlatRing(mat, vc, ox, tierY, oz, tierR, 0.14f, 40,
                                 (tier & 1) == 0 ? CYAN_R : WHITE_R,
                                 (tier & 1) == 0 ? CYAN_G : WHITE_G,
-                                (tier & 1) == 0 ? CYAN_B : WHITE_B, env * 0.84f);
+                                (tier & 1) == 0 ? CYAN_B : WHITE_B, env * 0.86f);
                     }
-                    // 6 ascending helical cellular wind ribbons
-                    for (int h = 0; h < 6; h++) {
+                    for (int h = 0; h < 3; h++) {
                         emitHelixRibbon(mat, vc, ox, oy + 0.1f, oz, 0.0f, 1.0f, 0.0f,
-                                6.2f * size, 26, r * 0.84f, 2.0f, spin + h * (Mth.TWO_PI / 6.0f), 0.10f,
+                                5.8f * size, 24, r * 0.82f, 1.8f, spin + h * (Mth.TWO_PI / 3.0f), 0.085f,
                                 (h & 1) == 0 ? CYAN_R : WHITE_R,
                                 (h & 1) == 0 ? CYAN_G : WHITE_G,
-                                (h & 1) == 0 ? CYAN_B : WHITE_B,
-                                env * 0.88f);
+                                (h & 1) == 0 ? CYAN_B : WHITE_B, env * 0.84f);
                     }
-                    // Criss-crossing cellular needle slash arcs slicing across the dome interior
-                    for (int k = 0; k < 5; k++) {
-                        float dir = (k & 1) == 0 ? -1.35f : 1.20f;
-                        emitRazorCrescent(mat, vc, ox, oy + 0.65f + k * 0.95f * size, oz,
-                                spin * dir + k * 1.45f, r * (0.72f + (k % 2) * 0.18f),
-                                0.18f, 155.0f, (k - 2) * 0.18f,
-                                WHITE_R, WHITE_G, WHITE_B, env * 0.84f);
+                    for (int k = 0; k < 6; k++) {
+                        float dir = (k & 1) == 0 ? -1.45f : 1.25f;
+                        emitRazorCrescent(mat, vc, ox, oy + 0.55f + k * 0.82f * size, oz,
+                                spin * dir + k * 1.35f, r * (0.72f + (k % 2) * 0.16f),
+                                0.14f, 152.0f, (k - 2.5f) * 0.16f,
+                                WHITE_R, WHITE_G, WHITE_B, env * 0.82f);
                     }
                 }
             }
@@ -780,20 +731,20 @@ public final class AnimeCapstoneVfxRenderer {
                     float dx = ex - ox, dy = ey - oy, dz = ez - oz;
                     float len = Math.max(0.1f, Mth.sqrt(dx * dx + dy * dy + dz * dz));
                     int seedBase = (int) (age * 1.8f);
-                    // Searing forked lightning corridor along the lunge!
-                    emitJaggedBolt(mat, vc, ox, oy, oz, ex, ey, ez, 11, 0.14f * pScale * (1.0f - t * 0.48f), 0.40f,
+                    // Searing razor-sharp forked lightning corridor along the lunge!
+                    emitJaggedBolt(mat, vc, ox, oy, oz, ex, ey, ez, 11, 0.095f * (1.0f - t * 0.48f), 0.36f,
                             seedBase + 3, ELEC_R, ELEC_G, ELEC_B, fade * 0.98f);
-                    int branches = Math.min(14, 7 + (int) ((pScale - 1.0f) * 5.0f));
+                    int branches = 8;
                     for (int i = 0; i < branches; i++) {
                         float frac = 0.08f + (i / (float) branches) * 0.86f;
                         float bx = Mth.lerp(frac, ox, ex);
                         float by = Mth.lerp(frac, oy, ey);
                         float bz = Mth.lerp(frac, oz, ez);
                         float a = i * 1.92f + age * 0.40f;
-                        float blen = (1.35f + (i % 3) * 0.55f) * pScale;
+                        float blen = (1.15f + (i % 3) * 0.45f) * (0.85f + 0.15f * pScale);
                         emitJaggedBolt(mat, vc, bx, by, bz,
-                                bx + Mth.cos(a) * blen, by + ((i % 3) - 1) * 0.82f, bz + Mth.sin(a) * blen,
-                                5, 0.058f * (1.0f - t * 0.48f), 0.30f, i * 29 + seedBase,
+                                bx + Mth.cos(a) * blen, by + ((i % 3) - 1) * 0.72f, bz + Mth.sin(a) * blen,
+                                5, 0.040f * (1.0f - t * 0.48f), 0.26f, i * 29 + seedBase,
                                 (i % 3 == 0) ? WHITE_R : CYAN_R,
                                 (i % 3 == 0) ? WHITE_G : CYAN_G,
                                 (i % 3 == 0) ? WHITE_B : CYAN_B, fade * 0.92f);
@@ -818,20 +769,17 @@ public final class AnimeCapstoneVfxRenderer {
                     float r = fx.radius() * (0.60f + 0.40f * expand) * size;
                     float spin = age * 0.58f;
 
-                    // Swirling orange-gold-crimson fire-dragon ribbon coils
+                    // Swirling orange-gold-crimson katana slash arcs (NO bloated vertical helix cylinder!)
                     for (int k = 0; k < 3; k++) {
                         float yaw = spin + k * (Mth.TWO_PI / 3.0f);
-                        float tilt = (k - 1) * 0.18f;
-                        float yOff = oy + 0.85f + k * 0.22f;
-                        emitRazorCrescent(mat, vc, ox, yOff, oz, yaw, r, 0.56f, 156.0f, tilt,
+                        float tilt = (k - 1) * 0.22f;
+                        float yOff = oy + 0.85f + k * 0.26f;
+                        emitRazorCrescent(mat, vc, ox, yOff, oz, yaw, r, 0.34f, 152.0f, tilt,
                                 k == 0 ? GOLD_R : (k == 1 ? SOLAR_R : CRIM_R),
                                 k == 0 ? GOLD_G : (k == 1 ? SOLAR_G : CRIM_G),
                                 k == 0 ? GOLD_B : (k == 1 ? SOLAR_B : CRIM_B),
-                                fade * 0.92f);
+                                fade * 0.94f);
                     }
-                    emitHelixRibbon(mat, vc, ox, oy + 0.2f, oz, 0.0f, 1.0f, 0.0f,
-                            3.6f * size, 22, r * 0.78f, 1.6f, spin, 0.13f,
-                            SOLAR_R, SOLAR_G, SOLAR_B, fade * 0.84f);
 
                     // Crisp translucent cyan-white Vergil dimensional glass-shatter slash planes hanging in air!
                     for (int s = 0; s < 6; s++) {
@@ -869,40 +817,24 @@ public final class AnimeCapstoneVfxRenderer {
                     float size = 0.88f + 0.12f * pScale;
                     float r = (1.2f + expand * fx.radius()) * size;
 
-                    // Rippling concentric obsidian-crimson ground pressure waves (3 staggered rings)
-                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, r, 0.28f * (1.0f - t * 0.48f), 40,
+                    // Single crisp crimson-rimmed ground shockwave ring
+                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, r, 0.22f * (1.0f - t * 0.48f), 40,
                             CRIM_R, CRIM_G, CRIM_B, fade * 0.94f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.28f, oz, r * 0.72f, 0.18f * (1.0f - t * 0.48f), 32,
-                            SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.88f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.42f, oz, r * 0.45f, 0.12f * (1.0f - t * 0.48f), 24,
-                            MAG_R, MAG_G, MAG_B, fade * 0.82f);
 
                     // Sky-splitting crimson-rimmed Haki lightning pillars!
-                    int pillars = Math.min(7, 4 + (int) ((pScale - 1.0f) * 3.0f));
+                    int pillars = 5;
                     for (int p = 0; p < pillars; p++) {
                         float pa = p * (Mth.TWO_PI / pillars) + 0.35f;
-                        float dist = (p == 0) ? 0.0f : (1.8f + p * 0.65f) * pScale;
+                        float dist = (p == 0) ? 0.0f : (2.1f + p * 0.72f) * size;
                         float px = ox + Mth.cos(pa) * dist;
                         float pz = oz + Mth.sin(pa) * dist;
-                        float skyH = (9.5f + (p % 2) * 3.0f) * pScale;
+                        float skyH = (9.5f + (p % 2) * 2.8f) * size;
                         emitJaggedBolt(mat, vc, px, oy + 0.1f, pz, px, oy + skyH, pz,
-                                7, 0.18f * (1.0f - t * 0.42f) * size, 0.72f,
+                                7, 0.14f * (1.0f - t * 0.42f), 0.60f,
                                 p * 43 + (int) (age * 0.4f),
                                 (p % 2 == 0) ? CRIM_R : SCARLET_R,
                                 (p % 2 == 0) ? CRIM_G : SCARLET_G,
                                 (p % 2 == 0) ? CRIM_B : SCARLET_B, fade * 0.96f);
-                    }
-
-                    // 12 obsidian-crimson Conqueror Haki lightning arcs radiating across the ground
-                    for (int i = 0; i < 12; i++) {
-                        float a = i * (Mth.TWO_PI / 12.0f) + 0.12f;
-                        float len = (1.6f + expand * fx.radius() * 1.08f) * size;
-                        emitJaggedBolt(mat, vc, ox, oy + 0.20f, oz,
-                                ox + Mth.cos(a) * len, oy + 0.30f + (i % 3) * 0.40f, oz + Mth.sin(a) * len,
-                                6, 0.080f * (1.0f - t * 0.45f), 0.42f, i * 23 + (int) (age * 0.4f),
-                                (i % 3 == 0) ? MAG_R : CRIM_R,
-                                (i % 3 == 0) ? MAG_G : CRIM_G,
-                                (i % 3 == 0) ? MAG_B : CRIM_B, fade * 0.96f);
                     }
                 }
             }
@@ -911,65 +843,85 @@ public final class AnimeCapstoneVfxRenderer {
                     float env = Math.min(1.0f, age / 10.0f) * Math.min(1.0f, (fx.durationTicks() - age) / 16.0f);
                     if (env <= 0.03f) return;
                     float rad = fx.radius();
-                    float spin = age * 0.032f;
+                    float spin = age * 0.030f;
 
-                    // Glowing 12-petal geometric jade lotus mandala etched flat on the ground!
-                    emitThinFlatRing(mat, vc, ox, oy + 0.09f, oz, rad, 0.17f, 48, JADE_R, JADE_G, JADE_B, env * 0.90f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.10f, oz, rad * 0.78f, 0.065f, 36, GOLD_R, GOLD_G, GOLD_B, env * 0.74f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.11f, oz, rad * 0.44f, 0.085f, 32, CYAN_R, CYAN_G, CYAN_B, env * 0.78f);
+                    // Authentic Xianxia Cyan Lotus Sword Formation: glowing 3D blooming lotus + Daoist octagonal seal!
+                    emitThinFlatRing(mat, vc, ox, oy + 0.09f, oz, rad, 0.16f, 56, JADE_R, JADE_G, JADE_B, env * 0.88f);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.10f, oz, rad * 0.90f, 0.045f, 48, CYAN_R, CYAN_G, CYAN_B, env * 0.72f);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.11f, oz, rad * 0.62f, 0.070f, 40, GOLD_R, GOLD_G, GOLD_B, env * 0.78f);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.12f, oz, rad * 0.34f, 0.065f, 32, WHITE_R, 0.98f, 0.90f, env * 0.74f);
 
-                    for (int p = 0; p < 12; p++) {
-                        float a = spin + p * (Mth.TWO_PI / 12.0f);
-                        float c = Mth.cos(a), s = Mth.sin(a);
-                        float cL = Mth.cos(a - 0.21f), sL = Mth.sin(a - 0.21f);
-                        float cR = Mth.cos(a + 0.21f), sR = Mth.sin(a + 0.21f);
-                        float tipR = rad * 1.03f;
-                        float midR = rad * 0.62f;
-                        float baseR = rad * 0.44f;
-                        emitRibbonSegment(mat, vc,
-                                ox + cL * midR, oy + 0.12f, oz + sL * midR,
-                                ox + c * tipR, oy + 0.14f, oz + s * tipR,
-                                0.048f, 0.022f, JADE_R, JADE_G, JADE_B, env * 0.78f, env * 0.94f);
-                        emitRibbonSegment(mat, vc,
-                                ox + cR * midR, oy + 0.12f, oz + sR * midR,
-                                ox + c * tipR, oy + 0.14f, oz + s * tipR,
-                                0.048f, 0.022f, JADE_R, JADE_G, JADE_B, env * 0.78f, env * 0.94f);
-                        emitRibbonSegment(mat, vc,
-                                ox + c * baseR, oy + 0.11f, oz + s * baseR,
-                                ox + cL * midR, oy + 0.12f, oz + sL * midR,
-                                0.032f, 0.038f, GOLD_R, GOLD_G, GOLD_B, env * 0.68f, env * 0.78f);
+                    // Inscribed rotating Daoist star octagon (two counter-rotated golden squares)
+                    for (int sq = 0; sq < 2; sq++) {
+                        float baseA = (sq == 0 ? spin : -spin) + sq * (Mth.PI * 0.25f);
+                        float sr = rad * 0.62f;
+                        for (int e = 0; e < 4; e++) {
+                            float a0 = baseA + e * Mth.HALF_PI;
+                            float a1 = baseA + (e + 1) * Mth.HALF_PI;
+                            emitRibbonSegment(mat, vc,
+                                    ox + Mth.cos(a0) * sr, oy + 0.13f, oz + Mth.sin(a0) * sr,
+                                    ox + Mth.cos(a1) * sr, oy + 0.13f, oz + Mth.sin(a1) * sr,
+                                    0.042f, 0.042f, GOLD_R, GOLD_G, GOLD_B, env * 0.66f, env * 0.66f);
+                        }
                     }
-                    // Luminous jade-gold halo around the 12 orbiting swords
-                    emitOrbitalSwords(mat, vc, ox, oy + 2.85f, oz, 12, rad * 0.86f, age * 0.055f,
-                            2.22f, 0.088f, 0.036f, JADE_R, JADE_G, JADE_B, env * 0.92f);
+
+                    // 24 outer Daoist seal rune ticks orbiting the rim
+                    for (int rIdx = 0; rIdx < 24; rIdx++) {
+                        float ra = -spin * 0.8f + rIdx * (Mth.TWO_PI / 24.0f);
+                        float c = Mth.cos(ra), s = Mth.sin(ra);
+                        emitRibbonSegment(mat, vc,
+                                ox + c * (rad * 0.91f), oy + 0.12f, oz + s * (rad * 0.91f),
+                                ox + c * (rad * 1.00f), oy + 0.14f, oz + s * (rad * 1.00f),
+                                0.032f, 0.018f, (rIdx & 1) == 0 ? GOLD_R : CYAN_R,
+                                (rIdx & 1) == 0 ? GOLD_G : CYAN_G,
+                                (rIdx & 1) == 0 ? GOLD_B : CYAN_B, env * 0.72f, env * 0.86f);
+                    }
+
+                    // Sculpted 3D blooming Azure-Jade Lotus rising gracefully around the center!
+                    emitBloomingLotus3D(mat, vc, ox, oy + 0.14f, oz, rad * 0.36f, age, env * 0.88f,
+                            JADE_R, JADE_G, JADE_B, CYAN_R, CYAN_G, CYAN_B, GOLD_R, GOLD_G, GOLD_B);
+
+                    // Luminous trailing qi ribbons spiraling smoothly behind all 12 orbiting flying swords!
+                    float swordSpin = age * 0.055f;
+                    for (int i = 0; i < 12; i++) {
+                        float ang = swordSpin + i * (Mth.TWO_PI / 12.0f);
+                        float prevAng = ang - 0.36f;
+                        float orbR = rad * 0.82f;
+                        float sy = oy + 2.95f + Mth.sin(ang * 2.0f + swordSpin * 2.0f) * 0.42f;
+                        float py = oy + 2.95f + Mth.sin(prevAng * 2.0f + swordSpin * 2.0f) * 0.42f;
+                        emitRibbonSegment(mat, vc,
+                                ox + Mth.cos(prevAng) * orbR, py, oz + Mth.sin(prevAng) * orbR,
+                                ox + Mth.cos(ang) * orbR, sy, oz + Mth.sin(ang) * orbR,
+                                0.008f, 0.088f, CYAN_R, CYAN_G, CYAN_B, 0.0f, env * 0.80f);
+                    }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK) {
                     float headT = Math.min(1.0f, easeOut(Math.min(1.0f, t * 1.45f)));
-                    float tailT = Math.max(0.0f, headT - 0.60f);
+                    float tailT = Math.max(0.0f, headT - 0.65f);
                     float hx = Mth.lerp(headT, ox, ex), hy = Mth.lerp(headT, oy, ey), hz = Mth.lerp(headT, oz, ez);
                     float tx = Mth.lerp(tailT, ox, ex), ty = Mth.lerp(tailT, oy, ey), tz = Mth.lerp(tailT, oz, ez);
-                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.015f, 0.11f,
-                            JADE_R, JADE_G, JADE_B, 0.0f, fade * 0.92f);
-                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.008f, 0.055f,
-                            GOLD_R, GOLD_G, GOLD_B, 0.0f, fade * 0.88f);
-                    emitStarBurst(mat, vc, ex, ey, ez, 6, 0.45f + easeOut(t) * 1.35f, 0.045f, age * 0.2f,
-                            WHITE_R, WHITE_G, WHITE_B, fade * 0.90f);
+                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.015f, 0.14f,
+                            JADE_R, JADE_G, JADE_B, 0.0f, fade * 0.94f);
+                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.008f, 0.068f,
+                            CYAN_R, CYAN_G, CYAN_B, 0.0f, fade * 0.90f);
+                    emitStarBurst(mat, vc, ex, ey, ez, 8, 0.50f + easeOut(t) * 1.55f, 0.048f, age * 0.22f,
+                            WHITE_R, 0.98f, 0.92f, fade * 0.92f);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    // Colossal descending sky-sword plunge!
+                    // Colossal Heaven-Cleaving Jade-White Sky-Sword plunge + blooming lotus shockwave!
                     float slam = Math.min(1.0f, t * 2.4f);
-                    float wScale = 0.88f + 0.18f * pScale;
-                    float tipY = Mth.lerp(slam, oy + 15.0f, oy + 0.2f);
-                    float w = 0.82f * wScale * (1.0f - t * 0.20f);
+                    float wScale = 0.90f + 0.18f * pScale;
+                    float tipY = Mth.lerp(slam, oy + 16.0f, oy + 0.2f);
+                    float w = 0.96f * wScale * (1.0f - t * 0.20f);
                     emitDiamondSword(mat, vc, ox, tipY, oz, 0.0f, -1.0f, 0.0f,
-                            12.5f * wScale, w, w * 0.36f, JADE_R, JADE_G, JADE_B, fade * 0.94f);
+                            13.5f * wScale, w, w * 0.34f, JADE_R, JADE_G, JADE_B, fade * 0.90f);
                     emitDiamondSword(mat, vc, ox, tipY, oz, 0.0f, -1.0f, 0.0f,
-                            12.0f * wScale, w * 0.46f, w * 0.20f, WHITE_R, WHITE_G, WHITE_B, fade * 0.98f);
-                    float ringR = (1.0f + easeOut(t) * fx.radius() * 1.30f) * wScale;
-                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, ringR, 0.24f * (1.0f - t * 0.5f), 44,
+                            13.0f * wScale, w * 0.48f, w * 0.20f, WHITE_R, 0.99f, 0.94f, fade * 0.96f);
+                    float ringR = (1.1f + easeOut(t) * fx.radius() * 1.32f) * wScale;
+                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, ringR, 0.24f * (1.0f - t * 0.5f), 48,
                             JADE_R, JADE_G, JADE_B, fade * 0.94f);
-                    emitThinFlatRing(mat, vc, ox, oy + 0.24f, oz, ringR * 0.72f, 0.14f, 34,
+                    emitThinFlatRing(mat, vc, ox, oy + 0.24f, oz, ringR * 0.72f, 0.14f, 40,
                             GOLD_R, GOLD_G, GOLD_B, fade * 0.88f);
-                    emitStarBurst(mat, vc, ox, oy + 0.55f, oz, 14, (1.8f + easeOut(t) * 5.2f) * wScale, 0.090f, age * 0.1f,
-                            WHITE_R, WHITE_G, WHITE_B, fade * 0.92f);
+                    emitBloomingLotus3D(mat, vc, ox, oy + 0.18f, oz, ringR * 0.46f, age * 1.5f, fade * 0.82f,
+                            JADE_R, JADE_G, JADE_B, CYAN_R, CYAN_G, CYAN_B, GOLD_R, GOLD_G, GOLD_B);
                 }
             }
             case "equinox_fury_lotus" -> {
@@ -1008,17 +960,16 @@ public final class AnimeCapstoneVfxRenderer {
                     emitThinFlatRing(mat, vc, ox, oy + 1.10f, oz, r * 0.68f, 0.16f * (1.0f - t * 0.48f), 32,
                             GOLD_R, GOLD_G, GOLD_B, fade * 0.88f);
 
-                    // 6 rising helical flame serpents spiraling skyward around the lotus blast
+                    // 3 sleek rising flame ribbons spiraling skyward around the lotus blast
                     float spin = age * 0.24f;
-                    for (int h = 0; h < 6; h++) {
-                        int mod = h % 3;
-                        float hr = mod == 0 ? FLAME_EM_R : (mod == 1 ? GOLD_R : MAG_R);
-                        float hg = mod == 0 ? FLAME_EM_G : (mod == 1 ? GOLD_G : CRIM_G);
-                        float hb = mod == 0 ? FLAME_EM_B : (mod == 1 ? GOLD_B : VIO_B);
+                    for (int h = 0; h < 3; h++) {
+                        float hr = h == 0 ? FLAME_EM_R : (h == 1 ? GOLD_R : MAG_R);
+                        float hg = h == 0 ? FLAME_EM_G : (h == 1 ? GOLD_G : CRIM_G);
+                        float hb = h == 0 ? FLAME_EM_B : (h == 1 ? GOLD_B : VIO_B);
                         emitHelixRibbon(mat, vc, ox, oy + 0.15f, oz, 0.0f, 1.0f, 0.0f,
-                                (6.8f * expand + 1.2f) * size, 24, r * 0.62f, 1.75f,
-                                spin + h * (Mth.TWO_PI / 6.0f), 0.16f * (1.0f - t * 0.35f),
-                                hr, hg, hb, fade * 0.90f);
+                                (6.2f * expand + 1.1f) * size, 22, r * 0.60f, 1.55f,
+                                spin + h * (Mth.TWO_PI / 3.0f), 0.11f * (1.0f - t * 0.35f),
+                                hr, hg, hb, fade * 0.88f);
                     }
 
                     // 12 blooming alternating Emerald-Gold & Violet-Crimson lotus petal arcs
@@ -1158,37 +1109,36 @@ public final class AnimeCapstoneVfxRenderer {
 
             if (now < aura.sovereignAvatarExpireTick) {
                 float rem = Math.min(1.0f, (aura.sovereignAvatarExpireTick - time) / 20.0f);
+                boolean isLocalFirstPerson = mc.player != null
+                        && mc.player.getId() == ent.getId()
+                        && mc.options.getCameraType().isFirstPerson();
                 float yawRad = Mth.lerp(partial, ent.yRotO, ent.getYRot()) * Mth.DEG_TO_RAD;
-                // Forward vector in MC: (-sin, 0, cos) -> back offset is (+sin, 0, -cos)
-                float backX = Mth.sin(yawRad);
-                float backZ = -Mth.cos(yawRad);
-                float haloX = cx + backX * 0.58f;
-                float haloY = cy + ent.getBbHeight() * 0.72f + Mth.sin(time * 0.10f) * 0.05f;
-                float haloZ = cz + backZ * 0.58f;
 
-                // Translucent rotating golden celestial meridian halo hovering behind player's back!
-                emitThinOrientedRing(mat, vc, haloX, haloY, haloZ, backX, 0.0f, backZ,
-                        1.15f, 0.080f, 32, time * 0.06f, GOLD_R, GOLD_G, GOLD_B, 0.76f * rem);
-                emitThinOrientedRing(mat, vc, haloX, haloY, haloZ, backX, 0.0f, backZ,
-                        0.76f, 0.050f, 24, -time * 0.09f, WHITE_R, WHITE_G, GOLD_B, 0.70f * rem);
+                // Authentic Xianxia Golden Dharma Bell Shield (Jin Zhong Zhao) wrapping the player!
+                emitGoldenBellShield(mat, vc, cx, cy, cz, yawRad, time, rem, isLocalFirstPerson);
 
-                // 8 golden celestial meridian spokes on the back halo
-                float rightX = -backZ, rightZ = backX;
-                for (int i = 0; i < 8; i++) {
-                    float a = time * 0.06f + i * (Mth.TWO_PI / 8.0f);
-                    float ca = Mth.cos(a), sa = Mth.sin(a);
-                    float inner = 0.74f, outer = 1.38f;
-                    emitRibbonSegment(mat, vc,
-                            haloX + rightX * (ca * inner), haloY + sa * inner, haloZ + rightZ * (ca * inner),
-                            haloX + rightX * (ca * outer), haloY + sa * outer, haloZ + rightZ * (ca * outer),
-                            0.042f, 0.008f, GOLD_R, GOLD_G, GOLD_B, 0.72f * rem, 0.18f * rem);
+                if (!isLocalFirstPerson) {
+                    // Majestic rotating golden celestial meridian halo hovering cleanly behind back (3rd-person!)
+                    float backX = Mth.sin(yawRad);
+                    float backZ = -Mth.cos(yawRad);
+                    float haloX = cx + backX * 0.68f;
+                    float haloY = cy + ent.getBbHeight() * 0.76f + Mth.sin(time * 0.09f) * 0.05f;
+                    float haloZ = cz + backZ * 0.68f;
+
+                    emitThinOrientedRing(mat, vc, haloX, haloY, haloZ, backX, 0.0f, backZ,
+                            1.18f, 0.072f, 36, time * 0.05f, GOLD_R, GOLD_G, GOLD_B, 0.78f * rem);
+                    emitThinOrientedRing(mat, vc, haloX, haloY, haloZ, backX, 0.0f, backZ,
+                            0.80f, 0.044f, 28, -time * 0.08f, WHITE_R, WHITE_G, GOLD_B, 0.72f * rem);
+                    float rightX = -backZ, rightZ = backX;
+                    for (int i = 0; i < 8; i++) {
+                        float a = time * 0.05f + i * (Mth.TWO_PI / 8.0f);
+                        float ca = Mth.cos(a), sa = Mth.sin(a);
+                        emitRibbonSegment(mat, vc,
+                                haloX + rightX * (ca * 0.78f), haloY + sa * 0.78f, haloZ + rightZ * (ca * 0.78f),
+                                haloX + rightX * (ca * 1.42f), haloY + sa * 1.42f, haloZ + rightZ * (ca * 1.42f),
+                                0.038f, 0.006f, GOLD_R, GOLD_G, GOLD_B, 0.70f * rem, 0.14f * rem);
+                    }
                 }
-
-                // Floating rune rings orbiting tilted around torso
-                emitThinOrientedRing(mat, vc, cx, cy + 1.15f, cz, 0.34f, 0.88f, 0.34f,
-                        1.26f, 0.052f, 28, time * 0.08f, GOLD_R, GOLD_G, GOLD_B, 0.66f * rem);
-                emitThinOrientedRing(mat, vc, cx, cy + 1.15f, cz, -0.38f, 0.85f, -0.36f,
-                        1.40f, 0.040f, 28, -time * 0.07f, SOLAR_R, SOLAR_G, SOLAR_B, 0.56f * rem);
             }
         }
     }
@@ -1253,23 +1203,160 @@ public final class AnimeCapstoneVfxRenderer {
         }
     }
 
+    /** Smooth multi-segment UV sphere (zero pointy Minecraft octahedron diamonds!). */
     private static void emitOctaSphere(Matrix4f mat, VertexConsumer vc,
                                        float cx, float cy, float cz, float radius,
                                        float r, float g, float b, float a) {
         if (a <= 0.015f || radius <= 0.02f) return;
-        float tx = cx, ty = cy + radius, tz = cz;
-        float bx = cx, by = cy - radius, bz = cz;
-        float ex = cx + radius, wx = cx - radius;
-        float sz = cz + radius, nz = cz - radius;
+        int latSegs = 9;
+        int lonSegs = 16;
+        for (int lat = 0; lat < latSegs; lat++) {
+            float p0 = (lat / (float) latSegs) * Mth.PI - Mth.HALF_PI;
+            float p1 = ((lat + 1) / (float) latSegs) * Mth.PI - Mth.HALF_PI;
+            float y0 = cy + Mth.sin(p0) * radius, r0 = Mth.cos(p0) * radius;
+            float y1 = cy + Mth.sin(p1) * radius, r1 = Mth.cos(p1) * radius;
+            float s0 = 0.78f + 0.22f * Mth.sin(p0 + Mth.HALF_PI);
+            float s1 = 0.78f + 0.22f * Mth.sin(p1 + Mth.HALF_PI);
+            for (int lon = 0; lon < lonSegs; lon++) {
+                float t0 = (lon / (float) lonSegs) * Mth.TWO_PI;
+                float t1 = ((lon + 1) / (float) lonSegs) * Mth.TWO_PI;
+                float c0 = Mth.cos(t0), sn0 = Mth.sin(t0);
+                float c1 = Mth.cos(t1), sn1 = Mth.sin(t1);
+                vc.vertex(mat, cx + c0 * r0, y0, cz + sn0 * r0).color(r * s0, g * s0, b * s0, a).endVertex();
+                vc.vertex(mat, cx + c1 * r0, y0, cz + sn1 * r0).color(r * s0, g * s0, b * s0, a).endVertex();
+                vc.vertex(mat, cx + c1 * r1, y1, cz + sn1 * r1).color(r * s1, g * s1, b * s1, a).endVertex();
+                vc.vertex(mat, cx + c0 * r1, y1, cz + sn0 * r1).color(r * s1, g * s1, b * s1, a).endVertex();
+            }
+        }
+    }
 
-        quad(mat, vc, tx, ty, tz, ex, cy, cz, cx, cy, sz, tx, ty, tz, r, g, b, a);
-        quad(mat, vc, tx, ty, tz, cx, cy, sz, wx, cy, cz, tx, ty, tz, r, g, b, a * 0.90f);
-        quad(mat, vc, tx, ty, tz, wx, cy, cz, cx, cy, nz, tx, ty, tz, r, g, b, a * 0.85f);
-        quad(mat, vc, tx, ty, tz, cx, cy, nz, ex, cy, cz, tx, ty, tz, r, g, b, a * 0.95f);
-        quad(mat, vc, bx, by, bz, cx, cy, sz, ex, cy, cz, bx, by, bz, r, g, b, a * 0.85f);
-        quad(mat, vc, bx, by, bz, wx, cy, cz, cx, cy, sz, bx, by, bz, r, g, b, a * 0.80f);
-        quad(mat, vc, bx, by, bz, cx, cy, nz, wx, cy, cz, bx, by, bz, r, g, b, a * 0.78f);
-        quad(mat, vc, bx, by, bz, ex, cy, cz, cx, cy, nz, bx, by, bz, r, g, b, a * 0.88f);
+    /**
+     * Emits an unmistakable curved Kuroi Getsuga crescent moon-fang wave that bows BOTH in the
+     * viewer-facing diagonal plane (true crescent belly + tapered razor horns from 1st-person!)
+     * AND forward along the flight path (aerodynamic curved blade from side and 3rd-person!).
+     */
+    private static void emitGetsugaCrescentWave(Matrix4f mat, VertexConsumer vc,
+                                                float cx, float cy, float cz,
+                                                float aimYaw, float spanWidth, float arcBulge,
+                                                float maxBand, float bowDepth, float trailDepth,
+                                                float tiltRad, float fwdOffset,
+                                                float r, float g, float b, float a) {
+        if (a <= 0.015f) return;
+        float fx = Mth.cos(aimYaw), fz = Mth.sin(aimYaw);
+        float rx = -fz, rz = fx;
+        float cosT = Mth.cos(tiltRad), sinT = Mth.sin(tiltRad);
+        // Screen-facing tangent (along slash diagonal) & perpendicular normal (crescent belly curve)
+        float ox = cx + fx * fwdOffset, oy = cy - arcBulge * 0.48f, oz = cz + fz * fwdOffset;
+        int segs = 28;
+        for (int i = 0; i < segs; i++) {
+            float u0 = (i / (float) segs) * 2.0f - 1.0f;
+            float u1 = ((i + 1) / (float) segs) * 2.0f - 1.0f;
+
+            float s0 = spanWidth * 0.5f * u0;
+            float s1 = spanWidth * 0.5f * u1;
+
+            float arch0 = 1.0f - u0 * u0;
+            float arch1 = 1.0f - u1 * u1;
+
+            float outN0 = arcBulge * arch0;
+            float outN1 = arcBulge * arch1;
+            float thick0 = maxBand * (float) Math.pow(Math.max(0.0f, arch0), 0.72);
+            float thick1 = maxBand * (float) Math.pow(Math.max(0.0f, arch1), 0.72);
+            float inN0 = outN0 - thick0;
+            float inN1 = outN1 - thick1;
+
+            float bow0 = bowDepth * arch0;
+            float bow1 = bowDepth * arch1;
+            float depth0 = trailDepth * (0.28f + 0.72f * arch0);
+            float depth1 = trailDepth * (0.28f + 0.72f * arch1);
+
+            // Outer razor convex edge of the moon-fang
+            float o0x = ox + rx * (s0 * cosT - outN0 * sinT) + fx * bow0;
+            float o0y = oy + (s0 * sinT + outN0 * cosT);
+            float o0z = oz + rz * (s0 * cosT - outN0 * sinT) + fz * bow0;
+
+            float o1x = ox + rx * (s1 * cosT - outN1 * sinT) + fx * bow1;
+            float o1y = oy + (s1 * sinT + outN1 * cosT);
+            float o1z = oz + rz * (s1 * cosT - outN1 * sinT) + fz * bow1;
+
+            // Inner concave edge of the moon-fang (fat center belly, needle-sharp pointed tips)
+            float i0x = ox + rx * (s0 * cosT - inN0 * sinT) + fx * (bow0 - depth0 * 0.25f);
+            float i0y = oy + (s0 * sinT + inN0 * cosT);
+            float i0z = oz + rz * (s0 * cosT - inN0 * sinT) + fz * (bow0 - depth0 * 0.25f);
+
+            float i1x = ox + rx * (s1 * cosT - inN1 * sinT) + fx * (bow1 - depth1 * 0.25f);
+            float i1y = oy + (s1 * sinT + inN1 * cosT);
+            float i1z = oz + rz * (s1 * cosT - inN1 * sinT) + fz * (bow1 - depth1 * 0.25f);
+
+            float ea0 = a * (0.30f + 0.70f * (1.0f - Math.abs(u0) * 0.65f));
+            float ea1 = a * (0.30f + 0.70f * (1.0f - Math.abs(u1) * 0.65f));
+
+            // 1) Bold viewer-facing curved crescent moon silhouette (front & back readable!)
+            vc.vertex(mat, i0x, i0y, i0z).color(r, g, b, ea0 * 0.52f).endVertex();
+            vc.vertex(mat, o0x, o0y, o0z).color(r, g, b, ea0).endVertex();
+            vc.vertex(mat, o1x, o1y, o1z).color(r, g, b, ea1).endVertex();
+            vc.vertex(mat, i1x, i1y, i1z).color(r, g, b, ea1 * 0.52f).endVertex();
+
+            // 2) Sweeping 3D aerodynamic wake ribbon behind the outer ridge (side/3P volume!)
+            vc.vertex(mat, o0x - fx * depth0, o0y, o0z - fz * depth0).color(r, g, b, ea0 * 0.14f).endVertex();
+            vc.vertex(mat, o0x, o0y, o0z).color(r, g, b, ea0).endVertex();
+            vc.vertex(mat, o1x, o1y, o1z).color(r, g, b, ea1).endVertex();
+            vc.vertex(mat, o1x - fx * depth1, o1y, o1z - fz * depth1).color(r, g, b, ea1 * 0.14f).endVertex();
+        }
+    }
+
+    /** Multi-segment curved airfoil wind blade for Naruto's Rasenshuriken. */
+    private static void emitCurvedShurikenBlade(Matrix4f mat, VertexConsumer vc,
+                                                float cx, float cy, float cz,
+                                                float baseAngle, float length, float maxWidth,
+                                                float r, float g, float b, float a) {
+        if (a <= 0.015f) return;
+        int segs = 8;
+        float px = cx + Mth.cos(baseAngle) * 0.34f;
+        float pz = cz + Mth.sin(baseAngle) * 0.34f;
+        for (int s = 1; s <= segs; s++) {
+            float uPrev = (s - 1) / (float) segs;
+            float u = s / (float) segs;
+            float ang = baseAngle + u * u * 1.18f;
+            float rad = Mth.lerp(u, 0.34f, length);
+            float nx = cx + Mth.cos(ang) * rad;
+            float nz = cz + Mth.sin(ang) * rad;
+            float w0 = maxWidth * (float) Math.sin(0.28f + uPrev * 2.5f);
+            float w1 = maxWidth * (float) Math.sin(0.28f + u * 2.5f) * (1.0f - u * 0.55f);
+            emitRibbonSegment(mat, vc, px, cy, pz, nx, cy, nz, w0, w1, r, g, b,
+                    a * (1.0f - uPrev * 0.35f), a * (1.0f - u * 0.65f));
+            px = nx;
+            pz = nz;
+        }
+    }
+
+    /** Smooth translucent cellular-wind dome hemisphere for Rasenshuriken detonation. */
+    private static void emitWindDomeShell(Matrix4f mat, VertexConsumer vc,
+                                          float cx, float cy, float cz,
+                                          float radius, float height, float spin,
+                                          float r, float g, float b, float a) {
+        if (a <= 0.015f || radius <= 0.1f) return;
+        int latSegs = 7;
+        int lonSegs = 18;
+        for (int lat = 0; lat < latSegs; lat++) {
+            float p0 = (lat / (float) latSegs) * Mth.HALF_PI;
+            float p1 = ((lat + 1) / (float) latSegs) * Mth.HALF_PI;
+            float y0 = cy + Mth.sin(p0) * height, r0 = Mth.cos(p0) * radius;
+            float y1 = cy + Mth.sin(p1) * height, r1 = Mth.cos(p1) * radius;
+            float a0 = a * (0.45f + 0.55f * (1.0f - lat / (float) latSegs));
+            float a1 = a * (0.45f + 0.55f * (1.0f - (lat + 1) / (float) latSegs));
+            for (int lon = 0; lon < lonSegs; lon++) {
+                float t0 = spin + (lon / (float) lonSegs) * Mth.TWO_PI;
+                float t1 = spin + ((lon + 1) / (float) lonSegs) * Mth.TWO_PI;
+                float stripe = 0.22f + 0.78f * Mth.sin(t0 * 5.0f + p0 * 6.0f) * Mth.sin(t0 * 5.0f + p0 * 6.0f);
+                float c0 = Mth.cos(t0), sn0 = Mth.sin(t0);
+                float c1 = Mth.cos(t1), sn1 = Mth.sin(t1);
+                vc.vertex(mat, cx + c0 * r0, y0, cz + sn0 * r0).color(r, g, b, a0 * stripe).endVertex();
+                vc.vertex(mat, cx + c1 * r0, y0, cz + sn1 * r0).color(r, g, b, a0 * stripe).endVertex();
+                vc.vertex(mat, cx + c1 * r1, y1, cz + sn1 * r1).color(r, g, b, a1 * stripe).endVertex();
+                vc.vertex(mat, cx + c0 * r1, y1, cz + sn0 * r1).color(r, g, b, a1 * stripe).endVertex();
+            }
+        }
     }
 
     private static void emitVerticalCrescent(Matrix4f mat, VertexConsumer vc,
@@ -1287,8 +1374,8 @@ public final class AnimeCapstoneVfxRenderer {
         for (int i = 0; i < segs; i++) {
             float f0 = (float) i / segs, f1 = (float) (i + 1) / segs;
             float u0 = f0 * 2.0f - 1.0f, u1 = f1 * 2.0f - 1.0f;
-            float w0 = maxBand * (float) Math.pow(Math.max(0.0f, 1.0f - u0 * u0), 1.55);
-            float w1 = maxBand * (float) Math.pow(Math.max(0.0f, 1.0f - u1 * u1), 1.55);
+            float w0 = maxBand * (float) Math.pow(Math.max(0.0f, 1.0f - u0 * u0), 1.12);
+            float w1 = maxBand * (float) Math.pow(Math.max(0.0f, 1.0f - u1 * u1), 1.12);
 
             float a0 = start + f0 * arc, a1 = start + f1 * arc;
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
@@ -1352,6 +1439,148 @@ public final class AnimeCapstoneVfxRenderer {
                 cx - fx * halfLen, cy - fy * halfLen, cz - fz * halfLen,
                 cx - ux * halfW, cy - uy * halfW, cz - uz * halfW,
                 r, g, b, a);
+    }
+
+    /** Sculpted low-profile 3D Xianxia Blooming Cyan-Jade Lotus hugging the ground (never pokes 1P camera!). */
+    private static void emitBloomingLotus3D(Matrix4f mat, VertexConsumer vc,
+                                            float cx, float cy, float cz,
+                                            float radius, float age, float alpha,
+                                            float outR, float outG, float outB,
+                                            float inR, float inG, float inB,
+                                            float tipR, float tipG, float tipB) {
+        if (alpha <= 0.02f || radius <= 0.15f) return;
+        float breathe = 1.0f + 0.04f * Mth.sin(age * 0.12f);
+        float spin = age * 0.022f;
+        // Outer tier: 12 wide graceful emerald-jade lotus petals flaring softly along the ground
+        for (int i = 0; i < 12; i++) {
+            float a = spin + i * (Mth.TWO_PI / 12.0f);
+            float c = Mth.cos(a), s = Mth.sin(a);
+            float px = -s, pz = c;
+            float baseR = radius * 0.28f;
+            float midR = radius * 0.78f * breathe;
+            float endR = radius * 1.18f * breathe;
+            float halfW = radius * 0.20f;
+            float midY = cy + 0.14f;
+            float tipY = cy + 0.34f;
+            float bx = cx + c * baseR, bz = cz + s * baseR;
+            float mLx = cx + c * midR - px * halfW, mLz = cz + s * midR - pz * halfW;
+            float mRx = cx + c * midR + px * halfW, mRz = cz + s * midR + pz * halfW;
+            float tx = cx + c * endR, tz = cz + s * endR;
+            vc.vertex(mat, bx, cy, bz).color(outR, outG, outB, alpha * 0.30f).endVertex();
+            vc.vertex(mat, mLx, midY, mLz).color(outR, outG, outB, alpha * 0.42f).endVertex();
+            vc.vertex(mat, tx, tipY, tz).color(tipR, tipG, tipB, alpha * 0.54f).endVertex();
+            vc.vertex(mat, mRx, midY, mRz).color(outR, outG, outB, alpha * 0.42f).endVertex();
+            // Crisp glowing petal outline ridges
+            emitRibbonSegment(mat, vc, mLx, midY, mLz, tx, tipY, tz, 0.028f, 0.016f, tipR, tipG, tipB, alpha * 0.62f, alpha * 0.80f);
+            emitRibbonSegment(mat, vc, mRx, midY, mRz, tx, tipY, tz, 0.028f, 0.016f, tipR, tipG, tipB, alpha * 0.62f, alpha * 0.80f);
+        }
+        // Inner tier: 8 low glowing cyan-white petals (capped at ~0.58m so 1P view stays wide open!)
+        for (int i = 0; i < 8; i++) {
+            float a = -spin * 1.2f + i * (Mth.TWO_PI / 8.0f) + 0.20f;
+            float c = Mth.cos(a), s = Mth.sin(a);
+            float px = -s, pz = c;
+            float baseR = radius * 0.18f;
+            float midR = radius * 0.52f * breathe;
+            float endR = radius * 0.78f * breathe;
+            float halfW = radius * 0.15f;
+            float midY = cy + 0.24f;
+            float tipY = cy + 0.54f;
+            float bx = cx + c * baseR, bz = cz + s * baseR;
+            float mLx = cx + c * midR - px * halfW, mLz = cz + s * midR - pz * halfW;
+            float mRx = cx + c * midR + px * halfW, mRz = cz + s * midR + pz * halfW;
+            float tx = cx + c * endR, tz = cz + s * endR;
+            vc.vertex(mat, bx, cy + 0.03f, bz).color(inR, inG, inB, alpha * 0.34f).endVertex();
+            vc.vertex(mat, mLx, midY, mLz).color(inR, inG, inB, alpha * 0.46f).endVertex();
+            vc.vertex(mat, tx, tipY, tz).color(WHITE_R, 0.99f, 0.94f, alpha * 0.60f).endVertex();
+            vc.vertex(mat, mRx, midY, mRz).color(inR, inG, inB, alpha * 0.46f).endVertex();
+            emitRibbonSegment(mat, vc, mLx, midY, mLz, tx, tipY, tz, 0.024f, 0.014f, inR, inG, inB, alpha * 0.68f, alpha * 0.85f);
+            emitRibbonSegment(mat, vc, mRx, midY, mRz, tx, tipY, tz, 0.024f, 0.014f, inR, inG, inB, alpha * 0.68f, alpha * 0.85f);
+        }
+    }
+
+    /** Sleek orbiting Xianxia flying swords angled inward with golden crossguards & glowing blades. */
+    private static void emitXianxiaFlyingSwords(Matrix4f mat, VertexConsumer vc,
+                                                float cx, float cy, float cz,
+                                                int count, float radius, float spin,
+                                                float len, float halfW, float halfThick,
+                                                float bladeR, float bladeG, float bladeB,
+                                                float guardR, float guardG, float guardB, float a) {
+        for (int i = 0; i < count; i++) {
+            float ang = spin + i * (Mth.TWO_PI / count);
+            float sx = cx + Mth.cos(ang) * radius;
+            float sy = cy + Mth.sin(ang * 2.0f + spin * 2.0f) * 0.42f;
+            float sz = cz + Mth.sin(ang) * radius;
+            // Tangent-forward + slightly angled inward/downward for ferocious Xianxia formation posture
+            float fx = -Mth.sin(ang) * 0.68f - Mth.cos(ang) * 0.42f;
+            float fy = -0.60f;
+            float fz = Mth.cos(ang) * 0.68f - Mth.sin(ang) * 0.42f;
+            float fl = Mth.sqrt(fx * fx + fy * fy + fz * fz);
+            fx /= fl; fy /= fl; fz /= fl;
+            emitDiamondSword(mat, vc, sx, sy, sz, fx, fy, fz, len, halfW, halfThick, bladeR, bladeG, bladeB, a);
+            emitDiamondSword(mat, vc, sx, sy, sz, fx, fy, fz, len * 0.30f, halfW * 1.48f, halfThick * 1.25f,
+                    guardR, guardG, guardB, a);
+        }
+    }
+
+    /**
+     * Authentic translucent Golden Dharma Bell Shield (Jin Zhong Zhao) silhouette:
+     * flared bottom lotus rim -> tapered waist -> rounded dome shoulder -> crown finial spire.
+     */
+    private static void emitGoldenBellShield(Matrix4f mat, VertexConsumer vc,
+                                             float cx, float cy, float cz,
+                                             float yawRad, float time, float rem, boolean isFirstPerson) {
+        float scale = isFirstPerson ? 1.56f : 1.0f;
+        float hBell = 2.65f;
+        // Authentic flared pagoda-bell profile radii (bottom flare -> waist -> dome -> crown)
+        float[] profY = {0.08f, 0.36f, 0.88f, 1.54f, 2.12f, 2.48f, hBell};
+        float[] profR = {1.38f * scale, 1.18f * scale, 1.08f * scale, 1.02f * scale, 0.86f * scale, 0.56f * scale, 0.18f * scale};
+        float spin = time * 0.030f;
+
+        // 1) Rotating carved ground rim & golden meridian rings
+        for (int k = 0; k < profY.length - 1; k++) {
+            float ry = cy + profY[k];
+            float rr = profR[k];
+            float rw = (k == 0) ? 0.12f : ((k == 2 || k == 4) ? 0.068f : 0.042f);
+            float ra = ((k == 0) ? 0.72f : (isFirstPerson ? 0.24f : 0.52f)) * rem;
+            if (isFirstPerson && k == 3) continue; // Keep eye-level horizon completely unobstructed!
+            emitThinFlatRing(mat, vc, cx, ry, cz, rr, rw, 36, GOLD_R, GOLD_G, GOLD_B, ra);
+        }
+
+        // Floating golden vajra finial ring above the bell apex (visible in 3P)
+        if (!isFirstPerson) {
+            float apexY = cy + hBell + 0.14f + Mth.sin(time * 0.12f) * 0.04f;
+            emitThinFlatRing(mat, vc, cx, apexY, cz, 0.24f, 0.052f, 20, WHITE_R, 0.94f, 0.58f, 0.82f * rem);
+            emitThinOrientedRing(mat, vc, cx, apexY + 0.18f, cz, 0.0f, 0.0f, 1.0f, 0.16f, 0.035f, 16,
+                    time * 0.08f, GOLD_R, GOLD_G, GOLD_B, 0.78f * rem);
+        }
+
+        // 2) 12 curved vertical golden pagoda-bell ribs + ultra-subtle translucent golden glow shell
+        float fwdX = -Mth.sin(yawRad), fwdZ = Mth.cos(yawRad);
+        int ribs = 12;
+        for (int i = 0; i < ribs; i++) {
+            float a = spin + i * (Mth.TWO_PI / ribs);
+            float ca = Mth.cos(a), sa = Mth.sin(a);
+            if (isFirstPerson && (ca * fwdX + sa * fwdZ) > 0.42f) {
+                continue; // Keep central first-person sightline completely crystal clear!
+            }
+            float aNext = spin + ((i + 1) % ribs) * (Mth.TWO_PI / ribs);
+            float cn = Mth.cos(aNext), sn = Mth.sin(aNext);
+            for (int k = 0; k < profY.length - 1; k++) {
+                float x0 = cx + ca * profR[k], y0 = cy + profY[k], z0 = cz + sa * profR[k];
+                float x1 = cx + ca * profR[k + 1], y1 = cy + profY[k + 1], z1 = cz + sa * profR[k + 1];
+                float ribAlpha = (isFirstPerson ? 0.22f : 0.62f) * rem;
+                emitRibbonSegment(mat, vc, x0, y0, z0, x1, y1, z1,
+                        k == 0 ? 0.048f : 0.032f, 0.028f, GOLD_R, GOLD_G, GOLD_B, ribAlpha, ribAlpha * 0.90f);
+                // Delicate translucent bronze-gold bell wall between ribs (3P only so 1P stays ultra clean!)
+                if (!isFirstPerson) {
+                    float shellAlpha = (k == 0 ? 0.14f : 0.08f) * rem;
+                    vc.vertex(mat, x0, y0, z0).color(GOLD_R, GOLD_G * 0.85f, GOLD_B * 0.55f, shellAlpha).endVertex();
+                    vc.vertex(mat, cx + cn * profR[k], y0, cz + sn * profR[k]).color(GOLD_R, GOLD_G * 0.85f, GOLD_B * 0.55f, shellAlpha).endVertex();
+                    vc.vertex(mat, cx + cn * profR[k + 1], y1, cz + sn * profR[k + 1]).color(SOLAR_R, GOLD_G, GOLD_B * 0.6f, shellAlpha * 0.8f).endVertex();
+                    vc.vertex(mat, x1, y1, z1).color(SOLAR_R, GOLD_G, GOLD_B * 0.6f, shellAlpha * 0.8f).endVertex();
+                }
+            }
+        }
     }
 
     private static void emitOrbitalSwords(Matrix4f mat, VertexConsumer vc,

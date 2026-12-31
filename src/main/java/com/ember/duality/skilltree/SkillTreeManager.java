@@ -262,49 +262,17 @@ public final class SkillTreeManager {
     }
 
     /**
-     * Starts a mana-draining Hold-V charge for a {@link AnimeBranchId.CastMode#HOLD_CHARGE} Capstone.
+     * Compatibility alias: Hold-V charge-to-drain has been removed in favor of direct instant casts.
      */
     public static boolean tryStartCapstoneHold(@Nullable ServerPlayer player) {
-        if (player == null || !player.isAlive() || player.isSpectator()) {
-            return false;
-        }
-        if (ReactionStateManager.isFrozen(player)) {
-            player.displayClientMessage(Component.literal("Cannot cast Capstone while Frozen!"), true);
-            return false;
-        }
-        PlayerSkillTreeData data = get(player);
-        AnimeBranchId branch = data.getChosenBranch();
-        if (!data.hasUnlockedCapstone() || branch == null) {
-            player.displayClientMessage(Component.literal("Unlock a Capstone node first to cast an Ultimate."), true);
-            return false;
-        }
-        if (branch.castMode() != AnimeBranchId.CastMode.HOLD_CHARGE) {
-            return tryToggleCapstone(player);
-        }
-        if (data.getUltimateCooldownTicks() > 0) {
-            double sec = data.getUltimateCooldownTicks() / 20.0;
-            player.displayClientMessage(
-                    Component.literal(String.format("%s on cooldown (%.1fs)", branch.displayName(), sec)), true);
-            return false;
-        }
-        PlayerSkillState skillState = PlayerSkillController.getState(player);
-        if (skillState.getCurrentMana() < AnimeCapstoneExecutor.HOLD_MIN_START_MANA) {
-            player.displayClientMessage(
-                    Component.literal("Insufficient Mana! (" + (int) skillState.getCurrentMana()
-                            + "/" + (int) Math.ceil(AnimeCapstoneExecutor.HOLD_MIN_START_MANA) + ")"), true);
-            return false;
-        }
-        return AnimeCapstoneExecutor.startHoldCharge(player, branch.id());
+        return tryCastCapstone(player);
     }
 
     /**
-     * Releases an active Hold-V charge and unleashes the mana-scaled Capstone skill.
+     * Compatibility no-op: Hold-V charge-to-drain has been removed.
      */
     public static boolean tryReleaseCapstoneHold(@Nullable ServerPlayer player) {
-        if (player == null) {
-            return false;
-        }
-        return AnimeCapstoneExecutor.releaseHoldCharge(player);
+        return false;
     }
 
     /**

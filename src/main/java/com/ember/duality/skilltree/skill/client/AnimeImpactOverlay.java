@@ -38,10 +38,10 @@ public final class AnimeImpactOverlay {
     /** Minimum intensity required for non-Black-Flash burst climaxes to fire an impact frame. */
     public static final float HIGH_CHARGE_THRESHOLD = 1.55f;
 
-    /** Clear center ellipse ratio — guarantees at least 65% of the center viewport stays untouched. */
-    private static final float CENTER_CLEAR_RATIO = 0.66f;
+    /** Clear center ellipse ratio — guarantees at least 80% of the center viewport stays untouched. */
+    private static final float CENTER_CLEAR_RATIO = 0.80f;
 
-    private static final int SPIKE_COUNT = 36;
+    private static final int SPIKE_COUNT = 28;
     private static final float TWO_PI = (float) (Math.PI * 2.0);
 
     private static long startNanos = 0L;
@@ -72,8 +72,8 @@ public final class AnimeImpactOverlay {
         }
 
         float powerFrac = Mth.clamp((intensity - 1.0f) / 1.4f, 0.0f, 1.0f);
-        // 85ms at base power up to 120ms at max Hold-V charge (2-3 crisp frames)
-        long ms = 85L + (long) (powerFrac * 35.0f);
+        // Ultra-crisp 70-95ms perimeter flash (2 frames max, zero smeared screen wedges)
+        long ms = 70L + (long) (powerFrac * 25.0f);
         long now = System.nanoTime();
 
         startNanos = now;
@@ -83,7 +83,7 @@ public final class AnimeImpactOverlay {
         accentR = ((argbColor >> 16) & 0xFF) / 255.0f;
         accentG = ((argbColor >> 8) & 0xFF) / 255.0f;
         accentB = (argbColor & 0xFF) / 255.0f;
-        impactStrength = Mth.clamp(0.85f + powerFrac * 0.25f, 0.85f, 1.10f);
+        impactStrength = Mth.clamp(0.58f + powerFrac * 0.16f, 0.58f, 0.74f);
         impactSeed = (int) (now ^ (now >>> 32)) ^ branchId.hashCode();
     }
 
@@ -173,9 +173,9 @@ public final class AnimeImpactOverlay {
         float outerRy = cy * 1.48f;
 
         for (int i = 0; i < SPIKE_COUNT; i++) {
-            float jitter = hashSigned(impactSeed + i * 37) * 0.035f;
+            float jitter = hashSigned(impactSeed + i * 37) * 0.032f;
             float angle = (i / (float) SPIKE_COUNT) * TWO_PI + jitter;
-            float halfSpread = 0.024f + hash01(impactSeed + i * 53) * 0.032f;
+            float halfSpread = 0.007f + hash01(impactSeed + i * 53) * 0.009f;
 
             // Tip lands on or outside the 66%-88% clear perimeter ellipse
             float tipReach = 1.00f + hash01(impactSeed + i * 71) * 0.28f;

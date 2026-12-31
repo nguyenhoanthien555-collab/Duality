@@ -290,10 +290,11 @@ public final class ClientCapstoneVfxState {
                 }
             }
             case "rasenshuriken_spiral" -> {
+                // WINDUP already played ANIME_RASENSHURIKEN_CHARGE — play crisp throw whoosh only (zero repetition!)
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_CHARGE.get(), 0.82f * volScale, 1.12f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.62f * volScale, 1.18f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_BOOM.get(), 0.94f * volScale, 1.00f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_BOOM.get(), 0.86f * volScale, 1.00f * pitchScale);
                 }
             }
             case "chidori_raikiri" -> {
@@ -325,21 +326,22 @@ public final class ClientCapstoneVfxState {
                 }
             }
             case "equinox_fury_lotus" -> {
+                // WINDUP already played CHARGE — avoid repeating CHARGE 3x!
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_CHARGE.get(), 0.80f * volScale, 1.08f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.56f * volScale, 0.96f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_CHARGE.get(), 0.88f * volScale, 0.84f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_CHARGE.get(), 0.48f * volScale, 0.86f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_BOOM.get(), 0.96f * volScale, 0.96f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_BOOM.get(), 0.94f * volScale, 0.96f * pitchScale);
                 }
             }
             case "sovereign_astral_avatar" -> {
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_OPEN.get(), 0.88f * volScale, 1.00f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_OPEN.get(), 0.84f * volScale, 1.00f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_WAVE.get(), 0.78f * volScale, 1.02f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_WAVE.get(), 0.72f * volScale, 1.02f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_OPEN.get(), 0.92f * volScale, 0.84f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_WAVE.get(), 0.88f * volScale, 0.82f * pitchScale);
                 }
             }
             default -> {}
@@ -362,9 +364,9 @@ public final class ClientCapstoneVfxState {
             case "senbonzakura_bloom" ->
                     play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_OPEN.get(), 0.52f * volScale, 1.16f * pitchScale);
             case "azure_lotus_domain" ->
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.54f * volScale, 1.14f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.42f * volScale, 1.12f * pitchScale);
             case "sovereign_astral_avatar" ->
-                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_OPEN.get(), 0.56f * volScale, 1.12f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.42f * volScale, 0.84f * pitchScale);
             case "getsuga_eclipse" ->
                     play(mc, x, y, z, ModSounds.ANIME_GETSUGA_FIRE.get(), 0.46f * volScale, 1.28f * pitchScale);
             case "heavenly_flash" ->

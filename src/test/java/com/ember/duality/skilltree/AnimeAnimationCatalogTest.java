@@ -240,4 +240,22 @@ class AnimeAnimationCatalogTest {
         assertFalse(methodBody.contains("Axis.XP.rotationDegrees(-90.0f)"),
                 "renderAttachedBoneVfx must not use inverted -90.0f X-rotation");
     }
+
+    @Test
+    @DisplayName("Getsuga Tenshou renderer uses pure crescent wave with zero helix tubes")
+    void getsugaRendererHasNoHelixBeams() throws Exception {
+        Path worldRenderer = Path.of(
+                "src/main/java/com/ember/duality/skilltree/skill/client/AnimeCapstoneVfxRenderer.java");
+        String worldSrc = Files.readString(worldRenderer, StandardCharsets.UTF_8);
+        int start = worldSrc.indexOf("case \"getsuga_eclipse\" -> {");
+        assertTrue(start > 0);
+        // Additive pass getsuga block is the last occurrence
+        int addStart = worldSrc.lastIndexOf("case \"getsuga_eclipse\" -> {");
+        int addEnd = worldSrc.indexOf("case \"senbonzakura_bloom\"", addStart);
+        String getsugaAdd = worldSrc.substring(addStart, addEnd);
+        assertFalse(getsugaAdd.contains("emitHelixRibbon"),
+                "Getsuga Tenshou must not render corkscrew helix beams");
+        assertTrue(getsugaAdd.contains("emitGetsugaCrescentWave"),
+                "Getsuga Tenshou must render sweeping 3D forward-bowed crescent sword waves");
+    }
 }
