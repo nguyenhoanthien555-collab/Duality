@@ -223,21 +223,58 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
         return EclipseVisualState.BALANCED;
     }
 
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer,
+                           int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        com.ember.duality.client.v4.V4FastCubeRenderer.renderCube(
+                poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
     private static void emitBoneRaw(Matrix4f pose, GeoBone bone, VertexConsumer consumer,
                                     float r, float g, float b, float a) {
+        float m00 = pose.m00(), m01 = pose.m01(), m02 = pose.m02();
+        float m10 = pose.m10(), m11 = pose.m11(), m12 = pose.m12();
+        float m20 = pose.m20(), m21 = pose.m21(), m22 = pose.m22();
+        float m30 = pose.m30(), m31 = pose.m31(), m32 = pose.m32();
         for (GeoCube cube : bone.getCubes()) {
             GeoQuad[] quads = cube.quads();
             if (quads == null) continue;
-            for (GeoQuad quad : quads) {
+            for (int q = 0; q < quads.length; q++) {
+                GeoQuad quad = quads[q];
                 if (quad == null) continue;
                 GeoVertex[] vertices = quad.vertices();
                 if (vertices == null || vertices.length != 4) continue;
-                for (int i = 0; i < 4; i++) {
-                    GeoVertex v = vertices[i];
-                    consumer.vertex(pose, v.position().x(), v.position().y(), v.position().z())
-                            .color(r, g, b, a)
-                            .uv(v.texU(), v.texV())
-                            .endVertex();
+                GeoVertex v0 = vertices[0];
+                float p0x = v0.position().x(), p0y = v0.position().y(), p0z = v0.position().z();
+                float x0 = m00 * p0x + m10 * p0y + m20 * p0z + m30;
+                float y0 = m01 * p0x + m11 * p0y + m21 * p0z + m31;
+                float z0 = m02 * p0x + m12 * p0y + m22 * p0z + m32;
+                consumer.vertex(x0, y0, z0).color(r, g, b, a).uv(v0.texU(), v0.texV()).endVertex();
+
+                GeoVertex v1 = vertices[1];
+                float p1x = v1.position().x(), p1y = v1.position().y(), p1z = v1.position().z();
+                consumer.vertex(m00 * p1x + m10 * p1y + m20 * p1z + m30,
+                                m01 * p1x + m11 * p1y + m21 * p1z + m31,
+                                m02 * p1x + m12 * p1y + m22 * p1z + m32)
+                        .color(r, g, b, a).uv(v1.texU(), v1.texV()).endVertex();
+
+                GeoVertex v2 = vertices[2];
+                float p2x = v2.position().x(), p2y = v2.position().y(), p2z = v2.position().z();
+                consumer.vertex(m00 * p2x + m10 * p2y + m20 * p2z + m30,
+                                m01 * p2x + m11 * p2y + m21 * p2z + m31,
+                                m02 * p2x + m12 * p2y + m22 * p2z + m32)
+                        .color(r, g, b, a).uv(v2.texU(), v2.texV()).endVertex();
+
+                GeoVertex v3 = vertices[3];
+                if (v3 == v0) {
+                    consumer.vertex(x0, y0, z0).color(r, g, b, a).uv(v0.texU(), v0.texV()).endVertex();
+                } else {
+                    float p3x = v3.position().x(), p3y = v3.position().y(), p3z = v3.position().z();
+                    consumer.vertex(m00 * p3x + m10 * p3y + m20 * p3z + m30,
+                                    m01 * p3x + m11 * p3y + m21 * p3z + m31,
+                                    m02 * p3x + m12 * p3y + m22 * p3z + m32)
+                            .color(r, g, b, a).uv(v3.texU(), v3.texV()).endVertex();
                 }
             }
         }

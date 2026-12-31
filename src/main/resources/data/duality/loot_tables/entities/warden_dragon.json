@@ -6,16 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:sovereign_echo_heart",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 1.0,
-                "max": 2.0
-              }
-            }
-          ]
+          "name": "duality:sovereign_echo_heart"
         }
       ]
     },
@@ -25,54 +16,6 @@
         {
           "type": "minecraft:item",
           "name": "duality:sovereign_scale",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 3.0,
-                "max": 5.0
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.35
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:sovereign_resonance_relic"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.5
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:warden_heart"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:duality_fragment",
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -91,6 +34,12 @@
         {
           "type": "minecraft:item",
           "name": "duality:abyssal_forge_core",
+          "weight": 45
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:abyssal_ingot",
+          "weight": 55,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -105,19 +54,32 @@
     },
     {
       "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.45
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:abyssal_ingot",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 2.0,
-                "max": 4.0
-              }
-            }
-          ]
+          "name": "duality:warden_heart",
+          "weight": 35
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:duality_fragment",
+          "weight": 35
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:origin_fragment",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:eclipse_smithing_template",
+          "weight": 15
         }
       ]
     },
@@ -132,69 +94,30 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:origin_fragment"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.25
-        }
-      ],
-      "entries": [
+          "name": "duality:sovereign_resonance_relic",
+          "weight": 25
+        },
         {
           "type": "minecraft:item",
-          "name": "duality:eclipse_smithing_template"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.2
-        }
-      ],
-      "entries": [
+          "name": "duality:abyssal_blood_chalice",
+          "weight": 30
+        },
         {
           "type": "minecraft:item",
-          "name": "duality:arbiters_fragment"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.2
-        }
-      ],
-      "entries": [
+          "name": "duality:wardens_sundered_idol",
+          "weight": 20
+        },
         {
           "type": "minecraft:item",
-          "name": "duality:transcendent_essence"
+          "name": "duality:covenant_of_two_skies",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:transcendent_essence",
+          "weight": 15
         }
       ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.45 } ],
-      "entries": [ { "type": "minecraft:item", "name": "duality:abyssal_blood_chalice" } ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.28 } ],
-      "entries": [ { "type": "minecraft:item", "name": "duality:wardens_sundered_idol" } ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.14 } ],
-      "entries": [ { "type": "minecraft:item", "name": "duality:covenant_of_two_skies" } ]
     }
   ]
 }

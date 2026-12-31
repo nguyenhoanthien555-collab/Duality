@@ -2,41 +2,68 @@
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": {
-        "min": 2,
-        "max": 4
-      },
+      "rolls": { "min": 3, "max": 5 },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:solar_essence",
-          "weight": 24
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:radiant_crystal",
-          "weight": 20
+          "name": "duality:celestial_ingot",
+          "weight": 22,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "duality:greater_essence",
-          "weight": 18
+          "weight": 20,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "duality:prismatic_gem",
-          "weight": 10
+          "weight": 16,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:light_runestone",
-          "weight": 8
+          "name": "duality:divine_core",
+          "weight": 16
         },
         {
           "type": "minecraft:item",
-          "name": "duality:holy_emblem",
-          "weight": 6
+          "name": "duality:astral_prism",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 14,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 3.0, "max": 6.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:holy_emblem", "weight": 22 },
+        { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice", "weight": 20 },
+        { "type": "minecraft:item", "name": "duality:ironwill_medallion", "weight": 18 },
+        { "type": "minecraft:item", "name": "duality:solar_sigil", "weight": 18 },
+        { "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "weight": 22 }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.45 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:duality_fragment", "weight": 30 },
+        { "type": "minecraft:item", "name": "duality:origin_fragment", "weight": 25 },
+        { "type": "minecraft:item", "name": "duality:eclipse_smithing_template", "weight": 25 },
+        { "type": "minecraft:item", "name": "duality:gilded_zenith_signet", "weight": 20 }
       ]
     }
   ]

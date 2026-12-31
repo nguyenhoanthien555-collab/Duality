@@ -764,19 +764,31 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         long key = getSanctumKey();
         if (key != 0L) {
             net.minecraft.core.BlockPos catCenter = net.minecraft.core.BlockPos.of(key);
-            int scx = catCenter.getX();
-            int scz = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z;
-            int minX = scx - com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_HALF_W + 3;
-            int maxX = scx + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_HALF_W - 3;
-            int minZ = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Z_MIN + 3;
-            int maxZ = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Z_MAX - 3;
-            anchorX = Math.max(minX, Math.min(maxX, anchorX));
-            anchorZ = Math.max(minZ, Math.min(maxZ, anchorZ));
-            // Keep pylons comfortably inside Sanctum walls so none become unreachable
+            double scx = catCenter.getX() + 0.5;
+            double scz = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z + 0.5;
+            double maxArenaR = com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_RADIUS - 5.5;
+            // Clamp anchor radially inside the circular Sanctuary (diagonal corners of a square poke outside!)
+            double adx = anchorX - scx;
+            double adz = anchorZ - scz;
+            double adist = Math.hypot(adx, adz);
+            if (adist > maxArenaR - 5.0) {
+                double scale = (maxArenaR - 5.0) / adist;
+                anchorX = scx + adx * scale;
+                anchorZ = scz + adz * scale;
+            }
             for (int i = 0; i < 3; i++) {
                 double ang = i * Math.PI * 2.0 / 3.0;
-                double px = Math.max(minX, Math.min(maxX, anchorX + Math.cos(ang) * 11.0));
-                double pz = Math.max(minZ, Math.min(maxZ, anchorZ + Math.sin(ang) * 11.0));
+                double px = anchorX + Math.cos(ang) * 10.0;
+                double pz = anchorZ + Math.sin(ang) * 10.0;
+                // Strictly enforce circular dome boundary so NO pylon ever spawns outside the stained-glass walls
+                double pdx = px - scx;
+                double pdz = pz - scz;
+                double pdist = Math.hypot(pdx, pdz);
+                if (pdist > maxArenaR) {
+                    double scale = maxArenaR / pdist;
+                    px = scx + pdx * scale;
+                    pz = scz + pdz * scale;
+                }
                 SolarPylonEntity pylon = ModEntities.SOLAR_PYLON.get().create(sl);
                 if (pylon == null) continue;
                 pylon.moveTo(px, Math.max(com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + 0.5, getY() + 0.5), pz, 0, 0);
@@ -785,11 +797,23 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
             return;
         }
+        // Fallback when summoned via /summon directly inside a Cathedral (sanctumKey == 0L):
+        // resolve nearest known Cathedral center so pylons still obey the circular Sanctuary wall!
+        for (long kc : com.ember.duality.worldgen.spire.CelestialSpireData.get(sl).getKnownCenters()) {
+            net.minecraft.core.BlockPos catCenter = net.minecraft.core.BlockPos.of(kc);
+            double scx = catCenter.getX() + 0.5;
+            double scz = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z + 0.5;
+            if (Math.hypot(anchorX - scx, anchorZ - scz) <= com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_RADIUS + 4.0) {
+                setSanctumKey(kc);
+                spawnSolarPylons(sl);
+                return;
+            }
+        }
         for (int i = 0; i < 3; i++) {
             double ang = i * Math.PI * 2.0 / 3.0;
             SolarPylonEntity pylon = ModEntities.SOLAR_PYLON.get().create(sl);
             if (pylon == null) continue;
-            pylon.moveTo(getX() + Math.cos(ang) * 11.0, getY() + 0.5, getZ() + Math.sin(ang) * 11.0, 0, 0);
+            pylon.moveTo(getX() + Math.cos(ang) * 9.0, getY() + 0.5, getZ() + Math.sin(ang) * 9.0, 0, 0);
             pylon.setOwnerUuid(this.getUUID());
             sl.addFreshEntity(pylon);
         }

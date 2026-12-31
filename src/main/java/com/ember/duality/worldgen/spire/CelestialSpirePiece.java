@@ -144,11 +144,7 @@ public class CelestialSpirePiece extends StructurePiece {
         buildSealedGate(level, box, cx, cz + GATE2_Z, 4, 8);
         buildSealedGate(level, box, cx, cz + GATE3_Z, 5, 9);
 
-        // 8. Treasure Chests (facing cleanly inward)
-        placeChest(level, box, cx - TRANSEPT_HALF_W + 4, FLOOR_Y + 1, cz + 12, Direction.EAST, CHEST_RARE, cx, cz);
-        placeChest(level, box, cx + TRANSEPT_HALF_W - 4, FLOOR_Y + 1, cz + 12, Direction.WEST, CHEST_RARE, cx, cz);
-        placeChest(level, box, cx + NAVE_HALF_W - 2, FLOOR_Y + 1, cz + 40, Direction.WEST, CHEST_COMMON, cx, cz);
-        placeChest(level, box, cx, FLOOR_Y + 3, cz + SANCTUM_Z_MIN + 6, Direction.SOUTH, CHEST_BOSS, cx, cz);
+        // 8. Treasure chests spawn dynamically only after each chamber (or Solariel) is cleared!
 
         // 9. Guardians (spawn deterministically inside each chamber once the chunk owning their pos generates)
         spawnGuard(level, box, cx - 5, FLOOR_Y + 1, cz + 38, 0);

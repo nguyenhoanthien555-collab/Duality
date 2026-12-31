@@ -492,7 +492,7 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         charge.ticks++;
 
         var state = PlayerSkillController.getState(sp);
-        double drain = EquinoxStaffScytheMechanics.CHARGE_MANA_PER_TICK;
+        double drain = EquinoxStaffScytheMechanics.computeChargeDrainPerTick(state.getMaxMana());
         double available = state.getCurrentMana();
         if (available > 0.0) {
             double taken = Math.min(available, drain);

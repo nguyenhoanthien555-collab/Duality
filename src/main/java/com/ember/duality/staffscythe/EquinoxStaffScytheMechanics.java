@@ -17,7 +17,8 @@ public final class EquinoxStaffScytheMechanics {
     public static final double MANA_PER_SWORD = 10.0;           // 10 mana per summoned sword
     public static final double AWAKENED_MANA_PER_SWORD = 8.5;   // Awakened discount
     public static final double MANA_REFUND_PER_SWORD = 4.0;     // 40% refund on recall
-    public static final double CHARGE_MANA_PER_TICK = 2.5;      // 50.0 mana/sec (approved 40-60/s)
+    public static final double CHARGE_MANA_PER_TICK = 2.5;      // Base 50.0 mana/sec floor (low mana)
+    public static final double CHARGE_MAX_MANA_RATIO_PER_TICK = 0.0125; // Scales w/ maxMana (~4.0s full dump)
     public static final float INTERRUPT_DMG_THRESHOLD = 6.0F;   // Damage >= 6 interrupts without stability
 
     // ---- Safety Bounds (Zero-Lag!) ----
@@ -68,6 +69,14 @@ public final class EquinoxStaffScytheMechanics {
     /** Damage of a recalled sword slicing backward through enemies. */
     public static float computeReturnSwordDamage(boolean awakened, int solarBrand) {
         return computePerSwordDamage(awakened, solarBrand, false) * 0.55F;
+    }
+
+    /**
+     * Dynamic RMB channel drain rate scaled by {@code maxMana} so larger endgame mana pools
+     * consume faster when held (~4.0s full dump at 200+ maxMana, 50/s floor at 100 maxMana).
+     */
+    public static double computeChargeDrainPerTick(double maxMana) {
+        return Math.max(CHARGE_MANA_PER_TICK, Math.max(0.0, maxMana) * CHARGE_MAX_MANA_RATIO_PER_TICK);
     }
 
     /**

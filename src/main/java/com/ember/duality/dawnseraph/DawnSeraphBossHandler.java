@@ -61,7 +61,19 @@ public final class DawnSeraphBossHandler {
 
         long sanctumKey = boss.getSanctumKey();
         if (sanctumKey != 0L) {
-            CelestialSpireData.get(sl).markDefeated(sanctumKey);
+            CelestialSpireData data = CelestialSpireData.get(sl);
+            if (!data.isDefeated(sanctumKey)) {
+                BlockPos c = BlockPos.of(sanctumKey);
+                com.ember.duality.worldgen.spire.CelestialSpireBossController.spawnRewardChest(
+                        sl,
+                        c.getX(),
+                        com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + 3,
+                        c.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Z_MIN + 6,
+                        net.minecraft.core.Direction.SOUTH,
+                        com.ember.duality.worldgen.spire.CelestialSpireBossController.CHEST_BOSS,
+                        c.getX(), c.getZ());
+            }
+            data.markDefeated(sanctumKey);
         }
 
         // Repeatable crafting drops (solariel_feather, gilded_armillary_core, solar_essence)

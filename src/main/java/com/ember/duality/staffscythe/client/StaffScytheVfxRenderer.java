@@ -38,8 +38,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class StaffScytheVfxRenderer {
 
-    private static final int MAX_ACTIVE = 256;
-    private static final double CULL_DIST_SQ = 72.0 * 72.0;
+    private static final int MAX_ACTIVE = 128;
+    private static final double CULL_DIST_SQ = 60.0 * 60.0;
     private static final List<Vfx> ACTIVE = new CopyOnWriteArrayList<>();
     private static final Map<Integer, ClientRing> RINGS = new ConcurrentHashMap<>();
 

@@ -20,14 +20,14 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:lapis_lazuli",
+          "name": "minecraft:echo_shard",
           "weight": 14,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
-                "min": 3.0,
-                "max": 7.0
+                "min": 2.0,
+                "max": 4.0
               }
             }
           ]
@@ -48,14 +48,14 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_ingot",
-          "weight": 16,
+          "name": "minecraft:diamond",
+          "weight": 14,
           "functions": [
             {
               "function": "minecraft:set_count",
               "count": {
-                "min": 1.0,
-                "max": 3.0
+                "min": 2.0,
+                "max": 4.0
               }
             }
           ]

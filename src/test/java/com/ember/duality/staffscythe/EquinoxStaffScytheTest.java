@@ -25,6 +25,12 @@ class EquinoxStaffScytheTest {
         assertEquals(120, EquinoxStaffScytheMechanics.computeAffordableSwords(5000.0, false, 120));
         assertEquals(40.0, EquinoxStaffScytheMechanics.computeRecallRefund(10), 1e-6);
 
+        // Dynamic charge drain scales with maxMana (50/s floor at 100, ~4.0s full dump at high pools)
+        assertEquals(2.5, EquinoxStaffScytheMechanics.computeChargeDrainPerTick(100.0), 1e-6);
+        assertEquals(6.25, EquinoxStaffScytheMechanics.computeChargeDrainPerTick(500.0), 1e-6);
+        assertTrue(EquinoxStaffScytheMechanics.computeChargeDrainPerTick(1000.0)
+                > EquinoxStaffScytheMechanics.computeChargeDrainPerTick(500.0));
+
         // Unlimited-mana beam scales monotonically with zero cap
         float beam100 = EquinoxStaffScytheMechanics.computeStaffBeamDamage(100.0, false);
         float beam400 = EquinoxStaffScytheMechanics.computeStaffBeamDamage(400.0, false);

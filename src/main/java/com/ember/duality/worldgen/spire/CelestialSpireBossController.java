@@ -47,6 +47,9 @@ import static com.ember.duality.worldgen.spire.CelestialSpireLayout.*;
 public final class CelestialSpireBossController {
 
     private static final ResourceLocation ADV_ENTER = new ResourceLocation(Duality.MOD_ID, "enter_celestial_spire");
+    public static final ResourceLocation CHEST_COMMON = new ResourceLocation("duality", "chests/celestial_spire/common");
+    public static final ResourceLocation CHEST_RARE = new ResourceLocation("duality", "chests/celestial_spire/rare");
+    public static final ResourceLocation CHEST_BOSS = new ResourceLocation("duality", "chests/celestial_spire/boss");
 
     private CelestialSpireBossController() {}
 
@@ -119,21 +122,27 @@ public final class CelestialSpireBossController {
                 // Never auto-unlock chambers or spawn/despawn Solariel in Peaceful difficulty
                 if (level.getDifficulty() == Difficulty.PEACEFUL) return;
 
-                // Chamber 1: Nave of Radiance -> opens Gate 1
+                // Chamber 1: Nave of Radiance -> opens Gate 1 & reveals reward chest
                 if (!data.isRoomCleared(key, ROOM_NAVE)
                         && inBox(pos, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
                         && chamberChunksTicking(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_NAVE);
+                    spawnRewardChest(level, c.getX() + NAVE_HALF_W - 2, FLOOR_Y + 1, c.getZ() + 40,
+                            net.minecraft.core.Direction.WEST, CHEST_COMMON, c.getX(), c.getZ());
                     openGate(level, c.getX(), c.getZ() + GATE1_Z, 4, 8, player, "Nave of Radiance cleared — Gate I unsealed!");
                 }
-                // Chamber 2: Astral Cloister + West/East Transepts (requires Nave cleared) -> opens Gate 2
+                // Chamber 2: Astral Cloister + West/East Transepts (requires Nave cleared) -> opens Gate 2 & reveals rare chests
                 if (data.isRoomCleared(key, ROOM_NAVE)
                         && !data.isRoomCleared(key, ROOM_CLOISTER)
                         && inBox(pos, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
                         && chamberChunksTicking(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_CLOISTER);
+                    spawnRewardChest(level, c.getX() - TRANSEPT_HALF_W + 4, FLOOR_Y + 1, c.getZ() + 12,
+                            net.minecraft.core.Direction.EAST, CHEST_RARE, c.getX(), c.getZ());
+                    spawnRewardChest(level, c.getX() + TRANSEPT_HALF_W - 4, FLOOR_Y + 1, c.getZ() + 12,
+                            net.minecraft.core.Direction.WEST, CHEST_RARE, c.getX(), c.getZ());
                     openGate(level, c.getX(), c.getZ() + GATE2_Z, 4, 8, player, "Astral Cloister cleared — Gate II unsealed!");
                 }
                 // Chamber 3: Choir of Dawn (requires Cloister cleared) -> opens Grand Sanctum Gate 3
@@ -278,6 +287,23 @@ public final class CelestialSpireBossController {
                         || e instanceof ElementalWispEntity
                         || e instanceof UmbralStalkerEntity
                         || e instanceof SolarPylonEntity)).size();
+    }
+
+    /** Spawns a loot-table reward chest with subtle chime &amp; golden sparks once a chamber or boss is cleared. */
+    public static void spawnRewardChest(ServerLevel level, int x, int y, int z,
+                                        net.minecraft.core.Direction facing, ResourceLocation lootTable,
+                                        int cx, int cz) {
+        BlockPos cp = new BlockPos(x, y, z);
+        if (!level.isLoaded(cp)) return;
+        level.setBlock(cp, Blocks.CHEST.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing), 3);
+        if (level.getBlockEntity(cp) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity be) {
+            long seed = (x * 73428767L) ^ (z * 912931L) ^ (cx * 31L + cz);
+            be.setLootTable(lootTable, seed);
+        }
+        level.sendParticles(ParticleTypes.END_ROD, x + 0.5, y + 0.8, z + 0.5, 18, 0.5, 0.5, 0.5, 0.05);
+        level.playSound(null, cp, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.BLOCKS, 0.85F, 1.15F);
     }
 
     private static void openGate(ServerLevel level, int cx, int wz, int halfW, int h,

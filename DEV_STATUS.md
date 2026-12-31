@@ -1,5 +1,17 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 15:52 +07:00
+## Last Updated: 2026-12-31 16:04 +07:00
+
+---
+
+## DUALITY v4.6.2 — WARDEN DRAGON LOOT, DYNAMIC MANA DRAIN, ROOM-CLEAR CHESTS, PYLON CIRCLE CLAMP, DUNGEON CHEST BUFF & ECLIPSE BLADE FPS (2026-12-31 16:04 +07:00)
+
+- [x] **Trimmed Warden Dragon Drops (`loot_tables/entities/warden_dragon.json`):** Consolidated 14 independent pools down to 5 clean pools (`sovereign_echo_heart ×1`, `sovereign_scale ×2–3`, choose 1 `abyssal_forge_core` or `abyssal_ingot`, 1 bonus material `45%`, and at most 1 rare relic/artifact jackpot `35%`).
+- [x] **Dynamic Max-Mana Channel Drain (`EquinoxStaffScytheMechanics` & `EquinoxStaffScytheItem`):** `computeChargeDrainPerTick(maxMana) = max(2.5, maxMana * 0.0125)` (`100 mana` → `50/s`, `775 mana` → `194/s`, always ~`4.0s` full dump).
+- [x] **Room-Clear Gated Reward Chests (`CelestialSpirePiece`, `CelestialSpireBossController`, `DawnSeraphBossHandler`):** Removed all 4 pre-placed chests; `CHEST_COMMON` spawns after clearing Nave, 2 `CHEST_RARE` spawn after clearing Cloister+Transepts, and `CHEST_BOSS` spawns on the Throne Dais upon first Solariel defeat (chime + `END_ROD` sparks).
+- [x] **Circular Solar Pylon Clamp (`DawnSeraphEntity.spawnSolarPylons`):** Fixed square-box diagonal overshoot (`35.3b > 28b`) by clamping both anchor and pylon positions radially within `SANCTUM_RADIUS - 5.5` (`22.5b`), with fallback lookup of `CelestialSpireData.knownCenters` for `/summon` inside a Cathedral.
+- [x] **Endgame Dungeon Chest Rebalance:** Upgraded `celestial_spire/{common,rare,boss}.json` (guaranteed `equinox_heart`, `celestial_ingot ×3–5`, `netherite_ingot`/`enchanted_golden_apple`/`divine_core`, high-tier Relics/Artifacts/Templates) and replaced filler iron/lapis/gold in `warden_depths/{common,deep}.json` with diamonds, echo shards, and netherite scrap.
+- [x] **Combat FPS Overhaul:** Packed `EclipseBladeMeshQuads` into 1 `GeoCube` per bone (eliminating thousands of `PoseStack` push/pops per frame), wired `V4FastCubeRenderer` + zero-alloc `emitBoneRaw` (reusing degenerate `v3 == v0`) in `EclipseBladeItemRenderer`, and capped `StaffScytheVfxRenderer` `MAX_ACTIVE 256→128` / `CULL_DIST 72→60b`.
+- [x] **Note:** Per user request, skipped re-running JUnit test suite after this final pass; packaged via `gradle.bat jar --no-daemon`.
 
 ---
 
