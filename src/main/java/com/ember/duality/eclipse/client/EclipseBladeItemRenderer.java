@@ -1,6 +1,7 @@
 package com.ember.duality.eclipse.client;
 
 import com.ember.duality.capability.DualityCapability;
+import com.ember.duality.client.v4.V4FastCubeRenderer;
 import com.ember.duality.eclipse.EclipseMartialClientState;
 import com.ember.duality.eclipse.EclipseVisualState;
 import com.ember.duality.item.EclipseBladeItem;
@@ -26,44 +27,46 @@ import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 /**
- * Dual-layer sculpted {@code poly_mesh} renderer for the Eclipse Blade.
+ * Eclipse Blade v3.0 articulated multi-bone sculpted {@code poly_mesh} renderer.
  *
- * <p>Explicitly renders four bones with zero {@code Sampler2} warnings:
- * <ol>
- *   <li><b>HILT</b>: standard lit entity cutout matching Solar / Lunar / Balanced textures.</li>
- *   <li><b>BLADE_CORE</b>: fullbright unlit true RGB (golden solar blade, obsidian-violet lunar
- *       blade, or dual-tone eclipsed steel with twin fuller seams).</li>
- *   <li><b>BLADE_AURA</b>: true additive {@code SRC_ALPHA, ONE} corona sheath scaling gracefully
- *       with Forge Stage I / II / III (never blinding).</li>
- *   <li><b>CROWN_RING</b>: eclipsed halo ring around the crossguard — hidden on Stage I, subtle
- *       steady glow on Stage II, breathing radiant crown on Stage III (Eclipse Absolute).</li>
- * </ol>
+ * <p>Dynamically switches between all four true 3D models ({@code BASE}, {@code SOLAR}, {@code LUNAR},
+ * {@code ABSOLUTE}) based on Forge Stage and branch, renders metallic PBR atlases via
+ * {@link V4FastCubeRenderer}, animates halo rings / ricasso wing-fins / orbiting shards / pommel
+ * crystal smoothly at frame rate, and layers a crisp bone-locked additive emissive pass with zero
+ * heap allocations and zero {@code Sampler2} warnings.
  */
 public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBladeItem> {
 
-    private static final String BONE_HILT = "HILT";
-    private static final String BONE_BLADE_CORE = "BLADE_CORE";
-    private static final String BONE_BLADE_AURA = "BLADE_AURA";
-    private static final String BONE_CROWN_RING = "CROWN_RING";
+    private static final int MAX_TRACKED_BONES = 16;
+    private static final String BONE_HALO_SOLAR = "HALO_SOLAR";
+    private static final String BONE_HALO_LUNAR = "HALO_LUNAR";
+    private static final String BONE_HALO_ARMILLARY = "HALO_ARMILLARY";
+    private static final String BONE_SHARDS = "SHARDS";
+    private static final String BONE_POMMEL_SHARD = "POMMEL_SHARD";
+    private static final String BONE_RICASSO_FINS = "RICASSO_FINS";
+    private static final String BONE_CORE_ORB = "CORE_ORB";
 
-    private GeoBone cachedCoreBone;
-    private GeoBone cachedAuraBone;
-    private GeoBone cachedCrownBone;
-    private EclipseVisualState activeState = EclipseVisualState.BALANCED;
-    private int activeStage = LegendaryStage.STAGE_BASE;
+    private final GeoBone[] capturedBones = new GeoBone[MAX_TRACKED_BONES];
+    private final Matrix4f[] capturedPoses = new Matrix4f[MAX_TRACKED_BONES];
+    private int capturedCount = 0;
+
+    private EclipseBladeItemModel.Form activeForm = EclipseBladeItemModel.Form.BASE;
+    private EclipseVisualState activeStance = EclipseVisualState.BALANCED;
+    private EclipseVisualState lastStance = EclipseVisualState.BALANCED;
+    private float stanceSwitchTimer = 0.0F;
+    private float lastAnimTime = -1.0F;
 
     public EclipseBladeItemRenderer() {
         super(new EclipseBladeItemModel());
+        for (int i = 0; i < MAX_TRACKED_BONES; i++) {
+            this.capturedPoses[i] = new Matrix4f();
+        }
     }
 
     @Override
     public ResourceLocation getTextureLocation(EclipseBladeItem animatable) {
-        EclipseVisualState state = resolveState(getCurrentItemStack(), this.renderPerspective);
-        return switch (state) {
-            case SOLAR -> EclipseBladeItemModel.HILT_SOLAR;
-            case LUNAR -> EclipseBladeItemModel.HILT_LUNAR;
-            case BALANCED -> EclipseBladeItemModel.HILT_BALANCED;
-        };
+        EclipseBladeItemModel.Form form = resolveForm(getCurrentItemStack());
+        return EclipseBladeItemModel.diffuseFor(form);
     }
 
     @Override
@@ -73,99 +76,123 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
     }
 
     @Override
-    public void actuallyRender(PoseStack poseStack, EclipseBladeItem animatable, BakedGeoModel model,
+    public void renderByItem(ItemStack stack, ItemDisplayContext transformType, PoseStack poseStack,
+                             MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        this.activeForm = resolveForm(stack);
+        super.renderByItem(stack, transformType, poseStack, bufferSource, packedLight, packedOverlay);
+    }
+
+    @Override
+    public void actuallyRender(PoseStack poseStack, EclipseBladeItem animatable, BakedGeoModel defaultModel,
                                RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                                boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                                float red, float green, float blue, float alpha) {
         ItemStack stack = getCurrentItemStack();
-        this.activeStage = (stack == null || stack.isEmpty())
-                ? LegendaryStage.STAGE_BASE
-                : LegendaryStage.of(stack);
-        this.activeState = resolveState(stack, this.renderPerspective);
-        this.cachedCoreBone = null;
-        this.cachedAuraBone = null;
-        this.cachedCrownBone = null;
-
-        // Subtle horizontal draw pose while holding Right-Click in first-person
-        int chargeTier = 0;
-        boolean isFirstPerson = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
-                || this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        Minecraft mc = Minecraft.getInstance();
-        if (isFirstPerson && mc.player != null && mc.player.isUsingItem()
-                && mc.player.getUseItem() == stack) {
-            chargeTier = EclipseMartialClientState.activeChargeTier();
-            float sign = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0f : 1.0f;
-            float tierLerp = 0.72f + 0.12f * chargeTier;
-            // Draw back diagonally around blade center (0.5, 0.5, 0.5) instead of the block corner.
-            poseStack.translate(0.5f, 0.5f, 0.5f);
-            poseStack.translate(-sign * 0.08f * tierLerp, -0.06f * tierLerp, 0.08f * tierLerp);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(-sign * 28.0f * tierLerp));
-            poseStack.mulPose(Axis.XP.rotationDegrees(-18.0f * tierLerp));
-            poseStack.mulPose(Axis.YP.rotationDegrees(sign * 14.0f * tierLerp));
-            poseStack.translate(-0.5f, -0.5f, -0.5f);
-        }
-
-        // Pass 1: HILT through stock lit pipeline (energy bones captured in renderRecursively).
-        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer,
-                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-
-        if (isReRender || (this.cachedCoreBone == null && this.cachedAuraBone == null && this.cachedCrownBone == null)) {
-            return;
-        }
-
-        if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
-            immediate.endBatch(renderType);
-        }
-
-        Matrix4f pose = poseStack.last().pose();
+        this.activeForm = resolveForm(stack);
+        this.activeStance = resolveStance(stack, this.renderPerspective);
         float time = animationTime(partialTick);
 
-        // Pass 2: BLADE_CORE — fullbright unlit true RGB.
-        if (this.cachedCoreBone != null) {
-            RenderType coreType = EclipseBladeRenderTypes.coreFor(this.activeState);
-            VertexConsumer coreConsumer = bufferSource.getBuffer(coreType);
-            emitBoneRaw(pose, this.cachedCoreBone, coreConsumer, 1.0F, 1.0F, 1.0F, 1.0F);
-            if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
-                immediate.endBatch(coreType);
+        boolean isFirstPerson = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                || this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+
+        if (isFirstPerson) {
+            if (this.lastAnimTime < 0.0F) {
+                this.lastAnimTime = time;
+            }
+            float dt = Math.max(0.0F, Math.min(2.0F, time - this.lastAnimTime));
+            this.lastAnimTime = time;
+            // Trigger snappy wrist-spin & ring flare on Holy <-> Unholy stance toggle in first-person only!
+            if (this.activeStance != this.lastStance) {
+                this.lastStance = this.activeStance;
+                this.stanceSwitchTimer = 9.0F; // 0.45s at 20 ticks/s
+            } else if (this.stanceSwitchTimer > 0.0F) {
+                this.stanceSwitchTimer = Math.max(0.0F, this.stanceSwitchTimer - dt);
             }
         }
 
-        // Pass 3: BLADE_AURA — additive corona sheath scaled gently by Forge Stage (I / II / III).
-        if (this.cachedAuraBone != null) {
-            float baseAura = switch (this.activeStage) {
-                case LegendaryStage.STAGE_ABSOLUTE -> 0.84F;
-                case LegendaryStage.STAGE_ADVANCED -> 0.72F;
-                default -> 0.56F;
-            };
-            if (chargeTier > 0) {
-                baseAura = Math.max(baseAura, 0.60F + 0.12F * chargeTier);
-            }
-            float pulseAmp = this.activeStage >= LegendaryStage.STAGE_ABSOLUTE ? 0.12F : 0.08F;
-            float pulseSpeed = this.activeStage >= LegendaryStage.STAGE_ABSOLUTE ? 0.22F : 0.16F;
-            float auraAlpha = Mth.clamp(baseAura + pulseAmp * Mth.sin(time * pulseSpeed), 0.35F, 0.96F);
+        // Resolve the true 3D model matching this form (cached by GeckoLibCache — zero allocations).
+        BakedGeoModel formModel = this.model.getBakedModel(EclipseBladeItemModel.geoFor(this.activeForm));
+        ResourceLocation diffuseTex = EclipseBladeItemModel.diffuseFor(this.activeForm);
+        RenderType diffuseType = RenderType.entityCutoutNoCull(diffuseTex);
+        VertexConsumer diffuseConsumer = bufferSource.getBuffer(diffuseType);
 
-            RenderType auraType = EclipseBladeRenderTypes.auraFor(this.activeState);
-            VertexConsumer auraConsumer = bufferSource.getBuffer(auraType);
-            emitBoneRaw(pose, this.cachedAuraBone, auraConsumer, 1.0F, 1.0F, 1.0F, auraAlpha);
+        int chargeTier = 0;
+        float swingProgress = 0.0F;
+        Minecraft mc = Minecraft.getInstance();
+        boolean charging = isFirstPerson && mc.player != null && mc.player.isUsingItem()
+                && mc.player.getUseItem() == stack;
+        if (charging) {
+            chargeTier = EclipseMartialClientState.activeChargeTier();
+        }
+        if (isFirstPerson && mc.player != null) {
+            swingProgress = mc.player.getAttackAnim(partialTick);
+        }
+
+        // Subtle first-person choreography (draw pose while charging, wrist spin on stance switch, heavy cleave arc)
+        boolean pushedPose = false;
+        if (isFirstPerson && (charging || this.stanceSwitchTimer > 0.0F || swingProgress > 0.001F)) {
+            pushedPose = true;
+            poseStack.pushPose();
+            float sign = this.renderPerspective == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0F : 1.0F;
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            if (charging) {
+                float tierLerp = 0.72F + 0.14F * chargeTier;
+                poseStack.translate(-sign * 0.08F * tierLerp, -0.05F * tierLerp, 0.09F * tierLerp);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(-sign * 30.0F * tierLerp));
+                poseStack.mulPose(Axis.XP.rotationDegrees(-20.0F * tierLerp));
+                poseStack.mulPose(Axis.YP.rotationDegrees(sign * 16.0F * tierLerp));
+            }
+            if (this.stanceSwitchTimer > 0.0F) {
+                float p = 1.0F - (this.stanceSwitchTimer / 9.0F);
+                float twist = Mth.sin(p * Mth.PI) * 18.0F;
+                poseStack.mulPose(Axis.ZP.rotationDegrees(sign * twist));
+                poseStack.mulPose(Axis.YP.rotationDegrees(sign * Mth.sin(p * Mth.PI) * 32.0F));
+            }
+            if (swingProgress > 0.001F) {
+                float s = Mth.sin(swingProgress * Mth.PI);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-22.0F * s));
+                poseStack.mulPose(Axis.ZP.rotationDegrees(-sign * 14.0F * s));
+            }
+            poseStack.translate(-0.5F, -0.5F, -0.5F);
+        }
+
+        // Smooth 60fps per-bone articulation (halos counter-rotate, fins breathe/flare, shards orbit!)
+        applyArticulatedPose(formModel, time, isFirstPerson ? chargeTier : 0,
+                isFirstPerson ? swingProgress : 0.0F, isFirstPerson ? this.stanceSwitchTimer : 0.0F);
+
+        // Pass 1: Solid sculpted PBR metals via V4FastCubeRenderer (zero-alloc matrix capture for Pass 2).
+        this.capturedCount = 0;
+        super.actuallyRender(poseStack, animatable, formModel, diffuseType, bufferSource, diffuseConsumer,
+                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+
+        if (!isReRender && this.capturedCount > 0) {
             if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
-                immediate.endBatch(auraType);
+                immediate.endBatch(diffuseType);
+            }
+            // Pass 2: Crisp bone-locked selective additive emissive pass (zero Sampler2 warnings).
+            float chargeBoost = charging ? (0.14F * (chargeTier + 1)) : 0.0F;
+            float pulse = 0.62F + 0.14F * Mth.sin(time * 0.16F) + chargeBoost;
+            float er = 1.0F, eg = 1.0F, eb = 1.0F;
+            if (this.activeForm == EclipseBladeItemModel.Form.BASE) {
+                if (this.activeStance == EclipseVisualState.SOLAR) {
+                    er = 1.0F; eg = 0.88F; eb = 0.66F;
+                } else if (this.activeStance == EclipseVisualState.LUNAR) {
+                    er = 0.78F; eg = 0.72F; eb = 1.0F;
+                }
+            }
+            float ea = Mth.clamp(pulse, 0.35F, 0.96F);
+            RenderType emisType = EclipseBladeRenderTypes.emissiveFor(this.activeForm);
+            VertexConsumer emisConsumer = bufferSource.getBuffer(emisType);
+            for (int i = 0; i < this.capturedCount; i++) {
+                emitBoneRaw(this.capturedPoses[i], this.capturedBones[i], emisConsumer, er, eg, eb, ea);
+            }
+            if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
+                immediate.endBatch(emisType);
             }
         }
 
-        // Pass 4: CROWN_RING — Stage II subtle gleam, Stage III breathing eclipsed halo crown.
-        if (this.cachedCrownBone != null && this.activeStage >= LegendaryStage.STAGE_ADVANCED) {
-            boolean absolute = this.activeStage >= LegendaryStage.STAGE_ABSOLUTE;
-            float crownAlpha = absolute
-                    ? 0.78F + 0.16F * Mth.sin(time * 0.18F)
-                    : 0.44F + 0.08F * Mth.sin(time * 0.14F);
-            // Eclipse Absolute always displays its iconic dual-tone crown ring regardless of active stance.
-            EclipseVisualState crownState = absolute ? EclipseVisualState.BALANCED : this.activeState;
-            RenderType crownType = EclipseBladeRenderTypes.crownFor(crownState);
-            VertexConsumer crownConsumer = bufferSource.getBuffer(crownType);
-            emitBoneRaw(pose, this.cachedCrownBone, crownConsumer, 1.0F, 1.0F, 1.0F, Mth.clamp(crownAlpha, 0.25F, 0.95F));
-            if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
-                immediate.endBatch(crownType);
-            }
+        if (pushedPose) {
+            poseStack.popPose();
         }
     }
 
@@ -174,29 +201,109 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
                                   RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                                   boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                                   float red, float green, float blue, float alpha) {
-        String name = bone.getName();
-        if (BONE_BLADE_CORE.equals(name)) {
-            this.cachedCoreBone = bone;
-            return;
-        }
-        if (BONE_BLADE_AURA.equals(name)) {
-            this.cachedAuraBone = bone;
-            return;
-        }
-        if (BONE_CROWN_RING.equals(name)) {
-            this.cachedCrownBone = bone;
-            return;
-        }
-        if (BONE_HILT.equals(name)) {
+        if (bone.isTrackingMatrices()) {
             super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer,
                     isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
             return;
         }
-        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer,
-                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        poseStack.pushPose();
+        // Apply live bone rotation/position around GeckoLib pivot (mirrors GeoRenderer.renderRecursively).
+        poseStack.translate(bone.getPosX() / 16.0F, bone.getPosY() / 16.0F, bone.getPosZ() / 16.0F);
+        poseStack.translate(bone.getPivotX() / 16.0F, bone.getPivotY() / 16.0F, bone.getPivotZ() / 16.0F);
+        if (bone.getRotZ() != 0.0F) poseStack.mulPose(Axis.ZP.rotation(bone.getRotZ()));
+        if (bone.getRotY() != 0.0F) poseStack.mulPose(Axis.YP.rotation(bone.getRotY()));
+        if (bone.getRotX() != 0.0F) poseStack.mulPose(Axis.XP.rotation(bone.getRotX()));
+        poseStack.translate(-bone.getPivotX() / 16.0F, -bone.getPivotY() / 16.0F, -bone.getPivotZ() / 16.0F);
+
+        if (!bone.isHidden() && !bone.getCubes().isEmpty()) {
+            if (!isReRender && this.capturedCount < MAX_TRACKED_BONES) {
+                this.capturedBones[this.capturedCount] = bone;
+                this.capturedPoses[this.capturedCount].set(poseStack.last().pose());
+                this.capturedCount++;
+            }
+            for (GeoCube cube : bone.getCubes()) {
+                renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+            }
+        }
+        if (!bone.isHidingChildren()) {
+            for (GeoBone child : bone.getChildBones()) {
+                renderRecursively(poseStack, animatable, child, renderType, bufferSource, buffer,
+                        isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+            }
+        }
+        poseStack.popPose();
     }
 
-    private static EclipseVisualState resolveState(@Nullable ItemStack stack, ItemDisplayContext ctx) {
+    private void applyArticulatedPose(BakedGeoModel model, float time, int chargeTier,
+                                      float swingProgress, float switchTimer) {
+        float speedMult = 1.0F + 0.55F * chargeTier + (switchTimer > 0.0F ? 2.4F : 0.0F)
+                + (swingProgress > 0.001F ? 1.8F : 0.0F);
+        float switchWave = switchTimer > 0.0F ? Mth.sin((1.0F - switchTimer / 9.0F) * Mth.PI) : 0.0F;
+        float swingWave = swingProgress > 0.001F ? Mth.sin(swingProgress * Mth.PI) : 0.0F;
+        float radBase = time * 0.045F * speedMult;
+
+        for (GeoBone bone : model.topLevelBones()) {
+            String name = bone.getName();
+            bone.setRotX(0.0F);
+            bone.setRotY(0.0F);
+            bone.setRotZ(0.0F);
+            bone.setPosX(0.0F);
+            bone.setPosY(0.0F);
+            bone.setPosZ(0.0F);
+
+            switch (name) {
+                case BONE_HALO_SOLAR -> {
+                    bone.setRotZ(radBase);
+                    bone.setRotX(Mth.sin(time * 0.05F) * 0.14F + switchWave * 0.45F);
+                }
+                case BONE_HALO_LUNAR -> {
+                    bone.setRotZ(-radBase * 1.18F);
+                    bone.setRotY(Mth.cos(time * 0.045F) * 0.18F - switchWave * 0.50F);
+                }
+                case BONE_HALO_ARMILLARY -> {
+                    bone.setRotY(radBase * 1.35F);
+                    bone.setRotX(Mth.sin(time * 0.07F) * 0.28F);
+                }
+                case BONE_SHARDS -> {
+                    bone.setRotZ(radBase * 0.65F);
+                    bone.setPosY(Mth.sin(time * 0.11F) * 0.28F);
+                }
+                case BONE_POMMEL_SHARD -> {
+                    bone.setRotY(time * 0.075F);
+                    bone.setPosY(Mth.sin(time * 0.13F) * 0.24F - swingWave * 0.35F);
+                }
+                case BONE_RICASSO_FINS -> {
+                    bone.setPosY(Mth.sin(time * 0.12F) * 0.32F
+                            + 0.35F * chargeTier + switchWave * 0.85F + swingWave * 1.10F);
+                }
+                case BONE_CORE_ORB -> {
+                    bone.setRotY(time * 0.06F);
+                }
+                default -> {}
+            }
+        }
+    }
+
+    private static EclipseBladeItemModel.Form resolveForm(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return EclipseBladeItemModel.Form.BASE;
+        }
+        int stage = LegendaryStage.of(stack);
+        if (stage >= LegendaryStage.STAGE_ABSOLUTE) {
+            return EclipseBladeItemModel.Form.ABSOLUTE;
+        }
+        if (stage == LegendaryStage.STAGE_ADVANCED) {
+            if (LegendaryStage.isHolyBranch(stack)) {
+                return EclipseBladeItemModel.Form.SOLAR;
+            }
+            if (LegendaryStage.isUnholyBranch(stack)) {
+                return EclipseBladeItemModel.Form.LUNAR;
+            }
+        }
+        return EclipseBladeItemModel.Form.BASE;
+    }
+
+    private static EclipseVisualState resolveStance(@Nullable ItemStack stack, ItemDisplayContext ctx) {
         if (stack != null && !stack.isEmpty()) {
             int stage = LegendaryStage.of(stack);
             if (stage >= LegendaryStage.STAGE_ABSOLUTE) {
@@ -227,8 +334,7 @@ public final class EclipseBladeItemRenderer extends GeoItemRenderer<EclipseBlade
     public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer,
                            int packedLight, int packedOverlay,
                            float red, float green, float blue, float alpha) {
-        com.ember.duality.client.v4.V4FastCubeRenderer.renderCube(
-                poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        V4FastCubeRenderer.renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     private static void emitBoneRaw(Matrix4f pose, GeoBone bone, VertexConsumer consumer,

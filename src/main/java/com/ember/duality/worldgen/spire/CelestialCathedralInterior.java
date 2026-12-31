@@ -131,11 +131,14 @@ final class CelestialCathedralInterior {
                 int nx = ring[(idx + 1) % ring.length][0], nz = ring[(idx + 1) % ring.length][1];
                 set(level, box, tx + sx, y, tz + sz, QUARTZ);
                 set(level, box, tx + nx, y, tz + nz, QUARTZ_SLAB);
-                if (y % 5 == 0) {
-                    set(level, box, tx + sx, y + 2, tz + sz, LANTERN);
-                }
             }
-            // Solid floor slab at Belfry level with stair exit cutout
+            // Second pass: stairwell lighting so clear loop never erases lanterns!
+            for (int y = FLOOR_Y + 4; y <= FLOOR_Y + 20; y += 4) {
+                int idx = (y - FLOOR_Y) % ring.length;
+                int sx = ring[idx][0], sz = ring[idx][1];
+                setSoftLight(level, box, tx + sx, y + 2, tz + sz, 11);
+            }
+            // Solid floor slab at Belfry level with safe single-tile exit cutout + iron-bar guard rim
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
                     if (dx == 0 && dz == 0) continue;
@@ -143,12 +146,14 @@ final class CelestialCathedralInterior {
                 }
             }
             set(level, box, tx + 2, FLOOR_Y + 22, tz, AIR);
-            set(level, box, tx + 2, FLOOR_Y + 22, tz + 1, AIR);
-            // Secret Belfry Relic Chest & atmosphere
-            set(level, box, tx - 2, FLOOR_Y + 23, tz - 2, GOLD);
-            set(level, box, tx - 2, FLOOR_Y + 24, tz - 2, END_ROD);
+            set(level, box, tx + 2, FLOOR_Y + 21, tz + 1, QUARTZ);
+            set(level, box, tx + 1, FLOOR_Y + 23, tz, Blocks.IRON_BARS.defaultBlockState());
+            set(level, box, tx + 2, FLOOR_Y + 23, tz - 1, Blocks.IRON_BARS.defaultBlockState());
+            // Secret Belfry Relic Chest & marker pedestal (never overlaps!)
+            set(level, box, tx - side * 2, FLOOR_Y + 23, tz - 2, GOLD);
+            set(level, box, tx - side * 2, FLOOR_Y + 24, tz - 2, END_ROD);
             placeChest(level, box, tx + side * 2, FLOOR_Y + 23, tz - 2,
-                    side < 0 ? Direction.SOUTH : Direction.SOUTH,
+                    Direction.SOUTH,
                     CelestialSpireBossController.CHEST_RARE, cx, cz);
             if (side > 0) {
                 // East Astronomer's cache extras
@@ -193,7 +198,7 @@ final class CelestialCathedralInterior {
         for (int side : new int[]{-1, 1}) {
             for (int pz : pewZs) {
                 for (int d = 4; d <= 6; d++) {
-                    set(level, box, cx + side * d, y0 + 1, pz, darkStair(Direction.NORTH, Half.BOTTOM));
+                    set(level, box, cx + side * d, y0 + 1, pz, darkStair(Direction.SOUTH, Half.BOTTOM));
                 }
                 // Gilded pew armrest + warm crimson runner
                 set(level, box, cx + side * 7, y0 + 1, pz, DARK_PLANKS);
@@ -225,6 +230,7 @@ final class CelestialCathedralInterior {
             set(level, box, nx + side, y0 + 1, cz + 44, CHISELED);
             set(level, box, nx + side, y0 + 2, cz + 44, AZALEA_LEAVES);
             setSoftLight(level, box, nx, y0 + 3, cz + 40, 10);
+            setSoftLight(level, box, cx + side * 13, y0 + 3, cz + 51, 10);
         }
     }
 
@@ -256,6 +262,10 @@ final class CelestialCathedralInterior {
         set(level, box, cx, sy, cz, GLOWSTONE);
         set(level, box, cx, sy + 1, cz, END_ROD);
         set(level, box, cx, sy - 1, cz, END_ROD);
+        // Anchor Armillary Sphere firmly to Crossing ceiling with central vertical chain (zero floating!)
+        for (int cy = sy + 6; cy <= y0 + CLOISTER_H; cy++) {
+            set(level, box, cx, cy, cz, CHAIN);
+        }
         // 4 corner Reliquary Display Pillars framing the crossing
         for (int sx : new int[]{-11, 11}) {
             for (int sz : new int[]{-9, 9}) {
@@ -293,7 +303,7 @@ final class CelestialCathedralInterior {
                 if (dz == 2 && Math.abs(dx) <= 1) continue; // open doorway facing South
                 if (dx == 2 && Math.abs(dz) <= 1) continue; // open doorway facing East toward Crossing
                 set(level, box, lx + dx, y0 + 1, lz + dz, BOOKSHELF);
-                set(level, box, lx + dx, y0 + 2, lz + dz, ((dx + dz) & 1) == 0 ? CHISELED_BOOKSHELF : BOOKSHELF);
+                set(level, box, lx + dx, y0 + 2, lz + dz, BOOKSHELF); // 20 real bookshelves => full Lv.30 enchanting!
             }
         }
         // Towering 2-story wall bookcases along North, South, and West walls
@@ -305,20 +315,31 @@ final class CelestialCathedralInterior {
                 }
             }
         }
-        // Upper mezzanine wooden balcony along West end wall
+        // Upper mezzanine wooden balcony along West end wall (fence anchored on edge + ladder access!)
         for (int dz = -8; dz <= 8; dz++) {
             set(level, box, lx - 7, y0 + 5, lz + dz, DARK_PLANKS);
             set(level, box, lx - 6, y0 + 5, lz + dz, DARK_PLANKS);
-            set(level, box, lx - 5, y0 + 6, lz + dz, DARK_FENCE);
+            if (dz != 7) {
+                set(level, box, lx - 6, y0 + 6, lz + dz, DARK_FENCE);
+            }
         }
-        // Study lecterns + warm hanging lanterns
+        // Climbable ladder connecting ground floor (y0+1) to mezzanine balcony (y0+5)
+        for (int ly = y0 + 1; ly <= y0 + 5; ly++) {
+            set(level, box, lx - 5, ly, lz + 7, Blocks.LADDER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.EAST));
+        }
+        // Study lecterns + warm hanging chandelier anchored straight to ceiling (y0+17)!
         set(level, box, lx + 5, y0 + 1, lz - 5, LECTERN);
         set(level, box, lx + 5, y0 + 1, lz + 5, LECTERN);
-        for (int sy = y0 + 16; sy >= y0 + 9; sy--) {
+        for (int sy = y0 + 17; sy >= y0 + 9; sy--) {
             set(level, box, lx, sy, lz, sy == y0 + 9 ? HUNG_LANTERN : CHAIN);
         }
         setSoftLight(level, box, lx, y0 + 4, lz, 11);
         setSoftLight(level, box, lx - 5, y0 + 7, lz, 10);
+        setSoftLight(level, box, lx - 7, y0 + 3, lz - 7, 10);
+        setSoftLight(level, box, lx - 7, y0 + 3, lz + 7, 10);
+        setSoftLight(level, box, lx + 7, y0 + 3, lz - 7, 10);
+        setSoftLight(level, box, lx + 7, y0 + 3, lz + 7, 10);
     }
 
     // ---- 4B. East Wing: Hanging Sky Garden (NO Equinox Forge here — unlocked in post-boss Vault!) ----
@@ -334,7 +355,7 @@ final class CelestialCathedralInterior {
                     set(level, box, gx + dx, y0, gz + dz, (dx * dz) % 5 == 0 ? GLOWSTONE : GRASS);
                     if (Math.abs(dx) >= 3 && (dx + dz) % 4 == 0) {
                         set(level, box, gx + dx, y0 + 1, gz + dz,
-                                ((dx + dz) & 3) == 0 ? Blocks.PINK_TULIP.defaultBlockState() : Blocks.DANDELION.defaultBlockState());
+                                ((dx * 3 + dz) & 4) == 0 ? Blocks.PINK_TULIP.defaultBlockState() : Blocks.DANDELION.defaultBlockState());
                     }
                 }
             }
@@ -374,12 +395,23 @@ final class CelestialCathedralInterior {
             set(level, box, tx + 2, y0 + 3, tz, HUNG_LANTERN);
             set(level, box, tx - 2, y0 + 3, tz, HUNG_LANTERN);
         }
-        // Gentle golden hanging glow-lights around the garden waterfall wall
-        for (int dz = -2; dz <= 2; dz += 2) {
-            set(level, box, gx + 9, y0 + 1, gz + dz, WATER);
-            set(level, box, gx + 9, y0 + 2, gz + dz, LANTERN_SEA);
+        // Contained recessed glow-channel basin along East garden waterfall wall (zero floor flooding!)
+        for (int dz = -3; dz <= 3; dz++) {
+            if (Math.abs(dz) == 3) {
+                set(level, box, gx + 9, y0, gz + dz, QUARTZ);
+                set(level, box, gx + 8, y0, gz + dz, QUARTZ);
+            } else {
+                set(level, box, gx + 9, y0 - 1, gz + dz, LANTERN_SEA);
+                set(level, box, gx + 9, y0, gz + dz, WATER);
+                set(level, box, gx + 8, y0, gz + dz, QUARTZ);
+                if (dz % 2 == 0) {
+                    set(level, box, gx + 9, y0 + 2, gz + dz, LANTERN_SEA);
+                }
+            }
         }
         setSoftLight(level, box, gx, y0 + 5, gz, 11);
+        setSoftLight(level, box, gx - 7, y0 + 3, gz - 7, 10);
+        setSoftLight(level, box, gx - 7, y0 + 3, gz + 7, 10);
     }
 
     // ---- 5. Choir of Dawn: Grand Golden Pipe Organ & Choir Stalls ----
@@ -395,26 +427,32 @@ final class CelestialCathedralInterior {
                 set(level, box, baseX + dx, y0 + 2, orgZ, GOLD);
                 set(level, box, baseX + dx, y0 + 3, orgZ, CHISELED);
                 set(level, box, baseX + dx, y0 + 2, orgZ + 1, darkStair(Direction.NORTH, Half.BOTTOM));
-                // Towering graduated organ pipes (alternating gold & copper)
-                int pipeH = 12 - Math.abs(dx) * 2;
+                // Towering graduated organ pipes (capped cleanly below side-aisle roof y0+9 so zero roof clipping!)
+                int pipeH = (Math.abs(baseX + dx - cx) >= 9)
+                        ? Math.max(1, 3 - Math.abs(dx))
+                        : 12 - Math.abs(dx) * 2;
                 for (int y = y0 + 4; y <= y0 + 4 + pipeH; y++) {
                     set(level, box, baseX + dx, y, orgZ, (Math.abs(dx) % 2 == 0) ? GOLD : COPPER);
                 }
-                set(level, box, baseX + dx, y0 + 5 + pipeH, orgZ, END_ROD);
+                if (y0 + 5 + pipeH <= y0 + 8 || Math.abs(baseX + dx - cx) < 9) {
+                    set(level, box, baseX + dx, y0 + 5 + pipeH, orgZ, END_ROD);
+                }
             }
             // Tiered Choir Stalls running along outer West/East walls (keeps central 18b arena wide open!)
             for (int sz = cz - 24; sz <= cz - 8; sz++) {
                 set(level, box, cx + side * 14, y0 + 1, sz, darkStair(side < 0 ? Direction.WEST : Direction.EAST, Half.BOTTOM));
                 set(level, box, cx + side * 15, y0 + 1, sz, DARK_PLANKS);
                 set(level, box, cx + side * 15, y0 + 2, sz, darkStair(side < 0 ? Direction.WEST : Direction.EAST, Half.BOTTOM));
-                if (sz % 5 == 0) {
+                if ((sz - (cz - 24)) % 5 == 0 && sz != cz - 16) {
                     set(level, box, cx + side * 13, y0 + 1, sz, GOLD_CARPET);
                     set(level, box, cx + side * 12, y0 + 1, sz, LECTERN);
                 }
             }
-            // Elevated altar sconces flanking the Choir Solar Pylon pedestals
+            // Elevated altar sconces flanking the Choir Solar Pylon pedestals + outer corner soft lighting
             set(level, box, cx + side * 10, y0 + 1, cz - 12, CHISELED);
             set(level, box, cx + side * 10, y0 + 2, cz - 12, END_ROD);
+            setSoftLight(level, box, cx + side * 14, y0 + 3, cz - 27, 10);
+            setSoftLight(level, box, cx + side * 14, y0 + 3, cz - 5, 10);
         }
         setSoftLight(level, box, cx, y0 + 6, cz - 16, 11);
     }
@@ -435,6 +473,9 @@ final class CelestialCathedralInterior {
                     set(level, box, cx + dx, galY, scz + dz, dist >= r - 1.5 ? GOLD : QUARTZ);
                     if (dist <= r - 2.3) {
                         set(level, box, cx + dx, galY + 1, scz + dz, IRON_BARS);
+                    }
+                    if (((dx + dz) & 7) == 0) {
+                        setSoftLight(level, box, cx + dx, galY + 2, scz + dz, 10);
                     }
                 }
             }
@@ -475,6 +516,14 @@ final class CelestialCathedralInterior {
     private static void buildApseReliquaryVault(WorldGenLevel level, BoundingBox box, int cx, int cz) {
         int y0 = FLOOR_Y + 2; // matches raised throne dais floor
         int vTop = y0 + VAULT_H;
+        // Carve clean 7x6 approach archway through curved Sanctum shell at dz = VAULT_GATE_Z + 1 (-86)
+        for (int dx = -3; dx <= 3; dx++) {
+            set(level, box, cx + dx, y0 - 1, cz + VAULT_GATE_Z + 1, GILDED);
+            set(level, box, cx + dx, y0, cz + VAULT_GATE_Z + 1, GOLD);
+            for (int y = y0 + 1; y <= y0 + 6; y++) {
+                set(level, box, cx + dx, y, cz + VAULT_GATE_Z + 1, AIR);
+            }
+        }
         // Under-support keel beneath vault
         for (int dz = VAULT_Z_MIN; dz <= VAULT_Z_MAX; dz++) {
             for (int dx = -VAULT_HALF_W; dx <= VAULT_HALF_W; dx++) {

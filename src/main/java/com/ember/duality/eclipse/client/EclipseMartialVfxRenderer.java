@@ -82,7 +82,7 @@ public final class EclipseMartialVfxRenderer {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         if (ACTIVE.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -101,13 +101,15 @@ public final class EclipseMartialVfxRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Matrix4f pose = poseStack.last().pose();
 
-        // Pass 1: subtle dark silhouette cores for sheathe slashes and sonic bisect
+        // Pass 1: crisp dark silhouette cores for combo arcs, sheathe slashes, and sonic bisect
         VertexConsumer darkVc = buffers.getBuffer(EclipseBladeRenderTypes.VFX_DARK_CORE);
         for (VfxCue c : ACTIVE) {
             float p = progressOf(c, now, partialTick);
             if (c.kind() == EclipseMartialVfxPacket.KIND_SHEATHE_SLASH
                     || c.kind() == EclipseMartialVfxPacket.KIND_SONIC_BISECT) {
                 drawDarkAccent(pose, darkVc, cam, c, p);
+            } else if (c.kind() == EclipseMartialVfxPacket.KIND_COMBO_ARC) {
+                drawComboArcDark(pose, darkVc, cam, c, p);
             }
         }
         buffers.endBatch(EclipseBladeRenderTypes.VFX_DARK_CORE);
@@ -235,6 +237,51 @@ public final class EclipseMartialVfxRenderer {
                 col[3], col[4], col[5], snap * 0.70f);
     }
 
+    /** Bold opaque dark body behind combo slash arcs so melee swings pop sharply in daylight. */
+    private static void drawComboArcDark(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxCue c, float p) {
+        float ox = (float) (c.x() - cam.x);
+        float oy = (float) (c.y() - cam.y);
+        float oz = (float) (c.z() - cam.z);
+
+        Vector3f forward = lookVector(c.yaw(), c.pitch());
+        Vector3f right = new Vector3f(-forward.z, 0.0f, forward.x);
+        if (right.lengthSquared() < 1.0e-5f) right.set(1.0f, 0.0f, 0.0f);
+        else right.normalize();
+        Vector3f up = new Vector3f(right).cross(forward).normalize();
+
+        float fade = (1.0f - p) * (1.0f - p * 0.25f) * 0.92f;
+        float s = c.scale();
+        int step = c.tierOrStep() & 3;
+        if (step == 2) {
+            float len = (1.6f + 1.1f * easeOutCubic(p)) * s;
+            float w = 0.20f * s * (1.0f - p * 0.55f);
+            float cx = ox + forward.x * (0.9f + 0.5f * p);
+            float cy = oy + forward.y * (0.9f + 0.5f * p);
+            float cz = oz + forward.z * (0.9f + 0.5f * p);
+            emitDiamondRibbon(pose, vc, cx, cy, cz, forward, right, 0.0f, len * 0.5f, w,
+                    0.05f, 0.015f, 0.11f, fade);
+            return;
+        }
+        float tiltRad = switch (step) {
+            case 0 -> 8.0f * Mth.DEG_TO_RAD;
+            case 1 -> 42.0f * Mth.DEG_TO_RAD;
+            default -> 34.0f * Mth.DEG_TO_RAD;
+        };
+        Vector3f planeU = new Vector3f(right).mul(Mth.cos(tiltRad)).add(new Vector3f(up).mul(Mth.sin(tiltRad)));
+        Vector3f planeV = new Vector3f(forward);
+        float radius = (1.35f + 0.35f * easeOutCubic(p)) * s;
+        float width = (step == 3 ? 0.40f : 0.30f) * s * (1.0f - p * 0.48f);
+        float sweep = (step == 3 ? 86.0f : 74.0f) * Mth.DEG_TO_RAD;
+        float shift = (p - 0.5f) * 0.45f;
+        emitArcRibbon(pose, vc, ox, oy, oz, planeU, planeV, Mth.HALF_PI + shift, -sweep, sweep,
+                radius, width, 0.05f, 0.015f, 0.11f, fade);
+        if (step == 3) {
+            Vector3f planeU2 = new Vector3f(right).mul(Mth.cos(-tiltRad)).add(new Vector3f(up).mul(Mth.sin(-tiltRad)));
+            emitArcRibbon(pose, vc, ox, oy, oz, planeU2, planeV, Mth.HALF_PI - shift, -sweep, sweep,
+                    radius * 0.96f, width * 0.92f, 0.05f, 0.015f, 0.11f, fade);
+        }
+    }
+
     /** 4-step curved martial slash arcs aligned with the wielder's actual facing. */
     private static void drawComboArc(Matrix4f pose, VertexConsumer vc, Vec3 cam, VfxCue c, float p) {
         float[] col = palette(c.state());
@@ -281,17 +328,17 @@ public final class EclipseMartialVfxRenderer {
         float shift = (p - 0.5f) * 0.45f;
 
         emitArcRibbon(pose, vc, ox, oy, oz, planeU, planeV, Mth.HALF_PI + shift, -sweep, sweep,
-                radius, width, col[0], col[1], col[2], fade * 0.76f);
-        emitArcRibbon(pose, vc, ox, oy, oz, planeU, planeV, Mth.HALF_PI + shift, -sweep * 0.9f, sweep * 0.9f,
-                radius + width * 0.20f, width * 0.32f, col[6], col[7], col[8], fade * 0.88f);
+                radius, width, col[0], col[1], col[2], fade * 0.96f);
+        emitArcRibbon(pose, vc, ox, oy, oz, planeU, planeV, Mth.HALF_PI + shift, -sweep * 0.92f, sweep * 0.92f,
+                radius + width * 0.22f, width * 0.36f, col[6], col[7], col[8], fade * 1.0f);
 
         if (step == 3) {
             // #4 Hợp counter-tilted X twin arc in opposite accent color
             Vector3f planeU2 = new Vector3f(right).mul(Mth.cos(-tiltRad)).add(new Vector3f(up).mul(Mth.sin(-tiltRad)));
             emitArcRibbon(pose, vc, ox, oy, oz, planeU2, planeV, Mth.HALF_PI - shift, -sweep, sweep,
-                    radius * 0.96f, width * 0.92f, col[3], col[4], col[5], fade * 0.76f);
-            emitArcRibbon(pose, vc, ox, oy, oz, planeU2, planeV, Mth.HALF_PI - shift, -sweep * 0.9f, sweep * 0.9f,
-                    radius * 0.96f + width * 0.18f, width * 0.30f, col[6], col[7], col[8], fade * 0.85f);
+                    radius * 0.96f, width * 0.94f, col[3], col[4], col[5], fade * 0.94f);
+            emitArcRibbon(pose, vc, ox, oy, oz, planeU2, planeV, Mth.HALF_PI - shift, -sweep * 0.92f, sweep * 0.92f,
+                    radius * 0.96f + width * 0.20f, width * 0.34f, col[6], col[7], col[8], fade * 1.0f);
         }
     }
 

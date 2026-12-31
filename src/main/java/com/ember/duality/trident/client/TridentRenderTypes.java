@@ -38,7 +38,9 @@ public final class TridentRenderTypes extends RenderType {
             "duality_trident_additive_alpha",
             () -> {
                 RenderSystem.enableBlend();
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             },
             () -> {
                 RenderSystem.disableBlend();
@@ -65,7 +67,7 @@ public final class TridentRenderTypes extends RenderType {
                 VertexFormat.Mode.QUADS,
                 65_536,
                 false,
-                true,
+                false,
                 RenderType.CompositeState.builder()
                         .setShaderState(POSITION_COLOR_TEX_SHADER)
                         .setTextureState(new TextureStateShard(tex, true, false))

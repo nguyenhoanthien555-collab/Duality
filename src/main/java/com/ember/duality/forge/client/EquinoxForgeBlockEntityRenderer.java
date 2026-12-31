@@ -140,8 +140,12 @@ public class EquinoxForgeBlockEntityRenderer extends GeoBlockRenderer<EquinoxFor
         int a = active ? (int) (130 + progress * 85) : 72;
         float rot = time * (active ? 0.09F : 0.018F);
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
@@ -151,7 +155,7 @@ public class EquinoxForgeBlockEntityRenderer extends GeoBlockRenderer<EquinoxFor
         Tesselator tess = Tesselator.getInstance();
         BufferBuilder buf = tess.getBuilder();
         try {
-            pose.translate(0.5, 0.03, 0.5);
+            pose.translate(0.5, 0.045, 0.5);
             Matrix4f mat = pose.last().pose();
             buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             float c = Mth.cos(rot) * r, s = Mth.sin(rot) * r;

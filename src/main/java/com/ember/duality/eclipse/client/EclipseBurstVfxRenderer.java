@@ -86,7 +86,7 @@ public final class EclipseBurstVfxRenderer {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         if (ACTIVE.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();

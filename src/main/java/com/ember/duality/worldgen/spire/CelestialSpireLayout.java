@@ -34,7 +34,7 @@ public final class CelestialSpireLayout {
 
     public static final int SANCTUM_CENTER_Z = -59;
     public static final int MIN_PROTECTION_Y = BASE_ISLAND_Y - 4;
-    public static final int MAX_PROTECTION_Y = FLOOR_Y + 58; // Includes soaring crossing spire & finials
+    public static final int MAX_PROTECTION_Y = FLOOR_Y + 62; // Includes soaring crossing spire & finials
 
     // Sealed Golden Gate Z coordinates
     public static final int GATE1_Z = NAVE_Z_MIN;       // +26
@@ -54,14 +54,14 @@ public final class CelestialSpireLayout {
         int dx = Math.abs(x - cx);
         int dz = z - cz;
         // Floating sky island keel beneath the cathedral
-        if (y < FLOOR_Y && dx <= SANCTUM_HALF_W + pad && dz >= SANCTUM_Z_MIN - pad && dz <= NARTHEX_Z_MAX + 6 + pad) {
+        if (y < FLOOR_Y && dx <= SANCTUM_HALF_W + pad && dz >= VAULT_Z_MIN - pad && dz <= NARTHEX_Z_MAX + 8 + pad) {
             return true;
         }
         // Main halls + pitched roofs/spires
-        if (inHall(dx, dz, y, NARTHEX_HALF_W + 7, NARTHEX_Z_MIN, NARTHEX_Z_MAX + 6, 48, pad)) return true;
+        if (inHall(dx, dz, y, NARTHEX_HALF_W + 8, NARTHEX_Z_MIN, NARTHEX_Z_MAX + 8, 48, pad)) return true;
         if (inHall(dx, dz, y, NAVE_HALF_W + 4, NAVE_Z_MIN, NAVE_Z_MAX, NAVE_H + 10, pad)) return true;
         if (inHall(dx, dz, y, CLOISTER_HALF_W + 2, CLOISTER_Z_MIN, CLOISTER_Z_MAX, 56, pad)) return true;
-        if (inHall(dx, dz, y, TRANSEPT_HALF_W, TRANSEPT_Z_MIN, TRANSEPT_Z_MAX, TRANSEPT_H + 10, pad)) return true;
+        if (inHall(dx, dz, y, TRANSEPT_HALF_W + 1, TRANSEPT_Z_MIN, TRANSEPT_Z_MAX, TRANSEPT_H + 10, pad)) return true;
         if (inHall(dx, dz, y, CHOIR_HALF_W + 4, CHOIR_Z_MIN, CHOIR_Z_MAX, CHOIR_H + 10, pad)) return true;
         if (inHall(dx, dz, y, VAULT_HALF_W + 2, VAULT_Z_MIN, VAULT_Z_MAX, VAULT_H + 6, pad)) return true;
         return inHall(dx, dz, y, SANCTUM_HALF_W + 4, SANCTUM_Z_MIN - 2, SANCTUM_Z_MAX, SANCTUM_H + 18, pad);

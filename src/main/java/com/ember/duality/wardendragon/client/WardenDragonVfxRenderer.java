@@ -44,7 +44,9 @@ public final class WardenDragonVfxRenderer {
                 "duality_wd_alpha_additive",
                 () -> {
                     RenderSystem.enableBlend();
-                    RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                    RenderSystem.blendFuncSeparate(
+                            GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                 },
                 () -> {
                     RenderSystem.disableBlend();
@@ -63,7 +65,7 @@ public final class WardenDragonVfxRenderer {
                         .setTextureState(NO_TEXTURE)
                         .setTransparencyState(ALPHA_ADDITIVE)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(CULL)
+                        .setCullState(NO_CULL)
                         .setLightmapState(NO_LIGHTMAP)
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false));

@@ -36,7 +36,7 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
 
     private static final int ARC_SEGMENTS = 32;
     private static final ResourceLocation WHITE_TEX =
-            new ResourceLocation(Duality.MOD_ID, "textures/eclipse/blade_aura_balanced.png");
+            ResourceLocation.fromNamespaceAndPath(Duality.MOD_ID, "textures/eclipse/blade_aura_balanced.png");
 
     public EclipseSwordQiRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -81,8 +81,8 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
             distScale = Mth.lerp(progress, 1.0f, 0.55f);
             alpha = Mth.lerp(progress, 0.88f, 0.40f);
         }
-        // Smooth near-plane fade-in over first 2.0 blocks so Tier 3 horns never clip the camera.
-        alpha *= Mth.clamp(traveled / 2.0f, 0.0f, 1.0f);
+        // Smooth near-plane fade-in over first 1.2 blocks so Tier 3 horns never clip the camera.
+        alpha *= Mth.clamp(traveled / 1.2f, 0.0f, 1.0f);
 
         if (alpha <= 0.02f) return;
 
@@ -100,9 +100,9 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
         Vector3f up = new Vector3f(rawUp).mul(cr).sub(new Vector3f(rawRight).mul(sr)).normalize();
 
         float halfWidth = entity.getHalfWidth() * distScale;
-        float depth = (tier >= 3 ? 3.85f : (tier == 2 ? 2.25f : 1.25f)) * distScale;
-        float thickness = (tier >= 3 ? 1.25f : (tier == 2 ? 0.72f : 0.38f)) * distScale;
-        float bladeHeight = (tier >= 3 ? 0.26f : (tier == 2 ? 0.16f : 0.09f)) * distScale;
+        float depth = (tier >= 3 ? 4.05f : (tier == 2 ? 2.45f : 1.40f)) * distScale;
+        float thickness = (tier >= 3 ? 1.48f : (tier == 2 ? 0.90f : 0.50f)) * distScale;
+        float bladeHeight = (tier >= 3 ? 0.36f : (tier == 2 ? 0.24f : 0.14f)) * distScale;
 
         float[][] pal = palette(stage, branch, isEcho);
         float[] primary = pal[0];
@@ -111,75 +111,108 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
 
         Matrix4f pose = poseStack.last().pose();
 
-        // Pass 1: crisp ink-black inner crescent on ALL Tier 2 & Tier 3 waves for razor metallic contrast
-        if (tier >= 2) {
-            float darkAlpha = tier >= 3 ? 0.90f : (branch == 2 || stage >= 3 ? 0.70f : 0.48f);
+        // Pass 0: SOLID OPAQUE sculpted blade body (COLOR_DEPTH_WRITE) — eliminates see-through/ghosting
+        // completely even against bright daylight white marble & sky!
+        if (alpha > 0.08f) {
+            VertexConsumer solidVc = buffers.getBuffer(EclipseBladeRenderTypes.VFX_SOLID_BLADE);
+            // Deep rich body color (dark eclipse obsidian-violet or burnished shadow-gold)
+            float srC = primary[0] * (tier >= 3 ? 0.28f : 0.44f);
+            float sgC = primary[1] * (tier >= 3 ? 0.22f : 0.38f);
+            float sbC = primary[2] * (tier >= 3 ? 0.34f : 0.48f);
+            if (stage == 2 && branch == 1) {
+                srC = 0.52f; sgC = 0.30f; sbC = 0.04f;
+            } else if (stage == 2 && branch == 2) {
+                srC = 0.16f; sgC = 0.05f; sbC = 0.34f;
+            } else if (stage >= 3) {
+                srC = isEcho ? 0.18f : 0.32f;
+                sgC = isEcho ? 0.06f : 0.18f;
+                sbC = isEcho ? 0.36f : 0.06f;
+            }
+            emitRazorCrescent(pose, solidVc, forward, right, up,
+                    halfWidth * 0.98f, depth * 0.98f, -depth * 0.02f,
+                    thickness * 0.68f, bladeHeight * 0.72f,
+                    srC, sgC, sbC, 1.0f, true);
+            // Crisp opaque bright leading edge strip offset forward cleanly to prevent z-fighting
+            emitRazorCrescent(pose, solidVc, forward, right, up,
+                    halfWidth * 1.00f, depth * 1.00f, depth * 0.055f,
+                    thickness * 0.22f, bladeHeight * 0.32f,
+                    primary[0] * 0.92f + hotCore[0] * 0.08f,
+                    primary[1] * 0.92f + hotCore[1] * 0.08f,
+                    primary[2] * 0.92f + hotCore[2] * 0.08f, 1.0f, true);
+            if (buffers instanceof MultiBufferSource.BufferSource immediate) {
+                immediate.endBatch(EclipseBladeRenderTypes.VFX_SOLID_BLADE);
+            }
+        }
+
+        // Pass 1: Bold ink-dark outer crescent rim for high contrast on both sky & dark dungeons
+        {
+            float darkAlpha = tier >= 3 ? 0.96f : (tier == 2 ? 0.88f : 0.74f);
             VertexConsumer darkVc = buffers.getBuffer(EclipseBladeRenderTypes.VFX_DARK_CORE);
             emitRazorCrescent(pose, darkVc, forward, right, up,
-                    halfWidth * 0.99f, depth * 0.96f, -depth * 0.05f,
-                    thickness * 0.72f, bladeHeight * 0.65f,
-                    0.04f, 0.01f, 0.09f, alpha * darkAlpha);
+                    halfWidth * 1.00f, depth * 0.97f, -depth * 0.06f,
+                    thickness * 0.94f, bladeHeight * 0.82f,
+                    0.05f, 0.015f, 0.11f, alpha * darkAlpha, false);
             if (buffers instanceof MultiBufferSource.BufferSource immediate) {
                 immediate.endBatch(EclipseBladeRenderTypes.VFX_DARK_CORE);
             }
         }
 
-        // Pass 2: additive razor katana layers, white-hot cutting edge, and fine horn speed streaks
+        // Pass 2: Bold saturated energy mantle, blazing white-hot cutting edge, and fine horn speed streaks
         VertexConsumer addVc = buffers.getBuffer(EclipseBladeRenderTypes.VFX_ADDITIVE);
 
-        // Layer A — main colored razor blade
+        // Layer A — punchy saturated colored razor blade
         emitRazorCrescent(pose, addVc, forward, right, up,
-                halfWidth, depth, 0.0f,
-                thickness * 1.00f, bladeHeight * 0.70f,
-                primary[0], primary[1], primary[2], alpha * (tier >= 3 ? 0.74f : (tier == 2 ? 0.64f : 0.68f)));
+                halfWidth, depth, 0.01f,
+                thickness * 1.04f, bladeHeight * 0.86f,
+                primary[0], primary[1], primary[2], alpha * (tier >= 3 ? 0.92f : 0.86f), false);
 
         // Layer B — secondary counter-hue accent blade (Tier 2+)
         if (tier >= 2) {
             emitRazorCrescent(pose, addVc, forward, right, up,
-                    halfWidth * 0.96f, depth * 0.93f, -depth * 0.08f,
-                    thickness * 0.58f, bladeHeight * 0.60f,
-                    secondary[0], secondary[1], secondary[2], alpha * (tier >= 3 ? 0.64f : 0.52f));
+                    halfWidth * 0.97f, depth * 0.94f, -depth * 0.07f,
+                    thickness * 0.68f, bladeHeight * 0.68f,
+                    secondary[0], secondary[1], secondary[2], alpha * (tier >= 3 ? 0.82f : 0.72f), false);
         }
 
-        // Layer C — razor-thin white-hot leading cutting edge ONLY
+        // Layer C — razor-sharp blazing white-hot leading cutting edge
         emitRazorCrescent(pose, addVc, forward, right, up,
-                halfWidth * 1.00f, depth * 1.00f, depth * 0.04f,
-                thickness * 0.16f, bladeHeight * 0.24f,
-                hotCore[0], hotCore[1], hotCore[2], alpha * 0.96f);
+                halfWidth * 1.005f, depth * 1.005f, depth * 0.045f,
+                thickness * 0.24f, bladeHeight * 0.34f,
+                hotCore[0], hotCore[1], hotCore[2], alpha * 1.0f, false);
 
-        // Layer D — razor-fine speed streaks trailing off the crescent horn tips (3 on T3, 2 on T2)
+        // Layer D — bold speed streaks trailing off the crescent horn tips (3 on T3, 2 on T2)
         if (tier >= 3) {
-            float trailLen = 3.20f * distScale;
+            float trailLen = 3.60f * distScale;
             float[] offsets = {-0.88f, 0.0f, 0.88f};
             for (int i = 0; i < offsets.length; i++) {
                 float off = halfWidth * offsets[i];
                 float startBack = (1.0f - offsets[i] * offsets[i]) * depth - depth * 0.06f;
-                float w = thickness * 0.10f;
+                float w = thickness * 0.14f;
                 float[] c = (i == 1) ? hotCore : (i == 0 ? primary : secondary);
                 emitTrailingWing(pose, addVc, forward, right, up,
                         off, startBack, trailLen, w, 0.0f,
-                        c[0], c[1], c[2], alpha * 0.58f);
+                        c[0], c[1], c[2], alpha * 0.80f);
             }
         } else if (tier == 2) {
-            float trailLen = 1.80f * distScale;
+            float trailLen = 2.15f * distScale;
             float[] offsets = {-0.85f, 0.85f};
             for (int i = 0; i < offsets.length; i++) {
                 float off = halfWidth * offsets[i];
                 float startBack = (1.0f - offsets[i] * offsets[i]) * depth - depth * 0.05f;
-                float w = thickness * 0.10f;
+                float w = thickness * 0.13f;
                 float[] c = i == 0 ? primary : secondary;
                 emitTrailingWing(pose, addVc, forward, right, up,
                         off, startBack, trailLen, w, 0.0f,
-                        c[0], c[1], c[2], alpha * 0.50f);
+                        c[0], c[1], c[2], alpha * 0.72f);
             }
         }
 
-        // Layer E — Tier 3 whisper-thin outer wind-cut arc (never a fat halo balloon!)
+        // Layer E — Tier 3 crisp outer wind-cut arc
         if (tier >= 3) {
             emitRazorCrescent(pose, addVc, forward, right, up,
-                    halfWidth * 1.05f, depth * 1.05f, depth * 0.02f,
-                    thickness * 0.20f, bladeHeight * 0.14f,
-                    primary[0], primary[1], primary[2], alpha * 0.34f);
+                    halfWidth * 1.05f, depth * 1.05f, depth * 0.03f,
+                    thickness * 0.24f, bladeHeight * 0.20f,
+                    primary[0], primary[1], primary[2], alpha * 0.54f, false);
         }
 
         if (buffers instanceof MultiBufferSource.BufferSource immediate) {
@@ -189,14 +222,15 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
 
     /**
      * Emits a true 4-bevel diamond katana cross-section along a sharp crescent-moon arc:
-     * wide sweeping blade belly at the center ({@code u = 0}) tapering steeply via
-     * {@code (1 - u²)^1.75} down to needle-sharp horn tips ({@code u = ±1}).
+     * fuller sweeping blade belly ({@code (1 - u²)^1.15}) tapering cleanly down to razor horn tips.
+     * When {@code opaqueCore} is true, vertex alphas remain 1.0 so depth-written solid geometry holds
+     * bold contrast without ever appearing translucent or see-through.
      */
     private static void emitRazorCrescent(Matrix4f pose, VertexConsumer vc,
                                           Vector3f forward, Vector3f right, Vector3f up,
                                           float halfWidth, float depth, float forwardShift,
                                           float bandDepth, float halfHeight,
-                                          float r, float g, float b, float a) {
+                                          float r, float g, float b, float a, boolean opaqueCore) {
         Vector3f pLead0 = new Vector3f(), pLead1 = new Vector3f();
         Vector3f pSpineTop0 = new Vector3f(), pSpineTop1 = new Vector3f();
         Vector3f pSpineBot0 = new Vector3f(), pSpineBot1 = new Vector3f();
@@ -207,24 +241,26 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
             float u1 = ((i + 1) / (float) ARC_SEGMENTS) * 2.0f - 1.0f;
             float t0 = Math.max(0.0f, 1.0f - u0 * u0);
             float t1 = Math.max(0.0f, 1.0f - u1 * u1);
-            float sharp0 = (float) Math.pow(t0, 1.75);
-            float sharp1 = (float) Math.pow(t1, 1.75);
+            float sharp0 = (float) Math.pow(t0, 1.15);
+            float sharp1 = (float) Math.pow(t1, 1.15);
 
             float x0 = u0 * halfWidth, x1 = u1 * halfWidth;
             float fLead0 = forwardShift + t0 * depth;
             float fLead1 = forwardShift + t1 * depth;
-            float fSpine0 = fLead0 - bandDepth * 0.22f * sharp0;
-            float fSpine1 = fLead1 - bandDepth * 0.22f * sharp1;
+            float fSpine0 = fLead0 - bandDepth * 0.24f * sharp0;
+            float fSpine1 = fLead1 - bandDepth * 0.24f * sharp1;
             float fTrail0 = fLead0 - bandDepth * sharp0;
             float fTrail1 = fLead1 - bandDepth * sharp1;
 
             float h0 = halfHeight * sharp0;
             float h1 = halfHeight * sharp1;
 
-            float aLead0 = a * sharp0;
-            float aLead1 = a * sharp1;
-            float aSpine0 = aLead0 * 0.72f;
-            float aSpine1 = aLead1 * 0.72f;
+            float aLead0 = opaqueCore ? 1.0f : a * sharp0;
+            float aLead1 = opaqueCore ? 1.0f : a * sharp1;
+            float aSpine0 = opaqueCore ? 1.0f : aLead0 * 0.90f;
+            float aSpine1 = opaqueCore ? 1.0f : aLead1 * 0.90f;
+            float aTrail0 = opaqueCore ? 1.0f : aLead0 * 0.22f;
+            float aTrail1 = opaqueCore ? 1.0f : aLead1 * 0.22f;
 
             setPos(pLead0, forward, right, up, fLead0, x0, 0.0f);
             setPos(pLead1, forward, right, up, fLead1, x1, 0.0f);
@@ -235,17 +271,17 @@ public final class EclipseSwordQiRenderer extends EntityRenderer<EclipseSwordQiE
             setPos(pTrail0, forward, right, up, fTrail0, x0, 0.0f);
             setPos(pTrail1, forward, right, up, fTrail1, x1, 0.0f);
 
-            // Front razor top & bottom bevels (0-thickness cutting edge -> slim spine ridge)
+            // Front razor top & bottom bevels
             emitQuadDoubleSided(pose, vc, pLead0, pSpineTop0, pSpineTop1, pLead1,
                     r, g, b, aLead0, aSpine0, aSpine1, aLead1);
             emitQuadDoubleSided(pose, vc, pSpineBot0, pLead0, pLead1, pSpineBot1,
                     r, g, b, aSpine0, aLead0, aLead1, aSpine1);
 
-            // Rear top & bottom taper faces (slim spine ridge -> clean razor trailing arc)
+            // Rear top & bottom taper faces
             emitQuadDoubleSided(pose, vc, pTrail0, pSpineTop0, pSpineTop1, pTrail1,
-                    r, g, b, 0.0f, aSpine0, aSpine1, 0.0f);
+                    r, g, b, aTrail0, aSpine0, aSpine1, aTrail1);
             emitQuadDoubleSided(pose, vc, pSpineBot0, pTrail0, pTrail1, pSpineBot1,
-                    r, g, b, aSpine0, 0.0f, 0.0f, aSpine1);
+                    r, g, b, aSpine0, aTrail0, aTrail1, aSpine1);
         }
     }
 

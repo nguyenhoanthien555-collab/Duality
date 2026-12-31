@@ -65,7 +65,7 @@ public final class EquinoxForgeVfxRenderer {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ACTIVE.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
@@ -77,20 +77,25 @@ public final class EquinoxForgeVfxRenderer {
         Vector3f up = new Vector3f(0, 1, 0).rotate(camera.rotation());
         PoseStack pose = event.getPoseStack();
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
 
         Tesselator tess = Tesselator.getInstance();
         BufferBuilder buf = tess.getBuilder();
+        java.util.List<Effect> expired = new java.util.ArrayList<>();
 
         try {
             for (Effect fx : ACTIVE) {
                 float age = (now - fx.startTick) + partial;
                 if (age < 0.0F || age >= fx.lifeTicks) {
-                    ACTIVE.remove(fx);
+                    expired.add(fx);
                     continue;
                 }
                 float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
@@ -136,6 +141,7 @@ public final class EquinoxForgeVfxRenderer {
                 }
             }
         } finally {
+            if (!expired.isEmpty()) ACTIVE.removeAll(expired);
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();

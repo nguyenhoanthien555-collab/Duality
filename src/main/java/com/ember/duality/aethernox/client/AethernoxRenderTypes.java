@@ -19,12 +19,31 @@ public final class AethernoxRenderTypes extends RenderType {
             "duality_aethernox_additive_alpha",
             () -> {
                 RenderSystem.enableBlend();
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             },
             () -> {
                 RenderSystem.disableBlend();
                 RenderSystem.defaultBlendFunc();
             });
+
+    static final RenderType SOLID_CORE = RenderType.create(
+            "duality_aethernox_vfx_solid",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            65_536,
+            false,
+            false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTextureState(NO_TEXTURE)
+                    .setTransparencyState(NO_TRANSPARENCY)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(NO_LIGHTMAP)
+                    .setWriteMaskState(COLOR_DEPTH_WRITE)
+                    .createCompositeState(false));
 
     static final RenderType DARK_CORE = RenderType.create(
             "duality_aethernox_vfx_dark",

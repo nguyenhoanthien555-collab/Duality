@@ -25,7 +25,9 @@ public final class SaberRenderTypes extends RenderType {
             "duality_saber_additive_alpha",
             () -> {
                 RenderSystem.enableBlend();
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                RenderSystem.blendFuncSeparate(
+                        GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                        GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             },
             () -> {
                 RenderSystem.disableBlend();
@@ -41,6 +43,23 @@ public final class SaberRenderTypes extends RenderType {
             "duality_saber_blade_aura_z", SecretSaberItemModel.AURA_GREEN);
     static final RenderType BLADE_AURA_ZX = createBladeAura(
             "duality_saber_blade_aura_zx", SecretSaberItemModel.AURA_BLACK);
+
+    static final RenderType VFX_SOLID = RenderType.create(
+            "duality_saber_vfx_solid",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            65_536,
+            false,
+            false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTextureState(NO_TEXTURE)
+                    .setTransparencyState(NO_TRANSPARENCY)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(NO_LIGHTMAP)
+                    .setWriteMaskState(COLOR_DEPTH_WRITE)
+                    .createCompositeState(false));
 
     static final RenderType VFX_CORE = RenderType.create(
             "duality_saber_vfx_core",
@@ -102,7 +121,7 @@ public final class SaberRenderTypes extends RenderType {
                 VertexFormat.Mode.QUADS,
                 65_536,
                 false,
-                true,
+                false,
                 RenderType.CompositeState.builder()
                         .setShaderState(POSITION_COLOR_TEX_SHADER)
                         .setTextureState(new TextureStateShard(texture, true, false))

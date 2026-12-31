@@ -1,6 +1,7 @@
 package com.ember.duality.worldgen.client;
 
 import com.ember.duality.Duality;
+import com.ember.duality.client.vfx.DualityVfxRenderTypes;
 import com.ember.duality.worldgen.WardenDepthsVfxPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -35,7 +36,7 @@ public final class WardenDepthsVfxRenderer {
     private static final int RING_SEGMENTS = 48;
     private static final int BEACON_SEGMENTS = 16;
 
-    private static final List<ActiveEffect> ACTIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final List<ActiveEffect> ACTIVE = new ArrayList<>();
 
     private WardenDepthsVfxRenderer() {
     }
@@ -77,19 +78,12 @@ public final class WardenDepthsVfxRenderer {
         if (mc.isPaused()) {
             return;
         }
-        Iterator<ActiveEffect> it = ACTIVE.iterator();
-        while (it.hasNext()) {
-            ActiveEffect effect = it.next();
-            effect.age++;
-            if (effect.age >= effect.duration) {
-                it.remove();
-            }
-        }
+        ACTIVE.removeIf(effect -> ++effect.age >= effect.duration);
     }
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ACTIVE.isEmpty()) {
             return;
         }
 
@@ -102,7 +96,7 @@ public final class WardenDepthsVfxRenderer {
         Vec3 cam = event.getCamera().getPosition();
         float partialTick = event.getPartialTick();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer consumer = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer consumer = buffers.getBuffer(DualityVfxRenderTypes.ADD_STREAK);
 
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
@@ -120,7 +114,7 @@ public final class WardenDepthsVfxRenderer {
         }
 
         poseStack.popPose();
-        buffers.endBatch(RenderType.lightning());
+        buffers.endBatch(DualityVfxRenderTypes.ADD_STREAK);
     }
 
     private static void renderSealShatter(VertexConsumer vc, Matrix4f m, Vec3 c, float maxR, float t) {

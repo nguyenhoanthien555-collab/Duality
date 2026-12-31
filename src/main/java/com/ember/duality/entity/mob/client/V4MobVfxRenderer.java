@@ -270,9 +270,11 @@ public final class V4MobVfxRenderer {
             }
             case V4MobVfxPacket.KIND_STALKER_BLINK -> {
                 float fade = (1.0F - t) * 0.55F;
-                emitOrientedDisc(buf, mat, ox, oy, oz, 0, 0, 1, 0.95F, age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
+                float bdx = (float) (fx.tx - fx.x);
+                float bdz = (float) (fx.tz - fx.z);
+                emitOrientedDisc(buf, mat, ox, oy, oz, bdx, 0, bdz, 0.95F, age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
                 emitOrientedDisc(buf, mat, (float) (fx.tx - cam.x), (float) (fx.ty - cam.y), (float) (fx.tz - cam.z),
-                        0, 0, 1, 1.05F, -age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
+                        bdx, 0, bdz, 1.05F, -age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
             }
             default -> {}
         }

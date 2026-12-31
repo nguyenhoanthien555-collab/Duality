@@ -43,7 +43,9 @@ public final class FactionWeaponVfxRenderer {
                     "duality_faction_weapon_additive_alpha",
                     () -> {
                         RenderSystem.enableBlend();
-                        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                        RenderSystem.blendFuncSeparate(
+                                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
+                                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
                     },
                     () -> {
                         RenderSystem.disableBlend();
@@ -109,7 +111,7 @@ public final class FactionWeaponVfxRenderer {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         if (ACTIVE.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();

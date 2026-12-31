@@ -168,9 +168,11 @@ public class CelestialSpirePiece extends StructurePiece {
 
     // ---- 1. Sculpted Inverted Floating Sky Island Keel ----
     private void buildFloatingIsland(WorldGenLevel level, BoundingBox box, int cx, int cz) {
-        // Under-hull keel beneath Nave/Cloister/Choir
-        for (int dz = CHOIR_Z_MIN; dz <= NARTHEX_Z_MAX + 4; dz++) {
-            int maxW = (dz >= TRANSEPT_Z_MIN && dz <= TRANSEPT_Z_MAX) ? TRANSEPT_HALF_W - 2 : 16;
+        // Under-hull keel beneath Nave/Cloister/Choir/Bell Towers/South Terrace
+        for (int dz = CHOIR_Z_MIN; dz <= NARTHEX_Z_MAX + 8; dz++) {
+            int maxW = (dz >= TRANSEPT_Z_MIN && dz <= TRANSEPT_Z_MAX) ? TRANSEPT_HALF_W
+                    : (dz >= NARTHEX_Z_MIN ? 19
+                    : (dz < CLOISTER_Z_MIN ? 21 : 19));
             for (int dx = -maxW; dx <= maxW; dx++) {
                 float edge = Math.abs(dx) / (float) Math.max(1, maxW);
                 int h = (int) ((1.0f - edge * edge) * 10.0f) + (int) (noise2(cx + dx, cz + dz) * 3.5f);
@@ -182,6 +184,18 @@ public class CelestialSpirePiece extends StructurePiece {
                             : (noise3(cx + dx, y, cz + dz) > 0.86f ? RAW_GOLD
                             : (noise3(cx + dx, y, cz + dz) > 0.45f ? CALCITE : DIORITE)));
                     set(level, box, cx + dx, y, cz + dz, bs);
+                }
+            }
+        }
+        // Tapered keel beneath Apse Reliquary Vault (dz = VAULT_Z_MIN..VAULT_Z_MAX)
+        for (int dz = VAULT_Z_MIN; dz <= VAULT_Z_MAX; dz++) {
+            for (int dx = -VAULT_HALF_W - 1; dx <= VAULT_HALF_W + 1; dx++) {
+                float edge = Math.abs(dx) / (float) (VAULT_HALF_W + 1);
+                int h = Math.max(3, (int) ((1.0f - edge * edge) * 9.0f));
+                for (int d = 1; d <= h; d++) {
+                    int y = FLOOR_Y - d;
+                    if (y < BASE_ISLAND_Y) break;
+                    set(level, box, cx + dx, y, cz + dz, d <= 2 ? QUARTZ_BLOCK : CALCITE);
                 }
             }
         }
@@ -215,7 +229,10 @@ public class CelestialSpirePiece extends StructurePiece {
             for (int dx = -hw; dx <= hw; dx++) {
                 set(level, box, cx + dx, y0, cz + dz, Math.abs(dx) <= 3 ? GLASS_GOLD : (Math.abs(dx) == hw ? GOLD : QUARTZ));
                 set(level, box, cx + dx, y0 - 1, cz + dz, Math.abs(dx) <= 3 ? GLOWSTONE : GILDED);
-                if (Math.abs(dx) == hw || (dz == NARTHEX_Z_MAX + 8 && Math.abs(dx) > 4)) {
+                if (Math.abs(dx) == hw
+                        || (dz == NARTHEX_Z_MAX && Math.abs(dx) >= 11)
+                        || (dz == NARTHEX_Z_MAX + 4 && Math.abs(dx) >= 10)
+                        || (dz == NARTHEX_Z_MAX + 8 && Math.abs(dx) > 4)) {
                     set(level, box, cx + dx, y0 + 1, cz + dz, CHISELED);
                     if ((dx + dz) % 4 == 0) {
                         set(level, box, cx + dx, y0 + 2, cz + dz, LANTERN);
@@ -306,7 +323,8 @@ public class CelestialSpirePiece extends StructurePiece {
                         if (belfry && Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
                             set(level, box, tx + dx, y, tz + dz, AIR);
                         } else if (belfry && (Math.abs(dx) <= 2 && Math.abs(dz) == r || Math.abs(dz) <= 2 && Math.abs(dx) == r)) {
-                            set(level, box, tx + dx, y, tz + dz, AIR);
+                            // Guard railing across belfry window sill (y == FLOOR_Y + 23) to prevent 23b drops!
+                            set(level, box, tx + dx, y, tz + dz, (y == FLOOR_Y + 23) ? Blocks.IRON_BARS.defaultBlockState() : AIR);
                         } else if (!belfry && ((Math.abs(dx) == 0 && Math.abs(dz) == r) || (Math.abs(dz) == 0 && Math.abs(dx) == r))
                                 && y >= FLOOR_Y + 5 && y <= FLOOR_Y + 19) {
                             set(level, box, tx + dx, y, tz + dz, (y % 2 == 0) ? GLASS_GOLD : GLASS_SKY);
@@ -319,9 +337,12 @@ public class CelestialSpirePiece extends StructurePiece {
                 }
             }
         }
-        // Hanging golden bell + chandelier lantern inside belfry
-        set(level, box, tx, shaftTop - 1, tz, CHAIN);
-        set(level, box, tx, shaftTop - 2, tz, BELL);
+        // Ceiling-mounted golden bell + grounded belfry lantern atop central pillar (zero floating!)
+        set(level, box, tx, shaftTop - 1, tz, GOLD);
+        set(level, box, tx, shaftTop - 2, tz, BELL.setValue(net.minecraft.world.level.block.BellBlock.ATTACHMENT,
+                net.minecraft.world.level.block.state.properties.BellAttachType.CEILING));
+        set(level, box, tx, FLOOR_Y + 22, tz, PILLAR);
+        set(level, box, tx, FLOOR_Y + 23, tz, PILLAR);
         set(level, box, tx, FLOOR_Y + 24, tz, LANTERN);
 
         // Soaring pyramidal Gothic spire roof + gold cross finial
@@ -387,15 +408,18 @@ public class CelestialSpirePiece extends StructurePiece {
                     }
                 }
 
-                // Interior High Arcade Colonnades (corbelled stair arches & sconces!)
+                // Interior High Arcade Colonnades (corbelled stair arches & anchored sconces!)
                 if (!zWall && adx == arcadeX) {
                     if (bayPier) {
-                        for (int y = y0 + 1; y <= aisleRoofY; y++) {
-                            set(level, box, wx, y, wz, (y == y0 + 1 || y == aisleRoofY) ? CHISELED : PILLAR);
+                        for (int y = y0 + 1; y <= ceilingY - 1; y++) {
+                            set(level, box, wx, y, wz, (y == y0 + 1 || y == aisleRoofY || y == ceilingY - 1) ? CHISELED : PILLAR);
                         }
-                        // Wall sconce on alternating piers
+                        // Wall sconce hung underneath a quartz corbel bracket (zero floating lantern!)
                         if (((dz - zMin) / 7) % 2 == 1) {
-                            set(level, box, wx - Integer.signum(dx), y0 + 5, wz, GLOW_LANTERN);
+                            set(level, box, wx - Integer.signum(dx), y0 + 6, wz,
+                                    Blocks.QUARTZ_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                                            net.minecraft.world.level.block.state.properties.SlabType.TOP));
+                            set(level, box, wx - Integer.signum(dx), y0 + 5, wz, HUNG_LANTERN);
                         }
                     } else {
                         // Upper arcade architrave & inverted stair arch haunches
@@ -412,8 +436,8 @@ public class CelestialSpirePiece extends StructurePiece {
                     set(level, box, wx, aisleRoofY, wz, QUARTZ);
                 }
 
-                // Transverse ceiling vault ribs
-                if (bayPier && adx <= arcadeX + 1) {
+                // Transverse ceiling vault ribs anchored solidly across full hall width!
+                if (bayPier) {
                     set(level, box, wx, ceilingY - 1, wz, GOLD);
                     if (adx == arcadeX - 1) {
                         set(level, box, wx, ceilingY - 2, wz, stair(dx < 0 ? Direction.EAST : Direction.WEST, Half.TOP));
@@ -421,16 +445,26 @@ public class CelestialSpirePiece extends StructurePiece {
                 }
             }
 
-            // Pitched A-frame Gothic Stair Roof over high nave + golden ridge crest!
+            // Pitched A-frame Gothic Stair Roof over high nave + filled gable ends + golden ridge crest!
             for (int step = 0; step <= halfW + 1; step++) {
                 int y = ceilingY + (step / 2);
-                set(level, box, cx - halfW - 1 + step, y, wz, (step % 2 == 0) ? stair(Direction.EAST, Half.BOTTOM) : QUARTZ);
-                set(level, box, cx + halfW + 1 - step, y, wz, (step % 2 == 0) ? stair(Direction.WEST, Half.BOTTOM) : QUARTZ);
+                int lx = cx - halfW - 1 + step;
+                int rx = cx + halfW + 1 - step;
                 if (step == halfW + 1) {
+                    set(level, box, cx, y, wz, QUARTZ);
                     set(level, box, cx, y + 1, wz, GOLD);
                     if (bayPier) {
                         set(level, box, cx, y + 2, wz, LANTERN);
                         set(level, box, cx, y + 3, wz, END_ROD);
+                    }
+                } else {
+                    set(level, box, lx, y, wz, (step % 2 == 0) ? stair(Direction.EAST, Half.BOTTOM) : QUARTZ);
+                    set(level, box, rx, y, wz, (step % 2 == 0) ? stair(Direction.WEST, Half.BOTTOM) : QUARTZ);
+                }
+                // Fill gable triangles on both end walls (no sky holes above Nave/Choir!)
+                if (zWall && step > 0) {
+                    for (int fx = lx + 1; fx < rx; fx++) {
+                        set(level, box, fx, y, wz, (Math.abs(fx - cx) <= 2 && y % 2 == 0) ? GLASS_GOLD : QUARTZ);
                     }
                 }
             }
@@ -477,7 +511,8 @@ public class CelestialSpirePiece extends StructurePiece {
                 set(level, box, cx + dx, y0 - 1, cz + dz, floorGold ? GLOWSTONE : GILDED);
                 for (int y = y0 + 1; y < cTop; y++) {
                     boolean zWall = (dz == CLOISTER_Z_MIN || dz == CLOISTER_Z_MAX);
-                    boolean xWall = Math.abs(dx) == CLOISTER_HALF_W && (dz < TRANSEPT_Z_MIN + 1 || dz > TRANSEPT_Z_MAX - 1);
+                    boolean xWall = Math.abs(dx) == CLOISTER_HALF_W
+                            && (dz < TRANSEPT_Z_MIN + 1 || dz > TRANSEPT_Z_MAX - 1 || y >= y0 + TRANSEPT_H);
                     set(level, box, cx + dx, y, cz + dz, (zWall || xWall) ? ((y == y0 + 1 || y == cTop - 1) ? GOLD : QUARTZ) : AIR);
                 }
                 set(level, box, cx + dx, cTop, cz + dz, Math.hypot(dx, dz - 12) <= 7 ? AIR : QUARTZ);
@@ -642,16 +677,20 @@ public class CelestialSpirePiece extends StructurePiece {
                     double sector = ((ang + Math.PI) / (Math.PI * 2.0)) * 12.0;
                     boolean rib = Math.abs(sector - Math.round(sector)) < 0.10;
                     set(level, box, wx, domeY, wz, rib ? GOLD : QUARTZ);
+                    // Overlap dome collar near wall rim so zero ring gap opens at y = wallTop + 1!
+                    if (dist >= r - 1.4 && domeY > wallTop) {
+                        set(level, box, wx, domeY - 1, wz, rib ? GOLD : QUARTZ);
+                    }
                 }
             }
         }
 
-        // Raised North Apse Throne Dais for Solariel + Powered 3x3 Rematch Beacon Altar!
-        for (int dz = -24; dz <= -14; dz++) {
+        // Raised North Apse Throne Dais extending flush to Apse Vault wall (dz = -27..-14)
+        for (int dz = -27; dz <= -14; dz++) {
             int step = Math.max(0, Math.min(2, (-14 - dz) / 3));
             int dy = y0 + step;
             for (int dx = -10; dx <= 10; dx++) {
-                if (Math.hypot(dx, dz) > r - 2) continue;
+                if (Math.hypot(dx, dz) > r) continue;
                 for (int fy = y0 + 1; fy <= dy; fy++) {
                     set(level, box, cx + dx, fy, scz + dz, fy == dy && Math.abs(dx) <= 3 ? GOLD : QUARTZ);
                 }
@@ -672,8 +711,8 @@ public class CelestialSpirePiece extends StructurePiece {
             set(level, box, cx + side, FLOOR_Y + 5, scz - 19, END_ROD);
         }
 
-        // Massive 15-block Apse Rose Window soaring above the sealed Apse Reliquary Vault arch!
-        buildRoseWindowZ(level, box, cx, FLOOR_Y + 16, scz - r, 7);
+        // Apse Rose Window perched cleanly ABOVE the Apse Reliquary Vault roof (vTop = 190)!
+        buildRoseWindowZ(level, box, cx, FLOOR_Y + 21, scz - r, 5);
     }
 
     // ---- Shared Gothic Helpers ----
