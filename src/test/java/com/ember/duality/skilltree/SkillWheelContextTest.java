@@ -49,7 +49,7 @@ class SkillWheelContextTest {
         assertTrue(AnimeCapstoneWheelBridge.isCapstoneEntry(standalone.get(0)));
         assertEquals("Black Flash", standalone.get(0).displayName());
         assertEquals("Signature Technique", standalone.get(0).shortDesc());
-        assertEquals("Mana: 42", standalone.get(0).manaLabel());
+        assertEquals("Mana: 46", standalone.get(0).manaLabel());
         assertFalse(standalone.get(0).holdable());
 
         // Null weapon list behaves identically

@@ -89,10 +89,11 @@ public final class AnimeFirstPersonHandRenderer {
         float jx = jitterAmp > 0.0f ? Mth.sin(ageTicks * 31.0f) * jitterAmp : 0.0f;
         float jy = jitterAmp > 0.0f ? Mth.cos(ageTicks * 43.0f) * jitterAmp : 0.0f;
 
-        // Dynamically scale hand VFX intensity and spatial growth as Hold-V charges from 1.0x -> 2.4x
-        float scaledIntensity = pose.vfxIntensity() * (0.88f + 0.12f * powerScale);
-        float handVfxScale = 0.46f * (1.0f + (powerScale - 1.0f) * 0.24f);
-        float centerVfxScale = 0.52f * (1.0f + (powerScale - 1.0f) * 0.26f);
+        // Keep 1P hand VFX crisp & compact even when damage powerScale is at full 2.4x instant strength
+        float visualScaleCap = Mth.clamp(powerScale, 1.0f, 1.25f);
+        float scaledIntensity = pose.vfxIntensity() * (0.88f + 0.12f * visualScaleCap);
+        float handVfxScale = 0.44f;
+        float centerVfxScale = 0.46f;
 
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource buffer = event.getMultiBufferSource();

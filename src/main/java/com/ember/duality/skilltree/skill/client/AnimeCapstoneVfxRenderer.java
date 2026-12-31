@@ -197,10 +197,10 @@ public final class AnimeCapstoneVfxRenderer {
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
-                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
-                    // Unmistakable Kuroi Getsuga crescent: SHARPEST convex cutting edge leading FORWARD (+fx) into enemies!
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.12f);
+                    // True compact Bleach ')' crescent moon void blade leading razor-forward (+fx)!
                     emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
-                            6.20f * size, 0.72f * size, 1.30f * size, 2.25f * size, 0.90f * size, 0.34f,
+                            2.35f * size, 0.86f * size, 0.12f * size, 0.24f,
                             0.0f, OBS_R, OBS_G, OBS_B, 1.0f);
                 }
             }
@@ -279,18 +279,33 @@ public final class AnimeCapstoneVfxRenderer {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
                     float env = Math.min(1.0f, age / 10.0f) * Math.min(1.0f, (fx.durationTicks() - age) / 16.0f);
                     if (env <= 0.04f) return;
-                    // 12 sleek Xianxia flying swords orbiting gracefully with curved jade-gold crossguards!
-                    emitXianxiaFlyingSwords(mat, vc, ox, oy + 2.95f, oz, 12, fx.radius() * 0.82f, age * 0.055f,
-                            2.85f, 0.125f, 0.048f, JADE_R, JADE_G, JADE_B, GOLD_R, GOLD_G, GOLD_B, env);
+                    // 12 sleek unmistakable Immortal Flying Swords hovering gracefully aimed inward!
+                    emitXianxiaFlyingSwords(mat, vc, ox, oy + 3.0f, oz, 12, fx.radius() * 0.80f, age * 0.048f,
+                            3.35f, 0.155f, 0.055f, JADE_R, JADE_G, JADE_B, GOLD_R, GOLD_G, GOLD_B, env);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    float headT = Math.min(1.0f, easeOut(Math.min(1.0f, t * 1.45f)));
-                    float hx = Mth.lerp(headT, ox, ex);
-                    float hy = Mth.lerp(headT, oy, ey);
-                    float hz = Mth.lerp(headT, oz, ez);
-                    float dx = ex - ox, dy = ey - oy, dz = ez - oz;
-                    float len = Math.max(0.05f, Mth.sqrt(dx * dx + dy * dy + dz * dz));
-                    emitDiamondSword(mat, vc, hx, hy, hz, dx / len, dy / len, dz / len,
-                            2.95f * (0.9f + 0.1f * pScale), 0.12f, 0.044f, WHITE_R, 0.98f, 0.92f, 1.0f);
+                    // 3-sword flying volley visibly darting in & piercing straight through the target!
+                    for (int s = 0; s < 3; s++) {
+                        float delay = s * 0.10f;
+                        float localT = Mth.clamp((t - delay) / (1.0f - delay), 0.0f, 1.0f);
+                        if (localT <= 0.001f) continue;
+                        float diveT = Math.min(1.0f, localT * 1.65f);
+                        float fanAng = (s - 1) * 0.52f;
+                        float baseDx = ox - ex, baseDz = oz - ez;
+                        float cF = Mth.cos(fanAng), sF = Mth.sin(fanAng);
+                        float sx = ex + (baseDx * cF - baseDz * sF);
+                        float sy = oy + s * 0.45f;
+                        float sz = ez + (baseDx * sF + baseDz * cF);
+                        float px = Mth.lerp(easeOut(diveT), sx, ex - (sx - ex) * 0.18f);
+                        float py = Mth.lerp(easeOut(diveT), sy, ey - 0.15f);
+                        float pz = Mth.lerp(easeOut(diveT), sz, ez - (sz - ez) * 0.18f);
+                        float dx = ex - sx, dy = ey - sy, dz = ez - sz;
+                        float len = Math.max(0.1f, Mth.sqrt(dx * dx + dy * dy + dz * dz));
+                        float alphaSword = localT < 0.72f ? 1.0f : (1.0f - (localT - 0.72f) / 0.28f);
+                        emitDiamondSword(mat, vc, px, py, pz, dx / len, dy / len, dz / len,
+                                3.15f, 0.16f, 0.056f, WHITE_R, 0.99f, 0.94f, alphaSword);
+                        emitDiamondSword(mat, vc, px, py, pz, dx / len, dy / len, dz / len,
+                                0.85f, 0.24f, 0.085f, GOLD_R, GOLD_G, GOLD_B, alphaSword);
+                    }
                 }
             }
             case "equinox_fury_lotus" -> {
@@ -379,14 +394,16 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.40f;
-                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.06f;
-                    // Deep dark ultraviolet-black singularity core (ZERO washed-out pink onion sphere!)
-                    emitOctaSphere(mat, vc, px, py, pz, 1.38f * size * pulse, 0.04f, 0.00f, 0.10f, 0.96f);
+                    // Keep Hollow Purple sleek & NEVER block caster's crosshair when close!
+                    float camDistSq = px * px + py * py + pz * pz;
+                    float closeFade = Mth.clamp((Mth.sqrt(camDistSq) - 2.6f) / 4.2f, 0.18f, 1.0f);
+                    float size = (0.85f + (pScale - 1.0f) * 0.25f) * (0.72f + 0.28f * closeFade);
+                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.05f;
+                    emitOctaSphere(mat, vc, px, py, pz, 1.28f * size * pulse, 0.04f, 0.00f, 0.10f, 0.94f * closeFade);
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    float r = (0.85f + easeOut(t) * fx.radius() * 0.56f) * (0.85f + 0.15f * pScale);
-                    emitOctaSphere(mat, vc, ox, oy, oz, r * (1.0f - t * 0.55f),
-                            0.04f, 0.00f, 0.10f, fade * 0.90f);
+                    float r = (0.95f + easeOut(t) * fx.radius() * 0.45f);
+                    emitOctaSphere(mat, vc, ox, oy, oz, r * (1.0f - t * 0.58f),
+                            0.04f, 0.00f, 0.10f, fade * 0.85f);
                 }
             }
             case "getsuga_eclipse" -> {
@@ -395,11 +412,11 @@ public final class AnimeCapstoneVfxRenderer {
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
-                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
-                    // Pitch-black reiatsu shadow feather trailing strictly BEHIND (-fx) the razor forward blade!
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.12f);
+                    // Subtle dark ink wake trailing strictly behind (-fx) the sculpted crescent core
                     emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
-                            6.50f * size, 0.78f * size, 1.65f * size, 2.25f * size, 1.55f * size, 0.34f,
-                            -0.28f, OBS_R, OBS_G, OBS_B, fade * 0.65f);
+                            2.28f * size, 1.05f * size, 0.14f * size, 0.24f,
+                            -0.16f, OBS_R, OBS_G, OBS_B, fade * 0.65f);
                 }
             }
             case "solar_judgment" -> {
@@ -565,43 +582,46 @@ public final class AnimeCapstoneVfxRenderer {
                     float px = Mth.lerp(t, ox, ex);
                     float py = Mth.lerp(t, oy, ey);
                     float pz = Mth.lerp(t, oz, ez);
-                    float size = 1.0f + (pScale - 1.0f) * 0.40f;
-                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.06f;
+                    float camDist = Mth.sqrt(px * px + py * py + pz * pz);
+                    float closeFade = Mth.clamp((camDist - 2.6f) / 4.2f, 0.22f, 1.0f);
+                    float size = (0.85f + (pScale - 1.0f) * 0.25f) * (0.72f + 0.28f * closeFade);
+                    float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.05f;
                     float spin = age * 0.34f;
 
-                    // Authentic Gojo Hollow Purple: dark void core framed by subtle UV corona + thin distortion rings + fierce lightning!
-                    emitOctaSphere(mat, vc, px, py, pz, 1.56f * size * pulse, 0.48f, 0.10f, 1.00f, 0.20f);
+                    // Crisp non-blocking Gojo Hollow Purple: translucent UV corona + wide gravitational sweep rings + fierce arcs!
+                    emitOctaSphere(mat, vc, px, py, pz, 1.48f * size * pulse, 0.48f, 0.10f, 1.00f, 0.16f * closeFade);
                     emitThinOrientedRing(mat, vc, px, py, pz, 0.22f, 0.94f, 0.24f,
-                            2.18f * size * pulse, 0.075f * size, 36, spin, 0.62f, 0.18f, 1.00f, 0.90f);
+                            2.45f * size * pulse, 0.070f * size, 36, spin, 0.62f, 0.18f, 1.00f, 0.88f * closeFade);
                     emitThinOrientedRing(mat, vc, px, py, pz, -0.78f, 0.42f, 0.46f,
-                            2.46f * size * pulse, 0.060f * size, 36, -spin * 1.35f, 0.92f, 0.28f, 1.00f, 0.82f);
-                    emitThinOrientedRing(mat, vc, px, py, pz, 0.64f, -0.35f, -0.68f,
-                            2.72f * size * pulse, 0.036f * size, 36, spin * 1.80f, 0.45f, 0.86f, 1.00f, 0.64f);
-                    // High-contrast jagged electric purple/white arcs snapping violently around the void
+                            2.95f * size * pulse, 0.056f * size, 36, -spin * 1.35f, 0.92f, 0.28f, 1.00f, 0.80f * closeFade);
+                    // Wide gravitational suction funnel ring showing the drag sweep radius!
+                    emitThinOrientedRing(mat, vc, px, py, pz,
+                            (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
+                            (3.8f + Mth.sin(age * 0.5f) * 0.3f), 0.065f, 36, spin * 1.6f, 0.42f, 0.82f, 1.00f, 0.52f * closeFade);
                     int seedBase = (int) (age * 1.3f);
-                    for (int k = 0; k < 7; k++) {
-                        float a0 = spin * 1.5f + k * (Mth.TWO_PI / 7.0f);
+                    for (int k = 0; k < 6; k++) {
+                        float a0 = spin * 1.5f + k * (Mth.TWO_PI / 6.0f);
                         float a1 = a0 + 1.12f;
-                        float ar = 1.72f * size;
+                        float ar = 1.78f * size;
                         emitJaggedBolt(mat, vc,
                                 px + Mth.cos(a0) * ar, py + Mth.sin(a0 * 2.0f) * 0.95f * size, pz + Mth.sin(a0) * ar,
                                 px + Mth.cos(a1) * ar, py + Mth.cos(a1 * 2.0f) * 0.95f * size, pz + Mth.sin(a1) * ar,
                                 5, 0.032f * size, 0.28f * size, k * 23 + seedBase,
                                 (k % 3 == 0) ? WHITE_R : (k % 3 == 1 ? VIO_R : MAG_R),
                                 (k % 3 == 0) ? 0.82f : (k % 3 == 1 ? 0.30f : 0.24f),
-                                1.0f, 0.92f);
+                                1.0f, 0.88f * closeFade);
                     }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
                     float expand = easeOut(t);
-                    float r = (1.0f + expand * fx.radius() * 1.12f) * (0.85f + 0.15f * pScale);
-                    emitThinFlatRing(mat, vc, ox, oy, oz, r, 0.18f * (1.0f - t * 0.5f), 40,
+                    float r = 1.2f + expand * fx.radius() * 1.05f;
+                    emitThinFlatRing(mat, vc, ox, oy, oz, r, 0.20f * (1.0f - t * 0.5f), 42,
                             VIO_R, VIO_G, VIO_B, fade * 0.92f);
-                    emitThinOrientedRing(mat, vc, ox, oy, oz, 0.6f, 0.6f, 0.5f, r * 0.90f, 0.11f, 32, age * 0.22f,
+                    emitThinOrientedRing(mat, vc, ox, oy, oz, 0.6f, 0.6f, 0.5f, r * 0.90f, 0.12f, 34, age * 0.22f,
                             MAG_R, MAG_G, MAG_B, fade * 0.86f);
                     emitThinOrientedRing(mat, vc, ox, oy, oz, -0.5f, 0.7f, 0.5f, r * 0.74f, 0.08f, 28, -age * 0.28f,
                             WHITE_R, 0.86f, 1.0f, fade * 0.84f);
-                    emitStarBurst(mat, vc, ox, oy, oz, 12, (1.3f + expand * fx.radius() * 0.92f) * (0.85f + 0.15f * pScale),
-                            0.068f, age * 0.14f, VIO_R, 0.56f, 1.0f, fade * 0.90f);
+                    emitStarBurst(mat, vc, ox, oy, oz, 14, 1.6f + expand * fx.radius() * 0.90f,
+                            0.072f, age * 0.14f, VIO_R, 0.56f, 1.0f, fade * 0.90f);
                 }
             }
             case "getsuga_eclipse" -> {
@@ -612,38 +632,40 @@ public final class AnimeCapstoneVfxRenderer {
                     float yaw = (float) Math.atan2(fx.tz() - fx.z(), fx.tx() - fx.x());
                     float fxDir = Mth.cos(yaw), fzDir = Mth.sin(yaw);
                     float bx = -fxDir, bz = -fzDir;
-                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.22f);
+                    float rx = -fzDir, rz = fxDir;
+                    float size = (1.0f - t * 0.08f) * (1.0f + (pScale - 1.0f) * 0.12f);
+                    float bank = 0.24f;
+                    float cosB = Mth.cos(bank), sinB = Mth.sin(bank);
 
-                    // Blazing crimson Kuroi Getsuga aura wrapping strictly behind the forward-leading razor edge
+                    // Blazing crimson-red Kuroi Getsuga energy mantle hugging the crescent moon silhouette
                     emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
-                            6.70f * size, 0.80f * size, 1.85f * size, 2.34f * size, 1.15f * size, 0.34f,
-                            -0.08f, CRIM_R, CRIM_G, CRIM_B, fade * 0.94f);
-                    // Razor bright scarlet-white leading crescent edge slicing straight FORWARD (+fx) into enemies!
+                            2.46f * size, 1.04f * size, 0.16f * size, bank,
+                            -0.02f, CRIM_R, CRIM_G, CRIM_B, fade * 0.90f);
+                    // Razor bright scarlet-white leading convex edge slicing forward into the enemy!
                     emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
-                            6.55f * size, 0.74f * size, 0.30f * size, 2.38f * size, 0.36f * size, 0.34f,
-                            0.14f, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.98f);
+                            2.50f * size, 0.16f * size, 0.06f * size, bank,
+                            0.04f, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.98f);
                     emitGetsugaCrescentWave(mat, vc, px, py, pz, yaw,
-                            6.25f * size, 0.72f * size, 0.14f * size, 2.40f * size, 0.22f * size, 0.34f,
-                            0.20f, WHITE_R, 0.90f, 0.92f, fade * 0.95f);
+                            2.52f * size, 0.07f * size, 0.03f * size, bank,
+                            0.06f, WHITE_R, 0.92f, 0.94f, fade * 0.96f);
 
-                    // Crisp sweeping wind-reiatsu streaks trailing smoothly behind the curved crescent horns
-                    float rx = -bz, rz = bx;
-                    float cosT = Mth.cos(0.34f), sinT = Mth.sin(0.34f);
+                    // Sleek Bleach-manga horizontal speed-line streaks whipping backward from the crescent curve
                     for (int i = -3; i <= 3; i++) {
                         float u = i / 3.0f;
-                        float chord = u * 2.85f * size;
-                        float arch = 1.0f - u * u;
-                        float bulge = arch * 0.72f * size;
-                        float sx = px + rx * (chord * cosT - bulge * sinT) + fxDir * (arch * 2.15f * size);
-                        float sy = py + chord * sinT + bulge * cosT;
-                        float sz = pz + rz * (chord * cosT - bulge * sinT) + fzDir * (arch * 2.15f * size);
-                        float wLen = (1.10f + arch * 0.95f) * size;
+                        float ang = u * 1.38f;
+                        float outerR = 2.38f * size;
+                        float outFwd = Mth.cos(ang) * outerR - outerR * 0.42f;
+                        float outUp = Mth.sin(ang) * outerR;
+                        float sx = px + fxDir * outFwd + rx * (outUp * sinB);
+                        float sy = py + outUp * cosB;
+                        float sz = pz + fzDir * outFwd + rz * (outUp * sinB);
+                        float wLen = (1.15f + (1.0f - Math.abs(u)) * 1.45f) * size;
                         emitRibbonSegment(mat, vc, sx, sy, sz, sx + bx * wLen, sy, sz + bz * wLen,
-                                0.048f * size, 0.006f,
+                                0.024f * size, 0.004f,
                                 (i == 0) ? WHITE_R : CRIM_R,
-                                (i == 0) ? 0.86f : CRIM_G,
-                                (i == 0) ? 0.88f : CRIM_B,
-                                fade * 0.78f, 0.0f);
+                                (i == 0) ? 0.88f : CRIM_G,
+                                (i == 0) ? 0.90f : CRIM_B,
+                                fade * 0.80f, 0.0f);
                     }
                 }
             }
@@ -895,16 +917,39 @@ public final class AnimeCapstoneVfxRenderer {
                                 0.008f, 0.088f, CYAN_R, CYAN_G, CYAN_B, 0.0f, env * 0.80f);
                     }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    float headT = Math.min(1.0f, easeOut(Math.min(1.0f, t * 1.45f)));
-                    float tailT = Math.max(0.0f, headT - 0.65f);
-                    float hx = Mth.lerp(headT, ox, ex), hy = Mth.lerp(headT, oy, ey), hz = Mth.lerp(headT, oz, ez);
-                    float tx = Mth.lerp(tailT, ox, ex), ty = Mth.lerp(tailT, oy, ey), tz = Mth.lerp(tailT, oz, ez);
-                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.015f, 0.14f,
-                            JADE_R, JADE_G, JADE_B, 0.0f, fade * 0.94f);
-                    emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.008f, 0.068f,
-                            CYAN_R, CYAN_G, CYAN_B, 0.0f, fade * 0.90f);
-                    emitStarBurst(mat, vc, ex, ey, ez, 8, 0.50f + easeOut(t) * 1.55f, 0.048f, age * 0.22f,
-                            WHITE_R, 0.98f, 0.92f, fade * 0.92f);
+                    // 3-sword qi trails streaking straight from the ring into the impaled target + slash burst!
+                    for (int s = 0; s < 3; s++) {
+                        float delay = s * 0.10f;
+                        float localT = Mth.clamp((t - delay) / (1.0f - delay), 0.0f, 1.0f);
+                        if (localT <= 0.001f) continue;
+                        float diveT = Math.min(1.0f, localT * 1.65f);
+                        float fanAng = (s - 1) * 0.52f;
+                        float baseDx = ox - ex, baseDz = oz - ez;
+                        float cF = Mth.cos(fanAng), sF = Mth.sin(fanAng);
+                        float sx = ex + (baseDx * cF - baseDz * sF);
+                        float sy = oy + s * 0.45f;
+                        float sz = ez + (baseDx * sF + baseDz * cF);
+                        float hx = Mth.lerp(easeOut(diveT), sx, ex);
+                        float hy = Mth.lerp(easeOut(diveT), sy, ey);
+                        float hz = Mth.lerp(easeOut(diveT), sz, ez);
+                        float trailT = Math.max(0.0f, diveT - 0.55f);
+                        float tx = Mth.lerp(trailT, sx, ex);
+                        float ty = Mth.lerp(trailT, sy, ey);
+                        float tz = Mth.lerp(trailT, sz, ez);
+                        float aTrail = localT < 0.72f ? 0.92f : (0.92f * (1.0f - (localT - 0.72f) / 0.28f));
+                        emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.012f, 0.12f,
+                                JADE_R, JADE_G, JADE_B, 0.0f, aTrail);
+                        emitRibbonSegment(mat, vc, tx, ty, tz, hx, hy, hz, 0.006f, 0.055f,
+                                CYAN_R, CYAN_G, CYAN_B, 0.0f, aTrail * 0.95f);
+                    }
+                    if (t > 0.38f) {
+                        float hitT = (t - 0.38f) / 0.62f;
+                        emitThinOrientedRing(mat, vc, ex, ey, ez, 0.2f, 0.95f, 0.2f,
+                                0.55f + easeOut(hitT) * 2.15f, 0.095f * (1.0f - hitT * 0.55f), 24, age * 0.25f,
+                                JADE_R, JADE_G, JADE_B, (1.0f - hitT) * 0.90f);
+                        emitStarBurst(mat, vc, ex, ey, ez, 8, 0.45f + easeOut(hitT) * 1.95f, 0.052f, age * 0.24f,
+                                WHITE_R, 0.99f, 0.94f, (1.0f - hitT) * 0.92f);
+                    }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
                     // Colossal Heaven-Cleaving Jade-White Sky-Sword plunge + blooming lotus shockwave!
                     float slam = Math.min(1.0f, t * 2.4f);
@@ -1029,17 +1074,17 @@ public final class AnimeCapstoneVfxRenderer {
     private static void renderWindupAura(Matrix4f mat, VertexConsumer vc, String branchId,
                                          float ox, float oy, float oz, float age, float t, float fade, float pScale) {
         if ("hollow_collapse".equals(branchId)) {
-            // Literally spin Azure Blue & Reversal Red spheres orbiting closer until violet-white fusion!
-            float orbitR = (1.35f - easeOut(t) * 1.15f) * pScale;
+            // Compact non-blinding Azure Blue & Reversal Red spheres orbiting cleanly ahead of the caster
+            float orbitR = 1.25f - easeOut(t) * 0.98f;
             float spin = age * 0.42f;
-            float orbR = (0.28f + 0.18f * t) * pScale;
-            emitOctaSphere(mat, vc, ox + Mth.cos(spin) * orbitR, oy + 1.25f, oz + Mth.sin(spin) * orbitR,
-                    orbR, CYAN_R, CYAN_G, CYAN_B, 0.88f);
-            emitOctaSphere(mat, vc, ox - Mth.cos(spin) * orbitR, oy + 1.25f, oz - Mth.sin(spin) * orbitR,
-                    orbR, CRIM_R, CRIM_G, CRIM_B, 0.88f);
+            float orbR = 0.22f + 0.08f * t;
+            emitOctaSphere(mat, vc, ox + Mth.cos(spin) * orbitR, oy + 1.20f, oz + Mth.sin(spin) * orbitR,
+                    orbR, CYAN_R, CYAN_G, CYAN_B, 0.72f);
+            emitOctaSphere(mat, vc, ox - Mth.cos(spin) * orbitR, oy + 1.20f, oz - Mth.sin(spin) * orbitR,
+                    orbR, CRIM_R, CRIM_G, CRIM_B, 0.72f);
             if (t > 0.65f) {
                 float fuse = (t - 0.65f) / 0.35f;
-                emitOctaSphere(mat, vc, ox, oy + 1.25f, oz, 0.48f * fuse * pScale, WHITE_R, 0.86f, 1.0f, 0.92f);
+                emitOctaSphere(mat, vc, ox, oy + 1.20f, oz, 0.28f * fuse, VIO_R, 0.42f, 1.0f, 0.42f);
             }
             return;
         }
@@ -1231,77 +1276,82 @@ public final class AnimeCapstoneVfxRenderer {
     }
 
     /**
-     * Emits an unmistakable curved Kuroi Getsuga crescent moon-fang wave that bows BOTH in the
-     * viewer-facing diagonal plane (true crescent belly + tapered razor horns from 1st-person!)
-     * AND forward along the flight path (aerodynamic curved blade from side and 3rd-person!).
+     * Emits Ichigo's authentic Kuroi Getsuga crescent moon blade (exact ')' waning-moon lune from
+     * the Bleach manga & figure): outer convex cutting edge slices FORWARD (+fx) straight into
+     * enemies, thick pitch-black belly in the center, and two needle-sharp curved horns sweeping
+     * BACKWARD (-fx) with subtle sculpted 3D bevel thickness so it reads crisply from every angle.
      */
     private static void emitGetsugaCrescentWave(Matrix4f mat, VertexConsumer vc,
                                                 float cx, float cy, float cz,
-                                                float aimYaw, float spanWidth, float arcBulge,
-                                                float maxBand, float bowDepth, float trailDepth,
-                                                float tiltRad, float fwdOffset,
+                                                float aimYaw, float outerR, float bellyWidth,
+                                                float halfThick, float bankRad, float fwdOffset,
                                                 float r, float g, float b, float a) {
-        if (a <= 0.015f) return;
+        if (a <= 0.015f || outerR <= 0.1f) return;
         float fx = Mth.cos(aimYaw), fz = Mth.sin(aimYaw);
         float rx = -fz, rz = fx;
-        float cosT = Mth.cos(tiltRad), sinT = Mth.sin(tiltRad);
-        // Screen-facing tangent (along slash diagonal) & perpendicular normal (crescent belly curve)
-        float ox = cx + fx * fwdOffset, oy = cy - arcBulge * 0.48f, oz = cz + fz * fwdOffset;
+        float cosB = Mth.cos(bankRad), sinB = Mth.sin(bankRad);
+        // Shift backward slightly so the curved crescent wraps naturally around (cx, cy, cz)
+        float ox = cx + fx * (fwdOffset - outerR * 0.42f);
+        float oz = cz + fz * (fwdOffset - outerR * 0.42f);
+
         int segs = 28;
+        float maxAng = 1.42f; // ~±81.4° -> sweeping 163° classic Bleach crescent moon!
         for (int i = 0; i < segs; i++) {
             float u0 = (i / (float) segs) * 2.0f - 1.0f;
             float u1 = ((i + 1) / (float) segs) * 2.0f - 1.0f;
 
-            float s0 = spanWidth * 0.5f * u0;
-            float s1 = spanWidth * 0.5f * u1;
+            float a0 = u0 * maxAng;
+            float a1 = u1 * maxAng;
 
-            float arch0 = 1.0f - u0 * u0;
-            float arch1 = 1.0f - u1 * u1;
+            float pinch0 = (float) Math.pow(Math.max(0.0f, 1.0f - u0 * u0), 0.78);
+            float pinch1 = (float) Math.pow(Math.max(0.0f, 1.0f - u1 * u1), 0.78);
 
-            float outN0 = arcBulge * arch0;
-            float outN1 = arcBulge * arch1;
-            float thick0 = maxBand * (float) Math.pow(Math.max(0.0f, arch0), 0.72);
-            float thick1 = maxBand * (float) Math.pow(Math.max(0.0f, arch1), 0.72);
-            float inN0 = outN0 - thick0;
-            float inN1 = outN1 - thick1;
+            // Outer convex cutting arc slicing straight forward (+fx)
+            float oF0 = Mth.cos(a0) * outerR, oU0 = Mth.sin(a0) * outerR;
+            float oF1 = Mth.cos(a1) * outerR, oU1 = Mth.sin(a1) * outerR;
 
-            float bow0 = bowDepth * arch0;
-            float bow1 = bowDepth * arch1;
-            float depth0 = trailDepth * (0.28f + 0.72f * arch0);
-            float depth1 = trailDepth * (0.28f + 0.72f * arch1);
+            // Inner concave cutout — fat center belly tapering cleanly to needle-sharp curved horns!
+            float thick0 = bellyWidth * pinch0;
+            float thick1 = bellyWidth * pinch1;
+            float iF0 = oF0 - thick0 * (0.68f + 0.32f * Mth.cos(a0));
+            float iU0 = oU0 * (1.0f - 0.14f * pinch0);
+            float iF1 = oF1 - thick1 * (0.68f + 0.32f * Mth.cos(a1));
+            float iU1 = oU1 * (1.0f - 0.14f * pinch1);
 
-            // Outer razor convex edge of the moon-fang
-            float o0x = ox + rx * (s0 * cosT - outN0 * sinT) + fx * bow0;
-            float o0y = oy + (s0 * sinT + outN0 * cosT);
-            float o0z = oz + rz * (s0 * cosT - outN0 * sinT) + fz * bow0;
+            float t0 = halfThick * (0.18f + 0.82f * pinch0);
+            float t1 = halfThick * (0.18f + 0.82f * pinch1);
 
-            float o1x = ox + rx * (s1 * cosT - outN1 * sinT) + fx * bow1;
-            float o1y = oy + (s1 * sinT + outN1 * cosT);
-            float o1z = oz + rz * (s1 * cosT - outN1 * sinT) + fz * bow1;
+            // Outer edge 3D point (tilted slightly by bankRad so top/bottom curve dynamically)
+            float o0x = ox + fx * oF0 + rx * (oU0 * sinB), o0y = cy + oU0 * cosB, o0z = oz + fz * oF0 + rz * (oU0 * sinB);
+            float o1x = ox + fx * oF1 + rx * (oU1 * sinB), o1y = cy + oU1 * cosB, o1z = oz + fz * oF1 + rz * (oU1 * sinB);
 
-            // Inner concave edge of the moon-fang (fat center belly, needle-sharp pointed tips)
-            float i0x = ox + rx * (s0 * cosT - inN0 * sinT) + fx * (bow0 - depth0 * 0.25f);
-            float i0y = oy + (s0 * sinT + inN0 * cosT);
-            float i0z = oz + rz * (s0 * cosT - inN0 * sinT) + fz * (bow0 - depth0 * 0.25f);
+            // Inner edge 3D point
+            float i0x = ox + fx * iF0 + rx * (iU0 * sinB), i0y = cy + iU0 * cosB, i0z = oz + fz * iF0 + rz * (iU0 * sinB);
+            float i1x = ox + fx * iF1 + rx * (iU1 * sinB), i1y = cy + iU1 * cosB, i1z = oz + fz * iF1 + rz * (iU1 * sinB);
 
-            float i1x = ox + rx * (s1 * cosT - inN1 * sinT) + fx * (bow1 - depth1 * 0.25f);
-            float i1y = oy + (s1 * sinT + inN1 * cosT);
-            float i1z = oz + rz * (s1 * cosT - inN1 * sinT) + fz * (bow1 - depth1 * 0.25f);
+            // Perpendicular width/thickness vector for sculpted 3D blade bevel (visible straight from 1P!)
+            float nx = rx * cosB, ny = -sinB, nz = rz * cosB;
 
-            float ea0 = a * (0.30f + 0.70f * (1.0f - Math.abs(u0) * 0.65f));
-            float ea1 = a * (0.30f + 0.70f * (1.0f - Math.abs(u1) * 0.65f));
+            float ea0 = a * (0.34f + 0.66f * (1.0f - Math.abs(u0) * 0.60f));
+            float ea1 = a * (0.34f + 0.66f * (1.0f - Math.abs(u1) * 0.60f));
 
-            // 1) Bold viewer-facing curved crescent moon silhouette (front & back readable!)
-            vc.vertex(mat, i0x, i0y, i0z).color(r, g, b, ea0 * 0.52f).endVertex();
+            // 1) Main side blade silhouette (classic ')' waning crescent moon!)
+            vc.vertex(mat, i0x, i0y, i0z).color(r, g, b, ea0 * 0.85f).endVertex();
             vc.vertex(mat, o0x, o0y, o0z).color(r, g, b, ea0).endVertex();
             vc.vertex(mat, o1x, o1y, o1z).color(r, g, b, ea1).endVertex();
-            vc.vertex(mat, i1x, i1y, i1z).color(r, g, b, ea1 * 0.52f).endVertex();
+            vc.vertex(mat, i1x, i1y, i1z).color(r, g, b, ea1 * 0.85f).endVertex();
 
-            // 2) Sweeping 3D aerodynamic wake ribbon behind the outer ridge (side/3P volume!)
-            vc.vertex(mat, o0x - fx * depth0, o0y, o0z - fz * depth0).color(r, g, b, ea0 * 0.14f).endVertex();
-            vc.vertex(mat, o0x, o0y, o0z).color(r, g, b, ea0).endVertex();
-            vc.vertex(mat, o1x, o1y, o1z).color(r, g, b, ea1).endVertex();
-            vc.vertex(mat, o1x - fx * depth1, o1y, o1z - fz * depth1).color(r, g, b, ea1 * 0.14f).endVertex();
+            // 2) Sculpted front convex spine bevel (gives crisp readable curve from 1st-person behind it!)
+            vc.vertex(mat, o0x - nx * t0, o0y - ny * t0, o0z - nz * t0).color(r, g, b, ea0 * 0.72f).endVertex();
+            vc.vertex(mat, o0x + nx * t0, o0y + ny * t0, o0z + nz * t0).color(r, g, b, ea0 * 0.72f).endVertex();
+            vc.vertex(mat, o1x + nx * t1, o1y + ny * t1, o1z + nz * t1).color(r, g, b, ea1 * 0.72f).endVertex();
+            vc.vertex(mat, o1x - nx * t1, o1y - ny * t1, o1z - nz * t1).color(r, g, b, ea1 * 0.72f).endVertex();
+
+            // 3) Trailing concave inner bevel (seals solid silhouette at 3/4 angles!)
+            vc.vertex(mat, i0x + nx * t0 * 0.7f, i0y + ny * t0 * 0.7f, i0z + nz * t0 * 0.7f).color(r, g, b, ea0 * 0.48f).endVertex();
+            vc.vertex(mat, i0x - nx * t0 * 0.7f, i0y - ny * t0 * 0.7f, i0z - nz * t0 * 0.7f).color(r, g, b, ea0 * 0.48f).endVertex();
+            vc.vertex(mat, i1x - nx * t1 * 0.7f, i1y - ny * t1 * 0.7f, i1z - nz * t1 * 0.7f).color(r, g, b, ea1 * 0.48f).endVertex();
+            vc.vertex(mat, i1x + nx * t1 * 0.7f, i1y + ny * t1 * 0.7f, i1z + nz * t1 * 0.7f).color(r, g, b, ea1 * 0.48f).endVertex();
         }
     }
 

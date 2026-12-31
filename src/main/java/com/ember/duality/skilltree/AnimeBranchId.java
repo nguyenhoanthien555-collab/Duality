@@ -24,8 +24,8 @@ public enum AnimeBranchId {
             0xFF3FA9F5,
             34,
             19,
-            42.0,
-            300,
+            46.0,
+            360,
             CastMode.INSTANT,
             0.0
     ),
@@ -38,8 +38,8 @@ public enum AnimeBranchId {
             0xFF1A0A14,
             22,
             10,
-            38.0,
-            240,
+            42.0,
+            320,
             CastMode.INSTANT,
             0.0
     ),
@@ -52,8 +52,8 @@ public enum AnimeBranchId {
             0xFF3BE8FF,
             40,
             27,
-            80.0,
-            480,
+            95.0,
+            600,
             CastMode.INSTANT,
             0.0
     ),
@@ -66,8 +66,8 @@ public enum AnimeBranchId {
             0xFF11070C,
             30,
             17,
-            55.0,
-            320,
+            62.0,
+            420,
             CastMode.INSTANT,
             0.0
     ),
@@ -81,9 +81,9 @@ public enum AnimeBranchId {
             36,
             18,
             55.0,
-            260,
+            300,
             CastMode.TOGGLE_DRAIN,
-            15.0
+            14.0
     ),
     RASENSHURIKEN_SPIRAL(
             "rasenshuriken_spiral",
@@ -94,8 +94,8 @@ public enum AnimeBranchId {
             0xFFE8FBFF,
             38,
             25,
-            75.0,
-            440,
+            85.0,
+            560,
             CastMode.INSTANT,
             0.0
     ),
@@ -108,8 +108,8 @@ public enum AnimeBranchId {
             0xFFFFFFFF,
             32,
             19,
-            56.0,
-            340,
+            64.0,
+            420,
             CastMode.INSTANT,
             0.0
     ),
@@ -122,8 +122,8 @@ public enum AnimeBranchId {
             0xFFFFE57A,
             34,
             15,
-            66.0,
-            400,
+            74.0,
+            520,
             CastMode.INSTANT,
             0.0
     ),
@@ -136,8 +136,8 @@ public enum AnimeBranchId {
             0xFF12080E,
             34,
             21,
-            64.0,
-            400,
+            72.0,
+            520,
             CastMode.INSTANT,
             0.0
     ),
@@ -151,9 +151,9 @@ public enum AnimeBranchId {
             34,
             18,
             65.0,
-            320,
+            360,
             CastMode.TOGGLE_DRAIN,
-            16.0
+            15.0
     ),
     EQUINOX_FURY_LOTUS(
             "equinox_fury_lotus",
@@ -164,8 +164,8 @@ public enum AnimeBranchId {
             0xFF9E38FF,
             38,
             24,
-            76.0,
-            460,
+            88.0,
+            580,
             CastMode.INSTANT,
             0.0
     ),
@@ -179,9 +179,9 @@ public enum AnimeBranchId {
             32,
             16,
             60.0,
-            360,
+            400,
             CastMode.TOGGLE_DRAIN,
-            14.0
+            13.0
     );
 
     /** Casting input mode for the Capstone Ultimate on {@code V}. */

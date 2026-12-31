@@ -1031,95 +1031,74 @@ def gen_conqueror_wrath() -> List[float]:
 
 
 def gen_azure_lotus_open() -> List[float]:
-    """18. Azure Lotus Open: synthetic pentatonic guzheng plucked arpeggio + ringing jade sword resonance (~1.16s)."""
+    """18. Azure Lotus Open: serene, soft pentatonic jade chime chord (calm & refined, NOT loud!) (~0.95s)."""
     rng = random.Random(118)
-    dur = 1.16
+    dur = 0.95
     buf = make_buf(dur)
 
-    # D major pentatonic guzheng arpeggio (D4, E4, F#4, A4, B4, D5, E5, A5)
-    notes = [
-        (0.00, 293.66, 0.55),
-        (0.06, 329.63, 0.58),
-        (0.12, 369.99, 0.62),
-        (0.18, 440.00, 0.66),
-        (0.24, 493.88, 0.68),
-        (0.30, 587.33, 0.72),
-        (0.37, 659.25, 0.68),
-        (0.45, 880.00, 0.75),
-    ]
+    # Gentle D-pentatonic silk pluck (4 spaced warm notes)
+    notes = [(0.00, 293.66, 0.36), (0.09, 440.00, 0.38), (0.18, 587.33, 0.34), (0.28, 739.99, 0.30)]
     for dt, f0, g in notes:
-        pl = karplus_strong(0.68, f0, damping=0.9968, brightness=0.58, rng=rng)
+        pl = karplus_strong(0.56, f0, damping=0.9958, brightness=0.45, rng=rng)
         mix_into(buf, pl, dt, g)
 
-    # Ringing jade sword resonance
-    jade1 = fm_metallic(0.85, 1174.66, [(2.0, 0.85, 0.22), (3.01, 0.4, 0.14)], decay_s=0.30, attack_s=0.015)
-    jade2 = fm_metallic(0.75, 1760.0, [(2.0, 0.6, 0.18)], decay_s=0.25, attack_s=0.020)
-    mix_into(buf, jade1, 0.18, 0.50)
-    mix_into(buf, jade2, 0.30, 0.36)
+    # Soft airy silk wind sweep underneath
+    wn = int(0.62 * SR)
+    wind = biquad_sweep(white_noise(wn, rng), "bandpass", lambda t: 480.0 + 720.0 * math.sin(math.pi * (t / 0.62)), q=1.5)
+    for i in range(wn):
+        wind[i] *= math.sin(math.pi * (i / wn))
+    mix_into(buf, wind, 0.0, 0.24)
 
-    buf = schroeder_reverb(buf, wet=0.32, decay=0.66, damp=0.22)
-    return master_buffer(buf, fade_in_ms=5.0, fade_out_ms=38.0)
+    buf = schroeder_reverb(buf, wet=0.22, decay=0.46, damp=0.32)
+    return master_buffer(buf, target_peak=0.48, fade_in_ms=10.0, fade_out_ms=42.0)
 
 
 def gen_azure_lotus_strike() -> List[float]:
-    """19. Azure Lotus Strike: clean whistling flying-sword zip + sharp metallic ping (~0.46s)."""
+    """19. Azure Lotus Strike: ultra-crisp, quiet flying-sword air-zip (NO shrill whistle/ring!) (~0.32s)."""
     rng = random.Random(119)
-    dur = 0.46
+    dur = 0.32
     buf = make_buf(dur)
 
-    # Whistling flying-sword zip
-    wn = int(0.26 * SR)
-    whistle_nz = biquad_sweep(white_noise(wn, rng), "bandpass", lambda t: 3100.0 * math.exp(-t / 0.085) + 650.0, q=9.0)
-    whistle_sn = chirp_sine(0.22, 2900.0, 720.0, 0.65, lambda t, u: math.sin(math.pi * u) * 0.42)
+    wn = int(0.24 * SR)
+    zip_nz = biquad_sweep(white_noise(wn, rng), "bandpass", lambda t: 2200.0 * math.exp(-t / 0.08) + 520.0, q=2.8)
     for i in range(wn):
-        u = i / wn
-        whistle_nz[i] *= math.sin(math.pi * u)
-    mix_into(buf, whistle_nz, 0.0, 0.78)
-    mix_into(buf, whistle_sn, 0.0, 0.65)
+        zip_nz[i] *= math.sin(math.pi * (i / wn))
+    mix_into(buf, zip_nz, 0.0, 0.72)
 
-    # Sharp metallic jade-steel ping
-    ping = fm_metallic(0.36, 2349.3, [(2.12, 1.8, 0.08), (3.85, 0.9, 0.05)], decay_s=0.11, attack_s=0.002)
-    mix_into(buf, ping, 0.075, 0.90)
+    # Very subtle steel glint (low volume, crisp decay)
+    glint = fm_metallic(0.18, 1760.0, [(1.98, 0.7, 0.04)], decay_s=0.055, attack_s=0.002)
+    mix_into(buf, glint, 0.04, 0.22)
 
-    buf = schroeder_reverb(buf, wet=0.22, decay=0.50, damp=0.22)
-    return master_buffer(buf, fade_in_ms=4.0, fade_out_ms=22.0)
+    buf = schroeder_reverb(buf, wet=0.14, decay=0.32, damp=0.36)
+    return master_buffer(buf, target_peak=0.44, fade_in_ms=4.0, fade_out_ms=22.0)
 
 
 def gen_azure_lotus_plunge() -> List[float]:
-    """20. Azure Lotus Plunge: razor-sharp descending celestial sword wind scream -> colossal
-    crystalline-jade impact boom + heroic steel resonance (NO dull temple bell!) (~1.18s)."""
+    """20. Azure Lotus Plunge: crisp descending celestial sword cleave + deep refined impact (~0.98s)."""
     rng = random.Random(120)
-    dur = 1.18
+    dur = 0.98
     buf = make_buf(dur)
 
-    # 0.00 - 0.24s: Fast descending celestial sword air-cleave
-    dn = int(0.26 * SR)
-    air = biquad_sweep(white_noise(dn, rng), "bandpass", lambda t: 3800.0 * math.exp(-t / 0.11) + 460.0, q=3.2)
+    dn = int(0.22 * SR)
+    air = biquad_sweep(white_noise(dn, rng), "bandpass", lambda t: 3200.0 * math.exp(-t / 0.10) + 460.0, q=2.4)
     for i in range(dn):
-        u = i / dn
-        air[i] *= (0.35 + 0.65 * u)
-    mix_into(buf, air, 0.0, 0.82)
+        air[i] *= (0.35 + 0.65 * (i / dn))
+    mix_into(buf, air, 0.0, 0.68)
 
-    t0 = 0.23
+    t0 = 0.20
+    sub = chirp_sine(0.68, 128.0, 30.0, 0.44, lambda t, u: min(1.0, t / 0.004) * math.exp(-t / 0.24),
+                       harmonic2=0.24)
+    mix_into(buf, soft_clip(sub, 2.2), t0, 0.96)
 
-    # Heavy sub-bass earth-cleaving shockwave
-    sub = chirp_sine(0.84, 132.0, 28.0, 0.42, lambda t, u: min(1.0, t / 0.003) * math.exp(-t / 0.28),
-                       harmonic2=0.30, harmonic3=0.14)
-    mix_into(buf, soft_clip(sub, 2.8), t0, 1.18)
-
-    # Sharp steel-blade heaven-cleave roar + crystalline jade ring
-    roar_n = int(0.76 * SR)
-    roar = biquad_sweep(white_noise(roar_n, rng), "bandpass", lambda t: 1850.0 * math.exp(-t / 0.26) + 280.0, q=1.6)
+    roar_n = int(0.62 * SR)
+    roar = biquad_sweep(white_noise(roar_n, rng), "bandpass", lambda t: 1550.0 * math.exp(-t / 0.22) + 280.0, q=1.5)
     for i in range(roar_n):
         t = i / SR
-        roar[i] *= min(1.0, t / 0.006) * math.exp(-t / 0.24)
-    mix_into(buf, soft_clip(roar, 2.1), t0, 0.88)
+        roar[i] *= min(1.0, t / 0.006) * math.exp(-t / 0.20)
+    mix_into(buf, soft_clip(roar, 1.7), t0, 0.68)
 
-    blade_ring = fm_metallic(0.68, 1318.5, [(1.99, 1.6, 0.14), (3.02, 0.8, 0.09)], decay_s=0.22, attack_s=0.002)
-    mix_into(buf, blade_ring, t0 + 0.002, 0.52)
-
-    buf = schroeder_reverb(buf, wet=0.24, decay=0.52, damp=0.32)
-    return master_buffer(buf, target_peak=0.80, fade_in_ms=4.0, fade_out_ms=36.0)
+    buf = schroeder_reverb(buf, wet=0.18, decay=0.40, damp=0.38)
+    return master_buffer(buf, target_peak=0.66, fade_in_ms=5.0, fade_out_ms=38.0)
 
 
 def gen_fury_lotus_charge() -> List[float]:

@@ -318,11 +318,11 @@ public final class ClientCapstoneVfxState {
             }
             case "azure_lotus_domain" -> {
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.86f * volScale, 1.00f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.46f * volScale, 1.00f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.64f * volScale, 1.05f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.28f * volScale, 1.04f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(), 0.95f * volScale, 0.96f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(), 0.58f * volScale, 0.96f * pitchScale);
                 }
             }
             case "equinox_fury_lotus" -> {
@@ -364,7 +364,7 @@ public final class ClientCapstoneVfxState {
             case "senbonzakura_bloom" ->
                     play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_OPEN.get(), 0.52f * volScale, 1.16f * pitchScale);
             case "azure_lotus_domain" ->
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.42f * volScale, 1.12f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.22f * volScale, 1.10f * pitchScale);
             case "sovereign_astral_avatar" ->
                     play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.42f * volScale, 0.84f * pitchScale);
             case "getsuga_eclipse" ->

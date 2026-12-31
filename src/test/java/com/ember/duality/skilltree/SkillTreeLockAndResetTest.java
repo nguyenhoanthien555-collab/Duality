@@ -63,16 +63,16 @@ class SkillTreeLockAndResetTest {
         // Spot-check exact contract values
         assertEquals("black_flash", AnimeBranchId.BLACK_FLASH.id());
         assertEquals(0xFFD92646, AnimeBranchId.BLACK_FLASH.primaryRgb());
-        assertEquals(42.0, AnimeBranchId.BLACK_FLASH.manaCost(), EPS);
-        assertEquals(300, AnimeBranchId.BLACK_FLASH.cooldownTicks());
+        assertEquals(46.0, AnimeBranchId.BLACK_FLASH.manaCost(), EPS);
+        assertEquals(360, AnimeBranchId.BLACK_FLASH.cooldownTicks());
 
         assertEquals("hollow_collapse", AnimeBranchId.HOLLOW_COLLAPSE.id());
         assertEquals(40, AnimeBranchId.HOLLOW_COLLAPSE.animDurationTicks());
         assertEquals(27, AnimeBranchId.HOLLOW_COLLAPSE.climaxTick());
-        assertEquals(80.0, AnimeBranchId.HOLLOW_COLLAPSE.manaCost(), EPS);
+        assertEquals(95.0, AnimeBranchId.HOLLOW_COLLAPSE.manaCost(), EPS);
 
         assertEquals("sovereign_astral_avatar", AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.id());
-        assertEquals(360, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.cooldownTicks());
+        assertEquals(400, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.cooldownTicks());
     }
 
     @Test
@@ -392,19 +392,19 @@ class SkillTreeLockAndResetTest {
         assertEquals(3, toggleCount, "Exactly 3 continuous Capstones must be TOGGLE_DRAIN");
 
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.SENBONZAKURA_BLOOM.castMode());
-        assertEquals(15.0, AnimeBranchId.SENBONZAKURA_BLOOM.drainManaPerSec(), EPS);
+        assertEquals(14.0, AnimeBranchId.SENBONZAKURA_BLOOM.drainManaPerSec(), EPS);
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.AZURE_LOTUS_DOMAIN.castMode());
-        assertEquals(16.0, AnimeBranchId.AZURE_LOTUS_DOMAIN.drainManaPerSec(), EPS);
+        assertEquals(15.0, AnimeBranchId.AZURE_LOTUS_DOMAIN.drainManaPerSec(), EPS);
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.castMode());
-        assertEquals(14.0, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.drainManaPerSec(), EPS);
+        assertEquals(13.0, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.drainManaPerSec(), EPS);
     }
 
     @Test
-    @DisplayName("Instant burst power scale is fixed at 1.55x with zero hold drain")
+    @DisplayName("Instant burst power scale is fixed at 2.40x with zero hold drain")
     void instantBurstPowerScaleAndZeroHoldDrain() {
-        assertEquals(1.55f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.INSTANT_BURST_POWER_SCALE, 1.0e-5f);
-        assertEquals(1.55f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldPowerScale(0.0), 1.0e-5f);
-        assertEquals(1.55f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldPowerScale(250.0), 1.0e-5f);
+        assertEquals(2.40f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.INSTANT_BURST_POWER_SCALE, 1.0e-5f);
+        assertEquals(2.40f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldPowerScale(0.0), 1.0e-5f);
+        assertEquals(2.40f, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldPowerScale(250.0), 1.0e-5f);
         assertEquals(0.0, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldDrainPerTick(100.0), EPS);
         assertEquals(0.0, com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.computeHoldDrainPerTick(200.0), EPS);
     }

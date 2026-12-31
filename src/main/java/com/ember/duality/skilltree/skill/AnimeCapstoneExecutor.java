@@ -91,13 +91,13 @@ public final class AnimeCapstoneExecutor {
     private static final UUID SOVEREIGN_KNOCKBACK_UUID =
             UUID.fromString("c72a4f81-59b2-4e11-9c02-7e3a2104b200");
 
-    private static final int ZONE_120_DURATION_TICKS = 160;
-    private static final int SOVEREIGN_AVATAR_DURATION_TICKS = 200;
+    private static final int ZONE_120_DURATION_TICKS = 220;
+    private static final int SOVEREIGN_AVATAR_DURATION_TICKS = 240;
     private static final int HEAVENLY_DELAYED_CUT_TICKS = 6;
-    private static final float SOVEREIGN_STORED_DMG_CAP = 36.0f;
+    private static final float SOVEREIGN_STORED_DMG_CAP = 96.0f;
 
-    // Fixed power scale for instant-cast burst Capstones (formerly Hold-V mid-high charge baked in)
-    public static final float INSTANT_BURST_POWER_SCALE = 1.55f;
+    // Full-strength power scale for instant-cast burst Capstones (100% max charge baked in!)
+    public static final float INSTANT_BURST_POWER_SCALE = 2.40f;
 
     // Toggle-V (TOGGLE_DRAIN) constants
     public static final double TOGGLE_MIN_START_MANA = 20.0;
@@ -157,6 +157,7 @@ public final class AnimeCapstoneExecutor {
         long expireTick;
         float storedMitigatedDamage;
         long nextWaveTick;
+        long nextReflectTick;
         SovereignState(long expireTick) {
             this.expireTick = expireTick;
         }
@@ -171,13 +172,14 @@ public final class AnimeCapstoneExecutor {
         int ticksRemaining;
         int ageTicks;
         int solidBlockHits;
+        final Set<Integer> carriedIds = new HashSet<>();
         ActiveHollowCollapse(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir, float powerScale) {
             this.casterId = casterId;
             this.dim = dim;
             this.pos = start;
             this.dir = dir;
             this.powerScale = powerScale;
-            this.ticksRemaining = 28;
+            this.ticksRemaining = 38;
         }
     }
 
@@ -231,8 +233,8 @@ public final class AnimeCapstoneExecutor {
             this.pos = start;
             this.dir = dir;
             this.powerScale = powerScale;
-            this.flightTicksRemaining = 16;
-            this.vortexTicksRemaining = 40;
+            this.flightTicksRemaining = 18;
+            this.vortexTicksRemaining = 64;
         }
     }
 
@@ -247,7 +249,7 @@ public final class AnimeCapstoneExecutor {
             this.casterId = casterId;
             this.dim = dim;
             this.powerScale = powerScale;
-            this.pulsesRemaining = 6;
+            this.pulsesRemaining = 9;
             this.tickCooldown = 0;
         }
     }
@@ -391,11 +393,11 @@ public final class AnimeCapstoneExecutor {
             case ID_SENBONZAKURA_BLOOM -> AnimeCapstoneVfxPacket.sendNear(level, anchor.x, anchor.y, anchor.z,
                     new AnimeCapstoneVfxPacket(ID_SENBONZAKURA_BLOOM, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                             anchor.x, anchor.y, anchor.z, anchor.x, anchor.y, anchor.z,
-                            7.0f, 40, 1.15f));
+                            9.5f, 40, 1.35f));
             case ID_AZURE_LOTUS_DOMAIN -> AnimeCapstoneVfxPacket.sendNear(level, anchor.x, anchor.y, anchor.z,
                     new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                             anchor.x, anchor.y, anchor.z, anchor.x, anchor.y, anchor.z,
-                            8.5f, 45, 1.15f));
+                            11.0f, 45, 1.30f));
             case ID_SOVEREIGN_ASTRAL_AVATAR -> {
                 SOVEREIGN_STATES.put(id, new SovereignState(Long.MAX_VALUE));
                 AttributeInstance kbAttr = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
@@ -448,41 +450,45 @@ public final class AnimeCapstoneExecutor {
                 && level.dimension().location().equals(toggle.dim)) {
             if (ID_SENBONZAKURA_BLOOM.equals(toggle.branchId)) {
                 Vec3 center = toggle.anchorPos;
-                double rad = 7.5;
-                AABB box = new AABB(center, center).inflate(rad, 4.5, rad);
+                double rad = 10.5;
+                AABB box = new AABB(center, center).inflate(rad, 5.5, rad);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad)) {
-                    dealCapstoneDamage(player, target, 1.55, 0.35f, false, true, 10.0, 0.075, 36.0f);
+                    dealCapstoneDamageWithFloor(player, target, 3.8, 34.0, 0.45f, false, true, 24.0, 0.16, 110.0f);
+                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 2));
                     Vec3 out = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
                     double len = Math.max(0.25, out.length());
-                    double kb = isBoss(target) ? 0.30 : 0.80;
-                    target.push(out.x / len * kb, 0.25, out.z / len * kb);
+                    double kb = isBoss(target) ? 0.36 : 1.05;
+                    target.push(out.x / len * kb, 0.30, out.z / len * kb);
                     target.hurtMarked = true;
                 }
                 AnimeCapstoneVfxPacket.sendNear(level, center.x, center.y, center.z,
                         new AnimeCapstoneVfxPacket(ID_SENBONZAKURA_BLOOM, AnimeCapstoneVfxPacket.STAGE_FINALE, player.getId(),
                                 center.x, center.y, center.z, center.x, center.y, center.z,
-                                7.5f, 18, 1.2f));
+                                10.5f, 20, 1.35f));
             } else if (ID_AZURE_LOTUS_DOMAIN.equals(toggle.branchId)) {
                 Vec3 center = toggle.anchorPos;
-                double domainRad = 8.5;
-                AABB domainBox = new AABB(center, center).inflate(domainRad, 5.5, domainRad);
+                double domainRad = 11.0;
+                AABB domainBox = new AABB(center, center).inflate(domainRad, 6.5, domainRad);
                 List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, domainBox,
                         e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= domainRad * domainRad);
                 LivingEntity focal = pickStrongestTarget(inside);
                 Vec3 plungePos = focal != null ? focal.position() : center;
-                double blastRad = 6.0;
-                AABB plungeBox = new AABB(plungePos, plungePos).inflate(blastRad, 6.0, blastRad);
+                double blastRad = 8.5;
+                AABB plungeBox = new AABB(plungePos, plungePos).inflate(blastRad, 6.5, blastRad);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, plungeBox,
                         e -> isValidTarget(player, e) && horizontalDistSq(e.position(), plungePos) <= blastRad * blastRad)) {
-                    dealCapstoneDamage(player, target, 2.4, 0.50f, false, true, 15.0, 0.11, 52.0f);
-                    target.push(0.0, isBoss(target) ? 0.18 : 0.45, 0.0);
+                    dealCapstoneDamageWithFloor(player, target, 5.4, 48.0, 0.55f, false, true, 30.0, 0.22, 185.0f);
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
+                    target.push(0.0, isBoss(target) ? 0.22 : 0.52, 0.0);
                     target.hurtMarked = true;
                 }
                 AnimeCapstoneVfxPacket.sendNear(level, plungePos.x, plungePos.y, plungePos.z,
                         new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_FINALE, player.getId(),
                                 plungePos.x, plungePos.y, plungePos.z, plungePos.x, plungePos.y, plungePos.z,
-                                6.0f, 24, 1.25f));
+                                8.5f, 26, 1.40f));
             }
         }
 
@@ -664,13 +670,15 @@ public final class AnimeCapstoneExecutor {
                                 toggle.anchorPos.x, toggle.anchorPos.y + 0.5, toggle.anchorPos.z,
                                 2, 3.2, 0.4, 3.2, 0.14);
                     }
-                    if (toggle.ageTicks % 8 == 1) {
-                        double rad = 7.0;
-                        AABB box = new AABB(toggle.anchorPos, toggle.anchorPos).inflate(rad, 4.0, rad);
+                    if (toggle.ageTicks % 6 == 1) {
+                        double rad = 9.5;
+                        AABB box = new AABB(toggle.anchorPos, toggle.anchorPos).inflate(rad, 5.0, rad);
                         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                                 e -> isValidTarget(player, e) && horizontalDistSq(e.position(), toggle.anchorPos) <= rad * rad)) {
-                            dealCapstoneDamage(player, target, 0.52, 0.35f, false, true, 3.5, 0.022, 11.5f);
-                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1));
+                            dealCapstoneDamageWithFloor(player, target, 1.05, 11.0, 0.40f, false, true, 6.5, 0.036, 22.0f);
+                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 1));
+                            target.addEffect(new MobEffectInstance(MobEffects.WITHER, 45, 0));
+                            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 45, 0));
                         }
                     }
                     if (toggle.ageTicks % 16 == 1) {
@@ -678,39 +686,52 @@ public final class AnimeCapstoneExecutor {
                                 new AnimeCapstoneVfxPacket(ID_SENBONZAKURA_BLOOM, AnimeCapstoneVfxPacket.STAGE_TICK, player.getId(),
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
-                                        7.0f, 18, 1.1f));
+                                        9.5f, 18, 1.35f));
                     }
                     if (toggle.ageTicks % 30 == 0) {
                         AnimeCapstoneVfxPacket.sendNear(level, toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
                                 new AnimeCapstoneVfxPacket(ID_SENBONZAKURA_BLOOM, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
-                                        7.0f, 36, 1.1f));
+                                        9.5f, 36, 1.35f));
                     }
                 }
                 case ID_AZURE_LOTUS_DOMAIN -> {
-                    double rad = 8.5;
-                    AABB box = new AABB(toggle.anchorPos, toggle.anchorPos).inflate(rad, 5.5, rad);
+                    double rad = 11.0;
+                    AABB box = new AABB(toggle.anchorPos, toggle.anchorPos).inflate(rad, 6.5, rad);
                     List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, box,
                             e -> isValidTarget(player, e) && horizontalDistSq(e.position(), toggle.anchorPos) <= rad * rad);
                     if (toggle.ageTicks % 10 == 1) {
                         for (LivingEntity target : inside) {
-                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 1));
+                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 2));
+                            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
                         }
                     }
-                    if (toggle.ageTicks % 14 == 6 && !inside.isEmpty()) {
+                    // Calmer 18-tick cadence launching a dramatic 3-sword flying volley stabbing into target!
+                    if (toggle.ageTicks % 18 == 6 && !inside.isEmpty()) {
                         LivingEntity priorityTarget = pickStrongestTarget(inside);
                         if (priorityTarget != null) {
-                            dealCapstoneDamage(player, priorityTarget, 0.95, 0.42f, false, true, 5.5, 0.032, 16.0f);
+                            dealCapstoneDamageWithFloor(player, priorityTarget, 1.85, 18.0, 0.50f, false, true, 12.0, 0.068, 42.0f);
+                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 2));
+                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 1));
+                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0));
+                            // Secondary targets hit by spare swords in the 3-sword volley!
+                            int extraHits = 0;
+                            for (LivingEntity other : inside) {
+                                if (other == priorityTarget || extraHits >= 2) continue;
+                                dealCapstoneDamageWithFloor(player, other, 1.25, 12.0, 0.45f, false, true, 8.0, 0.045, 28.0f);
+                                other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                                extraHits++;
+                            }
                             float ang = (toggle.swordIndex++ % 12) * (Mth.TWO_PI / 12.0f);
-                            double sx = toggle.anchorPos.x + Mth.cos(ang) * (rad * 0.86);
-                            double sy = toggle.anchorPos.y + 3.0;
-                            double sz = toggle.anchorPos.z + Mth.sin(ang) * (rad * 0.86);
+                            double sx = toggle.anchorPos.x + Mth.cos(ang) * (rad * 0.88);
+                            double sy = toggle.anchorPos.y + 3.2;
+                            double sz = toggle.anchorPos.z + Mth.sin(ang) * (rad * 0.88);
                             AnimeCapstoneVfxPacket.sendNear(level, priorityTarget.getX(), priorityTarget.getY() + 1.0, priorityTarget.getZ(),
                                     new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_TICK, player.getId(),
                                             sx, sy, sz,
                                             priorityTarget.getX(), priorityTarget.getY() + priorityTarget.getBbHeight() * 0.55, priorityTarget.getZ(),
-                                            1.9f, 10, 1.15f));
+                                            (float) rad, 18, 1.30f));
                         }
                     }
                     if (toggle.ageTicks % 32 == 0) {
@@ -718,7 +739,7 @@ public final class AnimeCapstoneExecutor {
                                 new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
                                         toggle.anchorPos.x, toggle.anchorPos.y, toggle.anchorPos.z,
-                                        8.5f, 40, 1.15f));
+                                        11.0f, 40, 1.30f));
                     }
                 }
                 case ID_SOVEREIGN_ASTRAL_AVATAR -> {
@@ -848,24 +869,28 @@ public final class AnimeCapstoneExecutor {
 
         boolean empowered = PhantomDashHandler.consumePerfectFlashWindow(player.getUUID())
                 || isZone120Active(player.getUUID());
-        double mult = 7.2 + (empowered ? 1.4 : 0.0);
-        double minFloor = 68.0 + (empowered ? 16.0 : 0.0);
-        double range = 6.8;
-        double bossFrac = empowered ? 0.27 : 0.24;
-        float bossCap = empowered ? 195.0f : 175.0f;
-        double kbScale = 1.35;
+        double mult = 8.4 + (empowered ? 1.8 : 0.0);
+        double minFloor = 78.0 + (empowered ? 20.0 : 0.0);
+        double range = 8.2;
+        double bossFrac = empowered ? 0.30 : 0.27;
+        float bossCap = empowered ? 235.0f : 210.0f;
+        double kbScale = 1.45;
 
         Vec3 impactCenter = player.position().add(0.0, 1.05, 0.0).add(hDir.scale(2.1));
-        List<LivingEntity> targets = findConeTargets(player, player.position().add(0.0, 0.9, 0.0), hDir, range, 0.36);
+        List<LivingEntity> targets = findConeTargets(player, player.position().add(0.0, 0.9, 0.0), hDir, range, 0.30);
         for (LivingEntity target : targets) {
-            dealCapstoneDamageWithFloor(player, target, mult, minFloor, 0.55f, false, true,
-                    32.0, bossFrac, bossCap);
+            dealCapstoneDamageWithFloor(player, target, mult, minFloor, 0.60f, false, true,
+                    40.0, bossFrac, bossCap);
             boolean boss = isBoss(target);
-            double kb = (boss ? 0.62 : 1.55) * kbScale;
-            target.push(hDir.x * kb, (boss ? 0.20 : 0.48) * kbScale, hDir.z * kb);
+            double kb = (boss ? 0.72 : 1.75) * kbScale;
+            target.push(hDir.x * kb, (boss ? 0.22 : 0.52) * kbScale, hDir.z * kb);
             target.hurtMarked = true;
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, boss ? 22 : 36, boss ? 1 : 4));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 45, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, boss ? 40 : 80, boss ? 2 : 4));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 2));
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
+            if (!boss) {
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0));
+            }
         }
 
         // Refund +30 mana and trigger Zone 120% (160t: +20% attack speed + +15% damage)
@@ -908,18 +933,23 @@ public final class AnimeCapstoneExecutor {
         Vec3 hDir = horizontalLook(player);
         Vec3 end = moveCollisionSafe(player, hDir.x, hDir.z, lerpD(3.2, 6.2, t));
 
-        double range = lerpD(5.5, 8.2, t);
-        double primaryMult = lerpD(2.2, 4.8, t);
-        double delayedMult = lerpD(1.05, 2.3, t);
-        double primaryBossFrac = lerpD(0.11, 0.21, t);
-        float primaryBossCap = lerpF(52.0f, 110.0f, t);
-        double delayedBossFrac = lerpD(0.055, 0.11, t);
-        float delayedBossCap = lerpF(26.0f, 58.0f, t);
+        double range = lerpD(7.5, 10.5, t);
+        double primaryMult = lerpD(4.2, 6.8, t);
+        double delayedMult = lerpD(2.2, 4.0, t);
+        double primaryBossFrac = lerpD(0.16, 0.26, t);
+        float primaryBossCap = lerpF(90.0f, 155.0f, t);
+        double delayedBossFrac = lerpD(0.09, 0.15, t);
+        float delayedBossCap = lerpF(45.0f, 90.0f, t);
 
-        List<LivingEntity> targets = findConeTargets(player, end.add(0.0, 0.9, 0.0), hDir, range, 0.15);
+        List<LivingEntity> targets = findConeTargets(player, end.add(0.0, 0.9, 0.0), hDir, range, 0.12);
         long delayedTick = now + HEAVENLY_DELAYED_CUT_TICKS;
         for (LivingEntity target : targets) {
-            dealCapstoneDamage(player, target, primaryMult, 0.50f, true, true, lerpD(12.0, 26.0, t), primaryBossFrac, primaryBossCap);
+            dealCapstoneDamageWithFloor(player, target, primaryMult, lerpD(36.0, 62.0, t), 0.58f, true, true,
+                    lerpD(20.0, 36.0, t), primaryBossFrac, primaryBossCap);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 75, 2));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
             if (DELAYED_CUTS.size() < 128) {
                 DELAYED_CUTS.add(new DelayedCut(
                         player.getUUID(), target.getUUID(), level.dimension().location(),
@@ -935,21 +965,22 @@ public final class AnimeCapstoneExecutor {
                         (float) range, 14, powerScale));
     }
 
-    // 3. HOLLOW COLLAPSE (Gojo)
+    // 3. HOLLOW COLLAPSE (Gojo) — Launches cleanly ahead, DRAGS enemies along trajectory, massive void implosion!
     private static void executeHollowCollapse(ServerPlayer player, float powerScale) {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
         Vec3 dir = player.getLookAngle().normalize();
-        Vec3 start = player.getEyePosition().add(dir.scale(1.6));
-        Vec3 end = start.add(dir.scale(lerpD(28.0, 36.0, t)));
-        float coreRad = lerpF(2.8f, 5.8f, t);
+        // Spawn well ahead of caster eyes so Hollow Purple NEVER blinds/blocks first-person view!
+        Vec3 start = player.getEyePosition().add(dir.scale(3.4));
+        Vec3 end = start.add(dir.scale(lerpD(32.0, 44.0, t)));
+        float coreRad = lerpF(4.2f, 6.2f, t);
 
         HOLLOW_COLLAPSES.add(new ActiveHollowCollapse(player.getUUID(), level.dimension().location(), start, dir, powerScale));
 
         AnimeCapstoneVfxPacket.sendNear(level, start.x, start.y, start.z,
                 new AnimeCapstoneVfxPacket(ID_HOLLOW_COLLAPSE, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                         start.x, start.y, start.z, end.x, end.y, end.z,
-                        coreRad, 28, powerScale));
+                        coreRad, 38, powerScale));
     }
 
     private static void tickHollowCollapses(MinecraftServer server) {
@@ -964,9 +995,9 @@ public final class AnimeCapstoneExecutor {
             }
             ServerLevel level = caster.serverLevel();
             double t = chargeT(hc.powerScale);
-            double coreRad = lerpD(2.8, 5.8, t);
-            double pullRad = coreRad + 1.4;
-            hc.pos = hc.pos.add(hc.dir.scale(lerpD(1.0, 1.25, t)));
+            double coreRad = lerpD(4.2, 6.2, t);
+            double pullRad = coreRad + 4.8;
+            hc.pos = hc.pos.add(hc.dir.scale(lerpD(0.95, 1.15, t)));
             hc.ageTicks++;
             hc.ticksRemaining--;
 
@@ -977,14 +1008,12 @@ public final class AnimeCapstoneExecutor {
                 hc.solidBlockHits = 0;
             }
 
-            // Environmental distortion: swirling void distortion beneath Hollow Purple (clean & sharp!)
             if (hc.ageTicks % 2 == 0) {
-                level.sendParticles(DUST_VIOLET, hc.pos.x, hc.pos.y, hc.pos.z, 3, coreRad * 0.38, coreRad * 0.28, coreRad * 0.38, 0.06);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, hc.pos.x, hc.pos.y, hc.pos.z, 5, coreRad * 0.45, coreRad * 0.38, coreRad * 0.45, 0.14);
-                spawnGroundDebris(level, hc.pos.x, hc.pos.y - 1.5, hc.pos.z, 6, coreRad * 0.48, 0.20);
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, hc.pos.x, hc.pos.y, hc.pos.z, 5, coreRad * 0.42, coreRad * 0.34, coreRad * 0.42, 0.14);
+                spawnGroundDebris(level, hc.pos.x, hc.pos.y - 1.5, hc.pos.z, 6, coreRad * 0.48, 0.22);
             }
 
-            // Delete hostile projectiles in its path
+            // Erase hostile projectiles inside Hollow Purple's imaginary mass
             AABB projBox = new AABB(hc.pos, hc.pos).inflate(pullRad);
             for (Projectile proj : level.getEntitiesOfClass(Projectile.class, projBox)) {
                 if (!caster.equals(proj.getOwner())) {
@@ -992,44 +1021,60 @@ public final class AnimeCapstoneExecutor {
                 }
             }
 
-            // Pull mobs inward & deal periodic crush damage
+            // VACUUM SWEEP: aggressively capture & DRAG enemies along Hollow Purple's flight trajectory!
             AABB pullBox = new AABB(hc.pos, hc.pos).inflate(pullRad);
             List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, pullBox,
                     e -> isValidTarget(caster, e) && e.position().add(0, e.getBbHeight() * 0.5, 0).distanceToSqr(hc.pos) <= pullRad * pullRad);
-            boolean crushTick = (hc.ageTicks % 4 == 0);
+            boolean crushTick = (hc.ageTicks % 3 == 0);
             for (LivingEntity target : victims) {
-                Vec3 toCenter = hc.pos.subtract(target.position().add(0, target.getBbHeight() * 0.5, 0));
-                double dist = toCenter.length();
-                if (dist > 0.35) {
-                    double pull = (isBoss(target) ? 0.08 : 0.24) * (1.0 + t * 0.45);
-                    Vec3 v = toCenter.scale(pull / dist);
-                    target.setDeltaMovement(target.getDeltaMovement().scale(0.65).add(v));
+                boolean boss = isBoss(target);
+                Vec3 center = target.position().add(0, target.getBbHeight() * 0.5, 0);
+                Vec3 toCore = hc.pos.subtract(center);
+                double dist = toCore.length();
+                if (!boss) {
+                    // Non-bosses are violently sucked in AND CARRIED along the orb's velocity vector!
+                    hc.carriedIds.add(target.getId());
+                    Vec3 pullVel = dist > 0.35 ? toCore.scale(Math.min(1.45, dist * 0.42) / dist) : Vec3.ZERO;
+                    Vec3 dragVel = hc.dir.scale(1.05).add(pullVel);
+                    target.setDeltaMovement(dragVel);
+                    target.fallDistance = 0.0f;
+                    target.hurtMarked = true;
+                } else if (dist > 0.5) {
+                    // Bosses feel a fierce gravitational yank + brief drag along trajectory
+                    target.setDeltaMovement(target.getDeltaMovement().scale(0.55).add(toCore.scale(0.28 / dist)).add(hc.dir.scale(0.18)));
                     target.hurtMarked = true;
                 }
-                if (crushTick && target.position().add(0, target.getBbHeight() * 0.5, 0).distanceToSqr(hc.pos) <= coreRad * coreRad) {
-                    dealCapstoneDamage(caster, target, lerpD(0.60, 1.25, t), 0.38f, false, true,
-                            lerpD(4.5, 10.0, t), lerpD(0.026, 0.055, t), lerpF(14.0f, 30.0f, t));
+                if (crushTick && (dist <= coreRad + 1.2 || hc.carriedIds.contains(target.getId()))) {
+                    dealCapstoneDamageWithFloor(caster, target, lerpD(1.35, 2.25, t), lerpD(14.0, 22.0, t), 0.55f, false, true,
+                            lerpD(10.0, 18.0, t), lerpD(0.055, 0.088, t), lerpF(28.0f, 48.0f, t));
+                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
                 }
             }
 
             if (hc.ticksRemaining <= 0 || hc.solidBlockHits >= 3) {
-                // Final implosion burst!
-                double burstRad = lerpD(5.2, 9.2, t);
+                // Cataclysmic Hollow Purple Void Implosion Finale!
+                double burstRad = lerpD(8.5, 12.0, t);
                 AABB burstBox = new AABB(hc.pos, hc.pos).inflate(burstRad);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, burstBox,
                         e -> isValidTarget(caster, e) && e.position().distanceToSqr(hc.pos) <= burstRad * burstRad)) {
-                    dealCapstoneDamage(caster, target, lerpD(2.0, 4.8, t), 0.48f, false, true,
-                            lerpD(14.0, 30.0, t), lerpD(0.10, 0.22, t), lerpF(45.0f, 115.0f, t));
+                    dealCapstoneDamageWithFloor(caster, target, lerpD(4.8, 8.2, t), lerpD(48.0, 82.0, t), 0.62f, false, true,
+                            lerpD(28.0, 46.0, t), lerpD(0.20, 0.30, t), lerpF(110.0f, 225.0f, t));
+                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 2));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 2));
                     Vec3 out = target.position().subtract(hc.pos);
                     double len = Math.max(0.2, out.length());
-                    double kb = (isBoss(target) ? 0.38 : 0.92) * (1.0 + t * 0.55);
-                    target.push(out.x / len * kb, 0.38 * (1.0 + t * 0.3), out.z / len * kb);
+                    double kb = (isBoss(target) ? 0.52 : 1.45) * (1.0 + t * 0.40);
+                    target.push(out.x / len * kb, 0.46, out.z / len * kb);
                     target.hurtMarked = true;
                 }
                 AnimeCapstoneVfxPacket.sendNear(level, hc.pos.x, hc.pos.y, hc.pos.z,
                         new AnimeCapstoneVfxPacket(ID_HOLLOW_COLLAPSE, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
                                 hc.pos.x, hc.pos.y, hc.pos.z, hc.pos.x, hc.pos.y, hc.pos.z,
-                                (float) burstRad, 20, hc.powerScale));
+                                (float) burstRad, 24, hc.powerScale));
                 it.remove();
             }
         }
@@ -1074,22 +1119,23 @@ public final class AnimeCapstoneExecutor {
             wave.pos = wave.pos.add(wave.dir.scale(wave.stepPerTick));
             wave.ticksRemaining--;
 
-            // Ground-gouging environmental trail under the Kuroi Getsuga crescent wave (sleek, uncluttered!)
-            level.sendParticles(DUST_CRIMSON, wave.pos.x, wave.pos.y - 0.15, wave.pos.z, 2, 1.2, 0.35, 1.2, 0.08);
-            level.sendParticles(DUST_OBSIDIAN, wave.pos.x, wave.pos.y - 0.45, wave.pos.z, 1, 1.1, 0.30, 1.1, 0.06);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, wave.pos.x, wave.pos.y - 0.9, wave.pos.z, 2, 1.2, 0.20, 1.2, 0.03);
-            spawnGroundDebris(level, wave.pos.x, wave.pos.y - 0.8, wave.pos.z, 7, 1.5, 0.22);
+            // Clean ground-gouging wake ONLY below the crescent (zero blocky red/black sky dust squares!)
+            if (wave.ticksRemaining % 2 == 0) {
+                spawnGroundDebris(level, wave.pos.x, wave.pos.y - 1.0, wave.pos.z, 4, 0.9, 0.18);
+            }
 
-            AABB box = new AABB(prev, wave.pos).inflate(halfW, halfH, halfW);
+            AABB box = new AABB(prev, wave.pos).inflate(halfW + 1.5, halfH + 0.8, halfW + 1.5);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                     e -> isValidTarget(caster, e) && !wave.hitIds.contains(e.getId()))) {
                 wave.hitIds.add(target.getId());
-                dealCapstoneDamage(caster, target, lerpD(2.6, 5.8, t), 0.38f, false, true,
-                        lerpD(15.0, 32.0, t), lerpD(0.13, 0.25, t), lerpF(64.0f, 140.0f, t));
-                double kb = (isBoss(target) ? 0.45 : 1.15) * (1.0 + t * 0.6);
-                target.push(wave.dir.x * kb, (isBoss(target) ? 0.16 : 0.38) * (1.0 + t * 0.3), wave.dir.z * kb);
+                dealCapstoneDamageWithFloor(caster, target, lerpD(4.6, 7.6, t), lerpD(42.0, 70.0, t), 0.52f, false, true,
+                        lerpD(24.0, 40.0, t), lerpD(0.18, 0.28, t), lerpF(110.0f, 215.0f, t));
+                double kb = (isBoss(target) ? 0.52 : 1.35) * (1.0 + t * 0.45);
+                target.push(wave.dir.x * kb, (isBoss(target) ? 0.20 : 0.44), wave.dir.z * kb);
                 target.hurtMarked = true;
-                target.addEffect(new MobEffectInstance(MobEffects.WITHER, 70, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 65, 1));
             }
 
             if (wave.ticksRemaining <= 0) {
@@ -1190,7 +1236,7 @@ public final class AnimeCapstoneExecutor {
             }
             ServerLevel level = caster.serverLevel();
             double t = chargeT(rs.powerScale);
-            double domeRad = lerpD(5.0, 10.0, t);
+            double domeRad = lerpD(8.5, 12.5, t);
 
             if (!rs.vortexActive) {
                 Vec3 next = rs.pos.add(rs.dir.scale(lerpD(1.5, 1.85, t)));
@@ -1239,9 +1285,11 @@ public final class AnimeCapstoneExecutor {
                         target.hurtMarked = true;
                     }
                     if (cutTick) {
-                        dealCapstoneDamage(caster, target, lerpD(0.55, 1.30, t), 0.45f, false, true,
-                                lerpD(4.0, 10.0, t), lerpD(0.028, 0.055, t), lerpF(14.0f, 32.0f, t));
-                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
+                        dealCapstoneDamageWithFloor(caster, target, lerpD(1.05, 1.65, t), lerpD(10.0, 17.0, t), 0.52f, false, true,
+                                lerpD(8.0, 15.0, t), lerpD(0.042, 0.072, t), lerpF(22.0f, 42.0f, t));
+                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 65, 2));
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+                        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
                     }
                 }
                 if (rs.vortexTicksRemaining <= 0) {
@@ -1257,21 +1305,23 @@ public final class AnimeCapstoneExecutor {
         double t = chargeT(powerScale);
         Vec3 start = player.position();
         Vec3 hDir = horizontalLook(player);
-        double lungeDist = lerpD(6.0, 12.0, t);
-        double corridorWidth = lerpD(2.2, 3.6, t);
+        double lungeDist = lerpD(8.5, 14.0, t);
+        double corridorWidth = lerpD(3.2, 5.2, t);
         Vec3 end = moveCollisionSafe(player, hDir.x, hDir.z, lungeDist);
 
-        AABB corridor = new AABB(start, end).inflate(corridorWidth, 1.6, corridorWidth);
+        AABB corridor = new AABB(start, end).inflate(corridorWidth, 2.2, corridorWidth);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, corridor,
                 e -> isValidTarget(player, e) && distanceToSegmentHorizontal(e.position(), start, end) <= corridorWidth);
         for (LivingEntity target : targets) {
-            dealCapstoneDamage(player, target, lerpD(2.8, 6.2, t), 0.52f, false, true,
-                    lerpD(16.0, 34.0, t), lerpD(0.14, 0.26, t), lerpF(68.0f, 145.0f, t));
+            dealCapstoneDamageWithFloor(player, target, lerpD(4.8, 7.8, t), lerpD(44.0, 74.0, t), 0.62f, false, true,
+                    lerpD(26.0, 42.0, t), lerpD(0.18, 0.28, t), lerpF(112.0f, 218.0f, t));
             boolean boss = isBoss(target);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, boss ? 22 : 40, boss ? 1 : 3));
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 55, 1));
-            double kb = (boss ? 0.28 : 0.72) * (1.0 + t * 0.55);
-            target.push(hDir.x * kb, 0.18, hDir.z * kb);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, boss ? 45 : 95, boss ? 2 : 4));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 90, 2));
+            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+            double kb = (boss ? 0.36 : 0.92) * (1.0 + t * 0.45);
+            target.push(hDir.x * kb, 0.22, hDir.z * kb);
             target.hurtMarked = true;
         }
 
@@ -1317,22 +1367,25 @@ public final class AnimeCapstoneExecutor {
             sj.tickCooldown = 1; // Fires every 2 ticks across 12 ticks (6 pulses)
             boolean isFinal = (sj.pulsesRemaining <= 0);
 
-            double rad = lerpD(7.0, 11.5, t);
+            double rad = lerpD(9.5, 13.5, t);
             Vec3 center = caster.position();
-            AABB box = new AABB(center, center).inflate(rad, 4.0, rad);
+            AABB box = new AABB(center, center).inflate(rad, 5.0, rad);
             List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                     e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), center) <= rad * rad);
             for (LivingEntity target : targets) {
                 sj.uniqueHitIds.add(target.getId());
                 if (isFinal) {
-                    dealCapstoneDamage(caster, target, lerpD(1.50, 3.50, t), 0.48f, false, true,
-                            lerpD(12.0, 26.0, t), lerpD(0.08, 0.19, t), lerpF(36.0f, 95.0f, t));
-                    target.setSecondsOnFire(6);
+                    dealCapstoneDamageWithFloor(caster, target, lerpD(3.2, 5.4, t), lerpD(32.0, 54.0, t), 0.56f, false, true,
+                            lerpD(22.0, 38.0, t), lerpD(0.14, 0.24, t), lerpF(82.0f, 195.0f, t));
+                    target.setSecondsOnFire(8);
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 0));
                 } else {
-                    dealCapstoneDamage(caster, target, lerpD(0.55, 1.20, t), 0.32f, false, true,
-                            lerpD(3.5, 8.0, t), lerpD(0.022, 0.045, t), lerpF(12.0f, 26.0f, t));
-                    target.setSecondsOnFire(3);
-                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
+                    dealCapstoneDamageWithFloor(caster, target, lerpD(0.95, 1.55, t), lerpD(9.0, 15.0, t), 0.42f, false, true,
+                            lerpD(6.5, 12.0, t), lerpD(0.036, 0.062, t), lerpF(20.0f, 38.0f, t));
+                    target.setSecondsOnFire(5);
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 65, 1));
                 }
             }
 
@@ -1365,28 +1418,31 @@ public final class AnimeCapstoneExecutor {
         double t = chargeT(powerScale);
         Vec3 hDir = horizontalLook(player);
         Vec3 center = player.position().add(hDir.scale(1.5));
-        double rad = lerpD(6.0, 13.0, t);
-        double kbScale = 1.0 + t * 0.70;
+        double rad = lerpD(10.0, 16.5, t);
+        double kbScale = 1.2 + t * 0.60;
 
-        AABB box = new AABB(center, center).inflate(rad, 4.5, rad);
+        AABB box = new AABB(center, center).inflate(rad, 5.5, rad);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad);
         for (LivingEntity target : targets) {
-            dealCapstoneDamage(player, target, lerpD(2.7, 6.0, t), 0.38f, true, true,
-                    lerpD(16.0, 34.0, t), lerpD(0.14, 0.27, t), lerpF(66.0f, 148.0f, t));
+            dealCapstoneDamageWithFloor(player, target, lerpD(4.6, 7.6, t), lerpD(42.0, 72.0, t), 0.52f, true, true,
+                    lerpD(26.0, 42.0, t), lerpD(0.18, 0.28, t), lerpF(110.0f, 215.0f, t));
             boolean boss = isBoss(target);
             Vec3 away = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
             double len = Math.max(0.25, away.length());
-            double hKb = (boss ? 0.45 : 1.15) * kbScale;
-            double vKb = (boss ? 0.24 : 0.68) * (1.0 + t * 0.35);
+            double hKb = (boss ? 0.55 : 1.45) * kbScale;
+            double vKb = (boss ? 0.28 : 0.78);
             target.push(away.x / len * hKb, vKb, away.z / len * hKb);
             target.hurtMarked = true;
             if (!boss) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 5));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 2));
-                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 35, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 110, 2));
+                target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 2));
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 65, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0));
             } else {
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 45, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 55, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
             }
         }
 
@@ -1540,20 +1596,21 @@ public final class AnimeCapstoneExecutor {
                 lotus.stage2Countdown--;
                 if (lotus.stage2Countdown <= 0) {
                     // Stage 2: Massive mana-scaled elemental detonation!
-                    double blastRad = lerpD(7.0, 13.0, t);
-                    double kbScale = 1.0 + t * 0.60;
-                    AABB blastBox = new AABB(lotus.pos, lotus.pos).inflate(blastRad, 6.0, blastRad);
+                    double blastRad = lerpD(10.5, 15.5, t);
+                    double kbScale = 1.2 + t * 0.50;
+                    AABB blastBox = new AABB(lotus.pos, lotus.pos).inflate(blastRad, 7.0, blastRad);
                     for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, blastBox,
                             e -> isValidTarget(caster, e) && targetWithin(e, lotus.pos, blastRad))) {
-                        dealCapstoneDamage(caster, target, lerpD(2.8, 6.2, t), 0.48f, false, true,
-                                lerpD(18.0, 36.0, t), lerpD(0.14, 0.28, t), lerpF(68.0f, 155.0f, t));
-                        target.setSecondsOnFire(6);
-                        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 85, 1));
-                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 85, 1));
+                        dealCapstoneDamageWithFloor(caster, target, lerpD(5.2, 8.6, t), lerpD(50.0, 82.0, t), 0.58f, false, true,
+                                lerpD(30.0, 48.0, t), lerpD(0.21, 0.30, t), lerpF(120.0f, 230.0f, t));
+                        target.setSecondsOnFire(8);
+                        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 110, 1));
+                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 110, 2));
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 85, 2));
                         Vec3 out = target.position().subtract(lotus.pos);
                         double len = Math.max(0.3, out.length());
-                        double kb = (isBoss(target) ? 0.42 : 1.15) * kbScale;
-                        target.push(out.x / len * kb, (isBoss(target) ? 0.18 : 0.50) * (1.0 + t * 0.3), out.z / len * kb);
+                        double kb = (isBoss(target) ? 0.52 : 1.40) * kbScale;
+                        target.push(out.x / len * kb, (isBoss(target) ? 0.22 : 0.58), out.z / len * kb);
                         target.hurtMarked = true;
                     }
                     spawnGroundDebris(level, lotus.pos.x, lotus.pos.y, lotus.pos.z, 28, 3.6, 0.40);
@@ -1640,25 +1697,28 @@ public final class AnimeCapstoneExecutor {
     private static void unleashSovereignExpiryBurst(ServerPlayer player, float storedDamage) {
         ServerLevel level = player.serverLevel();
         Vec3 center = player.position();
-        double rad = 7.5;
+        double rad = 10.5;
         double baseAd = Mth.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE), 9.0, 40.0);
-        double effectiveMult = 1.5 + (storedDamage / Math.max(4.0, baseAd));
+        double effectiveMult = 3.2 + (storedDamage / Math.max(4.0, baseAd));
 
-        AABB box = new AABB(center, center).inflate(rad, 4.0, rad);
+        AABB box = new AABB(center, center).inflate(rad, 5.0, rad);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad)) {
-            dealCapstoneDamage(player, target, effectiveMult, 0.40f, false, true, 14.0, 0.125, 64.0f);
+            dealCapstoneDamageWithFloor(player, target, effectiveMult, 36.0 + storedDamage * 0.75, 0.48f, false, true,
+                    24.0, 0.24, 145.0f);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 75, 2));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
             Vec3 away = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
             double len = Math.max(0.25, away.length());
-            double kb = isBoss(target) ? 0.42 : 1.05;
-            target.push(away.x / len * kb, isBoss(target) ? 0.16 : 0.45, away.z / len * kb);
+            double kb = isBoss(target) ? 0.56 : 1.38;
+            target.push(away.x / len * kb, isBoss(target) ? 0.22 : 0.54, away.z / len * kb);
             target.hurtMarked = true;
         }
 
         AnimeCapstoneVfxPacket.sendNear(level, center.x, center.y, center.z,
                 new AnimeCapstoneVfxPacket(ID_SOVEREIGN_ASTRAL_AVATAR, AnimeCapstoneVfxPacket.STAGE_FINALE, player.getId(),
                         center.x, center.y, center.z, center.x, center.y, center.z,
-                        7.5f, 22, 1.0f));
+                        10.5f, 24, 1.35f));
     }
 
     // ===== ACTIVE STATE COMBAT HOOKS (Zone 120% & Sovereign Avatar) =====
@@ -1670,16 +1730,39 @@ public final class AnimeCapstoneExecutor {
         if (victim == null || source == null || victim.level().isClientSide()) return;
         if (event.getAmount() <= 0.0f) return;
 
-        // Sovereign Astral Avatar: 35% incoming DR + stores 25% of mitigated damage
+        // Sovereign Golden Bell Shield: TRUE 65% DR + stores 60% mitigated + blasts back attackers!
         if (victim instanceof ServerPlayer defender && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             SovereignState sov = SOVEREIGN_STATES.get(defender.getUUID());
             if (sov != null) {
                 float original = event.getAmount();
-                float reduced = original * 0.65f;
+                float reduced = original * 0.35f;
                 float mitigated = original - reduced;
                 sov.storedMitigatedDamage = Math.min(SOVEREIGN_STORED_DMG_CAP,
-                        sov.storedMitigatedDamage + mitigated * 0.25f);
+                        sov.storedMitigatedDamage + mitigated * 0.60f);
                 event.setAmount(reduced);
+                if (defender.isOnFire()) {
+                    defender.clearFire();
+                }
+
+                // Bell shockwave retaliation against attacker (throttled cleanly to 8 ticks)
+                long now = defender.serverLevel().getServer().overworld().getGameTime();
+                if (!Boolean.TRUE.equals(IN_CAPSTONE_DAMAGE.get()) && now >= sov.nextReflectTick
+                        && source.getEntity() instanceof LivingEntity attacker && isValidTarget(defender, attacker)) {
+                    sov.nextReflectTick = now + 8;
+                    dealCapstoneDamageWithFloor(defender, attacker, 1.25, 14.0, 0.40f, false, true, 10.0, 0.04, 24.0f);
+                    attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 55, 1));
+                    attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 1));
+                    Vec3 away = attacker.position().subtract(defender.position());
+                    double len = Math.max(0.25, Math.hypot(away.x, away.z));
+                    double kb = isBoss(attacker) ? 0.32 : 0.96;
+                    attacker.push(away.x / len * kb, 0.24, away.z / len * kb);
+                    attacker.hurtMarked = true;
+                    AnimeCapstoneVfxPacket.sendNear(defender.serverLevel(), defender.getX(), defender.getY(), defender.getZ(),
+                            new AnimeCapstoneVfxPacket(ID_SOVEREIGN_ASTRAL_AVATAR, AnimeCapstoneVfxPacket.STAGE_TICK, defender.getId(),
+                                    defender.getX(), defender.getY(), defender.getZ(),
+                                    attacker.getX(), defender.getY(), attacker.getZ(),
+                                    5.5f, 10, 1.15f));
+                }
             }
         }
 
@@ -1690,12 +1773,12 @@ public final class AnimeCapstoneExecutor {
 
         // Outgoing player hooks
         if (source.getEntity() instanceof ServerPlayer attacker && victim != attacker) {
-            // Zone 120%: +15% outgoing damage
+            // Zone 120%: +22% outgoing damage
             if (isZone120Active(attacker.getUUID())) {
-                event.setAmount(event.getAmount() * 1.15f);
+                event.setAmount(event.getAmount() * 1.22f);
             }
 
-            // Sovereign Avatar: outgoing melee swings send golden seismic cone waves forward
+            // Sovereign Avatar: outgoing melee swings send wide golden seismic cone waves forward
             if (source.getDirectEntity() == attacker) {
                 SovereignState sov = SOVEREIGN_STATES.get(attacker.getUUID());
                 if (sov != null) {
@@ -1714,21 +1797,23 @@ public final class AnimeCapstoneExecutor {
         Vec3 hDir = horizontalLook(player);
         Vec3 origin = player.position().add(0.0, 0.9, 0.0);
 
-        List<LivingEntity> coneTargets = findConeTargets(player, origin, hDir, 6.5, 0.55);
+        List<LivingEntity> coneTargets = findConeTargets(player, origin, hDir, 9.0, 0.45);
         for (LivingEntity target : coneTargets) {
             if (target == primaryVictim) continue;
-            dealCapstoneDamage(player, target, 0.75, 0.30f, false, true, 5.0, 0.03, 16.0f);
-            double kb = isBoss(target) ? 0.18 : 0.48;
-            target.push(hDir.x * kb, 0.14, hDir.z * kb);
+            dealCapstoneDamageWithFloor(player, target, 1.65, 18.0, 0.42f, false, true, 12.0, 0.055, 32.0f);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 55, 0));
+            double kb = isBoss(target) ? 0.28 : 0.72;
+            target.push(hDir.x * kb, 0.18, hDir.z * kb);
             target.hurtMarked = true;
         }
 
-        Vec3 aimAhead = player.position().add(hDir.scale(3.0));
+        Vec3 aimAhead = player.position().add(hDir.scale(4.5));
         AnimeCapstoneVfxPacket.sendNear(level, player.getX(), player.getY(), player.getZ(),
                 new AnimeCapstoneVfxPacket(ID_SOVEREIGN_ASTRAL_AVATAR, AnimeCapstoneVfxPacket.STAGE_TICK, player.getId(),
                         player.getX(), player.getY(), player.getZ(),
                         aimAhead.x, player.getY(), aimAhead.z,
-                        6.5f, 10, 1.0f));
+                        9.0f, 12, 1.25f));
     }
 
     // ===== LIFECYCLE CLEANUP =====

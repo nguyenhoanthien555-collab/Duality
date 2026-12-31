@@ -346,24 +346,26 @@ public final class AnimeHandVfxHelper {
                                                 float converge, float intensity, float age, float pScale) {
         VertexConsumer add = buffer.getBuffer(DualityVfxRenderTypes.ADD_STREAK);
         VertexConsumer solid = buffer.getBuffer(DualityVfxRenderTypes.SOLID_STREAK);
-        float growth = 1.0f + Mth.clamp((pScale - 1.0f) / 1.4f, 0.0f, 1.0f) * 0.45f;
-        float orbitR = (1.0f - converge * 0.92f) * 0.42f * growth;
+        float orbitR = (1.0f - converge * 0.90f) * 0.34f;
         float spin = age * (0.45f + converge * 0.85f);
-        float orbR = (0.14f + 0.08f * converge) * growth;
-        float a = Mth.clamp(0.90f * intensity * (1.0f - converge * 0.25f), 0.0f, 0.98f);
+        float orbR = 0.08f + 0.04f * converge;
+        float a = Mth.clamp(0.78f * intensity * (1.0f - converge * 0.35f), 0.0f, 0.86f);
+        poseStack.pushPose();
+        poseStack.translate(0.0f, -0.04f, -0.32f);
 
         // Azure Blue orb orbiting
         poseStack.pushPose();
         poseStack.translate(Mth.cos(spin) * orbitR, Mth.sin(spin) * orbitR * 0.55f, 0.0f);
-        drawFacetedOrb(solid, poseStack.last().pose(), orbR * 0.60f, 0.92f, 0.98f, 1.0f, a, age * 0.5f);
-        drawFacetedOrb(add, poseStack.last().pose(), orbR, 0.08f, 0.84f, 1.0f, a * 0.88f, -age * 0.5f);
+        drawFacetedOrb(solid, poseStack.last().pose(), orbR * 0.55f, 0.92f, 0.98f, 1.0f, a, age * 0.5f);
+        drawFacetedOrb(add, poseStack.last().pose(), orbR, 0.08f, 0.84f, 1.0f, a * 0.72f, -age * 0.5f);
         poseStack.popPose();
 
         // Reversal Red orb orbiting opposite
         poseStack.pushPose();
         poseStack.translate(-Mth.cos(spin) * orbitR, -Mth.sin(spin) * orbitR * 0.55f, 0.0f);
-        drawFacetedOrb(solid, poseStack.last().pose(), orbR * 0.60f, 1.0f, 0.94f, 0.96f, a, -age * 0.5f);
-        drawFacetedOrb(add, poseStack.last().pose(), orbR, 1.0f, 0.14f, 0.28f, a * 0.88f, age * 0.5f);
+        drawFacetedOrb(solid, poseStack.last().pose(), orbR * 0.55f, 1.0f, 0.94f, 0.96f, a, -age * 0.5f);
+        drawFacetedOrb(add, poseStack.last().pose(), orbR, 1.0f, 0.14f, 0.28f, a * 0.72f, age * 0.5f);
+        poseStack.popPose();
         poseStack.popPose();
     }
 
@@ -371,20 +373,22 @@ public final class AnimeHandVfxHelper {
                                                 float fuse, float intensity, float age, float pScale) {
         VertexConsumer dark = buffer.getBuffer(DualityVfxRenderTypes.DARK_STREAK);
         VertexConsumer add = buffer.getBuffer(DualityVfxRenderTypes.ADD_STREAK);
-        // Dark ultraviolet void core + delicate violet aura + crisp thin distortion rings (ZERO flat pink blob!)
-        float rad = (0.10f + 0.11f * fuse) * (1.0f + 0.05f * Mth.sin(age * 1.6f));
-        float a = Mth.clamp(0.88f * intensity * fuse, 0.0f, 1.0f);
+        // Ultra-compact Hollow Purple pushed low/forward so the player's crosshair stays 100% open!
+        float rad = (0.07f + 0.06f * fuse) * (1.0f + 0.04f * Mth.sin(age * 1.6f));
+        float a = Mth.clamp(0.76f * intensity * fuse, 0.0f, 0.88f);
+        poseStack.pushPose();
+        poseStack.translate(0.0f, -0.06f, -0.32f);
         Matrix4f mat = poseStack.last().pose();
 
-        drawFacetedOrb(dark, mat, rad * 0.88f, 0.04f, 0.00f, 0.10f, 0.96f, age * 0.52f);
-        drawFacetedOrb(add, mat, rad * 1.08f, 0.56f, 0.12f, 1.00f, a * 0.26f, -age * 0.42f);
+        drawFacetedOrb(dark, mat, rad * 0.88f, 0.04f, 0.00f, 0.10f, 0.90f, age * 0.52f);
+        drawFacetedOrb(add, mat, rad * 1.10f, 0.56f, 0.12f, 1.00f, a * 0.24f, -age * 0.42f);
 
         for (int i = 0; i < 2; i++) {
             poseStack.pushPose();
             poseStack.mulPose(Axis.XP.rotationDegrees(i * 68.0f + age * (18.0f + i * 9.0f)));
             poseStack.mulPose(Axis.YP.rotationDegrees(i * 42.0f - age * 24.0f));
-            drawTorusRing(add, poseStack.last().pose(), rad * (1.36f + i * 0.28f), 0.014f, 24,
-                    i == 0 ? 0.68f : 0.92f, i == 0 ? 0.18f : 0.78f, 1.00f, a * 0.86f);
+            drawTorusRing(add, poseStack.last().pose(), rad * (1.42f + i * 0.30f), 0.011f, 24,
+                    i == 0 ? 0.68f : 0.92f, i == 0 ? 0.18f : 0.78f, 1.00f, a * 0.82f);
             poseStack.popPose();
         }
         int seed = (int) (age * 2.2f);
@@ -393,9 +397,10 @@ public final class AnimeHandVfxHelper {
             drawJaggedLightning(add, mat,
                     Mth.cos(ang) * rad * 0.9f, Mth.sin(ang) * rad * 0.9f, 0.0f,
                     Mth.cos(ang + 1.0f), Mth.sin(ang + 1.0f), hashSigned(seed + k * 19) * 0.6f,
-                    rad * 1.55f, 4, 0.055f, seed + k * 37, 0.016f,
-                    (k & 1) == 0 ? 0.94f : 0.68f, (k & 1) == 0 ? 0.84f : 0.20f, 1.0f, a * 0.90f);
+                    rad * 1.45f, 4, 0.042f, seed + k * 37, 0.012f,
+                    (k & 1) == 0 ? 0.94f : 0.68f, (k & 1) == 0 ? 0.84f : 0.20f, 1.0f, a * 0.84f);
         }
+        poseStack.popPose();
     }
 
     // -------------------------------------------------------------------------
