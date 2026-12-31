@@ -99,6 +99,7 @@ public final class RendererManager {
         com.ember.duality.forge.client.EquinoxForgeVfxRenderer.clear();
         com.ember.duality.staffscythe.client.StaffScytheVfxRenderer.clear();
         com.ember.duality.dawnseraph.client.DawnSeraphVfxRenderer.clear();
+        com.ember.duality.entity.mob.client.V4MobVfxRenderer.clear();
         shutdownRenderers();
     }
 
@@ -122,6 +123,7 @@ public final class RendererManager {
         com.ember.duality.forge.client.EquinoxForgeVfxRenderer.clear();
         com.ember.duality.staffscythe.client.StaffScytheVfxRenderer.clear();
         com.ember.duality.dawnseraph.client.DawnSeraphVfxRenderer.clear();
+        com.ember.duality.entity.mob.client.V4MobVfxRenderer.clear();
         com.ember.duality.client.render.reaction.ReactionVfxCatalog.clear();
         com.ember.duality.client.render.ReactionTextRenderer.clear();
         com.ember.duality.element.client.ElementAuraRenderer.clear();

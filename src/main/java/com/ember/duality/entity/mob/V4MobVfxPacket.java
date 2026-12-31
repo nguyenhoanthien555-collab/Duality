@@ -1,0 +1,71 @@
+package com.ember.duality.entity.mob;
+
+import com.ember.duality.entity.mob.client.V4MobVfxRenderer;
+import com.ember.duality.network.ModNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.function.Supplier;
+
+/** S2C VFX packet for the 4 v4.1.0 custom 3D mobs (Wisp, Stalker, Sentinel, Acolyte). */
+public final class V4MobVfxPacket {
+
+    public static final byte KIND_WISP_BOLT = 0;
+    public static final byte KIND_WISP_NOVA = 1;
+    public static final byte KIND_STALKER_BLINK = 2;
+    public static final byte KIND_STALKER_X_SLASH = 3;
+    public static final byte KIND_STALKER_REND_WAVE = 4;
+    public static final byte KIND_SENTINEL_WARD = 5;
+    public static final byte KIND_SENTINEL_SHATTER = 6;
+    public static final byte KIND_SENTINEL_JOUST = 7;
+    public static final byte KIND_SENTINEL_BASH = 8;
+    public static final byte KIND_ACOLYTE_SIGIL = 9;
+    public static final byte KIND_ACOLYTE_STARFALL = 10;
+    public static final byte KIND_ACOLYTE_WARD_TETHER = 11;
+
+    public final byte kind;
+    public final double x, y, z;
+    public final double tx, ty, tz;
+    public final int argb;
+
+    public V4MobVfxPacket(byte kind, double x, double y, double z,
+                          double tx, double ty, double tz, int argb) {
+        this.kind = kind;
+        this.x = x; this.y = y; this.z = z;
+        this.tx = tx; this.ty = ty; this.tz = tz;
+        this.argb = argb;
+    }
+
+    public static void send(ServerLevel level, byte kind, double x, double y, double z,
+                            double tx, double ty, double tz, int argb) {
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
+                        x, y, z, 64.0, level.dimension())),
+                new V4MobVfxPacket(kind, x, y, z, tx, ty, tz, argb));
+    }
+
+    public static void encode(V4MobVfxPacket msg, FriendlyByteBuf buf) {
+        buf.writeByte(msg.kind);
+        buf.writeDouble(msg.x); buf.writeDouble(msg.y); buf.writeDouble(msg.z);
+        buf.writeDouble(msg.tx); buf.writeDouble(msg.ty); buf.writeDouble(msg.tz);
+        buf.writeInt(msg.argb);
+    }
+
+    public static V4MobVfxPacket decode(FriendlyByteBuf buf) {
+        return new V4MobVfxPacket(
+                buf.readByte(),
+                buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                buf.readInt());
+    }
+
+    public static void handle(V4MobVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                V4MobVfxRenderer.enqueue(msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.argb)));
+        ctx.get().setPacketHandled(true);
+    }
+}

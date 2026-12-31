@@ -22,6 +22,10 @@ public final class SolarielVfxPacket {
     public static final byte KIND_DAWN_JUDGMENT = 5;
     public static final byte KIND_AEGIS_SHATTER = 6;
     public static final byte KIND_PHASE_PUSH = 7;
+    public static final byte KIND_CROSS_LANCE = 8;
+    public static final byte KIND_PILLAR_RING = 9;
+    public static final byte KIND_AEGIS_DOME = 10;
+    public static final byte KIND_SKY_MANDALA = 11;
 
     public final byte kind;
     public final double x, y, z;

@@ -1,16 +1,20 @@
 package com.ember.duality.entity.mob;
 
 import com.ember.duality.element.ElementAPI;
+import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -27,6 +31,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -44,9 +49,26 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation SLASH = RawAnimation.begin().thenPlay("slash");
+    private static final RawAnimation BLINK_STRIKE = RawAnimation.begin().thenPlay("blink_strike");
+
+    private static final ResourceLocation BACKSTAB_ABILITY_ID =
+            new ResourceLocation("duality", "umbral_stalker_backstab");
+    private static final ResourceLocation REND_ABILITY_ID =
+            new ResourceLocation("duality", "umbral_stalker_rend_wave");
+
+    private static final int COLOR_BLINK_VIOLET = 0xFF9C4BFF;
+    private static final int COLOR_X_SLASH = 0xFFC8A2FF;
+    private static final int COLOR_REND_WAVE = 0xFF7B2CFF;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int blinkCooldown = 80;
+    private int ambushBonusTicks = 0;
+
+    private int rendCooldown = 70;
+    private int rendTelegraphTicks = 0;
+    private int rendTravelTicks = 0;
+    private double rendOriginX, rendOriginY, rendOriginZ;
+    private double rendDirX, rendDirZ;
 
     public UmbralStalkerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -88,36 +110,156 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) return;
+
+        if (ambushBonusTicks > 0) ambushBonusTicks--;
+        if (blinkCooldown > 0) blinkCooldown--;
+        if (rendCooldown > 0) rendCooldown--;
+
+        // Resolve traveling Abyssal Rend Wave hit check (fair sidestep window)
+        if (rendTravelTicks > 0) {
+            rendTravelTicks--;
+            if (rendTravelTicks == 0) {
+                resolveRendWaveHits();
+            }
+        }
+
         LivingEntity target = this.getTarget();
+
+        // Active Abyssal Rend Wave telegraph
+        if (rendTelegraphTicks > 0) {
+            rendTelegraphTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.4, 1.0, 0.4));
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            }
+            if (rendTelegraphTicks == 0) {
+                launchRendWave();
+            }
+            return;
+        }
+
         if (target != null && target.isAlive()) {
             double distSq = this.distanceToSqr(target);
-            if (--blinkCooldown <= 0 && distSq > 25.0 && distSq < 196.0) {
+
+            // Skill 1: Shadowstep Blink-Ambush (5..14b)
+            if (blinkCooldown <= 0 && distSq > 25.0 && distSq < 196.0 && this.hasLineOfSight(target)) {
                 blinkCooldown = 100;
                 Vec3 flatLook = target.getLookAngle().multiply(1, 0, 1);
                 if (flatLook.lengthSqr() < 1e-4) flatLook = new Vec3(0, 0, 1);
                 Vec3 back = target.position().subtract(flatLook.normalize().scale(2.2));
-                net.minecraft.core.BlockPos dest = net.minecraft.core.BlockPos.containing(back.x, target.getY(), back.z);
+                BlockPos dest = BlockPos.containing(back.x, target.getY(), back.z);
                 boolean safeDest = this.level().getWorldBorder().isWithinBounds(dest)
                         && this.level().getFluidState(dest).isEmpty()
                         && this.level().getFluidState(dest.below()).isEmpty()
-                        && (!this.level().getBlockState(dest.below()).isAir() || !this.level().getBlockState(dest.below(2)).isAir())
+                        && (!this.level().getBlockState(dest.below()).isAir()
+                            || !this.level().getBlockState(dest.below(2)).isAir())
                         && this.level().noCollision(this.getBoundingBox().move(back.subtract(this.position())));
                 if (safeDest) {
+                    double ox = this.getX();
+                    double oy = this.getY() + 1.0;
+                    double oz = this.getZ();
                     this.playSound(ModSounds.STALKER_BLINK.get(), 0.85F, 1.0F);
                     this.teleportTo(back.x, target.getY(), back.z);
-                    this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, false, false));
+                    this.getLookControl().setLookAt(target, 60.0F, 30.0F);
+                    triggerAnim("main", "blink_strike");
+                    this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 22, 0, false, false));
+                    this.ambushBonusTicks = 28;
                     if (this.level() instanceof ServerLevel sl) {
-                        sl.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 1.0, this.getZ(), 10, 0.3, 0.5, 0.3, 0.08);
+                        V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_BLINK,
+                                ox, oy, oz,
+                                back.x, target.getY() + 1.0, back.z,
+                                COLOR_BLINK_VIOLET);
+                        sl.sendParticles(ParticleTypes.PORTAL,
+                                this.getX(), this.getY() + 1.0, this.getZ(), 10, 0.3, 0.5, 0.3, 0.08);
+                    }
+                    return;
+                }
+            }
+
+            // Skill 3: Abyssal Rend Wave (mid-range 6..12b)
+            if (rendCooldown <= 0 && distSq >= 36.0 && distSq <= 144.0 && this.hasLineOfSight(target)) {
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (flat.lengthSqr() > 1e-4) {
+                    Vec3 dir = flat.normalize();
+                    this.rendDirX = dir.x;
+                    this.rendDirZ = dir.z;
+                    this.rendTelegraphTicks = 10;
+                    this.rendCooldown = 95 + this.random.nextInt(30);
+                    triggerAnim("main", "slash");
+                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.75F, 0.72F);
+                    if (this.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.PORTAL,
+                                this.getX(), this.getY() + 1.1, this.getZ(), 8, 0.35, 0.3, 0.35, 0.06);
                     }
                 }
             }
         }
     }
 
+    private void launchRendWave() {
+        double range = 11.0;
+        this.rendOriginX = this.getX();
+        this.rendOriginY = this.getY() + 1.0;
+        this.rendOriginZ = this.getZ();
+        double endX = rendOriginX + rendDirX * range;
+        double endZ = rendOriginZ + rendDirZ * range;
+        this.rendTravelTicks = 5;
+        this.playSound(ModSounds.STALKER_BLINK.get(), 0.9F, 1.35F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_REND_WAVE,
+                    rendOriginX, rendOriginY, rendOriginZ,
+                    endX, rendOriginY, endZ,
+                    COLOR_REND_WAVE);
+        }
+    }
+
+    private void resolveRendWaveHits() {
+        double range = 11.0;
+        double endX = rendOriginX + rendDirX * range;
+        double endZ = rendOriginZ + rendDirZ * range;
+        AABB box = new AABB(
+                Math.min(rendOriginX, endX) - 1.5, rendOriginY - 1.5, Math.min(rendOriginZ, endZ) - 1.5,
+                Math.max(rendOriginX, endX) + 1.5, rendOriginY + 1.8, Math.max(rendOriginZ, endZ) + 1.5);
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.85F;
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            double relX = hit.getX() - rendOriginX;
+            double relZ = hit.getZ() - rendOriginZ;
+            double along = relX * rendDirX + relZ * rendDirZ;
+            if (along < 0.0 || along > range + 0.75) continue;
+            double perp = Math.abs(relX * (-rendDirZ) + relZ * rendDirX);
+            if (perp > 1.35) continue;
+            if (Math.abs((hit.getY() + hit.getBbHeight() * 0.5) - rendOriginY) > 1.8) continue;
+            if (!this.hasLineOfSight(hit)) continue;
+
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    hit, ElementIds.DARKNESS, 1, 80, this, REND_ABILITY_ID));
+        }
+    }
+
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+    public boolean doHurtTarget(Entity target) {
         triggerAnim("main", "slash");
-        return super.doHurtTarget(target);
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
+            Vec3 toTarget = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+            Vec3 dir = toTarget.lengthSqr() > 1e-4 ? toTarget.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_X_SLASH,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                    dir.x, 0.0, dir.z,
+                    COLOR_X_SLASH);
+
+            if (ambushBonusTicks > 0 && target instanceof LivingEntity living && living.isAlive()) {
+                ambushBonusTicks = 0;
+                DualityDamageTypes.through(living, this.damageSources().mobAttack(this), 3.5F);
+                ElementAPI.apply(ElementApplication.fromAbility(
+                        living, ElementIds.DARKNESS, 1, 60, this, BACKSTAB_ABILITY_ID));
+                this.playSound(ModSounds.STALKER_BLINK.get(), 0.75F, 1.45F);
+            }
+        }
+        return hit;
     }
 
     @Override
@@ -132,7 +274,8 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4,
                 state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
-                .triggerableAnim("slash", SLASH));
+                .triggerableAnim("slash", SLASH)
+                .triggerableAnim("blink_strike", BLINK_STRIKE));
     }
 
     @Override

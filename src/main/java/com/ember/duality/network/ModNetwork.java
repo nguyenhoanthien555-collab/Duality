@@ -28,7 +28,8 @@ public final class ModNetwork {
     // FactionWeaponVfxPacket, TridentImpactVfxPacket) were appended.
     // Bumped from 18 when EclipseMartialSyncPacket wire format changed for v3.1.0 3-tier Sword Qi.
     // Bumped from 19 when v4.0.0 VFX packets (EquinoxForge, StaffScythe, Solariel) were appended.
-    private static final String PROTOCOL_VERSION = "20"; // Increment on packet structure changes
+    // Bumped from 20 when V4MobVfxPacket (ID 35) was appended for v4.1.0 mob skill VFX.
+    private static final String PROTOCOL_VERSION = "21"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -132,6 +133,10 @@ public final class ModNetwork {
                 com.ember.duality.dawnseraph.SolarielVfxPacket::encode,
                 com.ember.duality.dawnseraph.SolarielVfxPacket::decode,
                 com.ember.duality.dawnseraph.SolarielVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.entity.mob.V4MobVfxPacket.class,
+                com.ember.duality.entity.mob.V4MobVfxPacket::encode,
+                com.ember.duality.entity.mob.V4MobVfxPacket::decode,
+                com.ember.duality.entity.mob.V4MobVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

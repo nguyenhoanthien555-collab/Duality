@@ -43,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -71,10 +72,15 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(ElementalWispEntity.class, EntityDataSerializers.INT);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation CAST = RawAnimation.begin().thenPlay("cast");
+    private static final RawAnimation NOVA = RawAnimation.begin().thenPlay("nova");
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_bolt");
+    private static final ResourceLocation NOVA_ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_nova");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int castCooldown = 40;
+    private int secondBoltDelay = 0;
+    private int novaCooldown = 60;
+    private int novaTelegraphTicks = 0;
 
     public ElementalWispEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -115,6 +121,18 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             case VARIANT_EARTH -> ElementIds.EARTH;
             case VARIANT_NATURE -> ElementIds.NATURE;
             default -> ElementIds.WIND;
+        };
+    }
+
+    public static int colorForVariant(int v) {
+        return switch (Math.floorMod(v, VARIANT_COUNT)) {
+            case VARIANT_FIRE -> 0xFFFF7A28;
+            case VARIANT_WATER -> 0xFF34A8FF;
+            case VARIANT_ICE -> 0xFF9CE8FF;
+            case VARIANT_LIGHTNING -> 0xFFB45CFF;
+            case VARIANT_EARTH -> 0xFFD29C42;
+            case VARIANT_NATURE -> 0xFF4CE264;
+            default -> 0xFF7EF0D8;
         };
     }
 
@@ -172,24 +190,110 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) return;
+
+        if (novaCooldown > 0) {
+            novaCooldown--;
+        }
+
         LivingEntity target = this.getTarget();
+        int argb = colorForVariant(getVariant());
+
+        // Active Harmonic Nova telegraph -> detonation
+        if (novaTelegraphTicks > 0) {
+            novaTelegraphTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.7));
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            }
+            if (novaTelegraphTicks == 0) {
+                detonateHarmonicNova(argb);
+            }
+            return;
+        }
+
+        // Staggered 2nd Resonance Orb follow-up
+        if (secondBoltDelay > 0) {
+            secondBoltDelay--;
+            if (secondBoltDelay == 0 && target != null && target.isAlive()
+                    && this.distanceToSqr(target) < 256.0 && this.hasLineOfSight(target)) {
+                fireResonanceBolt(target, argb, 0.65F);
+            }
+        }
+
         if (target != null && target.isAlive() && this.distanceToSqr(target) < 256.0) {
+            double distSq = this.distanceToSqr(target);
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+
+            // Harmonic Nova when target gets close (< 3.5b)
+            if (distSq < 12.25 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
+                novaTelegraphTicks = 12;
+                novaCooldown = 110 + this.random.nextInt(30);
+                triggerAnim("main", "nova");
+                this.playSound(ModSounds.WISP_CAST.get(), 0.85F, 1.45F);
+                if (this.level() instanceof ServerLevel sl) {
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
+                            this.getX(), this.getY() + 0.5, this.getZ(),
+                            3.8, 0.0, 0.0, argb);
+                }
+                return;
+            }
+
+            // Resonance Orb Volley (1 -> 2 colored elemental arcs)
             if (--castCooldown <= 0 && this.hasLineOfSight(target)) {
                 castCooldown = 55 + this.random.nextInt(25);
                 triggerAnim("main", "cast");
-                this.playSound(ModSounds.WISP_CAST.get(), 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
-                DualityDamageTypes.through(target, target.damageSources().indirectMagic(this, this),
-                        (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE));
-                ElementAPI.apply(ElementApplication.fromAbility(
-                        target, elementForVariant(getVariant()), 1, 70, this, ABILITY_ID));
-                if (this.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.END_ROD,
-                            target.getX(), target.getEyeY(), target.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
+                fireResonanceBolt(target, argb, 1.0F);
+                if (distSq < 196.0 || this.random.nextFloat() < 0.65F) {
+                    secondBoltDelay = 8;
                 }
             }
         } else if (castCooldown > 20) {
             castCooldown--;
+        }
+    }
+
+    private void fireResonanceBolt(LivingEntity target, int argb, float damageMult) {
+        this.playSound(ModSounds.WISP_CAST.get(), 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMult;
+        DualityDamageTypes.through(target, target.damageSources().indirectMagic(this, this), dmg);
+        ElementAPI.apply(ElementApplication.fromAbility(
+                target, elementForVariant(getVariant()), 1, 70, this, ABILITY_ID));
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_BOLT,
+                    this.getX(), this.getEyeY() - 0.1, this.getZ(),
+                    target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                    argb);
+            sl.sendParticles(ParticleTypes.END_ROD,
+                    target.getX(), target.getEyeY(), target.getZ(), 4, 0.2, 0.2, 0.2, 0.04);
+        }
+    }
+
+    private void detonateHarmonicNova(int argb) {
+        double radius = 3.8;
+        this.playSound(ModSounds.WISP_CAST.get(), 0.95F, 0.85F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
+                    this.getX(), this.getY() + 0.5, this.getZ(),
+                    radius, 1.0, 0.0, argb);
+            sl.sendParticles(ParticleTypes.END_ROD,
+                    this.getX(), this.getY() + 0.5, this.getZ(), 8, 0.6, 0.3, 0.6, 0.08);
+        }
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.85F;
+        for (LivingEntity nearby : this.level().getEntitiesOfClass(
+                LivingEntity.class, this.getBoundingBox().inflate(radius))) {
+            if (nearby == this || !nearby.isAlive()) continue;
+            if (nearby instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(nearby instanceof Player) && nearby != this.getTarget()) continue;
+            if (this.distanceToSqr(nearby) > radius * radius || !this.hasLineOfSight(nearby)) continue;
+            DualityDamageTypes.through(nearby, nearby.damageSources().indirectMagic(this, this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    nearby, elementForVariant(getVariant()), 1, 80, this, NOVA_ABILITY_ID));
+            Vec3 push = nearby.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+            if (push.lengthSqr() > 1e-4) {
+                Vec3 n = push.normalize();
+                nearby.push(n.x * 0.55, 0.22, n.z * 0.55);
+                nearby.hurtMarked = true;
+            }
         }
     }
 
@@ -237,7 +341,8 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(IDLE))
-                .triggerableAnim("cast", CAST));
+                .triggerableAnim("cast", CAST)
+                .triggerableAnim("nova", NOVA));
     }
 
     @Override

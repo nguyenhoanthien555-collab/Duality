@@ -257,6 +257,12 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem {
                     }
                     int gained = clampSwingSiphon(extra);
                     grantManaAndTrackSiphon(player, gained, now);
+                    // Emit sleek melee cleave arc (shorter 2.4b span -> tighter razor crescent)
+                    Vec3 slashOrigin = player.position().add(0, 1.05, 0);
+                    StaffScytheVfxPacket.send(player.serverLevel(), StaffScytheVfxPacket.KIND_ECLIPSE_REAP,
+                            slashOrigin.x, slashOrigin.y, slashOrigin.z,
+                            slashOrigin.x + look.x * 2.4, slashOrigin.y, slashOrigin.z + look.z * 2.4,
+                            isAwakened(stack));
                 }
             } else {
                 grantMana(player, 5.0);

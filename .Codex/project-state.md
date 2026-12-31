@@ -1,10 +1,15 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 10:01 +07:00
-**Version:** **`4.0.0`** (`mod_version=4.0.0`, network protocol **`20`** / `35` packets)
+**Last Updated:** 2026-12-31 10:50 +07:00
+**Version:** **`4.0.0`** (v4.1.0 release delta; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-4.0.0.jar` (**21,503,711 bytes**, rebuilt 2026-12-31 09:55 +07:00)
-**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v41_01..08`) **PASS** (`20.000 TPS`, `0` mod errors).
+**Build:** `build/libs/duality-4.0.0.jar` (**27,411,289 bytes**, rebuilt 2026-12-31 10:45 +07:00)
+**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v42_live_01..11.png`) **PASS** (`20.000 TPS` / `3.254 ms`, `0` mod errors).
+
+## Active Systems (v4.1.0 Concept-Faithful High-Poly Models, Rigs & Boss/Mob Skill Overhaul)
+- **7 High-Poly `duality_v4` `poly_mesh` Models + `1024×1024` Atlases (`121,772` total tris, `0` cubes/rest rotations/UV errors):** `dawn_seraph` (`33,186t`, `32b`, `6` clips, `glow 5.5%`), `solar_sentinel` (`24,294t`, `24b`, `5` clips, `glow 6.2%`), `equinox_staff_scythe` (`21,854t`, `6b`, `5` clips, `glow 9.2%`), `umbral_stalker` (`15,654t`, `23b`, `4` clips, `glow 10.0%`), `astral_acolyte` (`15,456t`, `15b`, `3` clips, `glow 8.9%`), `elemental_wisp` (`5,680t`, `11b`, `3` clips, `7` biome atlases, `glow 14.0%`), `solar_pylon` (`5,648t`, `9b`, `1` clip, `glow 2.9%`). Generated via `tools/v4/aaa_mesh_lib.py` + 4 per-model builders.
+- **Bespoke Boss, Mob & Scythe Skills/VFX:** `DawnSeraphEntity` (3 phases / 7 skills + `pillar_cast` + `cancelAllTelegraphs()`), `SolarPylonEntity` (18t beam + death shatter), `DawnSeraphVfxRenderer` (12 kinds, 2-pass dark+additive, `96b` cull, `try/finally` per effect), 4 mobs (`ElementalWisp`, `UmbralStalker`, `SolarSentinel`, `AstralAcolyte`) + `V4MobVfxPacket` (12 kinds) + `V4MobVfxRenderer` (`64b` cull, `MAX_ACTIVE=48`, `try/finally` per effect), `EquinoxStaffScytheItem` (2.4b LMB Reap arc) + `StaffScytheVfxRenderer` (`64b` cull, negative-age prune, `0.80F` Awakened alpha cap, `try/finally` per effect).
+- **Independent Audit (`Gemini Helium (Medium)`):** `PASS WITH FIXES` (`0 CRITICAL`, `0 HIGH`); Creative/Spectator knockback/debuff filters, zero-vector sweep fallback, per-effect `try/finally` `PoseStack`/`BufferBuilder` guards, `StaffScytheVfxRenderer` cull/prune/alpha cap. `warden_dragon.animation.json` and `global_loot_modifiers.json` untouched.
 
 ## Active Systems (v4.0.1 Sculpted `duality_v4` `poly_mesh` Overhaul)
 - **`V4PolyMeshGeoModelFactory` / `V4MeshQuads`:** Dedicated `duality_v4` namespace enforcing zero cubes, zero bone rest rotations, X-mirror outward winding; 7 stale cube `.geo.json` files removed.

@@ -1,5 +1,34 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 10:01 +07:00
+## Last Updated: 2026-12-31 10:50 +07:00
+
+---
+
+## DUALITY v4.1.0 — AAA CONCEPT-FAITHFUL HIGH-POLY MODELS, ARTICULATED RIGS & BOSS/MOB SKILL OVERHAUL (2026-12-31 10:50 +07:00)
+
+- [x] **All 7 Concept-Faithful Sculpted `duality_v4` `poly_mesh` Models + `1024×1024` Painterly Atlases & Glowmasks (`121,772` Total Triangles):**
+  - Built shared studio generator `tools/v4/aaa_mesh_lib.py` (`StudioAtlas1024` 4×4 `256×256` tiles, `AAABoneMesh`, `AAAGeoModel`, `lathe`, `cloth_drape`, `spline_tube`, `torus`, `gem`, `airfoil_blade`, `feather`, `wing_blade`, `starburst_relief`, `filigree_scroll`, `kite_shield`) and 4 per-model builders matching all 7 user-approved 2D concept arts 1:1 (`cubes=0`, `rest_rot=0`, `bad_idx=0`, `uv_oob=0`, `0` missing animated bones):
+  - `dawn_seraph` (`33,186` tris / `32` bones / `6` clips: `idle`, `sweep`, `thrust`, `judgment`, `stagger`, `pillar_cast`, `glow_px=5.5%`).
+  - `solar_sentinel` (`24,294` tris / `24` bones / `5` clips: `idle`, `guard`, `sweep`, `charge`, `bash`, `glow_px=6.2%`).
+  - `equinox_staff_scythe` (`21,854` tris / `6` bones / `5` clips: `idle_staff`, `idle_scythe`, `transform_to_scythe`, `transform_to_staff`, `cast_pulse`, `glow_px=9.2%`, calibrated `equinox_staff_scythe.json` display poses).
+  - `umbral_stalker` (`15,654` tris / `23` bones / `4` clips: `idle`, `walk`, `slash`, `blink_strike`, `glow_px=10.0%`).
+  - `astral_acolyte` (`15,456` tris / `15` bones / `3` clips: `idle`, `chant`, `starfall`, `glow_px=8.9%`).
+  - `elemental_wisp` (`5,680` tris / `11` bones / `3` clips: `idle`, `cast`, `nova`, 7 biome `1024×1024` atlases, `glow_px=14.0%`).
+  - `solar_pylon` (`5,648` tris / `9` bones / `1` clip: `idle`, `glow_px=2.9%`).
+- [x] **Bespoke Boss, Mob & Weapon Skill/VFX Overhaul (`PROTOCOL_VERSION="21"`, `36` Packets):**
+  - `DawnSeraphEntity`: 3 phases / 7 skills (*Solaris Sweep*, *Gilded Lance Thrust*, *Halo Barrage*, *Zenith Lance Rain*, *Sanctuary Pillar Ring*, *Twin Cross-Lance*, *Dawn Judgment*), `pillar_cast` trigger, `cancelAllTelegraphs()` on shatter/phase transition.
+  - `SolarPylonEntity`: staggered 18t `KIND_PYLON_BEAM` tether + death shatter burst.
+  - `DawnSeraphVfxRenderer`: 12 `SolarielVfxPacket` kinds (`KIND_CROSS_LANCE=8`, `KIND_PILLAR_RING=9`, `KIND_AEGIS_DOME=10`, `KIND_SKY_MANDALA=11`), two-pass dark-core + additive, `MAX_ACTIVE=36`, `96b` cull.
+  - 4 Mob Bespoke Skills & `V4MobVfxPacket` (`12` kinds) + `V4MobVfxRenderer` (`CopyOnWriteArrayList`, `MAX_ACTIVE=48`, `64b` cull): `ElementalWisp` (*Resonance Orb Volley* + *Harmonic Nova*, 7 biome ARGB tints), `UmbralStalker` (*Shadowstep Blink-Ambush* + *Twin Mantis X-Slash* + *Abyssal Rend Wave*), `SolarSentinel` (*Aegis Bulwark Counter* + *Radiant Joust Charge* + *Sunburst Shield Bash*), `AstralAcolyte` (*Chant Sigil & Astral Ward Tether* + *Constellation Starfall*).
+  - `EquinoxStaffScytheItem`: 2.4b `KIND_ECLIPSE_REAP` crescent cleave on Scythe LMB + layered dark-core/additive `StaffScytheVfxRenderer`.
+- [x] **Independent `Gemini Helium (Medium)` Audit (`PASS WITH FIXES`, `0 CRITICAL`, `0 HIGH`):**
+  - Filtered `isSpectator() || isCreative()` before knockback/debuffs in `DawnSeraphEntity.pushBackPlayers`, `ElementalWispEntity.detonateHarmonicNova`, and `SolarSentinelEntity` (joust + bash).
+  - Added zero-vector fallback in `DawnSeraphEntity.startSolarisSweep`.
+  - Wrapped per-effect `pose.pushPose()` / `buf.begin()` / `tess.end()` / `pose.popPose()` in `try/finally` (checking `buf.building()`) across `DawnSeraphVfxRenderer`, `V4MobVfxRenderer`, and `StaffScytheVfxRenderer`.
+  - Added `CULL_DIST_SQ=64^2`, negative-age prune, and Awakened additive alpha cap (`0.92F → 0.80F`) in `StaffScytheVfxRenderer`.
+  - Confirmed `warden_dragon.animation.json` and `global_loot_modifiers.json` untouched; `ModNetwork` packet IDs strictly appended.
+- [x] **Build, Tests & Live 360° / Combat VFX Verification:**
+  - `gradle.bat jar test --no-daemon`: **`BUILD SUCCESSFUL`**, **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; `build/libs/duality-4.0.0.jar` (**`27,411,289` bytes**).
+  - Live `runClientSolo` (`v42_live_01..11.png` at `1920×1009`): all 7 `[DualityV4] baked sculpted poly_mesh:` lines verified (`5680`, `15456`, `5648`, `15654`, `33186`, `21854`, `24294`), `0` errors in `ContentReloadListener`/`ReactionLoadReport`/`ResistanceLoadReport`, `0` `ERROR`/`FATAL`/`Exception`/`Missing texture`/`Unable to load`, live `Dawn Judgment` + `Sky Mandala` + `Halo Barrage` captured at **`20.000 TPS` (`3.254 ms` overall)**. Verified `astral_acolyte` bbox `X=[-13.9,14.0] Y=[2.2,42.7] Z=[-8.0,8.7]` (zero stray vertices).
 
 ---
 

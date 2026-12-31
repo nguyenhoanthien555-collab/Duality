@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -36,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Levitating gilded-robed spire priest inhabiting the Celestial Spire cloisters.
- * Channels an interruptible golden beam or buffs nearby Solar Sentinels.
+ * Channels an interruptible celestial ritual summoning Constellation Starfall and warding nearby Solar Sentinels.
  */
 public class AstralAcolyteEntity extends Monster implements GeoEntity {
 
@@ -44,11 +45,27 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(AstralAcolyteEntity.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation CHANT = RawAnimation.begin().thenLoop("chant");
+    private static final RawAnimation STARFALL = RawAnimation.begin().thenPlay("starfall");
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "astral_acolyte_beam");
+
+    private static final int COLOR_SIGIL_GOLD = 0xFFFFE484;
+    private static final int COLOR_STARFALL = 0xFFFFE68C;
+    private static final int COLOR_WARD_TETHER = 0xFF9BE8FF;
+    private static final int STARFALL_TELEGRAPH_TICKS = 18;
+    private static final double STARFALL_RADIUS = 1.95;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int channelTicks = 0;
     private int castCooldown = 70;
+
+    // Anchor captured at chant start for Constellation Starfall (3 staggered pillars)
+    private double anchorX, anchorY, anchorZ;
+    private final double[] pillarX = new double[3];
+    private final double[] pillarY = new double[3];
+    private final double[] pillarZ = new double[3];
+    private final int[] pillarStartDelay = new int[3];
+    private final int[] pillarImpactTimer = new int[3];
+    private boolean starfallActive = false;
 
     public AstralAcolyteEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -83,40 +100,160 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) return;
+
+        // Tick any active Constellation Starfall pillars independently of target lock
+        if (starfallActive) {
+            tickStarfallPillars();
+        }
+
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive()) {
             channelTicks = 0;
             this.entityData.set(CHANTING, false);
             return;
         }
+
         if (channelTicks > 0) {
             this.entityData.set(CHANTING, true);
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             channelTicks++;
-            if (this.level() instanceof ServerLevel sl && channelTicks % 5 == 0) {
-                sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getEyeY() + 0.5, this.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
+
+            // Refresh spinning ground sigil every 16t (no per-tick spam!)
+            if (this.level() instanceof ServerLevel sl) {
+                if (channelTicks == 17 || channelTicks == 33) {
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
+                            this.getX(), this.getY() + 0.06, this.getZ(),
+                            2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
+                }
+                if (channelTicks % 6 == 0) {
+                    sl.sendParticles(ParticleTypes.END_ROD,
+                            this.getX(), this.getEyeY() + 0.5, this.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
+                }
             }
+
+            // Mid-chant Astral Ward Tether pulse to nearby Solar Sentinels
+            if (channelTicks == 20) {
+                wardNearbySentinels();
+            }
+
             if (channelTicks >= 40) {
                 channelTicks = 0;
                 this.entityData.set(CHANTING, false);
-                castCooldown = 90;
-                if (this.distanceToSqr(target) <= 440.0 && this.hasLineOfSight(target)) {
-                    this.playSound(ModSounds.WISP_CAST.get(), 0.9F, 1.25F);
-                    DualityDamageTypes.through(target, target.damageSources().indirectMagic(this, this),
-                            (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE));
-                    ElementAPI.apply(ElementApplication.fromAbility(
-                            target, ElementIds.LIGHT, 1, 70, this, ABILITY_ID));
-                }
-                // Brief shield buff to nearby Solar Sentinels.
-                for (SolarSentinelEntity ally : this.level().getEntitiesOfClass(
-                        SolarSentinelEntity.class, this.getBoundingBox().inflate(10.0))) {
-                    ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
+                castCooldown = 95;
+                wardNearbySentinels();
+                if (this.distanceToSqr(target) <= 576.0) {
+                    summonConstellationStarfall();
                 }
             }
-        } else if (--castCooldown <= 0 && this.distanceToSqr(target) < 400.0 && this.hasLineOfSight(target)) {
+        } else if (--castCooldown <= 0 && !starfallActive
+                && this.distanceToSqr(target) < 400.0 && this.hasLineOfSight(target)) {
             channelTicks = 1;
+            anchorX = target.getX();
+            anchorY = target.getY();
+            anchorZ = target.getZ();
             this.entityData.set(CHANTING, true);
             this.playSound(ModSounds.ACOLYTE_CHANT.get(), 0.85F, 1.0F);
+            if (this.level() instanceof ServerLevel sl) {
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
+                        this.getX(), this.getY() + 0.06, this.getZ(),
+                        2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
+            }
+        }
+    }
+
+    private void wardNearbySentinels() {
+        ServerLevel sl = this.level() instanceof ServerLevel s ? s : null;
+        for (SolarSentinelEntity ally : this.level().getEntitiesOfClass(
+                SolarSentinelEntity.class, this.getBoundingBox().inflate(10.0))) {
+            if (!ally.isAlive()) continue;
+            ally.heal(3.0F);
+            ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
+            if (sl != null) {
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER,
+                        this.getX(), this.getY() + 1.2, this.getZ(),
+                        ally.getX(), ally.getY() + 1.2, ally.getZ(),
+                        COLOR_WARD_TETHER);
+            }
+        }
+    }
+
+    private void summonConstellationStarfall() {
+        triggerAnim("main", "starfall");
+        this.playSound(ModSounds.WISP_CAST.get(), 0.9F, 1.25F);
+
+        double baseAngle = this.random.nextDouble() * Math.PI * 2.0;
+        // Pillar 0 at target's chant-start anchor; Pillars 1 & 2 offset around it in a constellation triangle
+        pillarX[0] = anchorX;
+        pillarY[0] = anchorY;
+        pillarZ[0] = anchorZ;
+        pillarStartDelay[0] = 0;
+        pillarImpactTimer[0] = STARFALL_TELEGRAPH_TICKS;
+
+        for (int i = 1; i < 3; i++) {
+            double ang = baseAngle + i * (Math.PI * 2.0 / 3.0);
+            double r = 2.4;
+            pillarX[i] = anchorX + Math.cos(ang) * r;
+            pillarY[i] = anchorY;
+            pillarZ[i] = anchorZ + Math.sin(ang) * r;
+            pillarStartDelay[i] = i * 6;
+            pillarImpactTimer[i] = 0;
+        }
+        starfallActive = true;
+
+        // Emit pillar 0 telegraph immediately
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_STARFALL,
+                    pillarX[0], pillarY[0] + 0.06, pillarZ[0],
+                    STARFALL_RADIUS, STARFALL_TELEGRAPH_TICKS, 0.0, COLOR_STARFALL);
+        }
+    }
+
+    private void tickStarfallPillars() {
+        boolean anyRemaining = false;
+        ServerLevel sl = this.level() instanceof ServerLevel s ? s : null;
+
+        for (int i = 0; i < 3; i++) {
+            if (pillarStartDelay[i] > 0) {
+                pillarStartDelay[i]--;
+                anyRemaining = true;
+                if (pillarStartDelay[i] == 0) {
+                    pillarImpactTimer[i] = STARFALL_TELEGRAPH_TICKS;
+                    if (sl != null) {
+                        V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_STARFALL,
+                                pillarX[i], pillarY[i] + 0.06, pillarZ[i],
+                                STARFALL_RADIUS, STARFALL_TELEGRAPH_TICKS, 0.0, COLOR_STARFALL);
+                    }
+                }
+            } else if (pillarImpactTimer[i] > 0) {
+                pillarImpactTimer[i]--;
+                if (pillarImpactTimer[i] == 0) {
+                    detonateStarfallPillar(pillarX[i], pillarY[i], pillarZ[i]);
+                } else {
+                    anyRemaining = true;
+                }
+            }
+        }
+        starfallActive = anyRemaining;
+    }
+
+    private void detonateStarfallPillar(double px, double py, double pz) {
+        this.playSound(ModSounds.WISP_CAST.get(), 0.85F, 1.45F);
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.END_ROD, px, py + 0.6, pz, 8, 0.45, 0.8, 0.45, 0.05);
+        }
+        AABB box = new AABB(
+                px - STARFALL_RADIUS, py - 1.5, pz - STARFALL_RADIUS,
+                px + STARFALL_RADIUS, py + 3.5, pz + STARFALL_RADIUS);
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.9F;
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            double dx = hit.getX() - px;
+            double dz = hit.getZ() - pz;
+            if (dx * dx + dz * dz > STARFALL_RADIUS * STARFALL_RADIUS) continue;
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    hit, ElementIds.LIGHT, 1, 70, this, ABILITY_ID));
         }
     }
 
@@ -133,7 +270,8 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "main", 4,
-                state -> state.setAndContinue(this.entityData.get(CHANTING) ? CHANT : IDLE)));
+                state -> state.setAndContinue(this.entityData.get(CHANTING) ? CHANT : IDLE))
+                .triggerableAnim("starfall", STARFALL));
     }
 
     @Override
