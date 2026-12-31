@@ -61,10 +61,10 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private static final int COLOR_REND_WAVE = 0xFF7B2CFF;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int blinkCooldown = 80;
+    private int blinkCooldown = 18;
     private int ambushBonusTicks = 0;
 
-    private int rendCooldown = 70;
+    private int rendCooldown = 26;
     private int rendTelegraphTicks = 0;
     private int rendTravelTicks = 0;
     private double rendOriginX, rendOriginY, rendOriginZ;
@@ -79,9 +79,9 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 52.0)
                 .add(Attributes.ATTACK_DAMAGE, 8.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.33)
+                .add(Attributes.MOVEMENT_SPEED, 0.36)
                 .add(Attributes.ARMOR, 4.0)
-                .add(Attributes.FOLLOW_RANGE, 24.0);
+                .add(Attributes.FOLLOW_RANGE, 28.0);
     }
 
     public static boolean checkStalkerSpawnRules(EntityType<UmbralStalkerEntity> type, LevelAccessor level,
@@ -98,12 +98,12 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, false));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.28, true));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.85));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Override
@@ -143,7 +143,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
             // Skill 1: Shadowstep Blink-Ambush (5..14b)
             if (blinkCooldown <= 0 && distSq > 25.0 && distSq < 196.0 && this.hasLineOfSight(target)) {
-                blinkCooldown = 100;
+                blinkCooldown = 60 + this.random.nextInt(17);
                 Vec3 flatLook = target.getLookAngle().multiply(1, 0, 1);
                 if (flatLook.lengthSqr() < 1e-4) flatLook = new Vec3(0, 0, 1);
                 Vec3 back = target.position().subtract(flatLook.normalize().scale(2.2));
@@ -183,10 +183,10 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                     Vec3 dir = flat.normalize();
                     this.rendDirX = dir.x;
                     this.rendDirZ = dir.z;
-                    this.rendTelegraphTicks = 10;
-                    this.rendCooldown = 95 + this.random.nextInt(30);
+                    this.rendTelegraphTicks = 8;
+                    this.rendCooldown = 54 + this.random.nextInt(15);
                     triggerAnim("main", "slash");
-                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.75F, 0.72F);
+                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.72F, 0.78F);
                     if (this.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.PORTAL,
                                 this.getX(), this.getY() + 1.1, this.getZ(), 8, 0.35, 0.3, 0.35, 0.06);

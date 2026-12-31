@@ -66,13 +66,13 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int shieldBreakTicks = 0;
 
-    private int joustCooldown = 80;
+    private int joustCooldown = 20;
     private int joustTelegraphTicks = 0;
     private int joustDashTicks = 0;
     private double joustDirX, joustDirZ;
     private boolean joustHitDone = false;
 
-    private int bashCooldown = 60;
+    private int bashCooldown = 16;
     private int bashTelegraphTicks = 0;
     private double bashDirX, bashDirZ;
 
@@ -87,8 +87,8 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 .add(Attributes.ATTACK_DAMAGE, 9.0)
                 .add(Attributes.ARMOR, 8.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
-                .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 24.0);
+                .add(Attributes.MOVEMENT_SPEED, 0.30)
+                .add(Attributes.FOLLOW_RANGE, 26.0);
     }
 
     public static boolean checkSentinelSpawnRules(EntityType<SolarSentinelEntity> type, LevelAccessor level,
@@ -114,12 +114,12 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.75));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Override
@@ -197,25 +197,25 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 Vec3 dir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
                 bashDirX = dir.x;
                 bashDirZ = dir.z;
-                bashTelegraphTicks = 8;
-                bashCooldown = 90 + this.random.nextInt(25);
+                bashTelegraphTicks = 7;
+                bashCooldown = 52 + this.random.nextInt(15);
                 triggerAnim("main", "bash");
-                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.85F, 1.25F);
+                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.72F, 1.25F);
                 return;
             }
 
-            // Skill 2: Radiant Joust Charge (6..14b)
-            if (distSq >= 36.0 && distSq <= 196.0 && joustCooldown <= 0) {
+            // Skill 2: Radiant Joust Charge (5..15b)
+            if (distSq >= 25.0 && distSq <= 225.0 && joustCooldown <= 0) {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 if (flat.lengthSqr() > 1e-4) {
                     Vec3 dir = flat.normalize();
                     double laneLen = Math.min(12.0, Math.sqrt(distSq) + 2.0);
                     joustDirX = dir.x;
                     joustDirZ = dir.z;
-                    joustTelegraphTicks = 16;
-                    joustCooldown = 120 + this.random.nextInt(35);
+                    joustTelegraphTicks = 12;
+                    joustCooldown = 68 + this.random.nextInt(17);
                     triggerAnim("main", "charge");
-                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.9F, 1.15F);
+                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.72F, 1.15F);
                     if (this.level() instanceof ServerLevel sl) {
                         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_JOUST,
                                 this.getX(), this.getY() + 0.08, this.getZ(),

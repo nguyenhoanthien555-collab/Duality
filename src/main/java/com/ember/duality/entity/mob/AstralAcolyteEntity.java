@@ -51,12 +51,14 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final int COLOR_SIGIL_GOLD = 0xFFFFE484;
     private static final int COLOR_STARFALL = 0xFFFFE68C;
     private static final int COLOR_WARD_TETHER = 0xFF9BE8FF;
-    private static final int STARFALL_TELEGRAPH_TICKS = 18;
+    private static final int STARFALL_TELEGRAPH_TICKS = 16;
     private static final double STARFALL_RADIUS = 1.95;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int channelTicks = 0;
-    private int castCooldown = 70;
+    private int castCooldown = 16;
+    private int strafeDir = 1;
+    private int strafeFlipTimer = 44;
 
     // Anchor captured at chant start for Constellation Starfall (3 staggered pillars)
     private double anchorX, anchorY, anchorZ;
@@ -77,7 +79,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 .add(Attributes.MAX_HEALTH, 42.0)
                 .add(Attributes.ATTACK_DAMAGE, 6.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.24)
-                .add(Attributes.FOLLOW_RANGE, 26.0);
+                .add(Attributes.FOLLOW_RANGE, 28.0);
     }
 
     @Override
@@ -93,7 +95,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Override
@@ -118,9 +120,9 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             channelTicks++;
 
-            // Refresh spinning ground sigil every 16t (no per-tick spam!)
+            // Refresh spinning ground sigil cleanly (no per-tick spam)
             if (this.level() instanceof ServerLevel sl) {
-                if (channelTicks == 17 || channelTicks == 33) {
+                if (channelTicks == 15) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
                             this.getX(), this.getY() + 0.06, this.getZ(),
                             2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
@@ -132,31 +134,54 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             }
 
             // Mid-chant Astral Ward Tether pulse to nearby Solar Sentinels
-            if (channelTicks == 20) {
+            if (channelTicks == 10) {
                 wardNearbySentinels();
             }
 
-            if (channelTicks >= 40) {
+            if (channelTicks >= 22) {
                 channelTicks = 0;
                 this.entityData.set(CHANTING, false);
-                castCooldown = 95;
+                castCooldown = 44 + this.random.nextInt(13);
+                // Lock Starfall onto target's CURRENT position at chant completion!
+                anchorX = target.getX();
+                anchorY = target.getY();
+                anchorZ = target.getZ();
                 wardNearbySentinels();
-                if (this.distanceToSqr(target) <= 576.0) {
+                if (this.distanceToSqr(target) <= 676.0) {
                     summonConstellationStarfall();
                 }
             }
-        } else if (--castCooldown <= 0 && !starfallActive
-                && this.distanceToSqr(target) < 400.0 && this.hasLineOfSight(target)) {
-            channelTicks = 1;
-            anchorX = target.getX();
-            anchorY = target.getY();
-            anchorZ = target.getZ();
-            this.entityData.set(CHANTING, true);
-            this.playSound(ModSounds.ACOLYTE_CHANT.get(), 0.85F, 1.0F);
-            if (this.level() instanceof ServerLevel sl) {
-                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
-                        this.getX(), this.getY() + 0.06, this.getZ(),
-                        2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
+        } else {
+            // Smart kite/orbit spacing at 9..14b when not chanting
+            double distSq = this.distanceToSqr(target);
+            double dist = Math.sqrt(distSq);
+            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (--strafeFlipTimer <= 0) {
+                strafeDir = -strafeDir;
+                strafeFlipTimer = 40 + this.random.nextInt(30);
+            }
+            double dx = this.getX() - target.getX();
+            double dz = this.getZ() - target.getZ();
+            double horiz = Math.max(0.05, Math.hypot(dx, dz));
+            double radX = dx / horiz, radZ = dz / horiz;
+            double pushRadial = dist < 7.5 ? 0.16 : (dist > 15.5 ? -0.18 : 0.0);
+            double tx = radX * pushRadial - radZ * 0.10 * strafeDir;
+            double tz = radZ * pushRadial + radX * 0.10 * strafeDir;
+            this.setDeltaMovement(this.getDeltaMovement().lerp(new net.minecraft.world.phys.Vec3(tx, this.getDeltaMovement().y, tz), 0.22));
+
+            if (--castCooldown <= 0 && !starfallActive
+                    && distSq < 576.0 && this.hasLineOfSight(target)) {
+                channelTicks = 1;
+                anchorX = target.getX();
+                anchorY = target.getY();
+                anchorZ = target.getZ();
+                this.entityData.set(CHANTING, true);
+                this.playSound(ModSounds.ACOLYTE_CHANT.get(), 0.70F, 1.0F);
+                if (this.level() instanceof ServerLevel sl) {
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
+                            this.getX(), this.getY() + 0.06, this.getZ(),
+                            2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
+                }
             }
         }
     }

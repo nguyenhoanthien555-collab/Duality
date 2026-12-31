@@ -1,5 +1,37 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 10:50 +07:00
+## Last Updated: 2026-12-31 11:24 +07:00
+
+---
+
+## DUALITY v4.2.0 / v4.3.0 — 3× MODEL FPS OPTIMIZATION, DAYTIME HOSTILE AI, READABLE ARPG VFX & QUIET CELESTIAL SFX (2026-12-31 11:24 +07:00)
+
+- [x] **CPU/FPS Overhaul (3× Lighter Geometry + 1-`GeoCube`-Per-Bone + Selective Glow):**
+  - `V4MeshQuads.java`: Packed all triangles of each bone into **1 `GeoCube`** (`GeoQuad[] quads`) instead of 1 `GeoCube` per triangle (`33,186 → 32` `PoseStack.push/pop` calls/frame on `dawn_seraph`); updated `V4PolyMeshGeoModelFactory.countCubes()` to sum `cube.quads().length`.
+  - `DawnSeraphRenderer.java` & `SolarPylonRenderer.java`: Selective glow skip (`inGlowPass` skips 13 opaque/base bones on `dawn_seraph` and `petal_0..3`/`cap_top` on `solar_pylon`).
+  - `tools/v4/aaa_mesh_lib.py` & `tools/v4/build_dawn_seraph_and_pylon.py`: Removed redundant `double_sided=True` on already double-shelled `cloth_drape` & `kite_shield`; applied silhouette-preserving LOD tessellation caps; rebuilt all 7 `duality_v4` `poly_mesh` models from **`121,772` → `41,634` total tris (3× lighter, `0` issues)**:
+    - `dawn_seraph`: `33,186 → 10,258` tris (`32` bones)
+    - `solar_sentinel`: `24,294 → 7,900` tris (`24` bones)
+    - `umbral_stalker`: `15,654 → 7,886` tris (`23` bones)
+    - `equinox_staff_scythe`: `21,854 → 5,930` tris (`6` bones)
+    - `astral_acolyte`: `15,456 → 4,120` tris (`15` bones)
+    - `solar_pylon`: `5,648 → 3,316` tris (`9` bones)
+    - `elemental_wisp`: `5,680 → 2,224` tris (`11` bones, `7` biome atlases)
+- [x] **6 Supersampled Angelic VFX Textures (`blur:true` `.mcmeta`) & Readable ARPG Telegraphs:**
+  - `tools/v4/generate_seraph_vfx_textures.py` generated `assets/duality/textures/vfx/seraph_{mandala,halo_seal,beam,slash,feather,starflare}.png` + `.png.mcmeta` (`"blur": true, "clamp": true`) eliminating `GL_NEAREST` pixel stair-stepping.
+  - `DawnSeraphVfxRenderer.java`: Batched `POSITION_TEX_COLOR` passes across all 6 textures + dark-ink contrast backing + `64` tumbling feathers pool + `0%→100%` expanding fill telegraphs (`KIND_ZENITH_RAIN`, `KIND_CROSS_LANCE`, `KIND_DAWN_JUDGMENT`, `KIND_SWEEP`) + bolder 3D diamond `KIND_HALO_BARRAGE` spears.
+  - `V4MobVfxRenderer.java`: Replaced untextured `POSITION_COLOR` quads with batched `POSITION_TEX_COLOR` passes reusing the 5 core `seraph_*.png` textures + obsidian-ink backing + `0%→100%` progress-filling telegraphs (Wisp Nova, Sentinel Joust Lane, Acolyte Starfall), `CopyOnWriteArrayList`, `MAX_ACTIVE=48`, `64b` cull, `try/finally` GL/buffer guards.
+- [x] **Unconditional Daytime+Nighttime Hostile Aggro, Smart AI & Snappy Cadence:**
+  - `ElementalWispEntity`: Fixed daytime pacifism bug (`mustSee=false` + `getNearestPlayer(20.0)` fallback), orbit/kite hovering (`2.1b` above target, `5.5..11.5b`), snappy `castCooldown=12→30..42t` (`6t` telegraph) & `novaCooldown=24→65..80t` (`10t` telegraph).
+  - `UmbralStalkerEntity`: `mustSee=false`, `FOLLOW_RANGE=28`, `SPEED=0.36`, `MeleeAttackGoal(1.28, true)`, `blinkCooldown=18→60..76t`, `rendCooldown=26→54..68t` (`8t` telegraph).
+  - `SolarSentinelEntity`: `mustSee=false`, `FOLLOW_RANGE=26`, `SPEED=0.30`, `MeleeAttackGoal(1.15, true)`, `joustCooldown=20→68..84t` (`12t` telegraph), `bashCooldown=16→52..66t` (`7t` telegraph).
+  - `AstralAcolyteEntity`: `mustSee=false`, `FOLLOW_RANGE=28`, kite/orbit spacing (`7.5..15.5b`), `castCooldown=16→44..56t`, chant shortened `40→22t` (ally ward at `10t`, locks `anchorX/Y/Z` at `22t`), `STARFALL_TELEGRAPH_TICKS=16`.
+  - `DawnSeraphEntity`: Telegraphed `sweepTelegraph=8t`, staggered 5-spear `barrageTelegraph=24t`, 3-lance cascading `Zenith Lance Rain`, hover commitment during telegraphs, snappy `attackCooldown` (`20t` initial, P1 `28..36t`, P2 `24..30t`, P3 `20..26t`, Judgment `56t`), all `playSound` volumes lowered to `0.65F–0.90F`.
+- [x] **Quiet, Velvet-Pure Celestial & Mob SFX (`tools/audio/generate_seraph_angelic_sfx.py` + `sounds.json`):**
+  - Remastered **10** mono `44.1 kHz` Ogg Vorbis cues (`40 ms` pre-delay damped reverb `LPF 4.2 kHz`, `-3.8 dB @ 3.6 kHz` de-harsh EQ, `LPF 8.2 kHz`, minimal air noise `0.10`; `sounds.json` `vol=0.75–0.85`). Measured via `ffmpeg` decode: RMS **`-19.18` to `-20.39 dBFS`**, Peak **`-10.75` to `-15.69 dBFS`**, `<180 Hz` = **`0.10%–1.53%`**, power-weighted centroid **`710–1,870 Hz`** (zero clipping, zero harshness, zero muddy bass).
+- [x] **Build, Tests & Live Verification (`v44_01..11.png` at `1920×1009`):**
+  - `gradle.bat jar test --no-daemon`: **`BUILD SUCCESSFUL in 54s`**, **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; `build/libs/duality-4.0.0.jar` (**`26,011,821` bytes**, `2026-12-31 11:18:40`).
+  - Live `runClientSolo` confirmed all 7 optimized `[DualityV4] baked sculpted poly_mesh:` counts (`2224`, `4120`, `3316`, `7886`, `10258`, `5930`, `7900`), **`0` mod/texture/recipe/runtime errors**, daytime non-provoked aggro across all 4 mobs (`v44_03`, `v44_03b`), **FPS jumped `51 → 108–114 FPS`** (`109 fps` idle boss `GPU: 24%`, `108–109 fps` heavy Phase 2/3 mandala+rain+feathers `GPU: 49%–82%`, `110–114 fps` Staff-Scythe `GPU: 21%–34%`), **`20.000 TPS` (`2.959 ms` Overworld / `3.129 ms` overall)**. `warden_dragon.animation.json` and `global_loot_modifiers.json` confirmed untouched.
+  - Known minor cosmetic notes: tiny lathe-collar shading notch on top vertical spike of `equinox_staff_scythe` (`v44_09`/`v44_10`, non-blocking); `v44_02` background gray slab verified via crop to be a pre-existing stone-bricks platform left in the `"New World"` test save, not a mesh defect.
 
 ---
 

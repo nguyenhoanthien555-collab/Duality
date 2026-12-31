@@ -87,7 +87,10 @@ public final class V4PolyMeshGeoModelFactory implements BakedModelFactory {
     }
 
     private static int countCubes(GeoBone bone) {
-        int count = bone.getCubes().size();
+        int count = 0;
+        for (GeoCube cube : bone.getCubes()) {
+            count += cube.quads() == null ? 0 : cube.quads().length;
+        }
         for (GeoBone child : bone.getChildBones()) {
             count += countCubes(child);
         }

@@ -9,8 +9,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -18,37 +20,63 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Bespoke two-pass 3D geometric VFX renderer for all 12 Solariel (Dawn Seraph) attack kinds.
+ * AAA textured angelic VFX renderer for Dawn Seraph (Solariel).
  *
- * <p>Uses a translucent dark-amber / obsidian-violet core pass followed by a disciplined additive
- * golden-ivory / emerald halo pass to deliver crisp high-contrast silhouettes with zero full-screen
- * whiteout.</p>
+ * <p>Inspired by Elden Ring (Miquella), FFXIV (Innocence), and ULTRAKILL (Gabriel):
+ * <ul>
+ *   <li>High-resolution supersampled sacred geometry textures (zero raw untextured yellow blocks).</li>
+ *   <li>Batched per-texture rendering passes (minimum GL state switches, silky frame times).</li>
+ *   <li>Contraction &rarr; razor-sharp flash &rarr; delicate feather afterglow choreography.</li>
+ *   <li>Palette: Alabaster White, Unalloyed Champagne Gold, Pale Sky-Cyan sanctuary veil,
+ *       whisper-thin Sapphire-Ink/Bronze contrast backing, Sacred Amethyst shatter shards.</li>
+ * </ul>
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class DawnSeraphVfxRenderer {
 
     private static final int MAX_ACTIVE = 36;
+    private static final int MAX_FEATHERS = 64;
     private static final double CULL_DIST_SQ = 96.0 * 96.0;
-    private static final List<Fx> ACTIVE = new CopyOnWriteArrayList<>();
 
-    // Palette — high-contrast golden-ivory + dark-amber/crimson + obsidian-violet shatter + emerald safe zone
-    private static final int DARK_AMBER_R = 148, DARK_AMBER_G = 58, DARK_AMBER_B = 14;
-    private static final int CRIMSON_R = 176, CRIMSON_G = 38, CRIMSON_B = 26;
-    private static final int OBSIDIAN_R = 62, OBSIDIAN_G = 22, OBSIDIAN_B = 98;
-    private static final int GOLD_R = 255, GOLD_G = 210, GOLD_B = 92;
-    private static final int IVORY_R = 255, IVORY_G = 242, IVORY_B = 196;
-    private static final int VIOLET_R = 196, VIOLET_G = 128, VIOLET_B = 255;
-    private static final int EMERALD_R = 92, EMERALD_G = 236, EMERALD_B = 168;
-    private static final int EMERALD_DARK_R = 24, EMERALD_DARK_G = 112, EMERALD_DARK_B = 78;
+    private static final ResourceLocation TEX_MANDALA =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_mandala.png");
+    private static final ResourceLocation TEX_HALO =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_halo_seal.png");
+    private static final ResourceLocation TEX_BEAM =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_beam.png");
+    private static final ResourceLocation TEX_SLASH =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_slash.png");
+    private static final ResourceLocation TEX_FEATHER =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_feather.png");
+    private static final ResourceLocation TEX_STARFLARE =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_starflare.png");
+
+    // AAA Angelic Palette
+    private static final int WHITE_R = 255, WHITE_G = 253, WHITE_B = 246;
+    private static final int GOLD_R = 248, GOLD_G = 214, GOLD_B = 134;
+    private static final int CYAN_R = 166, CYAN_G = 224, CYAN_B = 255;
+    private static final int INK_R = 22, INK_G = 20, INK_B = 42;
+    private static final int BRONZE_R = 86, BRONZE_G = 62, BRONZE_B = 28;
+    private static final int AMETHYST_R = 182, AMETHYST_G = 132, AMETHYST_B = 252;
+
+    private static final List<Fx> ACTIVE = new CopyOnWriteArrayList<>();
+    private static final List<Feather> FEATHERS = new CopyOnWriteArrayList<>();
+    private static final Random RNG = new Random(0x5E2A91L);
 
     private record Fx(byte kind, double x, double y, double z, double tx, double ty, double tz,
                       float param, long startTick, int lifeTicks) {}
+
+    private record Feather(double x, double y, double z, double vx, double vy, double vz,
+                           float roll, float rollSpeed, float size, float swayPhase,
+                           boolean goldTint, long startTick, int lifeTicks) {}
 
     private DawnSeraphVfxRenderer() {}
 
@@ -56,40 +84,86 @@ public final class DawnSeraphVfxRenderer {
                                double tx, double ty, double tz, float param) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        long now = mc.level.getGameTime();
         while (ACTIVE.size() >= MAX_ACTIVE) {
             ACTIVE.remove(0);
         }
         int life = switch (kind) {
-            case SolarielVfxPacket.KIND_THRUST -> 16;
-            case SolarielVfxPacket.KIND_SWEEP -> 14;
-            case SolarielVfxPacket.KIND_HALO_BARRAGE -> 24;
+            case SolarielVfxPacket.KIND_SWEEP -> 16;
+            case SolarielVfxPacket.KIND_THRUST -> 18;
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> 30;
             case SolarielVfxPacket.KIND_PYLON_BEAM -> 20;
-            case SolarielVfxPacket.KIND_ZENITH_RAIN -> 28;
-            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> 42;
-            case SolarielVfxPacket.KIND_AEGIS_SHATTER -> 24;
-            case SolarielVfxPacket.KIND_PHASE_PUSH -> 20;
-            case SolarielVfxPacket.KIND_CROSS_LANCE -> 28;
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> 32;
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> 44;
+            case SolarielVfxPacket.KIND_AEGIS_SHATTER -> 26;
+            case SolarielVfxPacket.KIND_PHASE_PUSH -> 24;
+            case SolarielVfxPacket.KIND_CROSS_LANCE -> 30;
             case SolarielVfxPacket.KIND_PILLAR_RING -> 34;
             case SolarielVfxPacket.KIND_AEGIS_DOME -> 24;
-            case SolarielVfxPacket.KIND_SKY_MANDALA -> 28;
-            default -> 16;
+            case SolarielVfxPacket.KIND_SKY_MANDALA -> 36;
+            default -> 18;
         };
-        ACTIVE.add(new Fx(kind, x, y, z, tx, ty, tz, param, mc.level.getGameTime(), life));
+        ACTIVE.add(new Fx(kind, x, y, z, tx, ty, tz, param, now, life));
+
+        // Spawn delicate cascading angelic feathers matched to each skill's scale
+        switch (kind) {
+            case SolarielVfxPacket.KIND_SWEEP -> spawnFeathers(x, y, z, 8, 2.8, 0.08, now, 34);
+            case SolarielVfxPacket.KIND_THRUST -> spawnFeathers(x, y, z, 8, 1.4, 0.09, now, 32);
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> spawnFeathers(x, y + 0.6, z, 10, 2.4, 0.06, now, 38);
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> spawnFeathers(x, y + 2.4, z, 10, 2.0, 0.05, now, 42);
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> spawnFeathers(x, y + 4.0, z, 26, 7.5, 0.07, now, 58);
+            case SolarielVfxPacket.KIND_AEGIS_SHATTER -> spawnFeathers(x, y, z, 16, 2.2, 0.14, now, 44);
+            case SolarielVfxPacket.KIND_PHASE_PUSH -> spawnFeathers(x, y + 0.5, z, 24, 3.6, 0.13, now, 52);
+            case SolarielVfxPacket.KIND_CROSS_LANCE -> spawnFeathers(x, y + 1.2, z, 12, 5.0, 0.07, now, 42);
+            default -> {}
+        }
+    }
+
+    private static void spawnFeathers(double cx, double cy, double cz, int count,
+                                      double spread, double speed, long now, int baseLife) {
+        for (int i = 0; i < count; i++) {
+            while (FEATHERS.size() >= MAX_FEATHERS) {
+                FEATHERS.remove(0);
+            }
+            double ang = RNG.nextDouble() * Math.PI * 2.0;
+            double rad = Math.sqrt(RNG.nextDouble()) * spread;
+            double x = cx + Math.cos(ang) * rad;
+            double y = cy + (RNG.nextDouble() - 0.25) * 1.4;
+            double z = cz + Math.sin(ang) * rad;
+            double vx = Math.cos(ang) * speed * (0.4 + RNG.nextDouble() * 0.9);
+            double vy = -0.025 + RNG.nextDouble() * 0.065;
+            double vz = Math.sin(ang) * speed * (0.4 + RNG.nextDouble() * 0.9);
+            float roll = (float) (RNG.nextDouble() * Math.PI * 2.0);
+            float rollSpd = (float) ((RNG.nextDouble() - 0.5) * 0.14);
+            float size = 0.24F + RNG.nextFloat() * 0.26F;
+            float sway = (float) (RNG.nextDouble() * Math.PI * 2.0);
+            boolean gold = RNG.nextFloat() < 0.42F;
+            int life = baseLife + RNG.nextInt(18);
+            FEATHERS.add(new Feather(x, y, z, vx, vy, vz, roll, rollSpd, size, sway, gold, now, life));
+        }
     }
 
     public static void clear() {
         ACTIVE.clear();
+        FEATHERS.clear();
     }
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (ACTIVE.isEmpty() && FEATHERS.isEmpty()) return;
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         float partial = event.getPartialTick();
-        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 cam = camera.getPosition();
         PoseStack pose = event.getPoseStack();
+
+        // Camera basis vectors for razor-clean billboards & tumbled feathers
+        Vector3f camRight = new Vector3f(1, 0, 0).rotate(camera.rotation());
+        Vector3f camUp = new Vector3f(0, 1, 0).rotate(camera.rotation());
 
         List<Fx> visible = new ArrayList<>(ACTIVE.size());
         for (Fx fx : ACTIVE) {
@@ -98,30 +172,101 @@ public final class DawnSeraphVfxRenderer {
                 ACTIVE.remove(fx);
                 continue;
             }
-            double dx = fx.x - cam.x;
-            double dy = fx.y - cam.y;
-            double dz = fx.z - cam.z;
-            if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQ) {
-                continue;
-            }
+            double dx = fx.x - cam.x, dy = fx.y - cam.y, dz = fx.z - cam.z;
+            if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQ) continue;
             visible.add(fx);
         }
-        if (visible.isEmpty()) return;
+
+        List<Feather> visFeathers = new ArrayList<>(FEATHERS.size());
+        for (Feather f : FEATHERS) {
+            float age = (now - f.startTick) + partial;
+            if (age < 0.0F || age >= f.lifeTicks) {
+                FEATHERS.remove(f);
+                continue;
+            }
+            double dx = f.x - cam.x, dy = f.y - cam.y, dz = f.z - cam.z;
+            if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQ) continue;
+            visFeathers.add(f);
+        }
+
+        if (visible.isEmpty() && visFeathers.isEmpty()) return;
+
+        pose.pushPose();
+        Tesselator tess = Tesselator.getInstance();
+        BufferBuilder buf = tess.getBuilder();
 
         RenderSystem.enableBlend();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         try {
-            // Pass 1: Translucent dark-amber / crimson / obsidian-violet core contrast layer
-            RenderSystem.defaultBlendFunc();
-            renderPass(visible, pose, cam, now, partial, false);
+            Matrix4f mat = pose.last().pose();
 
-            // Pass 2: Disciplined additive golden-ivory / emerald / violet halo layer
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            renderPass(visible, pose, cam, now, partial, true);
+            // -----------------------------------------------------------------
+            // PASS 1 (DARK INK / BRONZE BACKING — crisp legibility in daylight)
+            // -----------------------------------------------------------------
+            if (!visible.isEmpty()) {
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+
+                flushTexBatch(tess, buf, TEX_MANDALA, () -> {
+                    for (Fx fx : visible) emitMandalaDark(buf, mat, cam, fx, now, partial);
+                });
+                flushTexBatch(tess, buf, TEX_HALO, () -> {
+                    for (Fx fx : visible) emitHaloDark(buf, mat, cam, fx, now, partial);
+                });
+                // Solid translucent contrast strips for Cross-Lance & Judgment zones
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                flushColorBatch(tess, buf, () -> {
+                    for (Fx fx : visible) emitSolidDark(buf, mat, cam, fx, now, partial);
+                });
+
+                // -------------------------------------------------------------
+                // PASS 2 (LUMINOUS ADDITIVE TEXTURED PASS — 1 batch per texture)
+                // -------------------------------------------------------------
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+
+                flushTexBatch(tess, buf, TEX_MANDALA, () -> {
+                    for (Fx fx : visible) emitMandalaAdd(buf, mat, cam, fx, now, partial);
+                });
+                flushTexBatch(tess, buf, TEX_HALO, () -> {
+                    for (Fx fx : visible) emitHaloAdd(buf, mat, cam, fx, now, partial);
+                });
+                flushTexBatch(tess, buf, TEX_BEAM, () -> {
+                    for (Fx fx : visible) emitBeamAdd(buf, mat, cam, camRight, camUp, fx, now, partial);
+                });
+                flushTexBatch(tess, buf, TEX_SLASH, () -> {
+                    for (Fx fx : visible) emitSlashAdd(buf, mat, cam, fx, now, partial);
+                });
+                flushTexBatch(tess, buf, TEX_STARFLARE, () -> {
+                    for (Fx fx : visible) emitStarflareAdd(buf, mat, cam, camRight, camUp, fx, now, partial);
+                });
+
+                // Sculpted 3D diamond Light Spears & Amethyst/Gold Aegis shards
+                RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                flushColorBatch(tess, buf, () -> {
+                    for (Fx fx : visible) emitSolidLight(buf, mat, cam, fx, now, partial);
+                });
+            }
+
+            // -----------------------------------------------------------------
+            // PASS 3 (DELICATE TUMBLING ANGEL FEATHERS — normal alpha blend)
+            // -----------------------------------------------------------------
+            if (!visFeathers.isEmpty()) {
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                flushTexBatch(tess, buf, TEX_FEATHER, () -> {
+                    for (Feather f : visFeathers) {
+                        emitFeather(buf, mat, cam, camRight, camUp, f, now, partial);
+                    }
+                });
+            }
         } finally {
+            if (buf.building()) {
+                tess.end();
+            }
+            pose.popPose();
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
@@ -129,512 +274,914 @@ public final class DawnSeraphVfxRenderer {
         }
     }
 
-    private static void renderPass(List<Fx> visible, PoseStack pose, Vec3 cam, long now, float partial, boolean additive) {
-        Tesselator tess = Tesselator.getInstance();
-        BufferBuilder buf = tess.getBuilder();
+    private static void flushTexBatch(Tesselator tess, BufferBuilder buf, ResourceLocation tex, Runnable emitter) {
+        RenderSystem.setShaderTexture(0, tex);
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        try {
+            emitter.run();
+        } finally {
+            if (buf.building()) {
+                tess.end();
+            }
+        }
+    }
 
-        for (Fx fx : visible) {
-            float age = (now - fx.startTick) + partial;
-            float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
-            float fadeOut = 1.0F - t * t;
+    private static void flushColorBatch(Tesselator tess, BufferBuilder buf, Runnable emitter) {
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        try {
+            emitter.run();
+        } finally {
+            if (buf.building()) {
+                tess.end();
+            }
+        }
+    }
 
-            pose.pushPose();
-            try {
-                pose.translate(fx.x - cam.x, fx.y - cam.y, fx.z - cam.z);
-                Matrix4f mat = pose.last().pose();
-                buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+    // =========================================================================
+    // MANDALA PASSES (seraph_mandala.png)
+    // =========================================================================
+    private static void emitMandalaDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
 
-                switch (fx.kind) {
-                    case SolarielVfxPacket.KIND_THRUST -> renderThrust(buf, mat, fx, t, fadeOut, additive);
-                    case SolarielVfxPacket.KIND_SWEEP -> renderSweep(buf, mat, fx, t, fadeOut, additive);
-                    case SolarielVfxPacket.KIND_HALO_BARRAGE -> renderHaloBarrage(buf, mat, fx, t, fadeOut, additive);
-                    case SolarielVfxPacket.KIND_PYLON_BEAM -> renderPylonBeam(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_ZENITH_RAIN -> renderZenithRain(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> renderDawnJudgment(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_AEGIS_SHATTER -> renderAegisShatter(buf, mat, fx, t, fadeOut, additive);
-                    case SolarielVfxPacket.KIND_PHASE_PUSH -> renderPhasePush(buf, mat, fx, t, fadeOut, additive);
-                    case SolarielVfxPacket.KIND_CROSS_LANCE -> renderCrossLance(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_PILLAR_RING -> renderPillarRing(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_AEGIS_DOME -> renderAegisDome(buf, mat, fx, t, age, additive);
-                    case SolarielVfxPacket.KIND_SKY_MANDALA -> renderSkyMandala(buf, mat, fx, t, age, additive);
-                    default -> {
-                        float rad = 0.5F + t * Math.max(2.5F, fx.param);
-                        if (additive) {
-                            emitFlatRing(buf, mat, rad, rad + 0.35F, 0.1F, 28, GOLD_R, GOLD_G, GOLD_B, alpha(fadeOut * 0.48F));
-                        } else {
-                            emitFlatRing(buf, mat, rad - 0.15F, rad + 0.45F, 0.08F, 28, DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fadeOut * 0.42F));
-                        }
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_SKY_MANDALA -> {
+                float env = smoothFade(t, 0.12F, 0.25F);
+                float r = Math.max(3.5F, fx.param) * (0.72F + 0.28F * Mth.clamp(t / 0.18F, 0.0F, 1.0F));
+                emitFlatDisc(buf, mat, ox, oy - 0.02F, oz, r * 1.02F, age * 0.028F,
+                        INK_R, INK_G, INK_B, alpha(env * 0.34F));
+            }
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
+                boolean impact = t >= 0.68F;
+                float fade = impact ? 1.0F - Mth.clamp((t - 0.68F) / 0.32F, 0.0F, 1.0F) : 1.0F;
+                float open = Mth.clamp(t / 0.18F, 0.0F, 1.0F);
+                float r = Math.max(2.6F, fx.param) * (0.55F + 0.45F * easeOut(open));
+                emitFlatDisc(buf, mat, ox, oy + 0.04F, oz, r * 1.04F, age * 0.045F,
+                        INK_R, INK_G, INK_B, alpha(fade * 0.42F));
+            }
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
+                float fade = t >= 0.85F ? 1.0F - (t - 0.85F) / 0.15F : 1.0F;
+                emitFlatDisc(buf, mat, ox, oy + 0.04F, oz, 18.2F, age * 0.015F,
+                        INK_R, INK_G, INK_B, alpha(fade * 0.30F));
+                emitFlatDisc(buf, mat, ox, oy + 0.05F, oz, 5.55F, -age * 0.028F,
+                        BRONZE_R, BRONZE_G, BRONZE_B, alpha(fade * 0.34F));
+            }
+            case SolarielVfxPacket.KIND_PHASE_PUSH -> {
+                float fade = (1.0F - t * t);
+                float r = 1.6F + easeOut(t) * Math.max(6.5F, fx.param);
+                emitFlatDisc(buf, mat, ox, oy - 0.35F, oz, r, age * 0.04F,
+                        BRONZE_R, BRONZE_G, BRONZE_B, alpha(fade * 0.34F));
+            }
+            default -> {}
+        }
+    }
+
+    private static void emitMandalaAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_SKY_MANDALA -> {
+                float env = smoothFade(t, 0.12F, 0.25F);
+                float r = Math.max(3.5F, fx.param) * (0.72F + 0.28F * easeOut(Mth.clamp(t / 0.18F, 0.0F, 1.0F)));
+                emitFlatDisc(buf, mat, ox, oy, oz, r, age * 0.028F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.58F));
+                emitFlatDisc(buf, mat, ox, oy + 0.04F, oz, r * 0.68F, -age * 0.042F,
+                        CYAN_R, CYAN_G, CYAN_B, alpha(env * 0.30F));
+            }
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
+                float fade = t >= 0.68F ? 1.0F - Mth.clamp((t - 0.68F) / 0.32F, 0.0F, 1.0F) : 1.0F;
+                float open = easeOut(Mth.clamp(t / 0.18F, 0.0F, 1.0F));
+                float r = Math.max(2.6F, fx.param) * (0.55F + 0.45F * open);
+                emitFlatDisc(buf, mat, ox, oy + 0.06F, oz, r, age * 0.045F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.68F));
+                emitFlatDisc(buf, mat, ox, oy + 0.08F, oz, r * 0.72F, -age * 0.06F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.42F));
+            }
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
+                float fade = t >= 0.85F ? 1.0F - (t - 0.85F) / 0.15F : 1.0F;
+                float open = easeOut(Mth.clamp(t / 0.16F, 0.0F, 1.0F));
+                // Outer crisp architectural cathedral seal
+                emitFlatDisc(buf, mat, ox, oy + 0.07F, oz, 18.0F * (0.7F + 0.3F * open), age * 0.015F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.56F));
+                // Pale sky-cyan sanctuary seal marking the safe zone (5.5..9.0m)
+                emitFlatDisc(buf, mat, ox, oy + 0.10F, oz, 9.2F, -age * 0.022F,
+                        CYAN_R, CYAN_G, CYAN_B, alpha(fade * 0.52F));
+                // ARPG 0%->100% expanding inner warning fill leading cleanly to detonation (t=0..0.85)
+                if (t < 0.85F) {
+                    float fill = Mth.clamp(t / 0.85F, 0.0F, 1.0F);
+                    boolean flash = fill > 0.90F;
+                    emitFlatDisc(buf, mat, ox, oy + 0.12F, oz, 5.45F * Math.max(0.08F, fill), age * 0.07F,
+                            flash ? WHITE_R : GOLD_R, flash ? WHITE_G : GOLD_G, flash ? WHITE_B : GOLD_B,
+                            alpha(flash ? 0.82F : (0.35F + 0.35F * fill)));
+                }
+            }
+            case SolarielVfxPacket.KIND_PHASE_PUSH -> {
+                float fade = 1.0F - t * t;
+                float r = 1.6F + easeOut(t) * Math.max(6.5F, fx.param);
+                emitFlatDisc(buf, mat, ox, oy - 0.30F, oz, r, age * 0.04F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.62F));
+                emitFlatDisc(buf, mat, ox, oy + 0.15F, oz, r * 0.72F, -age * 0.06F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.45F));
+            }
+            default -> {}
+        }
+    }
+
+    // =========================================================================
+    // HALO SEAL PASSES (seraph_halo_seal.png)
+    // =========================================================================
+    private static void emitHaloDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dy = (float) (fx.ty - fx.y), dz = (float) (fx.tz - fx.z);
+
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> {
+                float env = smoothFade(t, 0.10F, 0.22F);
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                for (int i = 0; i < 5; i++) {
+                    Vec3 portal = barragePortalOffset(aim, i);
+                    emitOrientedDisc(buf, mat,
+                            ox + (float) portal.x, oy + (float) portal.y, oz + (float) portal.z,
+                            (float) aim.x, (float) aim.y, (float) aim.z,
+                            0.95F, age * 0.09F + i * 0.6F,
+                            INK_R, INK_G, INK_B, alpha(env * 0.42F));
+                }
+            }
+            case SolarielVfxPacket.KIND_PILLAR_RING -> {
+                float env = smoothFade(t, 0.12F, 0.22F);
+                float maxR = Math.max(8.0F, fx.param);
+                float radius = 2.5F + (maxR - 2.5F) * t;
+                double baseAng = Math.atan2(dz, dx);
+                double rot = baseAng + age * 0.045;
+                for (int i = 0; i < 6; i++) {
+                    double ang = rot + i * (Math.PI * 2.0 / 6.0);
+                    float px = ox + (float) (Math.cos(ang) * radius);
+                    float pz = oz + (float) (Math.sin(ang) * radius);
+                    emitFlatDisc(buf, mat, px, oy + 0.06F, pz, 1.55F, age * 0.06F,
+                            INK_R, INK_G, INK_B, alpha(env * 0.36F));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private static void emitHaloAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dy = (float) (fx.ty - fx.y), dz = (float) (fx.tz - fx.z);
+
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_THRUST -> {
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                float fade = 1.0F - t * t;
+                if (t < 0.61F) {
+                    float c = t / 0.61F;
+                    float r = Mth.lerp(c, 2.2F, 0.85F);
+                    emitOrientedDisc(buf, mat, ox, oy, oz, (float) aim.x, (float) aim.y, (float) aim.z,
+                            r, age * 0.14F, GOLD_R, GOLD_G, GOLD_B, alpha(0.35F + 0.35F * c));
+                } else {
+                    float s = (t - 0.61F) / 0.39F;
+                    for (int k = 0; k < 3; k++) {
+                        float dist = 1.4F + k * 3.8F;
+                        float rr = 0.65F + s * (1.55F + k * 0.25F);
+                        emitOrientedDisc(buf, mat,
+                                ox + (float) aim.x * dist, oy + (float) aim.y * dist, oz + (float) aim.z * dist,
+                                (float) aim.x, (float) aim.y, (float) aim.z,
+                                rr, age * 0.12F + k, GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.62F));
                     }
                 }
-            } finally {
-                if (buf.building()) {
-                    tess.end();
-                }
-                pose.popPose();
             }
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> {
+                float env = smoothFade(t, 0.10F, 0.22F);
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                for (int i = 0; i < 5; i++) {
+                    Vec3 portal = barragePortalOffset(aim, i);
+                    float launchT = 0.46F + i * 0.068F;
+                    float pulse = t >= launchT ? 1.32F : (0.85F + 0.25F * Mth.clamp(t / 0.25F, 0.0F, 1.0F));
+                    emitOrientedDisc(buf, mat,
+                            ox + (float) portal.x, oy + (float) portal.y, oz + (float) portal.z,
+                            (float) aim.x, (float) aim.y, (float) aim.z,
+                            1.15F * pulse, age * 0.09F + i * 0.6F,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.82F));
+                }
+            }
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
+                float fade = t >= 0.68F ? 1.0F - Mth.clamp((t - 0.68F) / 0.32F, 0.0F, 1.0F) : 1.0F;
+                float rMax = Math.max(2.6F, fx.param);
+                // ARPG 0%->100% expanding inner fill ring matching exact impact radius & timing
+                float fill = Mth.clamp(t / 0.68F, 0.0F, 1.0F);
+                boolean flash = t >= 0.60F && t < 0.68F;
+                float r = t < 0.68F ? Math.max(0.25F, rMax * fill) : rMax * (1.0F + (t - 0.68F) * 0.55F);
+                emitFlatDisc(buf, mat, ox, oy + 0.10F, oz, r, -age * 0.10F,
+                        flash ? WHITE_R : CYAN_R, flash ? WHITE_G : CYAN_G, flash ? WHITE_B : CYAN_B,
+                        alpha(fade * (flash ? 0.88F : 0.72F)));
+                // Sky portal ring high above
+                emitFlatDisc(buf, mat, ox, oy + 20.5F, oz, 2.4F, age * 0.08F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.60F));
+            }
+            case SolarielVfxPacket.KIND_PILLAR_RING -> {
+                float env = smoothFade(t, 0.12F, 0.22F);
+                float maxR = Math.max(8.0F, fx.param);
+                float radius = 2.5F + (maxR - 2.5F) * t;
+                double baseAng = Math.atan2(dz, dx);
+                double rot = baseAng + age * 0.045;
+                for (int i = 0; i < 6; i++) {
+                    double ang = rot + i * (Math.PI * 2.0 / 6.0);
+                    float px = ox + (float) (Math.cos(ang) * radius);
+                    float pz = oz + (float) (Math.sin(ang) * radius);
+                    emitFlatDisc(buf, mat, px, oy + 0.10F, pz, 1.50F, age * 0.08F + i,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.72F));
+                }
+            }
+            case SolarielVfxPacket.KIND_AEGIS_DOME -> {
+                float env = (float) Math.sin(t * Math.PI);
+                float r = Math.max(2.2F, fx.param);
+                emitFlatDisc(buf, mat, ox, oy - 0.8F, oz, r * 1.15F, age * 0.06F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.52F));
+                emitFlatDisc(buf, mat, ox, oy + 1.0F, oz, r * 0.92F, -age * 0.09F,
+                        CYAN_R, CYAN_G, CYAN_B, alpha(env * 0.42F));
+                emitOrientedDisc(buf, mat, ox, oy + 0.2F, oz, 0.707F, 0.35F, 0.61F,
+                        r * 0.98F, age * 0.07F, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.36F));
+                emitOrientedDisc(buf, mat, ox, oy + 0.2F, oz, -0.707F, 0.35F, 0.61F,
+                        r * 0.98F, -age * 0.07F, GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.36F));
+            }
+            case SolarielVfxPacket.KIND_SKY_MANDALA -> {
+                float env = smoothFade(t, 0.12F, 0.25F);
+                float r = Math.max(3.5F, fx.param) * 0.52F;
+                emitFlatDisc(buf, mat, ox, oy + 0.08F, oz, r, -age * 0.08F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.48F));
+            }
+            default -> {}
         }
     }
 
-    // ---- 0. KIND_THRUST: 3D piercing lance prism + launch ring ----
-    private static void renderThrust(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float fade, boolean additive) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        boolean burst = t >= 0.60F;
-        float widthScale = burst ? (1.45F - (t - 0.60F) * 2.2F) : (0.55F + t * 0.65F);
-        widthScale = Math.max(0.18F, widthScale);
+    // =========================================================================
+    // BEAM PASSES (seraph_beam.png — slender woven purifying light columns)
+    // =========================================================================
+    private static void emitBeamAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam,
+                                    Vector3f camRight, Vector3f camUp, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dy = (float) (fx.ty - fx.y), dz = (float) (fx.tz - fx.z);
 
-        if (!additive) {
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.28F * widthScale, 0.08F * widthScale, 6,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.58F), alpha(fade * 0.18F));
-            emitOrientedRing(buf, mat, dx, dy, dz, 0.75F, 1.15F, 0.0F, 18,
-                    CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.50F));
-        } else {
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.46F * widthScale, 0.14F * widthScale, 6,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.52F), alpha(fade * 0.12F));
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.16F * widthScale, 0.04F * widthScale, 4,
-                    IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.55F), alpha(fade * 0.20F));
-            emitOrientedRing(buf, mat, dx, dy, dz, 0.55F + t * 1.1F, 0.85F + t * 1.3F, 0.0F, 18,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.48F));
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_THRUST -> {
+                if (t < 0.61F) {
+                    // Whisper-thin sightline anticipation thread
+                    float c = t / 0.61F;
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ox + dx, oy + dy, oz + dz, 0.14F,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(0.28F + 0.30F * c));
+                } else {
+                    float s = (t - 0.61F) / 0.39F;
+                    float fade = 1.0F - s * s;
+                    float w = 0.85F * (1.0F - s * 0.45F);
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ox + dx, oy + dy, oz + dz, w,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.72F));
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ox + dx, oy + dy, oz + dz, w * 0.38F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.85F));
+                }
+            }
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> {
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                double baseYaw = Math.atan2(aim.z, aim.x);
+                double pitchY = aim.y;
+                double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
+                double[] spreadDeg = {-32.0, -16.0, 0.0, 16.0, 32.0};
+                for (int i = 0; i < 5; i++) {
+                    Vec3 portal = barragePortalOffset(aim, i);
+                    double yaw = baseYaw + Math.toRadians(spreadDeg[i]);
+                    float rx = (float) (Math.cos(yaw) * horizScale);
+                    float ry = (float) pitchY;
+                    float rz = (float) (Math.sin(yaw) * horizScale);
+                    float sx = ox + (float) portal.x, sy = oy + (float) portal.y, sz = oz + (float) portal.z;
+                    float launchT = 0.46F + i * 0.068F;
+                    if (t < launchT) {
+                        // Hairline aiming sight-thread while spear materializes
+                        emitSegmentBeam(buf, mat, sx, sy, sz, sx + rx * 20.0F, sy + ry * 20.0F, sz + rz * 20.0F,
+                                0.075F, GOLD_R, GOLD_G, GOLD_B, alpha(0.28F));
+                    } else {
+                        float lf = Mth.clamp((t - launchT) / 0.28F, 0.0F, 1.0F);
+                        float fade = 1.0F - lf * lf;
+                        float len = 22.0F * Math.min(1.0F, lf * 2.8F + 0.15F);
+                        emitSegmentBeam(buf, mat, sx, sy, sz, sx + rx * len, sy + ry * len, sz + rz * len,
+                                0.46F * (1.0F - lf * 0.45F), GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.72F));
+                        emitSegmentBeam(buf, mat, sx, sy, sz, sx + rx * len, sy + ry * len, sz + rz * len,
+                                0.18F * (1.0F - lf * 0.45F), WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.85F));
+                    }
+                }
+            }
+            case SolarielVfxPacket.KIND_PYLON_BEAM -> {
+                float env = (float) Math.sin(t * Math.PI);
+                emitSegmentBeam(buf, mat, ox, oy, oz, ox + dx, oy + dy, oz + dz, 0.34F,
+                        GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.56F));
+                emitSegmentBeam(buf, mat, ox, oy, oz, ox + dx, oy + dy, oz + dz, 0.14F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.72F));
+            }
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
+                if (t < 0.68F) {
+                    // Slender heavenly guidance thread descending from sky portal
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 21.0F, 0.22F,
+                            CYAN_R, CYAN_G, CYAN_B, alpha(0.28F + 0.25F * (t / 0.68F)));
+                } else {
+                    float s = (t - 0.68F) / 0.32F;
+                    float fade = 1.0F - s * s;
+                    float hw = 1.55F * (1.0F - s * 0.55F);
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 24.0F, hw,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.78F));
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 24.0F, hw * 0.42F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
+                }
+            }
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
+                if (t < 0.85F) {
+                    // Whisper-thin rising golden threads around sanctuary boundary (5.5..9.0m)
+                    float env = Mth.clamp(t / 0.20F, 0.0F, 1.0F);
+                    for (int i = 0; i < 12; i++) {
+                        double ang = i * (Math.PI * 2.0 / 12.0) + age * 0.015;
+                        float px = ox + (float) (Math.cos(ang) * 9.0);
+                        float pz = oz + (float) (Math.sin(ang) * 9.0);
+                        emitVerticalCrossBeam(buf, mat, px, oy, pz, 2.2F, 0.26F,
+                                CYAN_R, CYAN_G, CYAN_B, alpha(env * 0.24F));
+                    }
+                } else {
+                    float s = (t - 0.85F) / 0.15F;
+                    float fade = 1.0F - s * s;
+                    // One awe-inspiring slender cathedral purifying pillar at the center
+                    float hw = 2.65F * (1.0F - s * 0.38F);
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 32.0F, hw,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.74F));
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 32.0F, hw * 0.45F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
+                    // 12 slender outer purifying lances ringing the outer danger zone (13.8m)
+                    for (int i = 0; i < 12; i++) {
+                        double ang = i * (Math.PI * 2.0 / 12.0) + age * 0.02;
+                        float px = ox + (float) (Math.cos(ang) * 13.8);
+                        float pz = oz + (float) (Math.sin(ang) * 13.8);
+                        emitVerticalCrossBeam(buf, mat, px, oy, pz, 22.0F, 0.85F * (1.0F - s * 0.4F),
+                                i % 2 == 0 ? GOLD_R : CYAN_R,
+                                i % 2 == 0 ? GOLD_G : CYAN_G,
+                                i % 2 == 0 ? GOLD_B : CYAN_B,
+                                alpha(fade * 0.56F));
+                    }
+                }
+            }
+            case SolarielVfxPacket.KIND_CROSS_LANCE -> {
+                float halfLen = Math.max(10.0F, fx.param);
+                float yaw1 = (float) Math.atan2(dz, dx);
+                float yaw2 = yaw1 + (float) (Math.PI * 0.5);
+                if (t >= 0.62F) {
+                    float s = (t - 0.62F) / 0.38F;
+                    float fade = 1.0F - s * s;
+                    for (float yaw : new float[]{yaw1, yaw2}) {
+                        float cx = Mth.cos(yaw) * halfLen, sz = Mth.sin(yaw) * halfLen;
+                        // Sleek horizontal woven beam cutting across the arena
+                        emitSegmentBeam(buf, mat, ox - cx, oy + 0.9F, oz - sz,
+                                ox + cx, oy + 0.9F, oz + sz, 1.45F * (1.0F - s * 0.4F),
+                                GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.72F));
+                        emitSegmentBeam(buf, mat, ox - cx, oy + 0.9F, oz - sz,
+                                ox + cx, oy + 0.9F, oz + sz, 0.52F * (1.0F - s * 0.4F),
+                                WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
+                        // Tall vertical woven light curtain wall along each X arm
+                        emitBeamWall(buf, mat, ox - cx, oy, oz - sz, ox + cx, oy, oz + sz,
+                                5.6F * (1.0F - s * 0.35F), CYAN_R, CYAN_G, CYAN_B, alpha(fade * 0.36F));
+                    }
+                }
+            }
+            case SolarielVfxPacket.KIND_PILLAR_RING -> {
+                float env = smoothFade(t, 0.12F, 0.22F);
+                float maxR = Math.max(8.0F, fx.param);
+                float radius = 2.5F + (maxR - 2.5F) * t;
+                double baseAng = Math.atan2(dz, dx);
+                double rot = baseAng + age * 0.045;
+                for (int i = 0; i < 6; i++) {
+                    double ang = rot + i * (Math.PI * 2.0 / 6.0);
+                    float px = ox + (float) (Math.cos(ang) * radius);
+                    float pz = oz + (float) (Math.sin(ang) * radius);
+                    emitVerticalCrossBeam(buf, mat, px, oy, pz, 9.5F, 0.82F,
+                            GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.68F));
+                    emitVerticalCrossBeam(buf, mat, px, oy, pz, 9.5F, 0.34F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.82F));
+                }
+            }
+            default -> {}
         }
     }
 
-    // ---- 1. KIND_SWEEP: Razor 3D crescent blade arc ----
-    private static void renderSweep(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float fade, boolean additive) {
+    // =========================================================================
+    // SLASH PASS (seraph_slash.png — razor crescent cleave)
+    // =========================================================================
+    private static void emitSlashAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != SolarielVfxPacket.KIND_SWEEP) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
         float aimYaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-        float radius = Math.max(3.5F, fx.param);
-        float sweepArc = (float) Math.toRadians(165.0);
-        float startAng = aimYaw - sweepArc * 0.5F + t * 0.35F;
-        int segs = 24;
-        float tilt = 0.18F;
+        float radius = Math.max(3.6F, fx.param);
 
-        for (int i = 0; i < segs; i++) {
-            float u0 = (float) i / segs;
-            float u1 = (float) (i + 1) / segs;
-            float a0 = startAng + u0 * sweepArc;
-            float a1 = startAng + u1 * sweepArc;
-            float taper0 = (float) Math.sin(u0 * Math.PI);
-            float taper1 = (float) Math.sin(u1 * Math.PI);
-            float band0 = (0.35F + 1.35F * taper0);
-            float band1 = (0.35F + 1.35F * taper1);
-
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            float y0 = (u0 - 0.5F) * tilt * radius;
-            float y1 = (u1 - 0.5F) * tilt * radius;
-
-            if (!additive) {
-                float rIn0 = radius - band0 * 1.15F;
-                float rIn1 = radius - band1 * 1.15F;
-                int aCore = alpha(fade * 0.55F * Math.max(taper0, taper1));
-                buf.vertex(mat, c0 * rIn0, y0 - 0.12F, s0 * rIn0).color(DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, 0).endVertex();
-                buf.vertex(mat, c0 * radius, y0 + 0.05F, s0 * radius).color(CRIMSON_R, CRIMSON_G, CRIMSON_B, aCore).endVertex();
-                buf.vertex(mat, c1 * radius, y1 + 0.05F, s1 * radius).color(CRIMSON_R, CRIMSON_G, CRIMSON_B, aCore).endVertex();
-                buf.vertex(mat, c1 * rIn1, y1 - 0.12F, s1 * rIn1).color(DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, 0).endVertex();
-            } else {
-                float rIn0 = radius - band0 * 0.85F;
-                float rIn1 = radius - band1 * 0.85F;
-                float rOut = radius + 0.25F;
-                int aGold = alpha(fade * 0.52F * Math.max(taper0, taper1));
-                int aEdge = alpha(fade * 0.58F * Math.max(taper0, taper1));
-                // Horizontal blade plane
-                buf.vertex(mat, c0 * rIn0, y0, s0 * rIn0).color(GOLD_R, GOLD_G, GOLD_B, 0).endVertex();
-                buf.vertex(mat, c0 * rOut, y0 + 0.08F, s0 * rOut).color(IVORY_R, IVORY_G, IVORY_B, aEdge).endVertex();
-                buf.vertex(mat, c1 * rOut, y1 + 0.08F, s1 * rOut).color(IVORY_R, IVORY_G, IVORY_B, aEdge).endVertex();
-                buf.vertex(mat, c1 * rIn1, y1, s1 * rIn1).color(GOLD_R, GOLD_G, GOLD_B, 0).endVertex();
-                // Vertical razor fin along outer edge
-                buf.vertex(mat, c0 * radius, y0 - 0.28F * taper0, s0 * radius).color(GOLD_R, GOLD_G, GOLD_B, 0).endVertex();
-                buf.vertex(mat, c0 * rOut, y0 + 0.36F * taper0, s0 * rOut).color(GOLD_R, GOLD_G, GOLD_B, aGold).endVertex();
-                buf.vertex(mat, c1 * rOut, y1 + 0.36F * taper1, s1 * rOut).color(GOLD_R, GOLD_G, GOLD_B, aGold).endVertex();
-                buf.vertex(mat, c1 * radius, y1 - 0.28F * taper1, s1 * radius).color(GOLD_R, GOLD_G, GOLD_B, 0).endVertex();
-            }
-        }
-    }
-
-    // ---- 2. KIND_HALO_BARRAGE: 5-lance fan volley ----
-    private static void renderHaloBarrage(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float fade, boolean additive) {
-        Vec3 aim = new Vec3(fx.tx - fx.x, fx.ty - fx.y, fx.tz - fx.z);
-        double len = Math.max(8.0, aim.length());
-        Vec3 norm = len > 1e-4 ? aim.scale(1.0 / len) : new Vec3(0, 0, 1);
-        double baseYaw = Math.atan2(norm.z, norm.x);
-        double pitchY = norm.y;
-        double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
-        double[] spreadDeg = {-32.0, -16.0, 0.0, 16.0, 32.0};
-
-        boolean firing = t >= 0.80F;
-        float fireProg = firing ? (t - 0.80F) / 0.20F : 0.0F;
-        float beamLen = firing ? (float) len : (float) (len * (0.35F + 0.65F * (t / 0.80F)));
-        float radius = firing ? (0.28F * (1.0F - fireProg * 0.45F)) : 0.14F;
-
-        for (double deg : spreadDeg) {
-            double yaw = baseYaw + Math.toRadians(deg);
-            float rx = (float) (Math.cos(yaw) * horizScale);
-            float ry = (float) pitchY;
-            float rz = (float) (Math.sin(yaw) * horizScale);
-            // Offset each lance slightly along a halo arc around boss
-            float offX = rx * 1.4F;
-            float offY = 0.4F;
-            float offZ = rz * 1.4F;
-            float ex = offX + rx * beamLen;
-            float ey = offY + ry * beamLen;
-            float ez = offZ + rz * beamLen;
-
-            if (!additive) {
-                emitOrientedPrism(buf, mat, offX, offY, offZ, ex, ey, ez, radius * 1.15F, radius * 0.35F, 5,
-                        DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.52F), alpha(fade * 0.15F));
-            } else {
-                emitOrientedPrism(buf, mat, offX, offY, offZ, ex, ey, ez, radius * 1.5F, radius * 0.5F, 5,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * (firing ? 0.54F : 0.34F)), alpha(fade * 0.10F));
-                emitOrientedPrism(buf, mat, offX, offY, offZ, ex, ey, ez, radius * 0.48F, radius * 0.15F, 4,
-                        IVORY_R, IVORY_G, IVORY_B, alpha(fade * (firing ? 0.58F : 0.38F)), alpha(fade * 0.15F));
-            }
-        }
-    }
-
-    // ---- 3. KIND_PYLON_BEAM: Clean pulsing 3D hexagonal tether prism ----
-    private static void renderPylonBeam(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        float env = (float) Math.sin(t * Math.PI);
-        float pulse = 0.85F + 0.15F * Mth.sin(age * 0.65F);
-
-        if (!additive) {
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.14F * pulse, 0.10F * pulse, 6,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(env * 0.46F), alpha(env * 0.36F));
+        if (t < 0.48F) {
+            // Clear 0%->100% filling golden crescent warning arc before the cleave snaps
+            float p = t / 0.48F;
+            boolean flash = p > 0.80F;
+            emitTexturedArc(buf, mat, ox, oy, oz, aimYaw, radius * 0.96F, 0.38F + 1.15F * p, 148.0F,
+                    0.0F, 0.12F, flash ? WHITE_R : GOLD_R, flash ? WHITE_G : GOLD_G, flash ? WHITE_B : GOLD_B,
+                    alpha(0.32F + 0.42F * p));
         } else {
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.22F * pulse, 0.16F * pulse, 6,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.42F), alpha(env * 0.32F));
-            emitOrientedPrism(buf, mat, 0, 0, 0, dx, dy, dz, 0.08F * pulse, 0.06F * pulse, 4,
-                    IVORY_R, IVORY_G, IVORY_B, alpha(env * 0.48F), alpha(env * 0.38F));
-        }
-    }
-
-    // ---- 4. KIND_ZENITH_RAIN: Concentric ground sigils + plummeting 3D sky-lance ----
-    private static void renderZenithRain(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float radius = Math.max(2.5F, fx.param);
-        float chargeT = Mth.clamp(t / 0.82F, 0.0F, 1.0F);
-        boolean slamming = t >= 0.72F;
-        float slamT = slamming ? Mth.clamp((t - 0.72F) / 0.28F, 0.0F, 1.0F) : 0.0F;
-        float fade = 1.0F - slamT * slamT;
-
-        if (!additive) {
-            // Outer dark-amber boundary ring + shrinking inner lock-on ring
-            emitFlatRing(buf, mat, radius - 0.32F, radius + 0.15F, 0.07F, 32,
-                    CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.62F));
-            float innerR = radius * (1.0F - chargeT * 0.75F);
-            emitFlatRing(buf, mat, Math.max(0.2F, innerR - 0.22F), innerR + 0.08F, 0.09F, 28,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.55F));
-            if (slamming) {
-                float lanceBotY = Math.max(0.0F, (1.0F - slamT * 2.4F) * 22.0F);
-                emitVerticalPrism(buf, mat, 0, lanceBotY, 0, 22.0F - lanceBotY,
-                        0.72F * (1.0F - slamT * 0.35F), 0.32F, 8,
-                        DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.58F));
-            }
-        } else {
-            // Golden sigil ring + 4 cardinal spokes
-            emitFlatRing(buf, mat, radius - 0.18F, radius + 0.05F, 0.11F, 32,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.52F));
-            float innerR = radius * (0.25F + 0.75F * chargeT);
-            emitFlatRing(buf, mat, Math.max(0.15F, innerR - 0.14F), innerR, 0.13F, 24,
-                    IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.44F));
-            // Subtle descending guidance thread during telegraph
-            emitVerticalPrism(buf, mat, 0, 0.1F, 0, 22.0F, 0.12F, 0.06F, 6,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.24F));
-            if (slamming) {
-                float lanceBotY = Math.max(0.0F, (1.0F - slamT * 2.4F) * 22.0F);
-                float w = 1.05F * (1.0F - slamT * 0.35F);
-                emitVerticalPrism(buf, mat, 0, lanceBotY, 0, 22.0F - lanceBotY, w, w * 0.45F, 8,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.52F));
-                emitVerticalPrism(buf, mat, 0, lanceBotY, 0, 22.0F - lanceBotY, w * 0.38F, w * 0.18F, 6,
-                        IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.55F));
-                if (lanceBotY <= 0.5F) {
-                    float shock = radius * (0.4F + slamT * 0.75F);
-                    emitFlatRing(buf, mat, shock, shock + 0.55F, 0.22F, 28,
-                            GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.52F));
-                }
-            }
-        }
-    }
-
-    // ---- 5. KIND_DAWN_JUDGMENT: Grand safe-zone (5.5..9.0m emerald-gold) + danger zones ----
-    private static void renderDawnJudgment(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        boolean erupting = t >= 0.85F;
-        float eruptT = erupting ? (t - 0.85F) / 0.15F : 0.0F;
-        float fade = 1.0F - eruptT * eruptT;
-        float pulse = 0.82F + 0.18F * Mth.sin(age * 0.55F);
-
-        if (!additive) {
-            // Inner danger (<5.5m) & outer danger (9.0..18.0m) dark crimson-amber ground markers
-            emitFlatRing(buf, mat, 0.5F, 5.45F, 0.08F, 36, CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.36F * pulse));
-            emitFlatRing(buf, mat, 9.05F, 18.0F, 0.08F, 44, CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.30F * pulse));
-            // Safe sanctuary ring (5.5..9.0m) crisp emerald-dark floor base
-            emitFlatRing(buf, mat, 5.5F, 9.0F, 0.10F, 40, EMERALD_DARK_R, EMERALD_DARK_G, EMERALD_DARK_B, alpha(fade * 0.38F));
-            if (erupting) {
-                emitVerticalCylinderWall(buf, mat, 0, 0, 0, 5.4F, 14.0F, 28,
-                        DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.44F), 0);
-            }
-        } else {
-            // Crisp sanctuary boundaries at 5.5m and 9.0m (emerald-gold sanctuary curtains)
-            emitVerticalCylinderWall(buf, mat, 0, 0, 0, 5.5F, 1.35F, 36,
-                    EMERALD_R, EMERALD_G, EMERALD_B, alpha(fade * 0.42F), 0);
-            emitVerticalCylinderWall(buf, mat, 0, 0, 0, 9.0F, 1.35F, 40,
-                    EMERALD_R, EMERALD_G, EMERALD_B, alpha(fade * 0.42F), 0);
-            emitFlatRing(buf, mat, 5.5F, 9.0F, 0.14F, 40, EMERALD_R, EMERALD_G, EMERALD_B, alpha(fade * 0.24F));
-
-            // Danger outer perimeter rim + inner warning ring
-            emitFlatRing(buf, mat, 17.4F, 18.0F, 0.15F, 44, GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.48F * pulse));
-            emitFlatRing(buf, mat, 4.9F, 5.45F, 0.15F, 36, GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.46F * pulse));
-
-            if (erupting) {
-                // Controlled vertical light-pillars in danger zones (bounded alpha: zero whiteout)
-                emitVerticalCylinderWall(buf, mat, 0, 0, 0, 5.3F, 16.0F, 28,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.42F), 0);
-                emitVerticalCylinderWall(buf, mat, 0, 0, 0, 13.5F, 14.0F, 36,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.34F), 0);
-            }
-        }
-    }
-
-    // ---- 6. KIND_AEGIS_SHATTER: Outward spinning obsidian-violet + gold shards ----
-    private static void renderAegisShatter(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float fade, boolean additive) {
-        float maxR = Math.max(2.5F, fx.param);
-        float expand = 0.6F + t * maxR;
-        int shardCount = 12;
-
-        if (!additive) {
-            emitFlatRing(buf, mat, expand * 0.85F, expand + 0.45F, 0.0F, 28,
-                    OBSIDIAN_R, OBSIDIAN_G, OBSIDIAN_B, alpha(fade * 0.62F));
-            for (int i = 0; i < shardCount; i++) {
-                double baseAng = i * (Math.PI * 2.0 / shardCount) + t * 1.4;
-                double elev = ((i % 3) - 1) * 0.55;
-                float dist = expand * (0.75F + 0.25F * (i % 2));
-                float sx = (float) (Math.cos(baseAng) * Math.cos(elev) * dist);
-                float sy = (float) (Math.sin(elev) * dist + 0.4F * t);
-                float sz = (float) (Math.sin(baseAng) * Math.cos(elev) * dist);
-                emitDiamondShard(buf, mat, sx, sy, sz, 0.45F * (1.0F - t * 0.4F), (float) (baseAng + t * 5.0),
-                        OBSIDIAN_R, OBSIDIAN_G, OBSIDIAN_B, alpha(fade * 0.68F));
-            }
-        } else {
-            emitFlatRing(buf, mat, expand, expand + 0.35F, 0.08F, 28,
-                    VIOLET_R, VIOLET_G, VIOLET_B, alpha(fade * 0.52F));
-            emitFlatRing(buf, mat, expand * 0.78F, expand * 0.78F + 0.28F, 0.42F, 28,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.48F));
-            for (int i = 0; i < shardCount; i++) {
-                double baseAng = i * (Math.PI * 2.0 / shardCount) + t * 1.4;
-                double elev = ((i % 3) - 1) * 0.55;
-                float dist = expand * (0.75F + 0.25F * (i % 2));
-                float sx = (float) (Math.cos(baseAng) * Math.cos(elev) * dist);
-                float sy = (float) (Math.sin(elev) * dist + 0.4F * t);
-                float sz = (float) (Math.sin(baseAng) * Math.cos(elev) * dist);
-                int cr = (i % 2 == 0) ? VIOLET_R : GOLD_R;
-                int cg = (i % 2 == 0) ? VIOLET_G : GOLD_G;
-                int cb = (i % 2 == 0) ? VIOLET_B : GOLD_B;
-                emitDiamondShard(buf, mat, sx, sy, sz, 0.34F * (1.0F - t * 0.4F), (float) (baseAng + t * 5.0),
-                        cr, cg, cb, alpha(fade * 0.54F));
-            }
-        }
-    }
-
-    // ---- 7. KIND_PHASE_PUSH: Expanding 3D shockwave cylinder + ground ripple ----
-    private static void renderPhasePush(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float fade, boolean additive) {
-        float radius = 1.0F + t * Math.max(6.0F, fx.param);
-        float wallH = 2.4F * (1.0F - t * 0.45F);
-        if (!additive) {
-            emitVerticalCylinderWall(buf, mat, 0, -0.5F, 0, radius - 0.12F, wallH, 32,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.50F), 0);
-            emitFlatRing(buf, mat, radius - 0.55F, radius + 0.15F, -0.45F, 32,
-                    CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.48F));
-        } else {
-            emitVerticalCylinderWall(buf, mat, 0, -0.5F, 0, radius, wallH + 0.3F, 32,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.48F), 0);
-            emitFlatRing(buf, mat, radius - 0.25F, radius + 0.35F, -0.40F, 32,
-                    IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.52F));
-        }
-    }
-
-    // ---- 8. KIND_CROSS_LANCE: X-crossed floor telegraphs + towering eruption ribbons ----
-    private static void renderCrossLance(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float halfLen = Math.max(10.0F, fx.param);
-        float yaw1 = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-        float yaw2 = yaw1 + (float) (Math.PI * 0.5);
-        boolean erupting = t >= 0.64F;
-        float chargeT = Mth.clamp(t / 0.64F, 0.0F, 1.0F);
-        float eruptT = erupting ? Mth.clamp((t - 0.64F) / 0.36F, 0.0F, 1.0F) : 0.0F;
-        float fade = 1.0F - eruptT * eruptT;
-        float[] yaws = {yaw1, yaw2};
-
-        for (float yaw : yaws) {
-            float cx = Mth.cos(yaw), sz = Mth.sin(yaw);
-            float px = -sz, pz = cx; // perpendicular vector
-
-            if (!additive) {
-                float hw = 1.65F;
-                emitFloorStrip(buf, mat, cx, sz, px, pz, halfLen, hw, 0.08F,
-                        CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * (erupting ? 0.52F : 0.42F)));
-                if (erupting) {
-                    emitVerticalRibbon(buf, mat, cx, sz, halfLen, 0.08F, 5.2F * (1.0F - eruptT * 0.35F),
-                            DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.50F));
-                }
-            } else {
-                float innerHw = erupting ? (1.35F * (1.0F - eruptT * 0.3F)) : (0.25F + 1.25F * chargeT);
-                emitFloorStrip(buf, mat, cx, sz, px, pz, halfLen, innerHw, 0.12F,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * (erupting ? 0.52F : 0.34F)));
-                emitFloorStrip(buf, mat, cx, sz, px, pz, halfLen, 0.22F, 0.15F,
-                        IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.54F));
-                if (erupting) {
-                    float h = 6.2F * (1.0F - eruptT * 0.35F);
-                    emitVerticalRibbon(buf, mat, cx, sz, halfLen, 0.12F, h,
-                            GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.48F));
-                    emitOrientedPrism(buf, mat, -cx * halfLen, 1.4F, -sz * halfLen,
-                            cx * halfLen, 1.4F, sz * halfLen,
-                            0.38F * (1.0F - eruptT * 0.4F), 0.38F * (1.0F - eruptT * 0.4F), 6,
-                            IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.50F), alpha(fade * 0.50F));
-                }
-            }
-        }
-    }
-
-    // ---- 9. KIND_PILLAR_RING: 6 orbiting vertical golden spear-pillars ----
-    private static void renderPillarRing(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float maxRadius = Math.max(8.0F, fx.param);
-        float radius = 2.5F + (maxRadius - 2.5F) * t;
-        double baseAngle = Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-        double rot = baseAngle + age * 0.045;
-        float fade = t < 0.12F ? (t / 0.12F) : (1.0F - ((t - 0.12F) / 0.88F) * 0.65F);
-        float height = 7.2F * (0.7F + 0.3F * Mth.sin(t * (float) Math.PI));
-
-        if (!additive) {
-            emitFlatRing(buf, mat, radius - 0.18F, radius + 0.18F, 0.06F, 36,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.38F));
-        } else {
-            emitFlatRing(buf, mat, radius - 0.08F, radius + 0.08F, 0.10F, 36,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.34F));
-        }
-
-        for (int i = 0; i < 6; i++) {
-            double ang = rot + i * (Math.PI * 2.0 / 6.0);
-            float px = (float) (Math.cos(ang) * radius);
-            float pz = (float) (Math.sin(ang) * radius);
-
-            if (!additive) {
-                emitVerticalPrism(buf, mat, px, 0.0F, pz, height, 0.52F, 0.08F, 6,
-                        DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(fade * 0.58F));
-                emitFlatRingAt(buf, mat, px, 0.08F, pz, 0.85F, 1.35F, 16,
-                        CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(fade * 0.48F));
-            } else {
-                emitVerticalPrism(buf, mat, px, 0.0F, pz, height + 0.6F, 0.78F, 0.12F, 6,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.50F));
-                emitVerticalPrism(buf, mat, px, 0.0F, pz, height + 0.9F, 0.26F, 0.04F, 4,
-                        IVORY_R, IVORY_G, IVORY_B, alpha(fade * 0.56F));
-                emitFlatRingAt(buf, mat, px, 0.12F, pz, 0.95F, 1.40F, 16,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.45F));
-            }
-        }
-    }
-
-    // ---- 10. KIND_AEGIS_DOME: Hemispherical geodesic Radiant Aegis dome ----
-    private static void renderAegisDome(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float radius = Math.max(2.2F, fx.param) * (0.85F + 0.15F * Mth.sin(t * (float) Math.PI));
-        float env = (float) Math.sin(t * Math.PI);
-        float spin = age * 0.08F;
-        int latRings = 4;
-        int lonRibs = 8;
-
-        // Latitude bands across upper hemisphere
-        for (int r = 0; r < latRings; r++) {
-            float phi = (float) ((r + 0.5) / latRings * (Math.PI * 0.46));
-            float ringR = radius * Mth.cos(phi);
-            float y = radius * Mth.sin(phi) - 0.6F;
-            if (!additive) {
-                emitFlatRing(buf, mat, ringR - 0.14F, ringR + 0.14F, y, 28,
-                        DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(env * 0.42F));
-            } else {
-                emitFlatRing(buf, mat, ringR - 0.08F, ringR + 0.08F, y + 0.02F, 28,
-                        GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.46F));
-            }
-        }
-
-        // Meridian geodesic ribs
-        int arcSteps = 8;
-        for (int i = 0; i < lonRibs; i++) {
-            float theta = spin + (float) (i * Math.PI * 2.0 / lonRibs);
-            float ct = Mth.cos(theta), st = Mth.sin(theta);
-            float px = -st * 0.09F, pz = ct * 0.09F;
-            for (int s = 0; s < arcSteps; s++) {
-                float p0 = (float) (s * (Math.PI * 0.5) / arcSteps);
-                float p1 = (float) ((s + 1) * (Math.PI * 0.5) / arcSteps);
-                float r0 = radius * Mth.cos(p0), y0 = radius * Mth.sin(p0) - 0.6F;
-                float r1 = radius * Mth.cos(p1), y1 = radius * Mth.sin(p1) - 0.6F;
-                int cr = additive ? IVORY_R : DARK_AMBER_R;
-                int cg = additive ? IVORY_G : DARK_AMBER_G;
-                int cb = additive ? IVORY_B : DARK_AMBER_B;
-                int ca = alpha(env * (additive ? 0.44F : 0.40F));
-                buf.vertex(mat, ct * r0 - px, y0, st * r0 - pz).color(cr, cg, cb, ca).endVertex();
-                buf.vertex(mat, ct * r0 + px, y0, st * r0 + pz).color(cr, cg, cb, ca).endVertex();
-                buf.vertex(mat, ct * r1 + px, y1, st * r1 + pz).color(cr, cg, cb, ca).endVertex();
-                buf.vertex(mat, ct * r1 - px, y1, st * r1 - pz).color(cr, cg, cb, ca).endVertex();
-            }
-        }
-    }
-
-    // ---- 11. KIND_SKY_MANDALA: Overhead spinning armillary sky mandala rings ----
-    private static void renderSkyMandala(BufferBuilder buf, Matrix4f mat, Fx fx, float t, float age, boolean additive) {
-        float radius = Math.max(3.5F, fx.param);
-        float env = t < 0.15F ? (t / 0.15F) : (1.0F - ((t - 0.15F) / 0.85F) * 0.85F);
-        float spin1 = age * 0.06F;
-        float spin2 = -age * 0.09F;
-
-        if (!additive) {
-            emitFlatRing(buf, mat, radius * 0.88F, radius, 0.0F, 36,
-                    DARK_AMBER_R, DARK_AMBER_G, DARK_AMBER_B, alpha(env * 0.54F));
-            emitFlatRing(buf, mat, radius * 0.48F, radius * 0.58F, 0.12F, 28,
-                    CRIMSON_R, CRIMSON_G, CRIMSON_B, alpha(env * 0.48F));
-        } else {
-            emitFlatRing(buf, mat, radius * 0.92F, radius + 0.12F, 0.04F, 36,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.50F));
-            emitFlatRing(buf, mat, radius * 0.50F, radius * 0.56F, 0.16F, 28,
-                    IVORY_R, IVORY_G, IVORY_B, alpha(env * 0.52F));
-            // 6-pointed geometric star spokes spinning in opposite directions
-            emitStarSpokes(buf, mat, radius * 0.92F, 0.06F, spin1, 6, 0.14F, GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.44F));
-            emitStarSpokes(buf, mat, radius * 0.54F, 0.18F, spin2, 6, 0.10F, IVORY_R, IVORY_G, IVORY_B, alpha(env * 0.46F));
-            // Tilted armillary ring
-            emitTiltedRing(buf, mat, radius * 0.72F, 0.18F, 0.42F, spin1 * 1.3F, 28,
-                    GOLD_R, GOLD_G, GOLD_B, alpha(env * 0.42F));
+            float s = (t - 0.48F) / 0.52F;
+            float fade = 1.0F - s * s;
+            float sweepShift = (s - 0.35F) * 0.55F;
+            // Double razor crescent sweep (champagne gold + pure alabaster outer blade)
+            emitTexturedArc(buf, mat, ox, oy, oz, aimYaw + sweepShift, radius * (0.95F + s * 0.18F),
+                    2.15F, 156.0F, 0.14F, 0.0F, GOLD_R, GOLD_G, GOLD_B, alpha(fade * 0.78F));
+            emitTexturedArc(buf, mat, ox, oy + 0.06F, oz, aimYaw + sweepShift * 1.15F, radius * (1.00F + s * 0.20F),
+                    1.15F, 148.0F, -0.08F, 0.04F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
         }
     }
 
     // =========================================================================
-    // Low-level 3D geometry primitives
+    // STARFLARE PASS (seraph_starflare.png — anamorphic 4-point celestial glares)
     // =========================================================================
+    private static void emitStarflareAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam,
+                                         Vector3f right, Vector3f up, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dy = (float) (fx.ty - fx.y), dz = (float) (fx.tz - fx.z);
+
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_SWEEP -> {
+                if (t < 0.50F) {
+                    float sz = 0.75F + (t / 0.50F) * 1.25F;
+                    emitBillboard(buf, mat, ox, oy + 0.3F, oz, right, up, sz, age * 0.06F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(0.75F));
+                }
+            }
+            case SolarielVfxPacket.KIND_THRUST -> {
+                float sz = t < 0.61F ? (0.8F + (t / 0.61F) * 1.9F) : (2.6F * (1.0F - (t - 0.61F) / 0.39F));
+                emitBillboard(buf, mat, ox, oy, oz, right, up, sz, age * 0.08F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(0.82F));
+                if (t >= 0.61F) {
+                    float s = (t - 0.61F) / 0.39F;
+                    emitBillboard(buf, mat, ox + dx, oy + dy, oz + dz, right, up, 2.2F * (1.0F - s * 0.5F),
+                            -age * 0.1F, GOLD_R, GOLD_G, GOLD_B, alpha((1.0F - s) * 0.78F));
+                }
+            }
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> {
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                float env = smoothFade(t, 0.10F, 0.25F);
+                for (int i = 0; i < 5; i++) {
+                    Vec3 p = barragePortalOffset(aim, i);
+                    float launchT = 0.46F + i * 0.068F;
+                    float sz = Math.abs(t - launchT) < 0.08F ? 1.55F : 0.72F;
+                    emitBillboard(buf, mat, ox + (float) p.x, oy + (float) p.y, oz + (float) p.z,
+                            right, up, sz, age * 0.05F + i, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.80F));
+                }
+            }
+            case SolarielVfxPacket.KIND_PYLON_BEAM -> {
+                // 3 luminous motes flowing smoothly from crystal Pylon to Solariel
+                float env = (float) Math.sin(t * Math.PI);
+                for (int k = 0; k < 3; k++) {
+                    float u = (t + k / 3.0F) % 1.0F;
+                    emitBillboard(buf, mat, ox + dx * u, oy + dy * u, oz + dz * u,
+                            right, up, 0.62F, u * 4.0F, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.82F));
+                }
+            }
+            case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
+                if (t >= 0.68F) {
+                    float s = (t - 0.68F) / 0.32F;
+                    emitBillboard(buf, mat, ox, oy + 0.55F, oz, right, up, 3.2F * (1.0F - s * 0.45F),
+                            0.0F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.86F));
+                }
+            }
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
+                if (t >= 0.72F && t < 0.85F) {
+                    float c = (t - 0.72F) / 0.13F;
+                    emitBillboard(buf, mat, ox, oy + 1.8F, oz, right, up, 1.8F + c * 3.8F,
+                            c * 1.4F, WHITE_R, WHITE_G, WHITE_B, alpha(0.45F + 0.45F * c));
+                } else if (t >= 0.85F) {
+                    float s = (t - 0.85F) / 0.15F;
+                    emitBillboard(buf, mat, ox, oy + 2.2F, oz, right, up, 5.8F * (1.0F - s * 0.45F),
+                            0.0F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.88F));
+                }
+            }
+            case SolarielVfxPacket.KIND_CROSS_LANCE -> {
+                if (t >= 0.62F) {
+                    float s = (t - 0.62F) / 0.38F;
+                    emitBillboard(buf, mat, ox, oy + 1.1F, oz, right, up, 3.8F * (1.0F - s * 0.45F),
+                            age * 0.04F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.85F));
+                }
+            }
+            case SolarielVfxPacket.KIND_PILLAR_RING -> {
+                float env = smoothFade(t, 0.12F, 0.22F);
+                float maxR = Math.max(8.0F, fx.param);
+                float radius = 2.5F + (maxR - 2.5F) * t;
+                double baseAng = Math.atan2(dz, dx);
+                double rot = baseAng + age * 0.045;
+                for (int i = 0; i < 6; i++) {
+                    double ang = rot + i * (Math.PI * 2.0 / 6.0);
+                    float px = ox + (float) (Math.cos(ang) * radius);
+                    float pz = oz + (float) (Math.sin(ang) * radius);
+                    emitBillboard(buf, mat, px, oy + 9.2F, pz, right, up, 1.35F,
+                            age * 0.07F + i, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.78F));
+                }
+            }
+            case SolarielVfxPacket.KIND_AEGIS_SHATTER -> {
+                float fade = 1.0F - t * t;
+                emitBillboard(buf, mat, ox, oy, oz, right, up, 2.8F * (0.4F + t * 0.9F),
+                        age * 0.09F, AMETHYST_R, AMETHYST_G, AMETHYST_B, alpha(fade * 0.80F));
+                emitBillboard(buf, mat, ox, oy, oz, right, up, 1.8F * (1.0F - t * 0.5F),
+                        -age * 0.12F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.86F));
+            }
+            case SolarielVfxPacket.KIND_SKY_MANDALA -> {
+                float env = smoothFade(t, 0.12F, 0.25F);
+                emitBillboard(buf, mat, ox, oy, oz, right, up, 2.1F, age * 0.04F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.62F));
+            }
+            default -> {}
+        }
+    }
+
+    // =========================================================================
+    // SOLID 3D FACETED PASSES (spears, sapphire architectural lines, glass shards)
+    // =========================================================================
+    private static void emitSolidDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dz = (float) (fx.tz - fx.z);
+
+        if (fx.kind == SolarielVfxPacket.KIND_CROSS_LANCE) {
+            float halfLen = Math.max(10.0F, fx.param);
+            float yaw1 = (float) Math.atan2(dz, dx);
+            float fade = t >= 0.62F ? 1.0F - (t - 0.62F) / 0.38F : 1.0F;
+            for (float yaw : new float[]{yaw1, yaw1 + (float) (Math.PI * 0.5)}) {
+                emitFloorStrip(buf, mat, ox, oy + 0.06F, oz, yaw, halfLen, 1.65F,
+                        INK_R, INK_G, INK_B, alpha(fade * 0.36F));
+            }
+        } else if (fx.kind == SolarielVfxPacket.KIND_AEGIS_SHATTER) {
+            float fade = 1.0F - t * t;
+            float expand = 0.5F + easeOut(t) * Math.max(2.5F, fx.param);
+            for (int i = 0; i < 14; i++) {
+                double a = i * (Math.PI * 2.0 / 14.0) + t * 1.1;
+                double el = ((i % 3) - 1) * 0.52;
+                float dist = expand * (0.72F + 0.28F * (i % 2));
+                emitDiamondShard(buf, mat,
+                        ox + (float) (Math.cos(a) * Math.cos(el) * dist),
+                        oy + (float) (Math.sin(el) * dist + 0.35F * t),
+                        oz + (float) (Math.sin(a) * Math.cos(el) * dist),
+                        0.42F * (1.0F - t * 0.35F), (float) (a + t * 4.5),
+                        INK_R, INK_G, INK_B, alpha(fade * 0.56F));
+            }
+        }
+    }
+
+    private static void emitSolidLight(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float dx = (float) (fx.tx - fx.x), dy = (float) (fx.ty - fx.y), dz = (float) (fx.tz - fx.z);
+
+        switch (fx.kind) {
+            case SolarielVfxPacket.KIND_THRUST -> {
+                if (t >= 0.58F) {
+                    Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                    float s = (t - 0.58F) / 0.42F;
+                    float travel = Math.min(13.0F, s * 28.0F);
+                    float sx = ox + (float) aim.x * travel;
+                    float sy = oy + (float) aim.y * travel;
+                    float sz = oz + (float) aim.z * travel;
+                    emitDiamondSpear(buf, mat, sx, sy, sz, (float) aim.x, (float) aim.y, (float) aim.z,
+                            3.6F, 0.26F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.90F));
+                }
+            }
+            case SolarielVfxPacket.KIND_HALO_BARRAGE -> {
+                Vec3 aim = normOr(dx, dy, dz, 0, 0, 1);
+                double baseYaw = Math.atan2(aim.z, aim.x);
+                double pitchY = aim.y;
+                double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
+                double[] spreadDeg = {-32.0, -16.0, 0.0, 16.0, 32.0};
+                for (int i = 0; i < 5; i++) {
+                    Vec3 p = barragePortalOffset(aim, i);
+                    double yaw = baseYaw + Math.toRadians(spreadDeg[i]);
+                    float rx = (float) (Math.cos(yaw) * horizScale);
+                    float ry = (float) pitchY;
+                    float rz = (float) (Math.sin(yaw) * horizScale);
+                    float launchT = 0.46F + i * 0.068F;
+                    if (t < launchT) {
+                        // Bolder crystal-clear 3D diamond spear hovering in portal
+                        float form = Mth.clamp(t / 0.22F, 0.0F, 1.0F);
+                        emitDiamondSpear(buf, mat,
+                                ox + (float) p.x, oy + (float) p.y, oz + (float) p.z,
+                                rx, ry, rz, 3.4F * form, 0.24F,
+                                WHITE_R, WHITE_G, WHITE_B, alpha(0.92F * form));
+                    } else {
+                        float lf = Mth.clamp((t - launchT) / 0.28F, 0.0F, 1.0F);
+                        float dist = lf * 22.0F;
+                        emitDiamondSpear(buf, mat,
+                                ox + (float) p.x + rx * dist,
+                                oy + (float) p.y + ry * dist,
+                                oz + (float) p.z + rz * dist,
+                                rx, ry, rz, 3.8F, 0.24F,
+                                GOLD_R, GOLD_G, GOLD_B, alpha((1.0F - lf) * 0.94F));
+                    }
+                }
+            }
+            case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
+                float fade = t >= 0.85F ? 1.0F - (t - 0.85F) / 0.15F : 1.0F;
+                // Delicate translucent pale sky-cyan sanctuary veil (5.5..9.0m, ZERO toxic green!)
+                emitVerticalCurtain(buf, mat, ox, oy, oz, 5.5F, 1.25F, 36,
+                        CYAN_R, CYAN_G, CYAN_B, alpha(fade * 0.22F));
+                emitVerticalCurtain(buf, mat, ox, oy, oz, 9.0F, 1.25F, 40,
+                        CYAN_R, CYAN_G, CYAN_B, alpha(fade * 0.22F));
+            }
+            case SolarielVfxPacket.KIND_CROSS_LANCE -> {
+                float halfLen = Math.max(10.0F, fx.param);
+                float yaw1 = (float) Math.atan2(dz, dx);
+                float fade = t >= 0.62F ? 1.0F - (t - 0.62F) / 0.38F : 1.0F;
+                float fillT = Mth.clamp(t / 0.62F, 0.0F, 1.0F);
+                boolean flash = t >= 0.54F && t < 0.62F;
+                float innerHw = t >= 0.62F ? 0.95F : (0.14F + 1.48F * fillT);
+                for (float yaw : new float[]{yaw1, yaw1 + (float) (Math.PI * 0.5)}) {
+                    // Expanding ARPG 0%->100% champagne-white fill strip inside fixed sapphire X-lane
+                    emitFloorStrip(buf, mat, ox, oy + 0.09F, oz, yaw, halfLen, innerHw,
+                            flash ? WHITE_R : GOLD_R, flash ? WHITE_G : GOLD_G, flash ? WHITE_B : GOLD_B,
+                            alpha(fade * (flash ? 0.82F : 0.48F)));
+                    emitFloorStrip(buf, mat, ox, oy + 0.11F, oz, yaw, halfLen, 0.12F,
+                            WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.80F));
+                }
+            }
+            case SolarielVfxPacket.KIND_AEGIS_SHATTER -> {
+                float fade = 1.0F - t * t;
+                float expand = 0.5F + easeOut(t) * Math.max(2.5F, fx.param);
+                for (int i = 0; i < 14; i++) {
+                    double a = i * (Math.PI * 2.0 / 14.0) + t * 1.1;
+                    double el = ((i % 3) - 1) * 0.52;
+                    float dist = expand * (0.72F + 0.28F * (i % 2));
+                    boolean isAm = (i % 2 == 0);
+                    emitDiamondShard(buf, mat,
+                            ox + (float) (Math.cos(a) * Math.cos(el) * dist),
+                            oy + (float) (Math.sin(el) * dist + 0.35F * t),
+                            oz + (float) (Math.sin(a) * Math.cos(el) * dist),
+                            0.32F * (1.0F - t * 0.35F), (float) (a + t * 4.5),
+                            isAm ? AMETHYST_R : GOLD_R,
+                            isAm ? AMETHYST_G : GOLD_G,
+                            isAm ? AMETHYST_B : GOLD_B,
+                            alpha(fade * 0.76F));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    // =========================================================================
+    // FEATHER PARTICLE PASS (seraph_feather.png)
+    // =========================================================================
+    private static void emitFeather(BufferBuilder buf, Matrix4f mat, Vec3 cam,
+                                    Vector3f camRight, Vector3f camUp, Feather f, long now, float partial) {
+        float age = (now - f.startTick) + partial;
+        float t = Mth.clamp(age / f.lifeTicks, 0.0F, 1.0F);
+        float fade = t < 0.12F ? (t / 0.12F) : (1.0F - (t - 0.12F) / 0.88F);
+        // Gentle fluttering drift & downward gravity deceleration
+        double sway = Math.sin(age * 0.14 + f.swayPhase) * 0.28;
+        float px = (float) (f.x + f.vx * age * 0.92 + sway - cam.x);
+        float py = (float) (f.y + f.vy * age - 0.0022 * age * age - cam.y);
+        float pz = (float) (f.z + f.vz * age * 0.92 + sway * 0.65 - cam.z);
+
+        int r = f.goldTint ? GOLD_R : WHITE_R;
+        int g = f.goldTint ? GOLD_G : WHITE_G;
+        int b = f.goldTint ? GOLD_B : WHITE_B;
+        float roll = f.roll + f.rollSpeed * age + (float) Math.sin(age * 0.16 + f.swayPhase) * 0.35F;
+        emitBillboard(buf, mat, px, py, pz, camRight, camUp, f.size, roll, r, g, b, alpha(fade * 0.88F));
+    }
+
+    // =========================================================================
+    // Low-level Geometry Emitters
+    // =========================================================================
+    private static Vec3 barragePortalOffset(Vec3 aim, int idx) {
+        // Arrange 5 summoning rings in a clean elevated angelic halo arc behind Solariel
+        Vec3 right = new Vec3(-aim.z, 0.0, aim.x);
+        if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+        else right = right.normalize();
+        double u = (idx - 2) * 0.42; // -0.84..+0.84
+        double xOff = Math.sin(u) * 3.1;
+        double yOff = Math.cos(u) * 1.9 + 0.55;
+        return right.scale(xOff).add(-aim.x * 1.15, yOff, -aim.z * 1.15);
+    }
+
+    private static Vec3 normOr(double x, double y, double z, double fx, double fy, double fz) {
+        double ls = x * x + y * y + z * z;
+        if (ls < 1e-6) return new Vec3(fx, fy, fz);
+        double inv = 1.0 / Math.sqrt(ls);
+        return new Vec3(x * inv, y * inv, z * inv);
+    }
+
+    private static float easeOut(float t) {
+        float u = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
+        return 1.0F - u * u * u;
+    }
+
+    private static float smoothFade(float t, float inEnd, float outLen) {
+        float in = Mth.clamp(t / Math.max(0.01F, inEnd), 0.0F, 1.0F);
+        float out = Mth.clamp((1.0F - t) / Math.max(0.01F, outLen), 0.0F, 1.0F);
+        return in * out;
+    }
 
     private static int alpha(float a) {
         return Mth.clamp((int) (a * 255.0F), 0, 255);
     }
 
-    private static void emitFlatRing(BufferBuilder buf, Matrix4f mat, float inner, float outer, float y, int segs,
-                                     int r, int g, int b, int a) {
-        emitFlatRingAt(buf, mat, 0.0F, y, 0.0F, inner, outer, segs, r, g, b, a);
+    private static void emitFlatDisc(BufferBuilder buf, Matrix4f mat, float cx, float y, float cz,
+                                     float r, float rot, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float c = Mth.cos(rot) * r, s = Mth.sin(rot) * r;
+        buf.vertex(mat, cx - c - s, y, cz - s + c).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + c - s, y, cz + s + c).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + c + s, y, cz + s - c).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - c + s, y, cz - s - c).uv(0, 1).color(cr, cg, cb, ca).endVertex();
     }
 
-    private static void emitFlatRingAt(BufferBuilder buf, Matrix4f mat, float cx, float y, float cz,
-                                       float inner, float outer, int segs, int r, int g, int b, int a) {
-        int outerA = Math.max(0, a / 2);
+    private static void emitOrientedDisc(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                         float nx, float ny, float nz, float r, float rot,
+                                         int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float len = Mth.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-4F) return;
+        float fx = nx / len, fy = ny / len, fz = nz / len;
+        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F, uy = 0.0F, uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
+        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
+        ux /= uLen; uy /= uLen; uz /= uLen;
+        float vx = fy * uz - fz * uy, vy = fz * ux - fx * uz, vz = fx * uy - fy * ux;
+
+        float crR = Mth.cos(rot) * r, srR = Mth.sin(rot) * r;
+        float rx = ux * crR + vx * srR, ry = uy * crR + vy * srR, rz = uz * crR + vz * srR;
+        float tx = -ux * srR + vx * crR, ty = -uy * srR + vy * crR, tz = -uz * srR + vz * crR;
+
+        buf.vertex(mat, cx - rx - tx, cy - ry - ty, cz - rz - tz).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx - tx, cy + ry - ty, cz + rz - tz).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx + tx, cy + ry + ty, cz + rz + tz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - rx + tx, cy - ry + ty, cz - rz + tz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static void emitBillboard(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                      Vector3f right, Vector3f up, float halfSize, float roll,
+                                      int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float c = Mth.cos(roll) * halfSize, s = Mth.sin(roll) * halfSize;
+        float rx = right.x * c + up.x * s, ry = right.y * c + up.y * s, rz = right.z * c + up.z * s;
+        float ux = -right.x * s + up.x * c, uy = -right.y * s + up.y * c, uz = -right.z * s + up.z * c;
+        buf.vertex(mat, cx - rx - ux, cy - ry - uy, cz - rz - uz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx - ux, cy + ry - uy, cz + rz - uz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx + ux, cy + ry + uy, cz + rz + uz).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - rx + ux, cy - ry + uy, cz - rz + uz).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static void emitVerticalCrossBeam(BufferBuilder buf, Matrix4f mat, float cx, float yBot, float cz,
+                                              float height, float halfW, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float yTop = yBot + height;
+        int topA = Math.max(0, ca / 5);
+        // Orthogonal pair of textured beam planes (clean from every 360 deg camera angle)
+        buf.vertex(mat, cx - halfW, yBot, cz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + halfW, yBot, cz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + halfW, yTop, cz).uv(1, 0).color(cr, cg, cb, topA).endVertex();
+        buf.vertex(mat, cx - halfW, yTop, cz).uv(0, 0).color(cr, cg, cb, topA).endVertex();
+
+        buf.vertex(mat, cx, yBot, cz - halfW).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx, yBot, cz + halfW).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx, yTop, cz + halfW).uv(1, 0).color(cr, cg, cb, topA).endVertex();
+        buf.vertex(mat, cx, yTop, cz - halfW).uv(0, 0).color(cr, cg, cb, topA).endVertex();
+    }
+
+    private static void emitSegmentBeam(BufferBuilder buf, Matrix4f mat,
+                                        float x0, float y0, float z0,
+                                        float x1, float y1, float z1,
+                                        float halfW, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-4F) return;
+        float fx = dx / len, fy = dy / len, fz = dz / len;
+        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F, uy = 0.0F, uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
+        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
+        ux = (ux / uLen) * halfW; uy = (uy / uLen) * halfW; uz = (uz / uLen) * halfW;
+        float vx = (fy * uz - fz * uy), vy = (fz * ux - fx * uz), vz = (fx * uy - fy * ux);
+        int endA = Math.max(0, ca / 2);
+
+        buf.vertex(mat, x0 - ux, y0 - uy, z0 - uz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x0 + ux, y0 + uy, z0 + uz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1 + ux, y1 + uy, z1 + uz).uv(1, 0).color(cr, cg, cb, endA).endVertex();
+        buf.vertex(mat, x1 - ux, y1 - uy, z1 - uz).uv(0, 0).color(cr, cg, cb, endA).endVertex();
+
+        buf.vertex(mat, x0 - vx, y0 - vy, z0 - vz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x0 + vx, y0 + vy, z0 + vz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1 + vx, y1 + vy, z1 + vz).uv(1, 0).color(cr, cg, cb, endA).endVertex();
+        buf.vertex(mat, x1 - vx, y1 - vy, z1 - vz).uv(0, 0).color(cr, cg, cb, endA).endVertex();
+    }
+
+    private static void emitBeamWall(BufferBuilder buf, Matrix4f mat,
+                                     float x0, float y0, float z0,
+                                     float x1, float y1, float z1,
+                                     float height, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        // Map U vertically so soft Gaussian falloff fades nicely into sky & ground
+        buf.vertex(mat, x0, y0, z0).uv(0.25F, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1, y1, z1).uv(0.25F, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1, y1 + height, z1).uv(0.95F, 1).color(cr, cg, cb, 0).endVertex();
+        buf.vertex(mat, x0, y0 + height, z0).uv(0.95F, 0).color(cr, cg, cb, 0).endVertex();
+    }
+
+    private static void emitTexturedArc(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                        float aimYaw, float radius, float width, float arcDeg,
+                                        float tiltRad, float yOff, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        int segs = 20;
+        float arc = (float) Math.toRadians(arcDeg);
+        float start = aimYaw - arc * 0.5F;
         for (int i = 0; i < segs; i++) {
-            double a0 = i * Math.PI * 2.0 / segs;
-            double a1 = (i + 1) * Math.PI * 2.0 / segs;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            buf.vertex(mat, cx + c0 * inner, y, cz + s0 * inner).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx + c0 * outer, y, cz + s0 * outer).color(r, g, b, outerA).endVertex();
-            buf.vertex(mat, cx + c1 * outer, y, cz + s1 * outer).color(r, g, b, outerA).endVertex();
-            buf.vertex(mat, cx + c1 * inner, y, cz + s1 * inner).color(r, g, b, a).endVertex();
+            float u0 = (float) i / segs, u1 = (float) (i + 1) / segs;
+            float a0 = start + u0 * arc, a1 = start + u1 * arc;
+            float rIn = radius - width, rOut = radius;
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            float y0 = cy + yOff + (u0 - 0.5F) * tiltRad * radius;
+            float y1 = cy + yOff + (u1 - 0.5F) * tiltRad * radius;
+            buf.vertex(mat, cx + c0 * rIn, y0, cz + s0 * rIn).uv(u0, 0).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c0 * rOut, y0, cz + s0 * rOut).uv(u0, 1).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c1 * rOut, y1, cz + s1 * rOut).uv(u1, 1).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c1 * rIn, y1, cz + s1 * rIn).uv(u1, 0).color(cr, cg, cb, ca).endVertex();
         }
     }
 
-    private static void emitVerticalCylinderWall(BufferBuilder buf, Matrix4f mat, float cx, float yBot, float cz,
-                                                 float radius, float height, int segs,
-                                                 int r, int g, int b, int aBot, int aTop) {
+    private static void emitDiamondSpear(BufferBuilder buf, Matrix4f mat,
+                                         float cx, float cy, float cz,
+                                         float dx, float dy, float dz,
+                                         float length, float halfW,
+                                         int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-4F) return;
+        float fx = dx / len, fy = dy / len, fz = dz / len;
+        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F, uy = 0.0F, uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
+        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
+        ux = (ux / uLen) * halfW; uy = (uy / uLen) * halfW; uz = (uz / uLen) * halfW;
+        float vx = (fy * uz - fz * uy), vy = (fz * ux - fx * uz), vz = (fx * uy - fy * ux);
+
+        float tipX = cx + fx * (length * 0.65F), tipY = cy + fy * (length * 0.65F), tipZ = cz + fz * (length * 0.65F);
+        float tailX = cx - fx * (length * 0.35F), tailY = cy - fy * (length * 0.35F), tailZ = cz - fz * (length * 0.35F);
+
+        // Sleek 4-faceted diamond blade spearhead (tip -> 4 mid shoulders -> tail)
+        float[][] ring = {
+            {cx + ux, cy + uy, cz + uz},
+            {cx + vx, cy + vy, cz + vz},
+            {cx - ux, cy - uy, cz - uz},
+            {cx - vx, cy - vy, cz - vz},
+        };
+        int tailA = Math.max(0, ca / 4);
+        for (int i = 0; i < 4; i++) {
+            float[] a = ring[i];
+            float[] b = ring[(i + 1) & 3];
+            buf.vertex(mat, tipX, tipY, tipZ).color(WHITE_R, WHITE_G, WHITE_B, ca).endVertex();
+            buf.vertex(mat, a[0], a[1], a[2]).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, b[0], b[1], b[2]).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, tailX, tailY, tailZ).color(cr, cg, cb, tailA).endVertex();
+        }
+    }
+
+    private static void emitDiamondShard(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                         float size, float spin, int r, int g, int b, int a) {
+        if (a <= 1) return;
+        float c = Mth.cos(spin) * size, s = Mth.sin(spin) * size;
+        float h = size * 1.45F;
+        buf.vertex(mat, cx - c, cy, cz - s).color(r, g, b, a).endVertex();
+        buf.vertex(mat, cx, cy + h, cz).color(WHITE_R, WHITE_G, WHITE_B, a).endVertex();
+        buf.vertex(mat, cx + c, cy, cz + s).color(r, g, b, a).endVertex();
+        buf.vertex(mat, cx, cy - h, cz).color(r, g, b, Math.max(0, a / 2)).endVertex();
+    }
+
+    private static void emitFloorStrip(BufferBuilder buf, Matrix4f mat, float ox, float y, float oz,
+                                       float yaw, float halfLen, float halfWidth,
+                                       int r, int g, int b, int a) {
+        if (a <= 1) return;
+        float cx = Mth.cos(yaw), sz = Mth.sin(yaw);
+        float px = -sz * halfWidth, pz = cx * halfWidth;
+        float x0 = ox - cx * halfLen, z0 = oz - sz * halfLen;
+        float x1 = ox + cx * halfLen, z1 = oz + sz * halfLen;
+        buf.vertex(mat, x0 - px, y, z0 - pz).color(r, g, b, a).endVertex();
+        buf.vertex(mat, x0 + px, y, z0 + pz).color(r, g, b, a).endVertex();
+        buf.vertex(mat, x1 + px, y, z1 + pz).color(r, g, b, a).endVertex();
+        buf.vertex(mat, x1 - px, y, z1 - pz).color(r, g, b, a).endVertex();
+    }
+
+    private static void emitVerticalCurtain(BufferBuilder buf, Matrix4f mat, float cx, float yBot, float cz,
+                                            float radius, float height, int segs,
+                                            int r, int g, int b, int aBot) {
+        if (aBot <= 1) return;
         float yTop = yBot + height;
         for (int i = 0; i < segs; i++) {
             double a0 = i * Math.PI * 2.0 / segs;
@@ -643,169 +1190,8 @@ public final class DawnSeraphVfxRenderer {
             float c1 = (float) Math.cos(a1) * radius, s1 = (float) Math.sin(a1) * radius;
             buf.vertex(mat, cx + c0, yBot, cz + s0).color(r, g, b, aBot).endVertex();
             buf.vertex(mat, cx + c1, yBot, cz + s1).color(r, g, b, aBot).endVertex();
-            buf.vertex(mat, cx + c1, yTop, cz + s1).color(r, g, b, aTop).endVertex();
-            buf.vertex(mat, cx + c0, yTop, cz + s0).color(r, g, b, aTop).endVertex();
-        }
-    }
-
-    private static void emitVerticalPrism(BufferBuilder buf, Matrix4f mat, float cx, float yBot, float cz,
-                                          float height, float rBot, float rTop, int sides,
-                                          int r, int g, int b, int a) {
-        float yTop = yBot + height;
-        int aTop = Math.max(0, a / 3);
-        for (int i = 0; i < sides; i++) {
-            double a0 = i * Math.PI * 2.0 / sides;
-            double a1 = (i + 1) * Math.PI * 2.0 / sides;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            buf.vertex(mat, cx + c0 * rBot, yBot, cz + s0 * rBot).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx + c1 * rBot, yBot, cz + s1 * rBot).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx + c1 * rTop, yTop, cz + s1 * rTop).color(r, g, b, aTop).endVertex();
-            buf.vertex(mat, cx + c0 * rTop, yTop, cz + s0 * rTop).color(r, g, b, aTop).endVertex();
-        }
-    }
-
-    private static void emitOrientedPrism(BufferBuilder buf, Matrix4f mat,
-                                          float x0, float y0, float z0,
-                                          float x1, float y1, float z1,
-                                          float rStart, float rEnd, int sides,
-                                          int r, int g, int b, int aStart, int aEnd) {
-        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1e-4F) return;
-        float fx = dx / len, fy = dy / len, fz = dz / len;
-
-        // Orthonormal basis (u, v) perpendicular to forward vector f
-        float ux, uy, uz;
-        if (Math.abs(fy) < 0.92F) {
-            ux = -fz; uy = 0.0F; uz = fx;
-        } else {
-            ux = 1.0F; uy = 0.0F; uz = 0.0F;
-        }
-        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
-        ux /= uLen; uy /= uLen; uz /= uLen;
-        float vx = fy * uz - fz * uy;
-        float vy = fz * ux - fx * uz;
-        float vz = fx * uy - fy * ux;
-
-        for (int i = 0; i < sides; i++) {
-            double a0 = i * Math.PI * 2.0 / sides;
-            double a1 = (i + 1) * Math.PI * 2.0 / sides;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-
-            float nx0 = ux * c0 + vx * s0, ny0 = uy * c0 + vy * s0, nz0 = uz * c0 + vz * s0;
-            float nx1 = ux * c1 + vx * s1, ny1 = uy * c1 + vy * s1, nz1 = uz * c1 + vz * s1;
-
-            buf.vertex(mat, x0 + nx0 * rStart, y0 + ny0 * rStart, z0 + nz0 * rStart).color(r, g, b, aStart).endVertex();
-            buf.vertex(mat, x0 + nx1 * rStart, y0 + ny1 * rStart, z0 + nz1 * rStart).color(r, g, b, aStart).endVertex();
-            buf.vertex(mat, x1 + nx1 * rEnd, y1 + ny1 * rEnd, z1 + nz1 * rEnd).color(r, g, b, aEnd).endVertex();
-            buf.vertex(mat, x1 + nx0 * rEnd, y1 + ny0 * rEnd, z1 + nz0 * rEnd).color(r, g, b, aEnd).endVertex();
-        }
-    }
-
-    private static void emitOrientedRing(BufferBuilder buf, Matrix4f mat, float dx, float dy, float dz,
-                                         float rIn, float rOut, float offsetAlong, int segs,
-                                         int r, int g, int b, int a) {
-        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
-        if (len < 1e-4F) return;
-        float fx = dx / len, fy = dy / len, fz = dz / len;
-        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F;
-        float uy = 0.0F;
-        float uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
-        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
-        ux /= uLen; uy /= uLen; uz /= uLen;
-        float vx = fy * uz - fz * uy;
-        float vy = fz * ux - fx * uz;
-        float vz = fx * uy - fy * ux;
-
-        float ox = fx * offsetAlong, oy = fy * offsetAlong, oz = fz * offsetAlong;
-        for (int i = 0; i < segs; i++) {
-            double a0 = i * Math.PI * 2.0 / segs;
-            double a1 = (i + 1) * Math.PI * 2.0 / segs;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float nx0 = ux * c0 + vx * s0, ny0 = uy * c0 + vy * s0, nz0 = uz * c0 + vz * s0;
-            float nx1 = ux * c1 + vx * s1, ny1 = uy * c1 + vy * s1, nz1 = uz * c1 + vz * s1;
-            buf.vertex(mat, ox + nx0 * rIn, oy + ny0 * rIn, oz + nz0 * rIn).color(r, g, b, a).endVertex();
-            buf.vertex(mat, ox + nx0 * rOut, oy + ny0 * rOut, oz + nz0 * rOut).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, ox + nx1 * rOut, oy + ny1 * rOut, oz + nz1 * rOut).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, ox + nx1 * rIn, oy + ny1 * rIn, oz + nz1 * rIn).color(r, g, b, a).endVertex();
-        }
-    }
-
-    private static void emitDiamondShard(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
-                                         float size, float spin, int r, int g, int b, int a) {
-        float c = Mth.cos(spin) * size, s = Mth.sin(spin) * size;
-        float h = size * 1.4F;
-        buf.vertex(mat, cx - c, cy, cz - s).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx, cy + h, cz).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx + c, cy, cz + s).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx, cy - h, cz).color(r, g, b, Math.max(0, a / 2)).endVertex();
-    }
-
-    private static void emitFloorStrip(BufferBuilder buf, Matrix4f mat, float cx, float sz,
-                                       float px, float pz, float halfLen, float halfWidth, float y,
-                                       int r, int g, int b, int a) {
-        float x0 = -cx * halfLen, z0 = -sz * halfLen;
-        float x1 = cx * halfLen, z1 = sz * halfLen;
-        buf.vertex(mat, x0 - px * halfWidth, y, z0 - pz * halfWidth).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x0 + px * halfWidth, y, z0 + pz * halfWidth).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x1 + px * halfWidth, y, z1 + pz * halfWidth).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x1 - px * halfWidth, y, z1 - pz * halfWidth).color(r, g, b, a).endVertex();
-    }
-
-    private static void emitVerticalRibbon(BufferBuilder buf, Matrix4f mat, float cx, float sz,
-                                           float halfLen, float yBot, float height,
-                                           int r, int g, int b, int a) {
-        float x0 = -cx * halfLen, z0 = -sz * halfLen;
-        float x1 = cx * halfLen, z1 = sz * halfLen;
-        buf.vertex(mat, x0, yBot, z0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x1, yBot, z1).color(r, g, b, a).endVertex();
-        buf.vertex(mat, x1, yBot + height, z1).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, x0, yBot + height, z0).color(r, g, b, 0).endVertex();
-    }
-
-    private static void emitStarSpokes(BufferBuilder buf, Matrix4f mat, float radius, float y, float spin,
-                                       int points, float halfW, int r, int g, int b, int a) {
-        for (int i = 0; i < points; i++) {
-            float a0 = spin + (float) (i * Math.PI * 2.0 / points);
-            float a1 = spin + (float) ((i + 2) * Math.PI * 2.0 / points);
-            float x0 = Mth.cos(a0) * radius, z0 = Mth.sin(a0) * radius;
-            float x1 = Mth.cos(a1) * radius, z1 = Mth.sin(a1) * radius;
-            float dx = x1 - x0, dz = z1 - z0;
-            float len = Mth.sqrt(dx * dx + dz * dz);
-            if (len < 1e-4F) continue;
-            float px = (-dz / len) * halfW;
-            float pz = (dx / len) * halfW;
-            buf.vertex(mat, x0 - px, y, z0 - pz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, x0 + px, y, z0 + pz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, x1 + px, y, z1 + pz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, x1 - px, y, z1 - pz).color(r, g, b, a).endVertex();
-        }
-    }
-
-    private static void emitTiltedRing(BufferBuilder buf, Matrix4f mat, float radius, float width,
-                                       float tiltRad, float spin, int segs, int r, int g, int b, int a) {
-        float cosT = Mth.cos(tiltRad), sinT = Mth.sin(tiltRad);
-        float cosS = Mth.cos(spin), sinS = Mth.sin(spin);
-        float rIn = radius - width * 0.5F;
-        float rOut = radius + width * 0.5F;
-        for (int i = 0; i < segs; i++) {
-            double a0 = i * Math.PI * 2.0 / segs;
-            double a1 = (i + 1) * Math.PI * 2.0 / segs;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-
-            float lx0i = c0 * rIn, ly0i = s0 * rIn * sinT, lz0i = s0 * rIn * cosT;
-            float lx0o = c0 * rOut, ly0o = s0 * rOut * sinT, lz0o = s0 * rOut * cosT;
-            float lx1o = c1 * rOut, ly1o = s1 * rOut * sinT, lz1o = s1 * rOut * cosT;
-            float lx1i = c1 * rIn, ly1i = s1 * rIn * sinT, lz1i = s1 * rIn * cosT;
-
-            buf.vertex(mat, lx0i * cosS - lz0i * sinS, ly0i, lx0i * sinS + lz0i * cosS).color(r, g, b, a).endVertex();
-            buf.vertex(mat, lx0o * cosS - lz0o * sinS, ly0o, lx0o * sinS + lz0o * cosS).color(r, g, b, Math.max(0, a / 2)).endVertex();
-            buf.vertex(mat, lx1o * cosS - lz1o * sinS, ly1o, lx1o * sinS + lz1o * cosS).color(r, g, b, Math.max(0, a / 2)).endVertex();
-            buf.vertex(mat, lx1i * cosS - lz1i * sinS, ly1i, lx1i * sinS + lz1i * cosS).color(r, g, b, a).endVertex();
+            buf.vertex(mat, cx + c1, yTop, cz + s1).color(r, g, b, 0).endVertex();
+            buf.vertex(mat, cx + c0, yTop, cz + s0).color(r, g, b, 0).endVertex();
         }
     }
 }

@@ -56,8 +56,8 @@ def add_sculpted_petal(
     thick: float = 0.72,
     mat_body: str = "marble_veined",
     mat_gold: str = "gold_filigree",
-    rows: int = 12,
-    cols: int = 7,
+    rows: int = 5,
+    cols: int = 4,
 ):
     """Sculpts one S-curved concave veined-marble lotus calyx petal with raised gold spine & filigree."""
     rad = math.radians(angle_deg)

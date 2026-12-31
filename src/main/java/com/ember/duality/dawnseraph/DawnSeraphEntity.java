@@ -97,11 +97,14 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             BossEvent.BossBarColor.YELLOW,
             BossEvent.BossBarOverlay.NOTCHED_12);
 
-    private int attackCooldown = 35;
+    private int attackCooldown = 20;
     private int pylonCooldown = 260;
     private int staggerTicks = 0;
 
     // Phase 1 telegraphs
+    private int sweepTelegraph = 0;
+    private Vec3 sweepForward = new Vec3(0, 0, 1);
+
     private int thrustTelegraph = 0;
     private Vec3 thrustOrigin = Vec3.ZERO;
     private Vec3 thrustDir = new Vec3(0, 0, 1);
@@ -109,10 +112,18 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     private int barrageTelegraph = 0;
     private Vec3 barrageOrigin = Vec3.ZERO;
     private Vec3 barrageAim = new Vec3(0, 0, 1);
+    private final Set<UUID> barrageHit = new HashSet<>();
 
     // Phase 2 telegraphs
     private int rainTelegraph = 0;
+    private int rainCascadeTicks = 0;
+    private int rainCascadeStage = 0;
     private Vec3 rainCenter = Vec3.ZERO;
+    private Vec3 rainFlankDir = new Vec3(1, 0, 0);
+    private Vec3 rainLeftCenter = Vec3.ZERO;
+    private Vec3 rainRightCenter = Vec3.ZERO;
+    private int rainLeftTelegraph = 0;
+    private int rainRightTelegraph = 0;
 
     private int pillarRingTicks = 0;
     private Vec3 pillarRingCenter = Vec3.ZERO;
@@ -202,9 +213,15 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     }
 
     private void cancelAllTelegraphs() {
+        sweepTelegraph = 0;
         thrustTelegraph = 0;
         barrageTelegraph = 0;
+        barrageHit.clear();
         rainTelegraph = 0;
+        rainCascadeTicks = 0;
+        rainCascadeStage = 0;
+        rainLeftTelegraph = 0;
+        rainRightTelegraph = 0;
         pillarRingTicks = 0;
         pillarRingHit.clear();
         crossTelegraph = 0;
@@ -227,7 +244,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             staggerTicks = 0;
             cancelAllTelegraphs();
             triggerAnim("main", "pillar_cast");
-            sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+            sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 0.85F, 1.0F);
             SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_PHASE_PUSH,
                     getX(), getY() + 1.5, getZ(), getX(), getY() + 1.5, getZ(), 9.5F);
             SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_DOME,
@@ -274,9 +291,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         // Direct aggressive pursuit (no standoff stalling!)
         double dist = this.distanceTo(target);
         this.getLookControl().setLookAt(target, 30.0F, 30.0F);
-        if (thrustTelegraph > 0) {
-            // Brief hover-coil before high-speed lance dash
-            this.setDeltaMovement(this.getDeltaMovement().scale(0.75));
+        // Hold hover/aim commitment during active telegraphs so player reads boss pose clearly
+        if (sweepTelegraph > 0 || thrustTelegraph > 0 || barrageTelegraph > 0
+                || crossTelegraph > 0 || judgmentTelegraph > 0) {
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.68));
         } else if (dist > 6.5) {
             Vec3 dir = target.position().add(0, 1.4, 0).subtract(this.position()).normalize();
             double speed = getPhase() == 3 ? 0.42 : 0.34;
@@ -301,14 +319,52 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     }
 
     private void tickPendingSkills(ServerLevel sl) {
+        if (sweepTelegraph > 0 && --sweepTelegraph == 0) {
+            resolveSolarisSweep(sl);
+        }
         if (thrustTelegraph > 0 && --thrustTelegraph == 0) {
             resolveGildedThrust(sl);
         }
-        if (barrageTelegraph > 0 && --barrageTelegraph == 0) {
-            resolveHaloBarrage(sl);
+        if (barrageTelegraph > 0) {
+            barrageTelegraph--;
+            if (barrageTelegraph == 10 || barrageTelegraph == 8 || barrageTelegraph == 6
+                    || barrageTelegraph == 4 || barrageTelegraph == 2) {
+                int spearIdx = (10 - barrageTelegraph) / 2;
+                resolveHaloBarrageSpear(sl, spearIdx);
+            }
+            if (barrageTelegraph == 0) {
+                barrageHit.clear();
+            }
+        }
+        if (rainCascadeTicks > 0) {
+            rainCascadeTicks++;
+            if (rainCascadeStage == 1 && rainCascadeTicks >= 6) {
+                rainCascadeStage = 2;
+                rainLeftTelegraph = 24;
+                sl.playSound(null, rainLeftCenter.x, rainLeftCenter.y, rainLeftCenter.z,
+                        ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.65F, 1.08F);
+                SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_ZENITH_RAIN,
+                        rainLeftCenter.x, rainLeftCenter.y, rainLeftCenter.z,
+                        rainLeftCenter.x, rainLeftCenter.y + 22.0, rainLeftCenter.z, 3.8F);
+            } else if (rainCascadeStage == 2 && rainCascadeTicks >= 12) {
+                rainCascadeStage = 0;
+                rainCascadeTicks = 0;
+                rainRightTelegraph = 24;
+                sl.playSound(null, rainRightCenter.x, rainRightCenter.y, rainRightCenter.z,
+                        ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.65F, 1.18F);
+                SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_ZENITH_RAIN,
+                        rainRightCenter.x, rainRightCenter.y, rainRightCenter.z,
+                        rainRightCenter.x, rainRightCenter.y + 22.0, rainRightCenter.z, 3.8F);
+            }
         }
         if (rainTelegraph > 0 && --rainTelegraph == 0) {
-            resolveZenithRain(sl);
+            resolveZenithRainAt(sl, rainCenter, 4.2, 19.0F);
+        }
+        if (rainLeftTelegraph > 0 && --rainLeftTelegraph == 0) {
+            resolveZenithRainAt(sl, rainLeftCenter, 3.8, 16.0F);
+        }
+        if (rainRightTelegraph > 0 && --rainRightTelegraph == 0) {
+            resolveZenithRainAt(sl, rainRightCenter, 3.8, 16.0F);
         }
         if (pillarRingTicks > 0) {
             tickSanctuaryPillarRing(sl);
@@ -350,9 +406,16 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     // ---- Phase 1 Skills ----
 
+    private int nextAttackCooldown() {
+        int p = getPhase();
+        if (p >= 3) return 20 + this.random.nextInt(7);
+        if (p == 2) return 24 + this.random.nextInt(7);
+        return 28 + this.random.nextInt(9);
+    }
+
     private void startSolarisSweep(ServerLevel sl, LivingEntity target) {
         triggerAnim("main", "sweep");
-        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.15F, 0.85F);
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.70F, 1.25F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_SWEEP,
                 getX(), getY() + 1.5, getZ(),
                 target.getX(), target.getY() + 1.2, target.getZ(), 6.2F);
@@ -364,15 +427,20 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         } else {
             forward = Vec3.directionFromRotation(0.0F, this.getYRot());
         }
+        sweepForward = forward;
+        sweepTelegraph = 8;
+        attackCooldown = nextAttackCooldown();
+    }
+
+    private void resolveSolarisSweep(ServerLevel sl) {
         for (Player p : sl.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(6.4, 3.0, 6.4),
-                cand -> !cand.isSpectator())) {
+                cand -> !cand.isSpectator() && !cand.isCreative())) {
             Vec3 toP = p.position().subtract(this.position()).multiply(1, 0, 1);
             double horizDist = toP.length();
-            if (horizDist <= 6.2 && (horizDist <= 2.4 || toP.normalize().dot(forward) >= -0.18)) {
+            if (horizDist <= 6.2 && (horizDist <= 2.4 || toP.normalize().dot(sweepForward) >= -0.18)) {
                 DualityDamageTypes.through(p, p.damageSources().mobAttack(this), 20.0F);
             }
         }
-        attackCooldown = getPhase() == 3 ? 32 : 42;
     }
 
     private void startGildedLanceThrust(ServerLevel sl, LivingEntity target) {
@@ -382,11 +450,11 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         thrustDir = toTarget.lengthSqr() > 1e-4 ? toTarget.normalize() : this.getLookAngle().normalize();
         thrustTelegraph = 10;
         Vec3 beamEnd = thrustOrigin.add(thrustDir.scale(13.0));
-        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.25F, 1.12F);
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.72F, 1.12F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_THRUST,
                 thrustOrigin.x, thrustOrigin.y, thrustOrigin.z,
                 beamEnd.x, beamEnd.y, beamEnd.z, 1.0F);
-        attackCooldown = getPhase() == 3 ? 34 : 46;
+        attackCooldown = nextAttackCooldown();
     }
 
     private void resolveGildedThrust(ServerLevel sl) {
@@ -406,43 +474,41 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         barrageOrigin = new Vec3(getX(), getY() + 2.6, getZ());
         Vec3 flat = target.position().add(0, 1.0, 0).subtract(barrageOrigin);
         barrageAim = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().normalize();
-        barrageTelegraph = 20;
+        barrageHit.clear();
+        barrageTelegraph = 24;
         Vec3 end = barrageOrigin.add(barrageAim.scale(22.0));
-        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_BARRAGE.get(), SoundSource.HOSTILE, 1.25F, 1.08F);
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_BARRAGE.get(), SoundSource.HOSTILE, 0.75F, 1.04F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_SKY_MANDALA,
-                getX(), getY() + 4.4, getZ(), getX(), getY() + 4.4, getZ(), 5.5F);
+                getX(), getY() + 4.8, getZ(), getX(), getY() + 4.8, getZ(), 5.5F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_HALO_BARRAGE,
                 barrageOrigin.x, barrageOrigin.y, barrageOrigin.z,
                 end.x, end.y, end.z, 5.0F);
-        attackCooldown = getPhase() == 3 ? 42 : 56;
+        attackCooldown = nextAttackCooldown();
     }
 
-    private void resolveHaloBarrage(ServerLevel sl) {
-        // Homing-free fan of 5 radiant lance volleys (-32, -16, 0, +16, +32 degrees)
+    private void resolveHaloBarrageSpear(ServerLevel sl, int idx) {
+        // Staggered fan of 5 radiant light spears (-32, -16, 0, +16, +32 degrees)
+        double[] spreadDeg = {-32.0, -16.0, 0.0, 16.0, 32.0};
+        if (idx < 0 || idx >= spreadDeg.length) return;
+
         double baseYaw = Math.atan2(barrageAim.z, barrageAim.x);
         double pitchY = barrageAim.y;
         double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
-        double[] spreadDeg = {-32.0, -16.0, 0.0, 16.0, 32.0};
+        double yaw = baseYaw + Math.toRadians(spreadDeg[idx]);
+        Vec3 rayDir = new Vec3(Math.cos(yaw) * horizScale, pitchY, Math.sin(yaw) * horizScale).normalize();
+        Vec3 rayEnd = barrageOrigin.add(rayDir.scale(22.0));
 
-        AABB search = new AABB(barrageOrigin, barrageOrigin).inflate(24.0, 12.0, 24.0);
-        List<Player> candidates = sl.getEntitiesOfClass(Player.class, search, cand -> !cand.isSpectator());
-        Set<UUID> hit = new HashSet<>();
-
-        for (double deg : spreadDeg) {
-            double yaw = baseYaw + Math.toRadians(deg);
-            Vec3 rayDir = new Vec3(Math.cos(yaw) * horizScale, pitchY, Math.sin(yaw) * horizScale).normalize();
-            Vec3 rayEnd = barrageOrigin.add(rayDir.scale(22.0));
-            for (Player p : candidates) {
-                if (hit.contains(p.getUUID())) continue;
-                Vec3 center = p.position().add(0, p.getBbHeight() * 0.5, 0);
-                if (distanceToSegmentSq(center, barrageOrigin, rayEnd) <= 1.25 * 1.25 && this.hasLineOfSight(p)) {
-                    hit.add(p.getUUID());
-                    DualityDamageTypes.through(p, p.damageSources().indirectMagic(this, this), 15.0F);
-                }
+        AABB search = new AABB(barrageOrigin, rayEnd).inflate(2.2);
+        for (Player p : sl.getEntitiesOfClass(Player.class, search, cand -> !cand.isSpectator())) {
+            if (barrageHit.contains(p.getUUID())) continue;
+            Vec3 center = p.position().add(0, p.getBbHeight() * 0.5, 0);
+            if (distanceToSegmentSq(center, barrageOrigin, rayEnd) <= 1.25 * 1.25 && this.hasLineOfSight(p)) {
+                barrageHit.add(p.getUUID());
+                DualityDamageTypes.through(p, p.damageSources().indirectMagic(this, this), 15.0F);
             }
         }
         sl.playSound(null, barrageOrigin.x, barrageOrigin.y, barrageOrigin.z,
-                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.05F, 1.35F);
+                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.65F, 1.05F + idx * 0.08F);
     }
 
     // ---- Phase 2 Skills ----
@@ -450,26 +516,35 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     private void startZenithLanceRain(ServerLevel sl, LivingEntity target) {
         rainCenter = target.position();
         rainTelegraph = 24;
+        Vec3 toBoss = this.position().subtract(rainCenter).multiply(1, 0, 1);
+        Vec3 perp = toBoss.lengthSqr() > 1e-4 ? new Vec3(-toBoss.z, 0, toBoss.x).normalize() : new Vec3(1, 0, 0);
+        rainFlankDir = perp;
+        rainLeftCenter = rainCenter.add(rainFlankDir.scale(3.8));
+        rainRightCenter = rainCenter.add(rainFlankDir.scale(-3.8));
+        if (getPhase() >= 2) {
+            rainCascadeTicks = 1;
+            rainCascadeStage = 1;
+        }
         sl.playSound(null, rainCenter.x, rainCenter.y, rainCenter.z,
-                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.3F, 0.72F);
+                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.68F, 0.95F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_ZENITH_RAIN,
                 rainCenter.x, rainCenter.y, rainCenter.z,
                 rainCenter.x, rainCenter.y + 22.0, rainCenter.z, 4.2F);
-        attackCooldown = getPhase() == 3 ? 42 : 50;
+        attackCooldown = nextAttackCooldown();
     }
 
-    private void resolveZenithRain(ServerLevel sl) {
-        AABB box = new AABB(rainCenter, rainCenter).inflate(4.4, 5.0, 4.4);
+    private void resolveZenithRainAt(ServerLevel sl, Vec3 center, double radius, float dmg) {
+        AABB box = new AABB(center, center).inflate(radius + 0.2, 5.0, radius + 0.2);
         for (Player p : sl.getEntitiesOfClass(Player.class, box, cand -> !cand.isSpectator())) {
-            double d = Math.hypot(p.getX() - rainCenter.x, p.getZ() - rainCenter.z);
-            if (d <= 4.2) {
-                DualityDamageTypes.through(p, p.damageSources().indirectMagic(this, this), 19.0F);
+            double d = Math.hypot(p.getX() - center.x, p.getZ() - center.z);
+            if (d <= radius) {
+                DualityDamageTypes.through(p, p.damageSources().indirectMagic(this, this), dmg);
             }
         }
-        sl.playSound(null, rainCenter.x, rainCenter.y, rainCenter.z,
-                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.1F, 1.25F);
-        sl.sendParticles(ParticleTypes.END_ROD, rainCenter.x, rainCenter.y + 1.0, rainCenter.z,
-                14, 1.6, 2.2, 1.6, 0.1);
+        sl.playSound(null, center.x, center.y, center.z,
+                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.70F, 1.32F);
+        sl.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1.0, center.z,
+                10, 1.4, 2.0, 1.4, 0.08);
     }
 
     private void startSanctuaryPillarRing(ServerLevel sl, LivingEntity target) {
@@ -479,14 +554,14 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         pillarRingTicks = PILLAR_RING_DURATION;
         pillarRingHit.clear();
         sl.playSound(null, pillarRingCenter.x, pillarRingCenter.y, pillarRingCenter.z,
-                ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 1.2F, 1.15F);
+                ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 0.78F, 1.15F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_PILLAR_RING,
                 pillarRingCenter.x, pillarRingCenter.y, pillarRingCenter.z,
                 pillarRingCenter.x + Math.cos(pillarRingBaseAngle),
                 pillarRingCenter.y,
                 pillarRingCenter.z + Math.sin(pillarRingBaseAngle),
                 (float) PILLAR_RING_END_RADIUS);
-        attackCooldown = getPhase() == 3 ? 52 : 62;
+        attackCooldown = nextAttackCooldown();
     }
 
     private void tickSanctuaryPillarRing(ServerLevel sl) {
@@ -529,14 +604,14 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         crossYaw = aimYaw + Math.PI * 0.25; // X-shaped diagonals across the arena
         crossTelegraph = 18;
         sl.playSound(null, crossOrigin.x, crossOrigin.y, crossOrigin.z,
-                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.35F, 0.78F);
+                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.78F, 0.78F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_CROSS_LANCE,
                 crossOrigin.x, crossOrigin.y, crossOrigin.z,
                 crossOrigin.x + Math.cos(crossYaw) * CROSS_LANCE_LENGTH,
                 crossOrigin.y,
                 crossOrigin.z + Math.sin(crossYaw) * CROSS_LANCE_LENGTH,
                 (float) CROSS_LANCE_LENGTH);
-        attackCooldown = 54;
+        attackCooldown = nextAttackCooldown();
     }
 
     private void resolveTwinCrossLance(ServerLevel sl) {
@@ -557,7 +632,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
         }
         sl.playSound(null, crossOrigin.x, crossOrigin.y, crossOrigin.z,
-                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 1.4F, 1.28F);
+                ModSounds.SOLARIEL_LANCE.get(), SoundSource.HOSTILE, 0.80F, 1.28F);
         sl.sendParticles(ParticleTypes.END_ROD, crossOrigin.x, crossOrigin.y + 1.0, crossOrigin.z,
                 18, 4.0, 1.5, 4.0, 0.12);
     }
@@ -566,14 +641,14 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         triggerAnim("main", "judgment");
         judgmentCenter = new Vec3(getX(), Math.max(target.getY(), getY() - 2.5), getZ());
         judgmentTelegraph = 36;
-        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_JUDGMENT.get(), SoundSource.HOSTILE, 1.6F, 0.9F);
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_JUDGMENT.get(), SoundSource.HOSTILE, 0.90F, 0.9F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_SKY_MANDALA,
                 judgmentCenter.x, judgmentCenter.y + 10.5, judgmentCenter.z,
                 judgmentCenter.x, judgmentCenter.y + 10.5, judgmentCenter.z, 8.5F);
         SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_DAWN_JUDGMENT,
                 judgmentCenter.x, judgmentCenter.y, judgmentCenter.z,
                 judgmentCenter.x, judgmentCenter.y, judgmentCenter.z, 18.0F);
-        attackCooldown = 92;
+        attackCooldown = 56;
     }
 
     private void resolveDawnJudgment(ServerLevel sl) {
@@ -653,7 +728,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 staggerTicks = SHATTER_STAGGER_TICKS;
                 cancelAllTelegraphs();
                 sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_AEGIS_SHATTER.get(),
-                        SoundSource.HOSTILE, 1.5F, 1.0F);
+                        SoundSource.HOSTILE, 0.85F, 1.0F);
                 SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_SHATTER,
                         getX(), getY() + 2.0, getZ(), getX(), getY() + 2.0, getZ(), 5.0F);
             }

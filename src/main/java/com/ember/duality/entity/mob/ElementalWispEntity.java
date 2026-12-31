@@ -77,10 +77,13 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private static final ResourceLocation NOVA_ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_nova");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int castCooldown = 40;
+    private int castCooldown = 12;
+    private int boltTelegraphTicks = 0;
     private int secondBoltDelay = 0;
-    private int novaCooldown = 60;
+    private int novaCooldown = 24;
     private int novaTelegraphTicks = 0;
+    private int strafeDir = 1;
+    private int strafeFlipTimer = 40;
 
     public ElementalWispEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -170,8 +173,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                p -> this.level().isNight() || this.getVariant() == VARIANT_FIRE));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Nullable
@@ -196,6 +198,13 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         }
 
         LivingEntity target = this.getTarget();
+        if (target == null && this.level() instanceof ServerLevel sl) {
+            Player nearest = sl.getNearestPlayer(this, 20.0);
+            if (nearest != null && nearest.isAlive() && !nearest.isCreative() && !nearest.isSpectator()) {
+                this.setTarget(nearest);
+                target = nearest;
+            }
+        }
         int argb = colorForVariant(getVariant());
 
         // Active Harmonic Nova telegraph -> detonation
@@ -211,25 +220,59 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             return;
         }
 
+        // Active Resonance Bolt windup telegraph (6t) -> fire
+        if (boltTelegraphTicks > 0) {
+            boltTelegraphTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.78));
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 35.0F, 35.0F);
+                if (boltTelegraphTicks == 0 && this.distanceToSqr(target) < 289.0 && this.hasLineOfSight(target)) {
+                    fireResonanceBolt(target, argb, 1.0F);
+                    if (this.distanceToSqr(target) < 225.0 || this.random.nextFloat() < 0.70F) {
+                        secondBoltDelay = 6;
+                    }
+                }
+            }
+            return;
+        }
+
         // Staggered 2nd Resonance Orb follow-up
         if (secondBoltDelay > 0) {
             secondBoltDelay--;
             if (secondBoltDelay == 0 && target != null && target.isAlive()
-                    && this.distanceToSqr(target) < 256.0 && this.hasLineOfSight(target)) {
+                    && this.distanceToSqr(target) < 289.0 && this.hasLineOfSight(target)) {
                 fireResonanceBolt(target, argb, 0.65F);
             }
         }
 
-        if (target != null && target.isAlive() && this.distanceToSqr(target) < 256.0) {
+        if (target != null && target.isAlive() && this.distanceToSqr(target) < 400.0) {
             double distSq = this.distanceToSqr(target);
-            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            double dist = Math.sqrt(distSq);
+            this.getLookControl().setLookAt(target, 35.0F, 35.0F);
 
-            // Harmonic Nova when target gets close (< 3.5b)
-            if (distSq < 12.25 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
-                novaTelegraphTicks = 12;
-                novaCooldown = 110 + this.random.nextInt(30);
+            // Agile combat orbit/kite hovering 1.6..2.8b above target at 6.5..10.5b range
+            if (--strafeFlipTimer <= 0) {
+                strafeDir = -strafeDir;
+                strafeFlipTimer = 36 + this.random.nextInt(32);
+            }
+            double dx = this.getX() - target.getX();
+            double dz = this.getZ() - target.getZ();
+            double horiz = Math.max(0.05, Math.hypot(dx, dz));
+            double radX = dx / horiz, radZ = dz / horiz;
+            double desiredY = target.getY() + 2.1;
+            double dy = desiredY - this.getY();
+            double pushRadial = dist < 5.5 ? 0.14 : (dist > 11.5 ? -0.18 : 0.0);
+            double tx = (radX * pushRadial - radZ * 0.11 * strafeDir);
+            double tz = (radZ * pushRadial + radX * 0.11 * strafeDir);
+            double ty = Math.max(-0.10, Math.min(0.10, dy * 0.12));
+            this.setDeltaMovement(this.getDeltaMovement().lerp(new Vec3(tx, ty, tz), 0.25));
+
+            // Harmonic Nova when target gets close (< 4.0b)
+            if (distSq < 16.0 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
+                novaTelegraphTicks = 10;
+                novaCooldown = 65 + this.random.nextInt(16);
                 triggerAnim("main", "nova");
-                this.playSound(ModSounds.WISP_CAST.get(), 0.85F, 1.45F);
+                this.playSound(ModSounds.WISP_CAST.get(), 0.72F, 1.35F);
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                             this.getX(), this.getY() + 0.5, this.getZ(),
@@ -238,16 +281,17 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
                 return;
             }
 
-            // Resonance Orb Volley (1 -> 2 colored elemental arcs)
+            // Snappy Resonance Orb Volley (telegraphed 6t -> 1..2 colored elemental arcs)
             if (--castCooldown <= 0 && this.hasLineOfSight(target)) {
-                castCooldown = 55 + this.random.nextInt(25);
+                castCooldown = 30 + this.random.nextInt(13);
+                boltTelegraphTicks = 6;
                 triggerAnim("main", "cast");
-                fireResonanceBolt(target, argb, 1.0F);
-                if (distSq < 196.0 || this.random.nextFloat() < 0.65F) {
-                    secondBoltDelay = 8;
+                if (this.level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.END_ROD,
+                            this.getX(), this.getEyeY(), this.getZ(), 4, 0.25, 0.2, 0.25, 0.03);
                 }
             }
-        } else if (castCooldown > 20) {
+        } else if (castCooldown > 12) {
             castCooldown--;
         }
     }

@@ -1,10 +1,16 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 10:50 +07:00
-**Version:** **`4.0.0`** (v4.1.0 release delta; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
+**Last Updated:** 2026-12-31 11:24 +07:00
+**Version:** **`4.0.0`** (v4.2.0 / v4.3.0 release delta; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-4.0.0.jar` (**27,411,289 bytes**, rebuilt 2026-12-31 10:45 +07:00)
-**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v42_live_01..11.png`) **PASS** (`20.000 TPS` / `3.254 ms`, `0` mod errors).
+**Build:** `build/libs/duality-4.0.0.jar` (**26,011,821 bytes**, rebuilt 2026-12-31 11:18:40)
+**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v44_01..11.png`) **PASS** (**`108–114 FPS`** vs `51 FPS` baseline, **`20.000 TPS` / `2.959 ms` Overworld / `3.129 ms` overall**, `0` mod errors).
+
+## Active Systems (v4.2.0 / v4.3.0 Performance, Hostile AI, ARPG VFX & Quiet Angelic SFX)
+- **3× Optimized Geometry & Rendering (`121,772 → 41,634` tris, `0` issues):** `V4MeshQuads` packs all bone triangles into **1 `GeoCube` per bone** (`33,186 → 32` `PoseStack` push/pops/frame on `dawn_seraph`); `DawnSeraphRenderer` & `SolarPylonRenderer` skip opaque/base bones in `inGlowPass`; `aaa_mesh_lib.py` + `build_dawn_seraph_and_pylon.py` cut redundant `double_sided=True` and cap tessellation (`dawn_seraph 10,258t`, `solar_sentinel 7,900t`, `umbral_stalker 7,886t`, `equinox_staff_scythe 5,930t`, `astral_acolyte 4,120t`, `solar_pylon 3,316t`, `elemental_wisp 2,224t`).
+- **6 Supersampled `seraph_*.png` VFX Textures (`blur:true` `.mcmeta`) & Batched `0%→100%` Telegraphs:** `DawnSeraphVfxRenderer` (6 textures, ink backing, 64 tumbling feathers, bold 3D diamond spears) & `V4MobVfxRenderer` (5 textures, ink backing, Wisp Nova / Sentinel Joust / Acolyte Starfall progress fills, `MAX_ACTIVE=48`, `64b` cull, `try/finally` safety).
+- **Daytime+Nighttime Hostile AI & Snappy Cadence:** Fixed `ElementalWisp` daytime pacifism; `mustSee=false` across all 4 mobs w/ kite/orbit spacing, faster telegraphed cooldowns, and `DawnSeraph` hover-locked telegraphs + snappy P1/P2/P3/Judgment cadence (`0.65F–0.90F` sound volumes).
+- **10 Quiet Velvety Celestial/Mob SFX (`generate_seraph_angelic_sfx.py` + `sounds.json`):** Mono `44.1 kHz` Ogg Vorbis (`40 ms` pre-delay damped reverb, `-3.8 dB @ 3.6 kHz`, `LPF 8.2 kHz`, minimal air noise); decoded `ffmpeg` audit: **RMS `-19.18..-20.39 dBFS`, Peak `-10.75..-15.69 dBFS`, `<180 Hz 0.10%–1.53%`, power centroid `710–1,870 Hz`**; `sounds.json` `vol=0.75–0.85`.
 
 ## Active Systems (v4.1.0 Concept-Faithful High-Poly Models, Rigs & Boss/Mob Skill Overhaul)
 - **7 High-Poly `duality_v4` `poly_mesh` Models + `1024×1024` Atlases (`121,772` total tris, `0` cubes/rest rotations/UV errors):** `dawn_seraph` (`33,186t`, `32b`, `6` clips, `glow 5.5%`), `solar_sentinel` (`24,294t`, `24b`, `5` clips, `glow 6.2%`), `equinox_staff_scythe` (`21,854t`, `6b`, `5` clips, `glow 9.2%`), `umbral_stalker` (`15,654t`, `23b`, `4` clips, `glow 10.0%`), `astral_acolyte` (`15,456t`, `15b`, `3` clips, `glow 8.9%`), `elemental_wisp` (`5,680t`, `11b`, `3` clips, `7` biome atlases, `glow 14.0%`), `solar_pylon` (`5,648t`, `9b`, `1` clip, `glow 2.9%`). Generated via `tools/v4/aaa_mesh_lib.py` + 4 per-model builders.

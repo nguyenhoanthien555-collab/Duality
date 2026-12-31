@@ -9,8 +9,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,20 +21,39 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Thread-safe world-space 3D additive VFX renderer for all 4 v4.1.0 custom mobs
+ * AAA batched textured VFX renderer for all 4 Duality custom mobs
  * (Elemental Wisp, Umbral Stalker, Solar Sentinel, Astral Acolyte) covering all 12 packet kinds.
- * Uses gentle non-blinding alpha-weighted additive blending ({@code SRC_ALPHA, ONE}) and 64-block culling.
+ *
+ * <p>Reuses the supersampled {@code blur:true} sacred textures for razor-sharp, readable ARPG
+ * 0%&rarr;100% progress-filling telegraphs, obsidian/sapphire dark contrast backing, and zero lag.</p>
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class V4MobVfxRenderer {
 
     private static final int MAX_ACTIVE = 48;
     private static final double CULL_DIST_SQR = 64.0 * 64.0;
+
+    private static final ResourceLocation TEX_MANDALA =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_mandala.png");
+    private static final ResourceLocation TEX_HALO =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_halo_seal.png");
+    private static final ResourceLocation TEX_BEAM =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_beam.png");
+    private static final ResourceLocation TEX_SLASH =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_slash.png");
+    private static final ResourceLocation TEX_STARFLARE =
+            new ResourceLocation(Duality.MOD_ID, "textures/vfx/seraph_starflare.png");
+
+    private static final int INK_R = 20, INK_G = 16, INK_B = 38;
+    private static final int WHITE_R = 255, WHITE_G = 252, WHITE_B = 244;
+
     private static final List<Fx> ACTIVE = new CopyOnWriteArrayList<>();
 
     private record Fx(byte kind, double x, double y, double z,
@@ -63,17 +84,17 @@ public final class V4MobVfxRenderer {
     private static int lifeTicksFor(byte kind, double ty) {
         return switch (kind) {
             case V4MobVfxPacket.KIND_WISP_BOLT -> 11;
-            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? 12 : 14;
+            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? 10 : 14;
             case V4MobVfxPacket.KIND_STALKER_BLINK -> 14;
             case V4MobVfxPacket.KIND_STALKER_X_SLASH -> 10;
             case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> 11;
             case V4MobVfxPacket.KIND_SENTINEL_WARD -> 12;
             case V4MobVfxPacket.KIND_SENTINEL_SHATTER -> 18;
-            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> 18;
+            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> 14;
             case V4MobVfxPacket.KIND_SENTINEL_BASH -> 12;
             case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> 18;
-            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> 28; // 18t telegraph + 10t sky-pillar impact
-            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> 18;
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> 26;
+            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> 16;
             default -> 12;
         };
     }
@@ -89,64 +110,80 @@ public final class V4MobVfxRenderer {
 
         long now = mc.level.getGameTime();
         float partial = event.getPartialTick();
-        Vec3 cam = event.getCamera().getPosition();
+        Camera camera = event.getCamera();
+        Vec3 cam = camera.getPosition();
         PoseStack pose = event.getPoseStack();
+        Vector3f camRight = new Vector3f(1, 0, 0).rotate(camera.rotation());
+        Vector3f camUp = new Vector3f(0, 1, 0).rotate(camera.rotation());
+
+        List<Fx> visible = new ArrayList<>(ACTIVE.size());
+        for (Fx fx : ACTIVE) {
+            float age = (now - fx.startTick) + partial;
+            if (age < 0.0F || age >= fx.lifeTicks) {
+                ACTIVE.remove(fx);
+                continue;
+            }
+            double dx = fx.x - cam.x, dy = fx.y - cam.y, dz = fx.z - cam.z;
+            if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQR) continue;
+            visible.add(fx);
+        }
+        if (visible.isEmpty()) return;
+
+        pose.pushPose();
+        Tesselator tess = Tesselator.getInstance();
+        BufferBuilder buf = tess.getBuilder();
 
         RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         try {
-            for (Fx fx : ACTIVE) {
-                float age = (now - fx.startTick) + partial;
-                if (age >= fx.lifeTicks || age < -2.0F) {
-                    ACTIVE.remove(fx);
-                    continue;
-                }
-                double dxCam = fx.x - cam.x;
-                double dyCam = fx.y - cam.y;
-                double dzCam = fx.z - cam.z;
-                if (dxCam * dxCam + dyCam * dyCam + dzCam * dzCam > CULL_DIST_SQR) {
-                    continue;
-                }
+            Matrix4f mat = pose.last().pose();
 
-                float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
-                int r = (fx.argb >> 16) & 0xFF;
-                int g = (fx.argb >> 8) & 0xFF;
-                int b = fx.argb & 0xFF;
+            // PASS 1: Dark-ink backing for unmistakable daylight legibility
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            flushTex(tess, buf, TEX_HALO, () -> {
+                for (Fx fx : visible) emitHaloDark(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_MANDALA, () -> {
+                for (Fx fx : visible) emitMandalaDark(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_SLASH, () -> {
+                for (Fx fx : visible) emitSlashDark(buf, mat, cam, fx, now, partial);
+            });
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            flushColor(tess, buf, () -> {
+                for (Fx fx : visible) emitSolidDark(buf, mat, cam, fx, now, partial);
+            });
 
-                pose.pushPose();
-                BufferBuilder buf = Tesselator.getInstance().getBuilder();
-                try {
-                    pose.translate(dxCam, dyCam, dzCam);
-                    Matrix4f mat = pose.last().pose();
-                    buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
-                    switch (fx.kind) {
-                        case V4MobVfxPacket.KIND_WISP_BOLT -> drawWispBolt(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_WISP_NOVA -> drawWispNova(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_STALKER_BLINK -> drawStalkerBlink(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_STALKER_X_SLASH -> drawStalkerXSlash(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> drawStalkerRendWave(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_SENTINEL_WARD -> drawSentinelWard(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_SENTINEL_SHATTER -> drawSentinelShatter(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_SENTINEL_JOUST -> drawSentinelJoust(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_SENTINEL_BASH -> drawSentinelBash(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> drawAcolyteSigil(buf, mat, fx, t, r, g, b);
-                        case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> drawAcolyteStarfall(buf, mat, fx, age, r, g, b);
-                        case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> drawAcolyteWardTether(buf, mat, fx, t, r, g, b);
-                        default -> {}
-                    }
-                } finally {
-                    if (buf.building()) {
-                        Tesselator.getInstance().end();
-                    }
-                    pose.popPose();
-                }
-            }
+            // PASS 2: Luminous additive textured skills & progress-filling telegraphs
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            flushTex(tess, buf, TEX_MANDALA, () -> {
+                for (Fx fx : visible) emitMandalaAdd(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_HALO, () -> {
+                for (Fx fx : visible) emitHaloAdd(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_BEAM, () -> {
+                for (Fx fx : visible) emitBeamAdd(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_SLASH, () -> {
+                for (Fx fx : visible) emitSlashAdd(buf, mat, cam, fx, now, partial);
+            });
+            flushTex(tess, buf, TEX_STARFLARE, () -> {
+                for (Fx fx : visible) emitStarflareAdd(buf, mat, cam, camRight, camUp, fx, now, partial);
+            });
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            flushColor(tess, buf, () -> {
+                for (Fx fx : visible) emitSolidAdd(buf, mat, cam, fx, now, partial);
+            });
         } finally {
+            if (buf.building()) {
+                tess.end();
+            }
+            pose.popPose();
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
@@ -154,607 +191,423 @@ public final class V4MobVfxRenderer {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // 1. Wisp Resonance Orb Bolt: curved elemental arc + glowing orb head
-    // -------------------------------------------------------------------------
-    private static void drawWispBolt(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        float arcHeight = 0.75F;
-        float fade = (1.0F - t * 0.75F) * 0.65F;
-        int alpha = (int) (fade * 255);
-
-        // Ribbon trail along parabolic arc
-        int segs = 12;
-        float headT = Mth.clamp(t * 1.45F, 0.0F, 1.0F);
-        float tailT = Mth.clamp(headT - 0.55F, 0.0F, 1.0F);
-        for (int i = 0; i < segs; i++) {
-            float u0 = Mth.lerp((float) i / segs, tailT, headT);
-            float u1 = Mth.lerp((float) (i + 1) / segs, tailT, headT);
-            float x0 = dx * u0, y0 = dy * u0 + 4.0F * arcHeight * u0 * (1.0F - u0), z0 = dz * u0;
-            float x1 = dx * u1, y1 = dy * u1 + 4.0F * arcHeight * u1 * (1.0F - u1), z1 = dz * u1;
-            float frac = (float) (i + 1) / segs;
-            float hw = 0.05F + 0.11F * frac;
-            int a0 = (int) (alpha * ((float) i / segs));
-            int a1 = (int) (alpha * frac);
-            emitRibbonSegment(buf, mat, x0, y0, z0, x1, y1, z1, hw, r, g, b, a0, a1);
-        }
-
-        // Bright orb cross at head position
-        float hx = dx * headT;
-        float hy = dy * headT + 4.0F * arcHeight * headT * (1.0F - headT);
-        float hz = dz * headT;
-        float orbR = 0.24F * (1.0F - t * 0.35F);
-        emitStarFlare(buf, mat, hx, hy, hz, orbR, Math.min(255, r + 55), Math.min(255, g + 55), Math.min(255, b + 55),
-                (int) (0.72F * (1.0F - t * 0.5F) * 255));
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. Wisp Harmonic Nova: telegraph ring (ty < 0.5) -> expanding shockwave (ty >= 0.5)
-    // -------------------------------------------------------------------------
-    private static void drawWispNova(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float radius = (float) Math.max(1.5, fx.tx);
-        if (fx.ty < 0.5) {
-            // Telegraph phase: outer warning ring + contracting gather ring
-            float pulse = 0.42F + 0.18F * Mth.sin(t * Mth.PI * 3.0F);
-            int a = (int) (pulse * 255);
-            emitFlatRing(buf, mat, radius - 0.18F, radius, -0.38F, 32, r, g, b, a, a / 3);
-            float inner = radius * (1.0F - t * 0.85F);
-            emitFlatRing(buf, mat, Math.max(0.15F, inner - 0.15F), inner, -0.32F, 24,
-                    Math.min(255, r + 40), Math.min(255, g + 40), Math.min(255, b + 40), (int) (0.5F * 255), 0);
-        } else {
-            // Burst phase: expanding elemental shockwave ring + radial vertical fins
-            float ease = easeOut(t);
-            float fade = (1.0F - t) * 0.68F;
-            int a = (int) (fade * 255);
-            float curR = 0.4F + radius * ease;
-            emitFlatRing(buf, mat, Math.max(0.1F, curR - 0.45F), curR, -0.25F, 32, r, g, b, a, a / 4);
-            emitFlatRing(buf, mat, Math.max(0.1F, curR * 0.82F - 0.2F), curR * 0.82F, 0.2F * ease, 28,
-                    Math.min(255, r + 50), Math.min(255, g + 50), Math.min(255, b + 50), (int) (a * 0.8F), 0);
-            // 8 vertical energy fins radiating outward
-            int fins = 8;
-            for (int i = 0; i < fins; i++) {
-                float ang = i * Mth.TWO_PI / fins + t * 0.5F;
-                float c = Mth.cos(ang), s = Mth.sin(ang);
-                float rIn = curR * 0.65F;
-                float rOut = curR;
-                float h = 0.55F * (1.0F - t * 0.6F);
-                buf.vertex(mat, c * rIn, -h * 0.5F, s * rIn).color(r, g, b, 0).endVertex();
-                buf.vertex(mat, c * rOut, -h, s * rOut).color(r, g, b, a).endVertex();
-                buf.vertex(mat, c * rOut, h, s * rOut).color(r, g, b, a).endVertex();
-                buf.vertex(mat, c * rIn, h * 0.5F, s * rIn).color(r, g, b, 0).endVertex();
-            }
+    private static void flushTex(Tesselator tess, BufferBuilder buf, ResourceLocation tex, Runnable r) {
+        RenderSystem.setShaderTexture(0, tex);
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        try {
+            r.run();
+        } finally {
+            if (buf.building()) tess.end();
         }
     }
 
-    // -------------------------------------------------------------------------
-    // 3. Stalker Shadowstep Blink: twin vertical violet rift rings + shadow streak
-    // -------------------------------------------------------------------------
-    private static void drawStalkerBlink(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        float fade = (1.0F - t) * 0.65F;
-        int a = (int) (fade * 255);
-
-        // Departure vertical rift ring (shrinking)
-        float depScale = 1.0F - t * 0.55F;
-        emitVerticalRing(buf, mat, 0.0F, 0.0F, 0.0F, 0.55F * depScale, 0.95F * depScale, 20, r, g, b, a);
-        // Arrival vertical rift ring (expanding)
-        float arrScale = 0.45F + easeOut(t) * 0.85F;
-        emitVerticalRing(buf, mat, dx, dy, dz, 0.65F * arrScale, 1.15F * arrScale, 24,
-                Math.min(255, r + 35), Math.min(255, g + 25), 255, a);
-        // Thin shadow streak linking departure and arrival
-        emitRibbonSegment(buf, mat, 0, 0, 0, dx, dy, dz, 0.14F * (1.0F - t), r, g, b, a / 2, a);
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. Stalker Twin Mantis X-Slash: crisp crossed 3D violet-silver X-blade arcs
-    // -------------------------------------------------------------------------
-    private static void drawStalkerXSlash(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dirX = (float) fx.tx;
-        float dirZ = (float) fx.tz;
-        float len = Mth.sqrt(dirX * dirX + dirZ * dirZ);
-        if (len < 1e-4F) {
-            dirX = 0.0F;
-            dirZ = 1.0F;
-        } else {
-            dirX /= len;
-            dirZ /= len;
-        }
-        // Right vector perpendicular to facing direction
-        float rightX = -dirZ;
-        float rightZ = dirX;
-
-        float ease = easeOut(t);
-        float fade = (1.0F - t * t) * 0.7F;
-        int a = (int) (fade * 255);
-        int coreA = (int) (fade * 220);
-
-        // Two crossed diagonal crescent blades (+38 deg and -38 deg)
-        float span = 1.35F * (0.75F + 0.35F * ease);
-        for (int blade = 0; blade < 2; blade++) {
-            float sign = blade == 0 ? 1.0F : -1.0F;
-            int segs = 10;
-            for (int i = 0; i < segs; i++) {
-                float u0 = ((float) i / segs) * 2.0F - 1.0F;
-                float u1 = ((float) (i + 1) / segs) * 2.0F - 1.0F;
-                float arch0 = (1.0F - u0 * u0) * 0.42F;
-                float arch1 = (1.0F - u1 * u1) * 0.42F;
-                float thick0 = (1.0F - Math.abs(u0)) * 0.24F;
-                float thick1 = (1.0F - Math.abs(u1)) * 0.24F;
-
-                float x0 = rightX * (u0 * span * 0.78F) + dirX * arch0;
-                float y0 = u0 * span * 0.65F * sign;
-                float z0 = rightZ * (u0 * span * 0.78F) + dirZ * arch0;
-
-                float x1 = rightX * (u1 * span * 0.78F) + dirX * arch1;
-                float y1 = u1 * span * 0.65F * sign;
-                float z1 = rightZ * (u1 * span * 0.78F) + dirZ * arch1;
-
-                // Outer violet-silver blade
-                buf.vertex(mat, x0, y0, z0).color(235, 225, 255, coreA).endVertex();
-                buf.vertex(mat, x0 - dirX * thick0, y0 - sign * thick0 * 0.35F, z0 - dirZ * thick0).color(r, g, b, 0).endVertex();
-                buf.vertex(mat, x1 - dirX * thick1, y1 - sign * thick1 * 0.35F, z1 - dirZ * thick1).color(r, g, b, 0).endVertex();
-                buf.vertex(mat, x1, y1, z1).color(235, 225, 255, coreA).endVertex();
-
-                // Forward leading sheen
-                buf.vertex(mat, x0 + dirX * (thick0 * 0.45F), y0, z0 + dirZ * (thick0 * 0.45F)).color(r, g, b, a).endVertex();
-                buf.vertex(mat, x0, y0, z0).color(245, 238, 255, coreA).endVertex();
-                buf.vertex(mat, x1, y1, z1).color(245, 238, 255, coreA).endVertex();
-                buf.vertex(mat, x1 + dirX * (thick1 * 0.45F), y1, z1 + dirZ * (thick1 * 0.45F)).color(r, g, b, a).endVertex();
-            }
+    private static void flushColor(Tesselator tess, BufferBuilder buf, Runnable r) {
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        try {
+            r.run();
+        } finally {
+            if (buf.building()) tess.end();
         }
     }
 
-    // -------------------------------------------------------------------------
-    // 5. Stalker Abyssal Rend Wave: fast traveling horizontal void crescent blade
-    // -------------------------------------------------------------------------
-    private static void drawStalkerRendWave(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        float horiz = Mth.sqrt(dx * dx + dz * dz);
-        if (horiz < 1e-4F) return;
-        float dirX = dx / horiz;
-        float dirZ = dz / horiz;
-        float rightX = -dirZ;
-        float rightZ = dirX;
-
-        float travel = easeOut(t);
-        float cx = dx * travel;
-        float cy = dy * travel;
-        float cz = dz * travel;
-        float fade = (1.0F - t * 0.85F) * 0.7F;
-        int a = (int) (fade * 255);
-
-        int segs = 12;
-        float halfSpan = 1.45F;
-        for (int i = 0; i < segs; i++) {
-            float u0 = ((float) i / segs) * 2.0F - 1.0F;
-            float u1 = ((float) (i + 1) / segs) * 2.0F - 1.0F;
-            float fwd0 = (1.0F - u0 * u0) * 0.85F;
-            float fwd1 = (1.0F - u1 * u1) * 0.85F;
-            float trail0 = (1.0F - u0 * u0) * 0.75F + 0.15F;
-            float trail1 = (1.0F - u1 * u1) * 0.75F + 0.15F;
-
-            float lx0 = cx + rightX * (u0 * halfSpan) + dirX * fwd0;
-            float lz0 = cz + rightZ * (u0 * halfSpan) + dirZ * fwd0;
-            float lx1 = cx + rightX * (u1 * halfSpan) + dirX * fwd1;
-            float lz1 = cz + rightZ * (u1 * halfSpan) + dirZ * fwd1;
-
-            float tx0 = lx0 - dirX * trail0;
-            float tz0 = lz0 - dirZ * trail0;
-            float tx1 = lx1 - dirX * trail1;
-            float tz1 = lz1 - dirZ * trail1;
-
-            // Main horizontal crescent
-            buf.vertex(mat, lx0, cy, lz0).color(220, 185, 255, a).endVertex();
-            buf.vertex(mat, tx0, cy, tz0).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, tx1, cy, tz1).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, lx1, cy, lz1).color(220, 185, 255, a).endVertex();
-
-            // Vertical thickness fin on leading edge
-            buf.vertex(mat, lx0, cy + 0.18F, lz0).color(r, g, b, a / 2).endVertex();
-            buf.vertex(mat, lx0, cy - 0.18F, lz0).color(r, g, b, a / 2).endVertex();
-            buf.vertex(mat, lx1, cy - 0.18F, lz1).color(r, g, b, a / 2).endVertex();
-            buf.vertex(mat, lx1, cy + 0.18F, lz1).color(r, g, b, a / 2).endVertex();
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 6. Sentinel Aegis Ward: shimmering golden curved frontal shield arc
-    // -------------------------------------------------------------------------
-    private static void drawSentinelWard(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dirX = (float) fx.tx;
-        float dirZ = (float) fx.tz;
-        float len = Mth.sqrt(dirX * dirX + dirZ * dirZ);
-        if (len < 1e-4F) {
-            dirX = 0.0F;
-            dirZ = 1.0F;
-        } else {
-            dirX /= len;
-            dirZ /= len;
-        }
-        float baseYaw = (float) Math.atan2(dirZ, dirX);
-        float fade = (1.0F - t) * 0.65F;
-        int a = (int) (fade * 255);
-        float rad = 1.15F + t * 0.25F;
-        float halfH = 0.85F;
-
-        int segs = 12;
-        float arcHalf = 0.95F; // ~110 deg curved ward
-        for (int i = 0; i < segs; i++) {
-            float ang0 = baseYaw - arcHalf + (arcHalf * 2.0F) * i / segs;
-            float ang1 = baseYaw - arcHalf + (arcHalf * 2.0F) * (i + 1) / segs;
-            float c0 = Mth.cos(ang0), s0 = Mth.sin(ang0);
-            float c1 = Mth.cos(ang1), s1 = Mth.sin(ang1);
-            float edge0 = 1.0F - Math.abs(((float) i / segs) * 2.0F - 1.0F);
-            float edge1 = 1.0F - Math.abs(((float) (i + 1) / segs) * 2.0F - 1.0F);
-            int a0 = (int) (a * (0.3F + 0.7F * edge0));
-            int a1 = (int) (a * (0.3F + 0.7F * edge1));
-
-            buf.vertex(mat, c0 * rad, -halfH, s0 * rad).color(r, g, b, a0 / 2).endVertex();
-            buf.vertex(mat, c0 * rad, halfH, s0 * rad).color(255, 248, 210, a0).endVertex();
-            buf.vertex(mat, c1 * rad, halfH, s1 * rad).color(255, 248, 210, a1).endVertex();
-            buf.vertex(mat, c1 * rad, -halfH, s1 * rad).color(r, g, b, a1 / 2).endVertex();
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 7. Sentinel Shield Shatter: exploding golden shards + gold/violet shock rings
-    // -------------------------------------------------------------------------
-    private static void drawSentinelShatter(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float maxR = (float) Math.max(2.0, fx.tx);
-        float ease = easeOut(t);
-        float fade = (1.0F - t) * 0.68F;
-        int a = (int) (fade * 255);
-
-        // Twin fracture rings (golden outer + violet darkness crack inner)
-        emitFlatRing(buf, mat, 0.3F + ease * maxR, 0.65F + ease * maxR, 0.0F, 28, r, g, b, a, 0);
-        emitFlatRing(buf, mat, 0.2F + ease * (maxR * 0.78F), 0.45F + ease * (maxR * 0.78F), 0.35F, 24,
-                185, 110, 255, (int) (a * 0.85F), 0);
-
-        // 10 radial golden diamond shards bursting outward
-        int shards = 10;
-        for (int i = 0; i < shards; i++) {
-            float ang = i * Mth.TWO_PI / shards + 0.3F;
-            float dist = 0.4F + ease * maxR * (0.8F + (i % 3) * 0.15F);
-            float yOff = ((i % 3) - 1) * 0.45F + ease * 0.4F - t * t * 0.55F;
-            float sx = Mth.cos(ang) * dist;
-            float sz = Mth.sin(ang) * dist;
-            float szHalf = 0.18F * (1.0F - t * 0.4F);
-            float px = -Mth.sin(ang) * szHalf;
-            float pz = Mth.cos(ang) * szHalf;
-            buf.vertex(mat, sx - px, yOff, sz - pz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, sx, yOff + szHalf * 1.4F, sz).color(255, 250, 215, a).endVertex();
-            buf.vertex(mat, sx + px, yOff, sz + pz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, sx, yOff - szHalf * 1.4F, sz).color(r, g, b, a / 2).endVertex();
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 8. Sentinel Radiant Joust: glowing 16t ground lane + animated forward chevrons
-    // -------------------------------------------------------------------------
-    private static void drawSentinelJoust(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dx = (float) (fx.tx - fx.x);
-        float dz = (float) (fx.tz - fx.z);
-        float laneLen = Mth.sqrt(dx * dx + dz * dz);
-        if (laneLen < 0.5F) return;
-        float dirX = dx / laneLen;
-        float dirZ = dz / laneLen;
-        float rightX = -dirZ;
-        float rightZ = dirX;
-
-        float pulse = 0.45F + 0.18F * Mth.sin(t * Mth.PI * 5.0F);
-        float fadeOut = t > 0.85F ? (1.0F - (t - 0.85F) / 0.15F) : 1.0F;
-        int a = (int) (pulse * fadeOut * 255);
-        int fillA = (int) (a * 0.28F);
-
-        float hw = 0.95F;
-        float borderW = 0.14F;
-        float y = 0.04F;
-
-        // Soft lane interior fill
-        buf.vertex(mat, -rightX * hw, y, -rightZ * hw).color(r, g, b, fillA).endVertex();
-        buf.vertex(mat, rightX * hw, y, rightZ * hw).color(r, g, b, fillA).endVertex();
-        buf.vertex(mat, dx + rightX * hw, y, dz + rightZ * hw).color(r, g, b, fillA / 2).endVertex();
-        buf.vertex(mat, dx - rightX * hw, y, dz - rightZ * hw).color(r, g, b, fillA / 2).endVertex();
-
-        // Twin bright lane borders
-        for (int side = -1; side <= 1; side += 2) {
-            float o0 = side * (hw - borderW);
-            float o1 = side * hw;
-            buf.vertex(mat, rightX * o0, y + 0.02F, rightZ * o0).color(255, 245, 185, a).endVertex();
-            buf.vertex(mat, rightX * o1, y + 0.02F, rightZ * o1).color(r, g, b, a).endVertex();
-            buf.vertex(mat, dx + rightX * o1, y + 0.02F, dz + rightZ * o1).color(r, g, b, a).endVertex();
-            buf.vertex(mat, dx + rightX * o0, y + 0.02F, dz + rightZ * o0).color(255, 245, 185, a).endVertex();
-        }
-
-        // 3 animated forward chevrons sliding along the lane
-        for (int c = 0; c < 3; c++) {
-            float u = (t * 2.2F + c / 3.0F) % 1.0F;
-            float dist = 0.6F + u * Math.max(0.5F, laneLen - 1.2F);
-            float tipX = dirX * (dist + 0.55F);
-            float tipZ = dirZ * (dist + 0.55F);
-            float baseX = dirX * dist;
-            float baseZ = dirZ * dist;
-            int ca = (int) (a * (1.0F - Math.abs(u - 0.5F) * 1.4F));
-            for (int side = -1; side <= 1; side += 2) {
-                float wx = rightX * (side * hw * 0.85F);
-                float wz = rightZ * (side * hw * 0.85F);
-                buf.vertex(mat, tipX, y + 0.04F, tipZ).color(255, 252, 220, ca).endVertex();
-                buf.vertex(mat, tipX - dirX * 0.22F, y + 0.04F, tipZ - dirZ * 0.22F).color(r, g, b, ca).endVertex();
-                buf.vertex(mat, baseX + wx - dirX * 0.22F, y + 0.04F, baseZ + wz - dirZ * 0.22F).color(r, g, b, ca / 2).endVertex();
-                buf.vertex(mat, baseX + wx, y + 0.04F, baseZ + wz).color(255, 245, 190, ca).endVertex();
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 9. Sentinel Sunburst Shield Bash: expanding golden frontal shockwave cone
-    // -------------------------------------------------------------------------
-    private static void drawSentinelBash(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dirX = (float) fx.tx;
-        float dirZ = (float) fx.tz;
-        float len = Mth.sqrt(dirX * dirX + dirZ * dirZ);
-        if (len < 1e-4F) {
-            dirX = 0.0F;
-            dirZ = 1.0F;
-        } else {
-            dirX /= len;
-            dirZ /= len;
-        }
-        float baseYaw = (float) Math.atan2(dirZ, dirX);
-        float ease = easeOut(t);
-        float fade = (1.0F - t) * 0.68F;
-        int a = (int) (fade * 255);
-
-        float rOut = 0.7F + 3.4F * ease;
-        float rIn = Math.max(0.25F, rOut - 0.75F);
-        float halfCone = 0.95F; // ~110 deg frontal cone
-        int segs = 14;
-        for (int i = 0; i < segs; i++) {
-            float a0 = baseYaw - halfCone + (halfCone * 2.0F) * i / segs;
-            float a1 = baseYaw - halfCone + (halfCone * 2.0F) * (i + 1) / segs;
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            buf.vertex(mat, c0 * rIn, -0.15F, s0 * rIn).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, c0 * rOut, 0.05F, s0 * rOut).color(255, 248, 200, a).endVertex();
-            buf.vertex(mat, c1 * rOut, 0.05F, s1 * rOut).color(255, 248, 200, a).endVertex();
-            buf.vertex(mat, c1 * rIn, -0.15F, s1 * rIn).color(r, g, b, 0).endVertex();
-        }
-
-        // 5 radial sunburst rays inside the cone
-        for (int k = -2; k <= 2; k++) {
-            float ang = baseYaw + k * (halfCone * 0.42F);
-            float c = Mth.cos(ang), s = Mth.sin(ang);
-            float px = -s * 0.09F, pz = c * 0.09F;
-            buf.vertex(mat, c * 0.4F - px, 0.0F, s * 0.4F - pz).color(255, 250, 215, a).endVertex();
-            buf.vertex(mat, c * 0.4F + px, 0.0F, s * 0.4F + pz).color(255, 250, 215, a).endVertex();
-            buf.vertex(mat, c * rOut + px * 0.3F, 0.08F, s * rOut + pz * 0.3F).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, c * rOut - px * 0.3F, 0.08F, s * rOut - pz * 0.3F).color(r, g, b, 0).endVertex();
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 10. Acolyte Chant Sigil: celestial spinning outer ring + counter-rotating hexagram
-    // -------------------------------------------------------------------------
-    private static void drawAcolyteSigil(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float rad = (float) Math.max(1.2, fx.tx);
-        // Smooth fade in and out so 16t refreshes overlap seamlessly
-        float env = t < 0.15F ? (t / 0.15F) : (t > 0.8F ? (1.0F - t) / 0.2F : 1.0F);
-        int a = (int) (env * 0.56F * 255);
-
-        emitFlatRing(buf, mat, rad - 0.12F, rad, 0.02F, 32, r, g, b, a, a / 2);
-        emitFlatRing(buf, mat, rad * 0.45F - 0.08F, rad * 0.45F, 0.03F, 24, 255, 252, 225, a, 0);
-
-        // Inscribed 6-pointed star (2 counter-rotating equilateral triangles)
-        float spin = t * Mth.PI * 0.8F;
-        for (int tri = 0; tri < 2; tri++) {
-            float rot = tri == 0 ? spin : -spin + Mth.PI / 3.0F;
-            float tr = rad * 0.92F;
-            for (int v = 0; v < 3; v++) {
-                float a0 = rot + v * (Mth.TWO_PI / 3.0F);
-                float a1 = rot + (v + 1) * (Mth.TWO_PI / 3.0F);
-                emitFlatLine(buf, mat,
-                        Mth.cos(a0) * tr, Mth.sin(a0) * tr,
-                        Mth.cos(a1) * tr, Mth.sin(a1) * tr,
-                        0.04F, 0.06F, r, g, b, a);
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. Acolyte Constellation Starfall: 18t telegraph ring -> 10t sky-pillar impact
-    // -------------------------------------------------------------------------
-    private static void drawAcolyteStarfall(BufferBuilder buf, Matrix4f mat, Fx fx, float age, int r, int g, int b) {
-        float rad = (float) Math.max(1.2, fx.tx);
-        float telegraphTicks = (float) Math.max(8.0, fx.ty);
-
-        if (age < telegraphTicks) {
-            // Telegraph phase: crisp ground warning ring + contracting countdown ring + sky guide thread
-            float p = Mth.clamp(age / telegraphTicks, 0.0F, 1.0F);
-            int a = (int) ((0.38F + 0.25F * p) * 255);
-            emitFlatRing(buf, mat, rad - 0.16F, rad, 0.04F, 32, r, g, b, a, a / 3);
-            float shrinkR = rad * (1.0F - p * 0.92F);
-            emitFlatRing(buf, mat, Math.max(0.08F, shrinkR - 0.12F), shrinkR, 0.06F, 24,
-                    255, 250, 215, (int) (0.58F * 255), 0);
-            // Faint vertical starlight guide thread
-            emitVerticalBeam(buf, mat, 0.0F, 16.0F, 0.08F, r, g, b, (int) (0.25F * p * 255));
-        } else {
-            // Impact phase: blazing vertical starlight sky-pillar + expanding shock ring + star flare
-            float p = Mth.clamp((age - telegraphTicks) / 10.0F, 0.0F, 1.0F);
-            float fade = (1.0F - p) * 0.72F;
-            int a = (int) (fade * 255);
-            float beamR = rad * 0.42F * (1.0F - p * 0.55F);
-            emitVerticalBeam(buf, mat, 0.0F, 20.0F, beamR, r, g, b, a);
-            emitVerticalBeam(buf, mat, 0.0F, 20.0F, beamR * 0.48F, 255, 254, 235, a);
-            float ringR = rad * (0.85F + easeOut(p) * 0.55F);
-            emitFlatRing(buf, mat, Math.max(0.1F, ringR - 0.35F), ringR, 0.08F, 32, r, g, b, a, 0);
-            emitStarFlare(buf, mat, 0.0F, 0.65F, 0.0F, 0.95F * (1.0F - p * 0.4F), 255, 252, 225, a);
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // 12. Acolyte Astral Ward Tether: arched starlight link + traveling energy pulse
-    // -------------------------------------------------------------------------
-    private static void drawAcolyteWardTether(BufferBuilder buf, Matrix4f mat, Fx fx, float t, int r, int g, int b) {
-        float dx = (float) (fx.tx - fx.x);
-        float dy = (float) (fx.ty - fx.y);
-        float dz = (float) (fx.tz - fx.z);
-        float fade = (1.0F - t * 0.75F) * 0.6F;
-        int a = (int) (fade * 255);
-        float arch = 0.85F;
-
-        int segs = 12;
-        for (int i = 0; i < segs; i++) {
-            float u0 = (float) i / segs;
-            float u1 = (float) (i + 1) / segs;
-            float x0 = dx * u0, y0 = dy * u0 + 4.0F * arch * u0 * (1.0F - u0), z0 = dz * u0;
-            float x1 = dx * u1, y1 = dy * u1 + 4.0F * arch * u1 * (1.0F - u1), z1 = dz * u1;
-            emitRibbonSegment(buf, mat, x0, y0, z0, x1, y1, z1, 0.08F, r, g, b, a, a);
-        }
-
-        // Traveling starlight pulse bead moving from Acolyte -> Sentinel
-        float beadU = Mth.clamp(t * 1.25F, 0.0F, 1.0F);
-        float bx = dx * beadU;
-        float by = dy * beadU + 4.0F * arch * beadU * (1.0F - beadU);
-        float bz = dz * beadU;
-        emitStarFlare(buf, mat, bx, by, bz, 0.28F, 255, 252, 225, (int) (0.72F * (1.0F - t * 0.5F) * 255));
-
-        // Radiant ward halo around the Sentinel end
-        float haloR = 0.75F + t * 0.35F;
-        emitFlatRingAt(buf, mat, dx, dy - 0.1F, dz, haloR - 0.15F, haloR, 20, r, g, b, a);
-    }
-
-    // =========================================================================
-    // Geometry primitives
-    // =========================================================================
+    private static int rOf(int argb) { return (argb >> 16) & 0xFF; }
+    private static int gOf(int argb) { return (argb >> 8) & 0xFF; }
+    private static int bOf(int argb) { return argb & 0xFF; }
+    private static int alpha(float a) { return Mth.clamp((int) (a * 255.0F), 0, 255); }
     private static float easeOut(float t) {
-        float inv = 1.0F - t;
-        return 1.0F - inv * inv * inv;
+        float u = 1.0F - Mth.clamp(t, 0.0F, 1.0F);
+        return 1.0F - u * u * u;
     }
 
-    private static void emitFlatRing(BufferBuilder buf, Matrix4f mat, float inner, float outer, float y,
-                                     int segs, int r, int g, int b, int aIn, int aOut) {
-        for (int i = 0; i < segs; i++) {
-            float a0 = i * Mth.TWO_PI / segs;
-            float a1 = (i + 1) * Mth.TWO_PI / segs;
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            buf.vertex(mat, c0 * inner, y, s0 * inner).color(r, g, b, aIn).endVertex();
-            buf.vertex(mat, c0 * outer, y, s0 * outer).color(r, g, b, aOut).endVertex();
-            buf.vertex(mat, c1 * outer, y, s1 * outer).color(r, g, b, aOut).endVertex();
-            buf.vertex(mat, c1 * inner, y, s1 * inner).color(r, g, b, aIn).endVertex();
+    // ---- MANDALA (Astral Acolyte chanting ground seal) ----
+    private static void emitMandalaDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != V4MobVfxPacket.KIND_ACOLYTE_SIGIL) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float env = (float) Math.sin(t * Math.PI);
+        float r = (float) Math.max(1.8, fx.tx);
+        emitFlatDisc(buf, mat, (float) (fx.x - cam.x), (float) (fx.y - cam.y + 0.04), (float) (fx.z - cam.z),
+                r * 1.05F, age * 0.06F, INK_R, INK_G, INK_B, alpha(env * 0.40F));
+    }
+
+    private static void emitMandalaAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != V4MobVfxPacket.KIND_ACOLYTE_SIGIL) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float env = (float) Math.sin(t * Math.PI);
+        float r = (float) Math.max(1.8, fx.tx);
+        emitFlatDisc(buf, mat, (float) (fx.x - cam.x), (float) (fx.y - cam.y + 0.06), (float) (fx.z - cam.z),
+                r, age * 0.06F, rOf(fx.argb), gOf(fx.argb), bOf(fx.argb), alpha(env * 0.78F));
+    }
+
+    // ---- HALO SEALS (Wisp Nova, Stalker Blink, Sentinel Ward, Acolyte Starfall) ----
+    private static void emitHaloDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+
+        switch (fx.kind) {
+            case V4MobVfxPacket.KIND_WISP_NOVA -> {
+                float rad = (float) Math.max(1.6, fx.tx);
+                float fade = fx.ty < 0.5 ? 0.45F : (1.0F - t) * 0.40F;
+                emitFlatDisc(buf, mat, ox, oy - 0.36F, oz, rad * 1.04F, age * 0.05F,
+                        INK_R, INK_G, INK_B, alpha(fade));
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
+                float rad = (float) Math.max(1.4, fx.tx);
+                float fade = t >= 0.62F ? (1.0F - (t - 0.62F) / 0.38F) : 1.0F;
+                emitFlatDisc(buf, mat, ox, oy + 0.03F, oz, rad * 1.06F, age * 0.05F,
+                        INK_R, INK_G, INK_B, alpha(fade * 0.44F));
+            }
+            case V4MobVfxPacket.KIND_STALKER_BLINK -> {
+                float fade = (1.0F - t) * 0.55F;
+                emitOrientedDisc(buf, mat, ox, oy, oz, 0, 0, 1, 0.95F, age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
+                emitOrientedDisc(buf, mat, (float) (fx.tx - cam.x), (float) (fx.ty - cam.y), (float) (fx.tz - cam.z),
+                        0, 0, 1, 1.05F, -age * 0.14F, INK_R, INK_G, INK_B, alpha(fade));
+            }
+            default -> {}
         }
     }
 
-    private static void emitFlatRingAt(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
-                                       float inner, float outer, int segs, int r, int g, int b, int a) {
-        for (int i = 0; i < segs; i++) {
-            float a0 = i * Mth.TWO_PI / segs;
-            float a1 = (i + 1) * Mth.TWO_PI / segs;
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            buf.vertex(mat, cx + c0 * inner, cy, cz + s0 * inner).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx + c0 * outer, cy, cz + s0 * outer).color(r, g, b, a / 3).endVertex();
-            buf.vertex(mat, cx + c1 * outer, cy, cz + s1 * outer).color(r, g, b, a / 3).endVertex();
-            buf.vertex(mat, cx + c1 * inner, cy, cz + s1 * inner).color(r, g, b, a).endVertex();
+    private static void emitHaloAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        int r = rOf(fx.argb), g = gOf(fx.argb), b = bOf(fx.argb);
+
+        switch (fx.kind) {
+            case V4MobVfxPacket.KIND_WISP_NOVA -> {
+                float rad = (float) Math.max(1.6, fx.tx);
+                if (fx.ty < 0.5) {
+                    // ARPG 0%->100% expanding inner fill ring
+                    emitFlatDisc(buf, mat, ox, oy - 0.34F, oz, rad, age * 0.05F, r, g, b, alpha(0.62F));
+                    emitFlatDisc(buf, mat, ox, oy - 0.30F, oz, Math.max(0.2F, rad * t), -age * 0.10F,
+                            t > 0.80F ? WHITE_R : r, t > 0.80F ? WHITE_G : g, t > 0.80F ? WHITE_B : b,
+                            alpha(t > 0.80F ? 0.88F : 0.65F));
+                } else {
+                    float cr = 0.4F + rad * easeOut(t);
+                    float fade = 1.0F - t * t;
+                    emitFlatDisc(buf, mat, ox, oy - 0.25F, oz, cr, age * 0.08F, r, g, b, alpha(fade * 0.80F));
+                }
+            }
+            case V4MobVfxPacket.KIND_STALKER_BLINK -> {
+                float fade = 1.0F - t;
+                emitOrientedDisc(buf, mat, ox, oy, oz, (float) (fx.tx - fx.x), 0, (float) (fx.tz - fx.z),
+                        0.85F * (1.0F - t * 0.4F), age * 0.16F, r, g, b, alpha(fade * 0.78F));
+                emitOrientedDisc(buf, mat, (float) (fx.tx - cam.x), (float) (fx.ty - cam.y), (float) (fx.tz - cam.z),
+                        (float) (fx.tx - fx.x), 0, (float) (fx.tz - fx.z),
+                        0.65F + easeOut(t) * 0.75F, -age * 0.16F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.72F));
+            }
+            case V4MobVfxPacket.KIND_SENTINEL_WARD -> {
+                float fade = 1.0F - t * t;
+                emitOrientedDisc(buf, mat, ox, oy, oz, (float) fx.tx, (float) fx.ty, (float) fx.tz,
+                        0.85F + easeOut(t) * 0.75F, age * 0.10F, r, g, b, alpha(fade * 0.85F));
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
+                float rad = (float) Math.max(1.4, fx.tx);
+                float fillT = 0.62F;
+                float fade = t >= fillT ? (1.0F - (t - fillT) / (1.0F - fillT)) : 1.0F;
+                emitFlatDisc(buf, mat, ox, oy + 0.06F, oz, rad, age * 0.05F, r, g, b, alpha(fade * 0.72F));
+                if (t < fillT) {
+                    float f = t / fillT;
+                    boolean flash = f > 0.86F;
+                    emitFlatDisc(buf, mat, ox, oy + 0.09F, oz, Math.max(0.2F, rad * f), -age * 0.11F,
+                            flash ? WHITE_R : r, flash ? WHITE_G : g, flash ? WHITE_B : b,
+                            alpha(flash ? 0.90F : 0.66F));
+                }
+            }
+            default -> {}
         }
     }
 
-    private static void emitVerticalRing(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
-                                         float rx, float ry, int segs, int r, int g, int b, int a) {
-        float thick = 0.16F;
-        for (int i = 0; i < segs; i++) {
-            float a0 = i * Mth.TWO_PI / segs;
-            float a1 = (i + 1) * Mth.TWO_PI / segs;
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Two crossed vertical planes so the portal reads from any camera angle
-            buf.vertex(mat, cx + c0 * rx, cy + s0 * ry, cz).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx + c0 * (rx + thick), cy + s0 * (ry + thick), cz).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, cx + c1 * (rx + thick), cy + s1 * (ry + thick), cz).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, cx + c1 * rx, cy + s1 * ry, cz).color(r, g, b, a).endVertex();
+    // ---- BEAMS (Wisp Bolt, Stalker Blink streak, Acolyte Starfall pillar & Ward tether) ----
+    private static void emitBeamAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float ex = (float) (fx.tx - cam.x), ey = (float) (fx.ty - cam.y), ez = (float) (fx.tz - cam.z);
+        int r = rOf(fx.argb), g = gOf(fx.argb), b = bOf(fx.argb);
 
-            buf.vertex(mat, cx, cy + s0 * ry, cz + c0 * rx).color(r, g, b, a).endVertex();
-            buf.vertex(mat, cx, cy + s0 * (ry + thick), cz + c0 * (rx + thick)).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, cx, cy + s1 * (ry + thick), cz + c1 * (rx + thick)).color(r, g, b, 0).endVertex();
-            buf.vertex(mat, cx, cy + s1 * ry, cz + c1 * rx).color(r, g, b, a).endVertex();
+        switch (fx.kind) {
+            case V4MobVfxPacket.KIND_WISP_BOLT -> {
+                float headT = Mth.clamp(t * 1.45F, 0.0F, 1.0F);
+                float tailT = Mth.clamp(headT - 0.65F, 0.0F, 1.0F);
+                int segs = 6;
+                float fade = 1.0F - t * 0.75F;
+                for (int i = 0; i < segs; i++) {
+                    float u0 = Mth.lerp((float) i / segs, tailT, headT);
+                    float u1 = Mth.lerp((float) (i + 1) / segs, tailT, headT);
+                    float x0 = Mth.lerp(u0, ox, ex), y0 = Mth.lerp(u0, oy, ey) + 0.65F * 4.0F * u0 * (1 - u0), z0 = Mth.lerp(u0, oz, ez);
+                    float x1 = Mth.lerp(u1, ox, ex), y1 = Mth.lerp(u1, oy, ey) + 0.65F * 4.0F * u1 * (1 - u1), z1 = Mth.lerp(u1, oz, ez);
+                    emitSegmentBeam(buf, mat, x0, y0, z0, x1, y1, z1, 0.18F, r, g, b, alpha(fade * 0.78F));
+                }
+            }
+            case V4MobVfxPacket.KIND_STALKER_BLINK -> {
+                emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.28F * (1.0F - t), r, g, b, alpha((1.0F - t) * 0.72F));
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> {
+                float env = (float) Math.sin(t * Math.PI);
+                emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.26F, r, g, b, alpha(env * 0.68F));
+                emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.10F, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.76F));
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
+                if (t >= 0.62F) {
+                    float s = (t - 0.62F) / 0.38F;
+                    float fade = 1.0F - s * s;
+                    float hw = 0.92F * (1.0F - s * 0.45F);
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 15.0F, hw, r, g, b, alpha(fade * 0.80F));
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 15.0F, hw * 0.38F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
+                } else {
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 14.0F, 0.14F, r, g, b, alpha(0.28F + 0.24F * (t / 0.62F)));
+                }
+            }
+            default -> {}
         }
     }
 
-    private static void emitFlatLine(BufferBuilder buf, Matrix4f mat,
-                                     float x0, float z0, float x1, float z1,
-                                     float y, float hw, int r, int g, int b, int a) {
-        float dx = x1 - x0;
-        float dz = z1 - z0;
+    // ---- SLASHES (Stalker X-Slash & Rend Wave, Sentinel Sunburst Bash) ----
+    private static void emitSlashDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != V4MobVfxPacket.KIND_STALKER_REND_WAVE && fx.kind != V4MobVfxPacket.KIND_STALKER_X_SLASH) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float fade = 1.0F - t * t;
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+
+        if (fx.kind == V4MobVfxPacket.KIND_STALKER_REND_WAVE) {
+            float mx = Mth.lerp(easeOut(t), ox, (float) (fx.tx - cam.x));
+            float mz = Mth.lerp(easeOut(t), oz, (float) (fx.tz - cam.z));
+            float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
+            emitTexturedArc(buf, mat, mx, oy, mz, yaw, 1.75F, 1.15F, 128.0F, 0.0F, INK_R, INK_G, INK_B, alpha(fade * 0.68F));
+        } else {
+            float yaw = (float) Math.atan2(fx.tz, fx.tx);
+            emitTexturedArc(buf, mat, ox, oy, oz, yaw, 1.45F, 0.85F, 130.0F, 0.52F, INK_R, INK_G, INK_B, alpha(fade * 0.62F));
+            emitTexturedArc(buf, mat, ox, oy, oz, yaw, 1.45F, 0.85F, 130.0F, -0.52F, INK_R, INK_G, INK_B, alpha(fade * 0.62F));
+        }
+    }
+
+    private static void emitSlashAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float fade = 1.0F - t * t;
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        int r = rOf(fx.argb), g = gOf(fx.argb), b = bOf(fx.argb);
+
+        switch (fx.kind) {
+            case V4MobVfxPacket.KIND_STALKER_X_SLASH -> {
+                float yaw = (float) Math.atan2(fx.tz, fx.tx);
+                float rad = 1.25F + easeOut(t) * 0.45F;
+                emitTexturedArc(buf, mat, ox, oy, oz, yaw, rad, 0.90F, 132.0F, 0.52F, r, g, b, alpha(fade * 0.86F));
+                emitTexturedArc(buf, mat, ox, oy, oz, yaw, rad, 0.90F, 132.0F, -0.52F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.82F));
+            }
+            case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> {
+                float p = easeOut(t);
+                float mx = Mth.lerp(p, ox, (float) (fx.tx - cam.x));
+                float mz = Mth.lerp(p, oz, (float) (fx.tz - cam.z));
+                float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
+                emitTexturedArc(buf, mat, mx, oy + 0.04F, mz, yaw, 1.85F, 1.10F, 132.0F, 0.0F, r, g, b, alpha(fade * 0.88F));
+                emitTexturedArc(buf, mat, mx, oy + 0.08F, mz, yaw, 1.90F, 0.52F, 124.0F, 0.0F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.78F));
+            }
+            case V4MobVfxPacket.KIND_SENTINEL_BASH -> {
+                float yaw = (float) Math.atan2(fx.tz, fx.tx);
+                float rad = 2.0F + easeOut(t) * 1.95F;
+                emitTexturedArc(buf, mat, ox, oy, oz, yaw, rad, 1.35F, 132.0F, 0.08F, r, g, b, alpha(fade * 0.85F));
+                emitTexturedArc(buf, mat, ox, oy + 0.05F, oz, yaw, rad + 0.1F, 0.55F, 124.0F, 0.08F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.82F));
+            }
+            default -> {}
+        }
+    }
+
+    // ---- STARFLARES (Wisp orb head, Starfall impact burst, Ward tether beads, Sentinel Shatter) ----
+    private static void emitStarflareAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam,
+                                         Vector3f right, Vector3f up, Fx fx, long now, float partial) {
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
+        float ex = (float) (fx.tx - cam.x), ey = (float) (fx.ty - cam.y), ez = (float) (fx.tz - cam.z);
+        int r = rOf(fx.argb), g = gOf(fx.argb), b = bOf(fx.argb);
+
+        switch (fx.kind) {
+            case V4MobVfxPacket.KIND_WISP_BOLT -> {
+                float headT = Mth.clamp(t * 1.45F, 0.0F, 1.0F);
+                float hx = Mth.lerp(headT, ox, ex);
+                float hy = Mth.lerp(headT, oy, ey) + 0.65F * 4.0F * headT * (1 - headT);
+                float hz = Mth.lerp(headT, oz, ez);
+                emitBillboard(buf, mat, hx, hy, hz, right, up, 0.58F * (1.0F - t * 0.25F), age * 0.14F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - t * 0.5F) * 0.90F));
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> {
+                float env = (float) Math.sin(t * Math.PI);
+                for (int k = 0; k < 2; k++) {
+                    float u = (t + k * 0.5F) % 1.0F;
+                    emitBillboard(buf, mat, Mth.lerp(u, ox, ex), Mth.lerp(u, oy, ey), Mth.lerp(u, oz, ez),
+                            right, up, 0.45F, u * 5.0F, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.85F));
+                }
+            }
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
+                if (t >= 0.62F) {
+                    float s = (t - 0.62F) / 0.38F;
+                    emitBillboard(buf, mat, ox, oy + 0.45F, oz, right, up, 1.9F * (1.0F - s * 0.4F),
+                            0.0F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.88F));
+                }
+            }
+            case V4MobVfxPacket.KIND_SENTINEL_SHATTER -> {
+                float fade = 1.0F - t * t;
+                emitBillboard(buf, mat, ox, oy, oz, right, up, 2.0F * (0.4F + t * 0.7F),
+                        age * 0.10F, r, g, b, alpha(fade * 0.85F));
+            }
+            case V4MobVfxPacket.KIND_SENTINEL_BASH -> {
+                float fade = 1.0F - t;
+                emitBillboard(buf, mat, ox + (float) fx.tx * 1.4F, oy, oz + (float) fx.tz * 1.4F,
+                        right, up, 1.4F * (0.5F + t * 0.6F), 0.0F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.80F));
+            }
+            default -> {}
+        }
+    }
+
+    // ---- SOLID ARPG PROGRESS-FILLING JOUST LANE (Solar Sentinel) ----
+    private static void emitSolidDark(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != V4MobVfxPacket.KIND_SENTINEL_JOUST) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        float fade = 1.0F - t * 0.6F;
+        emitLaneStrip(buf, mat,
+                (float) (fx.x - cam.x), (float) (fx.y - cam.y + 0.05), (float) (fx.z - cam.z),
+                (float) (fx.tx - cam.x), (float) (fx.tz - cam.z),
+                0.98F, INK_R, INK_G, INK_B, alpha(fade * 0.42F));
+    }
+
+    private static void emitSolidAdd(BufferBuilder buf, Matrix4f mat, Vec3 cam, Fx fx, long now, float partial) {
+        if (fx.kind != V4MobVfxPacket.KIND_SENTINEL_JOUST) return;
+        float age = (now - fx.startTick) + partial;
+        float t = Mth.clamp(age / fx.lifeTicks, 0.0F, 1.0F);
+        int r = rOf(fx.argb), g = gOf(fx.argb), b = bOf(fx.argb);
+        float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y + 0.08), oz = (float) (fx.z - cam.z);
+        float ex = (float) (fx.tx - cam.x), ez = (float) (fx.tz - cam.z);
+        // Full outer lane outline + 0%->100% expanding inner fill bar!
+        boolean flash = t > 0.78F;
+        float fade = 1.0F - Math.max(0.0F, (t - 0.85F) / 0.15F);
+        emitLaneStrip(buf, mat, ox, oy, oz, ex, ez, 0.90F, r, g, b, alpha(fade * 0.24F));
+        float fill = Math.min(1.0F, t / 0.84F);
+        emitLaneStrip(buf, mat, ox, oy + 0.02F, oz,
+                Mth.lerp(fill, ox, ex), Mth.lerp(fill, oz, ez),
+                0.76F, flash ? WHITE_R : r, flash ? WHITE_G : g, flash ? WHITE_B : b,
+                alpha(fade * (flash ? 0.82F : 0.56F)));
+    }
+
+    // ---- Low-level primitives ----
+    private static void emitFlatDisc(BufferBuilder buf, Matrix4f mat, float cx, float y, float cz,
+                                     float r, float rot, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float c = Mth.cos(rot) * r, s = Mth.sin(rot) * r;
+        buf.vertex(mat, cx - c - s, y, cz - s + c).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + c - s, y, cz + s + c).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + c + s, y, cz + s - c).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - c + s, y, cz - s - c).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static void emitOrientedDisc(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                         float nx, float ny, float nz, float r, float rot,
+                                         int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float len = Mth.sqrt(nx * nx + ny * ny + nz * nz);
+        float fx = len > 1e-4F ? nx / len : 0.0F, fy = len > 1e-4F ? ny / len : 0.0F, fz = len > 1e-4F ? nz / len : 1.0F;
+        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F, uy = 0.0F, uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
+        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
+        ux /= uLen; uy /= uLen; uz /= uLen;
+        float vx = fy * uz - fz * uy, vy = fz * ux - fx * uz, vz = fx * uy - fy * ux;
+        float crR = Mth.cos(rot) * r, srR = Mth.sin(rot) * r;
+        float rx = ux * crR + vx * srR, ry = uy * crR + vy * srR, rz = uz * crR + vz * srR;
+        float tx = -ux * srR + vx * crR, ty = -uy * srR + vy * crR, tz = -uz * srR + vz * crR;
+        buf.vertex(mat, cx - rx - tx, cy - ry - ty, cz - rz - tz).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx - tx, cy + ry - ty, cz + rz - tz).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx + tx, cy + ry + ty, cz + rz + tz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - rx + tx, cy - ry + ty, cz - rz + tz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static void emitBillboard(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                      Vector3f right, Vector3f up, float halfSize, float roll,
+                                      int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float c = Mth.cos(roll) * halfSize, s = Mth.sin(roll) * halfSize;
+        float rx = right.x * c + up.x * s, ry = right.y * c + up.y * s, rz = right.z * c + up.z * s;
+        float ux = -right.x * s + up.x * c, uy = -right.y * s + up.y * c, uz = -right.z * s + up.z * c;
+        buf.vertex(mat, cx - rx - ux, cy - ry - uy, cz - rz - uz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx - ux, cy + ry - uy, cz + rz - uz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + rx + ux, cy + ry + uy, cz + rz + uz).uv(1, 0).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx - rx + ux, cy - ry + uy, cz - rz + uz).uv(0, 0).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static void emitVerticalCrossBeam(BufferBuilder buf, Matrix4f mat, float cx, float yBot, float cz,
+                                              float height, float halfW, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float yTop = yBot + height;
+        int topA = Math.max(0, ca / 5);
+        buf.vertex(mat, cx - halfW, yBot, cz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + halfW, yBot, cz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx + halfW, yTop, cz).uv(1, 0).color(cr, cg, cb, topA).endVertex();
+        buf.vertex(mat, cx - halfW, yTop, cz).uv(0, 0).color(cr, cg, cb, topA).endVertex();
+        buf.vertex(mat, cx, yBot, cz - halfW).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx, yBot, cz + halfW).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, cx, yTop, cz + halfW).uv(1, 0).color(cr, cg, cb, topA).endVertex();
+        buf.vertex(mat, cx, yTop, cz - halfW).uv(0, 0).color(cr, cg, cb, topA).endVertex();
+    }
+
+    private static void emitSegmentBeam(BufferBuilder buf, Matrix4f mat,
+                                        float x0, float y0, float z0,
+                                        float x1, float y1, float z1,
+                                        float halfW, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-4F) return;
+        float fx = dx / len, fy = dy / len, fz = dz / len;
+        float ux = Math.abs(fy) < 0.92F ? -fz : 1.0F, uy = 0.0F, uz = Math.abs(fy) < 0.92F ? fx : 0.0F;
+        float uLen = Mth.sqrt(ux * ux + uy * uy + uz * uz);
+        ux = (ux / uLen) * halfW; uy = (uy / uLen) * halfW; uz = (uz / uLen) * halfW;
+        float vx = (fy * uz - fz * uy), vy = (fz * ux - fx * uz), vz = (fx * uy - fy * ux);
+        int endA = Math.max(0, ca / 2);
+        buf.vertex(mat, x0 - ux, y0 - uy, z0 - uz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x0 + ux, y0 + uy, z0 + uz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1 + ux, y1 + uy, z1 + uz).uv(1, 0).color(cr, cg, cb, endA).endVertex();
+        buf.vertex(mat, x1 - ux, y1 - uy, z1 - uz).uv(0, 0).color(cr, cg, cb, endA).endVertex();
+        buf.vertex(mat, x0 - vx, y0 - vy, z0 - vz).uv(0, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x0 + vx, y0 + vy, z0 + vz).uv(1, 1).color(cr, cg, cb, ca).endVertex();
+        buf.vertex(mat, x1 + vx, y1 + vy, z1 + vz).uv(1, 0).color(cr, cg, cb, endA).endVertex();
+        buf.vertex(mat, x1 - vx, y1 - vy, z1 - vz).uv(0, 0).color(cr, cg, cb, endA).endVertex();
+    }
+
+    private static void emitTexturedArc(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
+                                        float aimYaw, float radius, float width, float arcDeg,
+                                        float tiltRad, int cr, int cg, int cb, int ca) {
+        if (ca <= 1) return;
+        int segs = 16;
+        float arc = (float) Math.toRadians(arcDeg);
+        float start = aimYaw - arc * 0.5F;
+        for (int i = 0; i < segs; i++) {
+            float u0 = (float) i / segs, u1 = (float) (i + 1) / segs;
+            float a0 = start + u0 * arc, a1 = start + u1 * arc;
+            float rIn = radius - width, rOut = radius;
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            float y0 = cy + (u0 - 0.5F) * tiltRad * radius;
+            float y1 = cy + (u1 - 0.5F) * tiltRad * radius;
+            buf.vertex(mat, cx + c0 * rIn, y0, cz + s0 * rIn).uv(u0, 0).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c0 * rOut, y0, cz + s0 * rOut).uv(u0, 1).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c1 * rOut, y1, cz + s1 * rOut).uv(u1, 1).color(cr, cg, cb, ca).endVertex();
+            buf.vertex(mat, cx + c1 * rIn, y1, cz + s1 * rIn).uv(u1, 0).color(cr, cg, cb, ca).endVertex();
+        }
+    }
+
+    private static void emitLaneStrip(BufferBuilder buf, Matrix4f mat, float x0, float y, float z0,
+                                      float x1, float z1, float halfW, int r, int g, int b, int a) {
+        if (a <= 1) return;
+        float dx = x1 - x0, dz = z1 - z0;
         float len = Mth.sqrt(dx * dx + dz * dz);
         if (len < 1e-4F) return;
-        float px = (-dz / len) * hw;
-        float pz = (dx / len) * hw;
+        float px = (-dz / len) * halfW, pz = (dx / len) * halfW;
         buf.vertex(mat, x0 - px, y, z0 - pz).color(r, g, b, a).endVertex();
         buf.vertex(mat, x0 + px, y, z0 + pz).color(r, g, b, a).endVertex();
         buf.vertex(mat, x1 + px, y, z1 + pz).color(r, g, b, a).endVertex();
         buf.vertex(mat, x1 - px, y, z1 - pz).color(r, g, b, a).endVertex();
-    }
-
-    private static void emitRibbonSegment(BufferBuilder buf, Matrix4f mat,
-                                          float x0, float y0, float z0,
-                                          float x1, float y1, float z1,
-                                          float hw, int r, int g, int b, int a0, int a1) {
-        float dx = x1 - x0;
-        float dz = z1 - z0;
-        float horiz = Mth.sqrt(dx * dx + dz * dz);
-        float px = horiz > 1e-4F ? (-dz / horiz) * hw : hw;
-        float pz = horiz > 1e-4F ? (dx / horiz) * hw : 0.0F;
-
-        // Horizontal ribbon
-        buf.vertex(mat, x0 - px, y0, z0 - pz).color(r, g, b, a0).endVertex();
-        buf.vertex(mat, x0 + px, y0, z0 + pz).color(r, g, b, a0).endVertex();
-        buf.vertex(mat, x1 + px, y1, z1 + pz).color(r, g, b, a1).endVertex();
-        buf.vertex(mat, x1 - px, y1, z1 - pz).color(r, g, b, a1).endVertex();
-
-        // Crossed vertical ribbon
-        buf.vertex(mat, x0, y0 - hw, z0).color(r, g, b, a0).endVertex();
-        buf.vertex(mat, x0, y0 + hw, z0).color(r, g, b, a0).endVertex();
-        buf.vertex(mat, x1, y1 + hw, z1).color(r, g, b, a1).endVertex();
-        buf.vertex(mat, x1, y1 - hw, z1).color(r, g, b, a1).endVertex();
-    }
-
-    private static void emitVerticalBeam(BufferBuilder buf, Matrix4f mat, float y0, float y1, float hw,
-                                         int r, int g, int b, int a) {
-        // Two orthogonal vertical planes forming a crisp 3D pillar
-        buf.vertex(mat, -hw, y0, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, hw, y0, 0).color(r, g, b, a).endVertex();
-        buf.vertex(mat, hw, y1, 0).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, -hw, y1, 0).color(r, g, b, 0).endVertex();
-
-        buf.vertex(mat, 0, y0, -hw).color(r, g, b, a).endVertex();
-        buf.vertex(mat, 0, y0, hw).color(r, g, b, a).endVertex();
-        buf.vertex(mat, 0, y1, hw).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, 0, y1, -hw).color(r, g, b, 0).endVertex();
-    }
-
-    private static void emitStarFlare(BufferBuilder buf, Matrix4f mat, float cx, float cy, float cz,
-                                      float rad, int r, int g, int b, int a) {
-        float w = rad * 0.22F;
-        // X-axis ray
-        buf.vertex(mat, cx - rad, cy, cz).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx, cy + w, cz).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx + rad, cy, cz).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx, cy - w, cz).color(r, g, b, a).endVertex();
-        // Y-axis ray
-        buf.vertex(mat, cx, cy - rad, cz).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx + w, cy, cz).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx, cy + rad, cz).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx - w, cy, cz).color(r, g, b, a).endVertex();
-        // Z-axis ray
-        buf.vertex(mat, cx, cy, cz - rad).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx, cy + w, cz).color(r, g, b, a).endVertex();
-        buf.vertex(mat, cx, cy, cz + rad).color(r, g, b, 0).endVertex();
-        buf.vertex(mat, cx, cy - w, cz).color(r, g, b, a).endVertex();
     }
 }

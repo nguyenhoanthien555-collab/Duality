@@ -1838,8 +1838,8 @@
     "sounds": [
       {
         "name": "duality:v4/staff_scythe_surge",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.75,
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1858,8 +1858,8 @@
     "sounds": [
       {
         "name": "duality:v4/wisp_cast",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.75,
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1868,8 +1868,8 @@
     "sounds": [
       {
         "name": "duality:v4/stalker_blink",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.75,
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1878,8 +1878,8 @@
     "sounds": [
       {
         "name": "duality:v4/sentinel_shield",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.75,
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1888,8 +1888,8 @@
     "sounds": [
       {
         "name": "duality:v4/acolyte_chant",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.75,
+        "attenuation_distance": 28
       }
     ]
   },
@@ -1898,8 +1898,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_phase",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.85,
+        "attenuation_distance": 40
       }
     ]
   },
@@ -1908,8 +1908,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_lance",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.78,
+        "attenuation_distance": 40
       }
     ]
   },
@@ -1918,8 +1918,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_barrage",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.78,
+        "attenuation_distance": 40
       }
     ]
   },
@@ -1928,8 +1928,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_judgment",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.85,
+        "attenuation_distance": 40
       }
     ]
   },
@@ -1938,8 +1938,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_aegis_shatter",
-        "volume": 1.0,
-        "attenuation_distance": 32
+        "volume": 0.78,
+        "attenuation_distance": 40
       }
     ]
   }

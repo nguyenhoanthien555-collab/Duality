@@ -442,7 +442,12 @@ class AAABoneMesh:
               pleat_amp: float = 0.0, pleat_freq: int = 10, twist: float = 0.0,
               tilt: Tuple[float, float, float] = (0, 0, 0),
               cap_bottom: bool = True, cap_top: bool = True, keel_z: float = 0.0):
+        segs = max(5, min(int(segs), 7))
         ys = [y for y, _ in profile]
+        # Downsample dense lathe profiles cleanly (>5 stations -> max 5 stations keeping endpoints!)
+        if len(profile) > 5:
+            step = (len(profile) - 1) / 4.0
+            profile = [profile[round(k * step)] for k in range(5)]
         piv = (center[0], center[1] + (min(ys) + max(ys)) * 0.5, center[2])
         rings = []
         for idx, (y, r) in enumerate(profile):
@@ -462,8 +467,12 @@ class AAABoneMesh:
         self._add_grid(rings, mat, cap_start=cap_bottom, cap_end=cap_top)
 
     def cloth_drape(self, stations: Sequence[Tuple[Vec3, float, float]], mat: str,
-                    cols: int = 11, pleats: int = 5, pleat_depth: float = 0.42,
+                    cols: int = 5, pleats: int = 5, pleat_depth: float = 0.42,
                     thick: float = 0.24, face_dir: float = 1.0):
+        cols = max(3, min(int(cols), 5))
+        if len(stations) > 4:
+            step = (len(stations) - 1) / 3.0
+            stations = [stations[round(k * step)] for k in range(4)]
         front_g, back_g = [], []
         n = len(stations)
         for i, (c, hw, arch_z) in enumerate(stations):
@@ -479,8 +488,9 @@ class AAABoneMesh:
                 fr.append((x, c[1], zf))
                 br.append((x, c[1], zf - face_dir * thick))
             front_g.append(fr); back_g.append(br)
-        self._add_grid(front_g, mat, closed_u=False, double_sided=True, out_override=(0, 0, face_dir))
-        self._add_grid(back_g, mat, closed_u=False, double_sided=True, out_override=(0, 0, -face_dir))
+        # Separate front/back shells already give solid two-sided volume (no redundant 2x overdraw)
+        self._add_grid(front_g, mat, closed_u=False, double_sided=False, out_override=(0, 0, face_dir))
+        self._add_grid(back_g, mat, closed_u=False, double_sided=False, out_override=(0, 0, -face_dir))
         # Stitch side edges cleanly so capes/tabards have crisp thickness from side angles
         for side_col, out_x in ((0, -1.0), (cols - 1, 1.0)):
             for i in range(n - 1):
@@ -490,8 +500,10 @@ class AAABoneMesh:
                               (0.06, (i + 1) / (n - 1)), (0.02, (i + 1) / (n - 1)), (out_x, 0, 0))
 
     def spline_tube(self, ctrl: Sequence[Vec3], radii: Sequence[float], segs: int, mat: str,
-                    samples: int = 4, cap_start: bool = True, cap_end: bool = True,
+                    samples: int = 1, cap_start: bool = True, cap_end: bool = True,
                     sx: float = 1.0, sz: float = 1.0):
+        segs = max(4, min(int(segs), 4))
+        samples = 1
         pts = catmull_rom(ctrl, samples)
         rads = [lerp(radii[min(len(radii) - 1, int(i / max(1, len(pts) - 1) * (len(radii) - 1)))],
                      radii[min(len(radii) - 1, int(i / max(1, len(pts) - 1) * (len(radii) - 1)) + 1)],
@@ -508,6 +520,8 @@ class AAABoneMesh:
 
     def torus(self, center: Vec3, major_r: float, minor_r: float, major_segs: int, minor_segs: int, mat: str,
               tilt: Tuple[float, float, float] = (0, 0, 0), diamond: bool = False):
+        major_segs = max(8, min(int(major_segs), 12))
+        minor_segs = 3
         rings_v = []
         for i in range(major_segs):
             a = 2.0 * math.pi * i / major_segs
@@ -526,42 +540,67 @@ class AAABoneMesh:
 
     def gem(self, center: Vec3, rx: float, ry: float, rz: float, segs: int, mat: str,
             tilt: Tuple[float, float, float] = (0, 0, 0)):
-        prof = [(-ry, 0.03), (-ry * 0.45, 0.80), (0.0, 1.0), (ry * 0.45, 0.80), (ry, 0.03)]
-        self.lathe(prof, segs, mat, center=center, sx=rx, sz=rz, tilt=tilt)
+        # Crisp true octahedron diamond crystal (8 triangles, razor highlights!)
+        pts = [
+            (0.0, ry, 0.0), (rx, 0.0, 0.0), (0.0, 0.0, rz),
+            (-rx, 0.0, 0.0), (0.0, 0.0, -rz), (0.0, -ry, 0.0),
+        ]
+        if any(tilt):
+            pts = [rot_xyz((center[0] + p[0], center[1] + p[1], center[2] + p[2]), *tilt, center) for p in pts]
+        else:
+            pts = [(center[0] + p[0], center[1] + p[1], center[2] + p[2]) for p in pts]
+        top, e0, e1, e2, e3, bot = pts
+        eq = [e0, e1, e2, e3]
+        for k in range(4):
+            a, b = eq[k], eq[(k + 1) & 3]
+            out_u = v_sub(lerp_v3(a, b, 0.5), center)
+            self.add_tri(top, a, b, mat, (0.5, 0.05), (0.15, 0.5), (0.85, 0.5), (out_u[0], ry * 0.5, out_u[2]))
+            self.add_tri(bot, b, a, mat, (0.5, 0.95), (0.85, 0.5), (0.15, 0.5), (out_u[0], -ry * 0.5, out_u[2]))
 
     def airfoil_blade(self, stations: Sequence[Tuple[Vec3, float, float, Vec3]], mat: str,
                       spine_thick: float = 1.0):
         n = len(stations)
         rings = []
+        full_profile = spine_thick >= 0.95
         for i, (c, hw, ht, up_hint) in enumerate(stations):
             tan = v_sub(stations[1][0], c) if i == 0 else (v_sub(c, stations[i - 1][0]) if i == n - 1 else v_sub(stations[i + 1][0], stations[i - 1][0]))
             w_dir, t_dir, _ = frame_along(tan, up_hint)
-            sp_t = ht * spine_thick
-            rings.append([
-                v_add(c, v_add(v_scale(w_dir, -hw), v_scale(t_dir, sp_t * 0.30))),
-                v_add(c, v_add(v_scale(w_dir, -hw * 0.25), v_scale(t_dir, ht))),
-                v_add(c, v_add(v_scale(w_dir, hw * 0.45), v_scale(t_dir, ht * 0.50))),
-                v_add(c, v_scale(w_dir, hw)),
-                v_add(c, v_add(v_scale(w_dir, hw * 0.45), v_scale(t_dir, -ht * 0.50))),
-                v_add(c, v_add(v_scale(w_dir, -hw * 0.25), v_scale(t_dir, -ht))),
-                v_add(c, v_add(v_scale(w_dir, -hw), v_scale(t_dir, -sp_t * 0.30))),
-            ])
-        u_map = [0.04, 0.28, 0.68, 0.98, 0.68, 0.28, 0.04]
+            if full_profile:
+                rings.append([
+                    v_add(c, v_scale(w_dir, -hw)),
+                    v_add(c, v_add(v_scale(w_dir, -hw * 0.2), v_scale(t_dir, ht))),
+                    v_add(c, v_add(v_scale(w_dir, hw * 0.4), v_scale(t_dir, ht * 0.55))),
+                    v_add(c, v_scale(w_dir, hw)),
+                    v_add(c, v_add(v_scale(w_dir, hw * 0.4), v_scale(t_dir, -ht * 0.55))),
+                    v_add(c, v_add(v_scale(w_dir, -hw * 0.2), v_scale(t_dir, -ht))),
+                ])
+            else:
+                # True 4-vertex razor diamond cross-section (crisp edges, 43% fewer tris!)
+                rings.append([
+                    v_add(c, v_scale(w_dir, -hw)),
+                    v_add(c, v_scale(t_dir, ht)),
+                    v_add(c, v_scale(w_dir, hw)),
+                    v_add(c, v_scale(t_dir, -ht)),
+                ])
+        u_map = [0.04, 0.30, 0.68, 0.98, 0.68, 0.30] if full_profile else [0.04, 0.48, 0.98, 0.48]
         self._add_grid(rings, mat, cap_start=True, cap_end=True, u_map=u_map)
 
-    def feather(self, root: Vec3, tip: Vec3, bow: Vec3, width: float, thick: float, mat: str, segs: int = 7):
+    def feather(self, root: Vec3, tip: Vec3, bow: Vec3, width: float, thick: float, mat: str, segs: int = 2):
+        # Tapered 2-segment diamond feather blade (razor silhouette, only 16-24 tris/feather!)
         mid = v_add(lerp_v3(root, tip, 0.44), bow)
         st = []
-        for i in range(segs + 1):
-            t = i / segs
+        for i in range(3):
+            t = i * 0.5
             p = bezier3(root, lerp_v3(root, mid, 0.72), lerp_v3(mid, tip, 0.45), tip, t)
-            w = max(0.05, width * math.sin(max(0.02, min(0.99, t)) ** 0.72 * math.pi) * (1.0 - 0.18 * t))
-            th = max(0.03, thick * (1.0 - t * 0.85))
+            w = max(0.05, width * (0.45 if i == 0 else (1.0 if i == 1 else 0.08)))
+            th = max(0.03, thick * (1.0 - t * 0.80))
             st.append((p, w, th, (0, 0, 1)))
         self.airfoil_blade(st, mat, spine_thick=0.7)
 
     def wing_blade(self, root: Vec3, tip: Vec3, arch_mid: Vec3, max_w: float, thick: float, mat: str,
-                   rows: int = 12, cols: int = 6):
+                   rows: int = 4, cols: int = 2):
+        rows = max(4, min(int(rows), 4))
+        cols = 2
         side_dir = v_norm(v_cross(v_sub(tip, root), (0, 0, 1)))
         if v_len(side_dir) < 1e-4:
             side_dir = (0, 1, 0)
@@ -581,22 +620,28 @@ class AAABoneMesh:
     def starburst_relief(self, center: Vec3, inner_r: float, outer_r: float, rays: int, thick: float, mat: str,
                          face_dir: float = -1.0, tilt: Tuple[float, float, float] = (0, 0, 0)):
         """3D raised radiating golden sunburst relief emblem (chests, shields, halos!)."""
-        self.gem(center, inner_r, inner_r, thick * 1.15, 10, mat, tilt=tilt)
+        self.gem(center, inner_r, inner_r, thick * 1.15, 6, mat, tilt=tilt)
+        rays = min(rays, 8)
         for k in range(rays):
             a = k * 2.0 * math.pi / rays
-            ln = outer_r if (k % 2 == 0) else outer_r * 0.70
-            p0 = rot_xyz((center[0] + math.cos(a) * inner_r * 0.72, center[1] + math.sin(a) * inner_r * 0.72, center[2] + face_dir * thick * 0.2), *tilt, center)
-            p1 = rot_xyz((center[0] + math.cos(a) * ln, center[1] + math.sin(a) * ln, center[2] + face_dir * thick * 0.05), *tilt, center)
-            self.feather(p0, p1, (0, 0, face_dir * thick * 0.15), max(0.22, inner_r * 0.22), max(0.12, thick * 0.35), mat, segs=4)
+            ln = outer_r if (k % 2 == 0) else outer_r * 0.72
+            hw = max(0.20, inner_r * 0.24)
+            pa = (-math.sin(a) * hw, math.cos(a) * hw)
+            p_base1 = rot_xyz((center[0] + math.cos(a) * inner_r * 0.65 + pa[0], center[1] + math.sin(a) * inner_r * 0.65 + pa[1], center[2]), *tilt, center)
+            p_base2 = rot_xyz((center[0] + math.cos(a) * inner_r * 0.65 - pa[0], center[1] + math.sin(a) * inner_r * 0.65 - pa[1], center[2]), *tilt, center)
+            p_mid = rot_xyz((center[0] + math.cos(a) * (inner_r * 0.85), center[1] + math.sin(a) * (inner_r * 0.85), center[2] + face_dir * thick * 0.85), *tilt, center)
+            p_tip = rot_xyz((center[0] + math.cos(a) * ln, center[1] + math.sin(a) * ln, center[2] + face_dir * thick * 0.1), *tilt, center)
+            self.add_tri(p_base1, p_tip, p_mid, mat, (0.2, 0.2), (0.5, 0.95), (0.5, 0.2), (0, 0, face_dir))
+            self.add_tri(p_base2, p_mid, p_tip, mat, (0.8, 0.2), (0.5, 0.2), (0.5, 0.95), (0, 0, face_dir))
 
-    def filigree_scroll(self, pts: Sequence[Vec3], radius: float, mat: str, segs: int = 8):
+    def filigree_scroll(self, pts: Sequence[Vec3], radius: float, mat: str, segs: int = 4):
         """Openwork curved 3D S-scroll filigree vine/bracket (scythe crest, wisp calyx, halos!)."""
         rads = [radius * (0.65 + 0.35 * math.sin(i / max(1, len(pts) - 1) * math.pi)) for i in range(len(pts))]
-        self.spline_tube(pts, rads, segs, mat, samples=4)
+        self.spline_tube(pts, rads, 4, mat, samples=1)
 
     def kite_shield(self, center: Vec3, w: float, h: float, curve_z: float, thick: float,
                     face_mat: str, trim_mat: str, face_dir: float = -1.0, starburst: bool = True):
-        rows, cols = 11, 9
+        rows, cols = 5, 4
         fg, bg = [], []
         for r in range(rows):
             vf = r / (rows - 1)
@@ -613,10 +658,10 @@ class AAABoneMesh:
                 fr.append((x, y + crown, zf))
                 br.append((x, y + crown, zf - face_dir * thick))
             fg.append(fr); bg.append(br)
-        self._add_grid(fg, face_mat, closed_u=False, double_sided=True, out_override=(0, 0, face_dir))
-        self._add_grid(bg, trim_mat, closed_u=False, double_sided=True, out_override=(0, 0, -face_dir))
+        self._add_grid(fg, face_mat, closed_u=False, double_sided=False, out_override=(0, 0, face_dir))
+        self._add_grid(bg, trim_mat, closed_u=False, double_sided=False, out_override=(0, 0, -face_dir))
         rim = fg[0][::-1] + [fg[r][0] for r in range(1, rows)] + fg[-1][1:] + [fg[r][-1] for r in range(rows - 2, -1, -1)]
-        self.spline_tube(rim + [rim[0]], [0.58] * (len(rim) + 1), 8, trim_mat, samples=1, cap_start=False, cap_end=False)
+        self.spline_tube(rim + [rim[0]], [0.58] * (len(rim) + 1), 5, trim_mat, samples=1, cap_start=False, cap_end=False)
         if starburst:
             self.starburst_relief((center[0], center[1] + h * 0.08, center[2] + face_dir * (curve_z + 0.55)),
                                   1.65, 4.6, 12, 0.82, trim_mat, face_dir=face_dir)
