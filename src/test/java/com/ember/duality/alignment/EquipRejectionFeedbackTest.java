@@ -33,11 +33,17 @@ public class EquipRejectionFeedbackTest {
 
     @BeforeEach
     public void setUp() {
+        AlignmentManager.enforceEquipLocks = true;
         pid = UUID.randomUUID();
         AlignmentManager.setClientStance(pid, AlignmentStance.BALANCE);
         PlayerAlignmentData data = AlignmentManager.get(pid);
         data.setScores(0, 0, 0, 0);
         data.setItemCounts(0, 0, 0);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    public void tearDown() {
+        AlignmentManager.enforceEquipLocks = false;
     }
 
     private static EquipmentProfile profile(String path, String affinity, String rarity, AlignmentWeight weight) {

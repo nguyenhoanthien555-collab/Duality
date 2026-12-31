@@ -40,8 +40,8 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Equinox Slash",
-      "text": "Press $(k:duality.equinox_slash) during Balance Break to unleash the $(d)Equinox Slash$().$(br2)$(li)Magic damage to everything within $(o)6 blocks$()$(li)$(c)15$() damage, plus $(c)2$() per 10 points of gauge$(li)Empties the gauge to $(o)0$() before it strikes$(li)$(4)45 second cooldown$()$(br2)Since you can only fire it from inside the zone, that second term is worth about $(o)2$() — call it $(c)15$() to $(c)17$() and aim for the crowd, not the number."
+      "title": "Weapon Skill Wheel (v4.5.0)",
+      "text": "The old $(o)Equinox Slash$() key was retired in $(6)v4.5.0$() to free $(k:duality.skill_wheel) for the universal $(l)Weapon Skill Wheel$().$(br2)$(li)Hold $(k:duality.switch_state) to shift Holy/Unholy state.$(li)Hold $(k:duality.skill_wheel), hover & release to equip one weapon skill.$(li)Tap or hold $(k:duality.cast_weapon_skill) to cast it."
     }
   ]
 }

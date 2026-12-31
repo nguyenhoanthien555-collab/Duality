@@ -33,6 +33,9 @@ public final class BuiltinEquipmentEffects {
         EquipmentEffectTypeRegistry.register(ManaRestoreEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(ApplyElementEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(MaxManaBonusEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(FlatMaxManaBonusEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ManaRegenBonusEffectType.INSTANCE);
+        EquipmentEffectTypeRegistry.register(ChannelStabilityEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(DebuffDurationBonusEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(CooldownReductionEffectType.INSTANCE);
         EquipmentEffectTypeRegistry.register(ArmorPierceEffectType.INSTANCE);

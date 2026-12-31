@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Two Slots, Nine Charms",
-      "text": "There are $(l)two$() active Element Charm slots and nine Charms. Slot one casts on $(k:duality.charm_slot_1)$(), slot two on $(k:duality.charm_slot_2)$(). Compact dark-slate $(l)[G]$() and $(l)[H]$() HUD badges beside your fading mana bar track cooldown sweeps and cast channels.$(br2)Charms cost only $(9)mana$() (pool: $(o)160$(), regenerating $(o)6.0/s$()) and never consume durability or the Charm itself. Pair two focuses to unlock $(l)Elemental Pair Resonances$()."
+      "text": "There are $(l)two$() active Element Charm slots and nine Charms. Slot one casts on $(k:duality.charm_slot_1)$(), slot two on $(k:duality.charm_slot_2)$(). Compact dark-slate $(l)[G]$() and $(l)[H]$() HUD badges beside your fading mana bar track cooldown sweeps and cast channels.$(br2)Charms cost only $(9)mana$() (base pool: $(o)100$(), regenerating $(o)2.5/s$() — boost with Mana Artifacts & Relics!) and never consume durability or the Charm itself. Pair two focuses to unlock $(l)Elemental Pair Resonances$()."
     },
     {
       "type": "patchouli:text",
@@ -47,7 +47,7 @@
     {
       "type": "patchouli:text",
       "title": "Rarity & Visual Ladder",
-      "text": "The seven common-pool Charms are $(o)Rare$() at Basic, Improved and Advanced, turning $(5)Epic$() at Superior and Masterwork. Light and Darkness are $(5)Epic$() at every rung.$(br2)In $(6)v3.3.0$(), all forty-five Charms feature animated textures that quicken on each rung, with smooth frame interpolation from Advanced upward. Once Masterwork, a Charm can be forged into a $(l)Sigil$() and then a $(l)Ritual$()."
+      "text": "The seven common-pool Charms are $(o)Rare$() at Basic, Improved and Advanced, turning $(5)Epic$() at Superior and Masterwork. Light and Darkness are $(5)Epic$() at every rung.$(br2)In $(6)v4.4.0$(), all forty-five Charms feature animated textures that quicken on each rung, with smooth frame interpolation from Advanced upward. Once Masterwork, a Charm can be forged into a $(l)Sigil$() and then a $(l)Ritual$()."
     }
   ]
 }

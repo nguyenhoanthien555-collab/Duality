@@ -29,7 +29,8 @@ public final class ModNetwork {
     // Bumped from 18 when EclipseMartialSyncPacket wire format changed for v3.1.0 3-tier Sword Qi.
     // Bumped from 19 when v4.0.0 VFX packets (EquinoxForge, StaffScythe, Solariel) were appended.
     // Bumped from 20 when V4MobVfxPacket (ID 35) was appended for v4.1.0 mob skill VFX.
-    private static final String PROTOCOL_VERSION = "21"; // Increment on packet structure changes
+    // Bumped from 21 when C2SWeaponSkillPacket (ID 36) was appended for v4.5.0 Weapon Skill Wheel.
+    private static final String PROTOCOL_VERSION = "22"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -137,6 +138,10 @@ public final class ModNetwork {
                 com.ember.duality.entity.mob.V4MobVfxPacket::encode,
                 com.ember.duality.entity.mob.V4MobVfxPacket::decode,
                 com.ember.duality.entity.mob.V4MobVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.weapon.skill.C2SWeaponSkillPacket.class,
+                com.ember.duality.weapon.skill.C2SWeaponSkillPacket::encode,
+                com.ember.duality.weapon.skill.C2SWeaponSkillPacket::decode,
+                com.ember.duality.weapon.skill.C2SWeaponSkillPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

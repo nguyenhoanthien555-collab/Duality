@@ -51,7 +51,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final int COLOR_SIGIL_GOLD = 0xFFFFE484;
     private static final int COLOR_STARFALL = 0xFFFFE68C;
     private static final int COLOR_WARD_TETHER = 0xFF9BE8FF;
-    private static final int STARFALL_TELEGRAPH_TICKS = 16;
+    private static final int STARFALL_TELEGRAPH_TICKS = 20;
     private static final double STARFALL_RADIUS = 1.95;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -138,10 +138,10 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 wardNearbySentinels();
             }
 
-            if (channelTicks >= 22) {
+            if (channelTicks >= 24) {
                 channelTicks = 0;
                 this.entityData.set(CHANTING, false);
-                castCooldown = 44 + this.random.nextInt(13);
+                castCooldown = 58 + this.random.nextInt(16);
                 // Lock Starfall onto target's CURRENT position at chant completion!
                 anchorX = target.getX();
                 anchorY = target.getY();
@@ -176,7 +176,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 anchorY = target.getY();
                 anchorZ = target.getZ();
                 this.entityData.set(CHANTING, true);
-                this.playSound(ModSounds.ACOLYTE_CHANT.get(), 0.70F, 1.0F);
+                this.playSound(ModSounds.ACOLYTE_CHANT.get(), 0.50F, 1.0F);
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
                             this.getX(), this.getY() + 0.06, this.getZ(),
@@ -187,12 +187,16 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     }
 
     private void wardNearbySentinels() {
+        // Astral Benediction self-buff + ally ward (Absorption I + Resistance I, 5s)
+        this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
+        this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 0));
         ServerLevel sl = this.level() instanceof ServerLevel s ? s : null;
         for (SolarSentinelEntity ally : this.level().getEntitiesOfClass(
                 SolarSentinelEntity.class, this.getBoundingBox().inflate(10.0))) {
             if (!ally.isAlive()) continue;
             ally.heal(3.0F);
-            ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0));
+            ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0));
+            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 0));
             if (sl != null) {
                 V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER,
                         this.getX(), this.getY() + 1.2, this.getZ(),
@@ -204,7 +208,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
 
     private void summonConstellationStarfall() {
         triggerAnim("main", "starfall");
-        this.playSound(ModSounds.WISP_CAST.get(), 0.9F, 1.25F);
+        this.playSound(ModSounds.WISP_CAST.get(), 0.52F, 1.18F);
 
         double baseAngle = this.random.nextDouble() * Math.PI * 2.0;
         // Pillar 0 at target's chant-start anchor; Pillars 1 & 2 offset around it in a constellation triangle
@@ -262,9 +266,8 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     }
 
     private void detonateStarfallPillar(double px, double py, double pz) {
-        this.playSound(ModSounds.WISP_CAST.get(), 0.85F, 1.45F);
         if (this.level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.END_ROD, px, py + 0.6, pz, 8, 0.45, 0.8, 0.45, 0.05);
+            sl.sendParticles(ParticleTypes.END_ROD, px, py + 0.6, pz, 5, 0.4, 0.6, 0.4, 0.04);
         }
         AABB box = new AABB(
                 px - STARFALL_RADIUS, py - 1.5, pz - STARFALL_RADIUS,
@@ -272,6 +275,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.9F;
         for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
             if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(hit instanceof Player) && hit != this.getTarget()) continue;
             double dx = hit.getX() - px;
             double dz = hit.getZ() - pz;
@@ -279,15 +283,18 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     hit, ElementIds.LIGHT, 1, 70, this, ABILITY_ID));
+            hit.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
+            hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
         }
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide() && channelTicks > 0 && source.getDirectEntity() instanceof LivingEntity) {
-            channelTicks = 0; // Interruptible by melee hit
+        if (!this.level().isClientSide() && channelTicks > 0 && amount >= 6.0F
+                && source.getDirectEntity() instanceof LivingEntity) {
+            channelTicks = 0; // Interruptible by heavy melee hit (>= 6.0F)
             this.entityData.set(CHANTING, false);
-            castCooldown = 60;
+            castCooldown = 70;
         }
         return super.hurt(source, amount);
     }

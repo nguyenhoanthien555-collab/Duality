@@ -158,12 +158,14 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                     double ox = this.getX();
                     double oy = this.getY() + 1.0;
                     double oz = this.getZ();
-                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.85F, 1.0F);
+                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.50F, 1.0F);
                     this.teleportTo(back.x, target.getY(), back.z);
                     this.getLookControl().setLookAt(target, 60.0F, 30.0F);
                     triggerAnim("main", "blink_strike");
-                    this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 22, 0, false, false));
-                    this.ambushBonusTicks = 28;
+                    // Shadow Veil self-buff: brief invisibility + Speed II ambush rush
+                    this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 16, 0, false, false));
+                    this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, true));
+                    this.ambushBonusTicks = 32;
                     if (this.level() instanceof ServerLevel sl) {
                         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_BLINK,
                                 ox, oy, oz,
@@ -176,20 +178,20 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                 }
             }
 
-            // Skill 3: Abyssal Rend Wave (mid-range 6..12b)
-            if (rendCooldown <= 0 && distSq >= 36.0 && distSq <= 144.0 && this.hasLineOfSight(target)) {
+            // Skill 3: Abyssal Rend Wave (mid-range 6..12b, 12t dodgeable telegraph)
+            if (rendTravelTicks == 0 && rendCooldown <= 0 && distSq >= 36.0 && distSq <= 144.0 && this.hasLineOfSight(target)) {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 if (flat.lengthSqr() > 1e-4) {
                     Vec3 dir = flat.normalize();
                     this.rendDirX = dir.x;
                     this.rendDirZ = dir.z;
-                    this.rendTelegraphTicks = 8;
-                    this.rendCooldown = 54 + this.random.nextInt(15);
+                    this.rendTelegraphTicks = 12;
+                    this.rendCooldown = 68 + this.random.nextInt(17);
                     triggerAnim("main", "slash");
-                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.72F, 0.78F);
+                    this.playSound(ModSounds.STALKER_BLINK.get(), 0.48F, 0.82F);
                     if (this.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.PORTAL,
-                                this.getX(), this.getY() + 1.1, this.getZ(), 8, 0.35, 0.3, 0.35, 0.06);
+                                this.getX(), this.getY() + 1.1, this.getZ(), 6, 0.3, 0.25, 0.3, 0.05);
                     }
                 }
             }
@@ -204,7 +206,6 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         double endX = rendOriginX + rendDirX * range;
         double endZ = rendOriginZ + rendDirZ * range;
         this.rendTravelTicks = 5;
-        this.playSound(ModSounds.STALKER_BLINK.get(), 0.9F, 1.35F);
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_REND_WAVE,
                     rendOriginX, rendOriginY, rendOriginZ,
@@ -233,9 +234,11 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             if (Math.abs((hit.getY() + hit.getBbHeight() * 0.5) - rendOriginY) > 1.8) continue;
             if (!this.hasLineOfSight(hit)) continue;
 
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     hit, ElementIds.DARKNESS, 1, 80, this, REND_ABILITY_ID));
+            hit.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
         }
     }
 
@@ -256,7 +259,8 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                 DualityDamageTypes.through(living, this.damageSources().mobAttack(this), 3.5F);
                 ElementAPI.apply(ElementApplication.fromAbility(
                         living, ElementIds.DARKNESS, 1, 60, this, BACKSTAB_ABILITY_ID));
-                this.playSound(ModSounds.STALKER_BLINK.get(), 0.75F, 1.45F);
+                living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
             }
         }
         return hit;

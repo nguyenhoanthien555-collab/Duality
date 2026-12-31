@@ -33,6 +33,8 @@ public final class EquipmentSetup {
             EquipmentEffectTypeRegistry.freeze();
             EquipmentConditionRegistry.freeze();
             EquipmentProfileLookup.invalidate();
+            com.ember.duality.staffscythe.EquinoxStaffScytheItem.setChannelStabilityProvider(
+                    EquipmentEffectEngine::hasChannelStability);
             Duality.LOGGER.info("Equipment effect engine ready: {} effect types, {} conditions",
                     EquipmentEffectTypeRegistry.size(), EquipmentConditionRegistry.size());
             // Enqueued work runs after every setup handler has registered its profiles, so the audit

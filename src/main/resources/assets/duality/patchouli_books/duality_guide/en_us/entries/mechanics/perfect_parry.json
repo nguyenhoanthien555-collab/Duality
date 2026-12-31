@@ -6,27 +6,27 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The shield has a second job.$(br2)A block is a $(l)Perfect Parry$() when the hit lands within $(o)11 ticks$() of the shield starting to rise — a touch over half a second, and the first few of those ticks are vanilla's guard startup, so the honest window is short. The skill is $(o)when$() you raise, not what you press: a shield raised early and held is a block, and a shield raised after the hit is too late."
+      "text": "Shields reward timing.$(br2)A block becomes a $(l)Perfect Parry$() when the hit lands shortly after raising your guard. With standard shields the window is tight ($(o)11 ticks$()); with the $(l)Voidforged Aegis$() it widens generously to $(o)19 ticks$() (or $(o)24 ticks$() Awakened) so deliberate timing always pays off."
     },
     {
       "type": "patchouli:text",
       "title": "What A Parry Pays",
-      "text": "A perfect parry answers the attacker instead of merely surviving it:$(br2)$(li)The attacker is $(l)staggered$() for $(o)1 second$()$(li)Your $(o)Balance Gauge$() is pulled $(l)3$() points toward the centre$(li)No parry can land again for $(o)2 seconds$()$(br2)That last line is the whole design. Without the cooldown, spamming raise-and-lower gives every hit a fresh window and the parry becomes button mashing. The cooldown bounds the rate no matter how the shield is worked — the flicker re-raise is worth $(o)nothing$()."
+      "text": "A perfect parry answers the attacker instead of merely surviving it:$(br2)$(li)The attacker is $(l)staggered$() for $(o)1 second$()$(li)Your $(o)Balance Gauge$() is pulled $(l)3$() points toward the centre$(li)Brief parry cooldown prevents raise/lower button mashing."
     },
     {
       "type": "patchouli:text",
       "title": "What It Works On",
-      "text": "Anything that swings or flies:$(br2)$(li)Elite and common melee$(li)Projectiles, at the moment of contact$(li)$(l)Boss attacks$() — a Warden's fist and a boss clip are parryable like anything else$(br2)A parry is a $(o)negate plus a brief stagger$(), never a stunlock: one second of opening, then the fight resumes. An epic elite fight with parry available must still feel like an elite fight."
+      "text": "Anything that swings or flies:$(br2)$(li)Elite and common melee$(li)Projectiles, at the moment of contact$(li)$(l)Boss attacks$() — Warden Dragon and Solariel strikes can be parried cleanly for an opening."
     },
     {
       "type": "patchouli:text",
-      "title": "Everguard: Brace",
-      "text": "The $(l)Everguard$() is the Balance-line weapon that gets harder to kill the more it is being hit.$(br2)Holding it, a perfect parry banks $(l)2 Brace$() stacks — the one way to bank Brace that is not $(o)be hit$(). Brace runs to $(o)6 stacks$() of $(o)8%$() damage reduction each: a wielder who reads the fight walks the last stretch of it at nearly $(l)half damage$().$(br2)Brace is a rhythm, not a wall — the stacks are earned in the moment and spent by the moment passing."
+      "title": "Voidforged Aegis (Pure Shield)",
+      "text": "Reworked into a true $(l)ShieldItem$() ($(o)2400$() durability, zero sword attack damage, +4 Armor, +3 Toughness, +0.15 Knockback Res).$(br2)Blocking banks $(o)1$() $(d)Void Ward$() stack; a $(l)Perfect Parry$() banks $(o)2$(). Its Slam ability uses its own cooldown and never locks out raising the shield."
     },
     {
       "type": "patchouli:text",
-      "title": "Voidforged Aegis: Void Ward",
-      "text": "The $(l)Voidforged Aegis$() banks $(d)Void Ward$() by blocking and spends it as damage reduction.$(br2)Every block earns $(o)1$() ward stack; a $(l)perfect parry$() earns $(o)2$() — the parry rides the block it already is, so parrying is exactly twice what blocking is. The ward holds $(o)6 stacks$() of $(o)7%$() against $(o)both$() physical and magic, and a board survives $(o)5 seconds$() between blocks — long enough to carry from a fast attacker's first half of the fight to a slow one's second.$(br2)Guard-tanking with the Everguard and ward-banking with the Aegis are $(o)different hands$(): one grows by being read, the other by reading."
+      "title": "Everguard (No Parry)",
+      "text": "The $(l)Everguard$() no longer parries — it is now a frontline Balance greatsword ($(o)9.0 AD / 1.75 SPD$()).$(br2)Taking hits or fighting steadily builds stacks granting $(o)+6%$() melee damage per stack, unleashed through its $(l)Sovereign Banner Cleave$() ability."
     }
   ]
 }

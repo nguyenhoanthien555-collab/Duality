@@ -84,10 +84,13 @@ public final class EquipmentTooltip {
             return;
         }
 
+        // Curios API already renders the primary single-slot header ("Slot: Artifact" / "Slot: Relic").
+        // Only emit our own line when an item fits multiple Curios slots so single-slot tooltips never duplicate.
         String resolvedSlots = resolveValidSlotsLabel(itemId, slotLabel);
-        String prefix = resolvedSlots.contains(",") ? "Slots: " : "Slot: ";
-        tooltip.add(Component.literal(prefix).withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(resolvedSlots).withStyle(slotColor, ChatFormatting.BOLD)));
+        if (resolvedSlots.contains(",")) {
+            tooltip.add(Component.literal("Slots: ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.literal(resolvedSlots).withStyle(slotColor, ChatFormatting.BOLD)));
+        }
 
         EquipmentRarity rarity = profile.rarity();
         tooltip.add(Component.literal("Rarity: ").withStyle(ChatFormatting.GRAY)

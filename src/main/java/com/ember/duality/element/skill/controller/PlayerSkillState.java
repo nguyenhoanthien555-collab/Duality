@@ -26,9 +26,14 @@ public final class PlayerSkillState {
     private ResourceLocation activeSkillId = null;
     private int castTicks = 0;
     private int chargeTicks = 0;
-    private double currentMana = 220.0;
-    private double maxMana = 220.0;
-    private double manaRegenPerTick = 0.45; // 9.0 mana per sec
+    public static final double BASE_MAX_MANA = 100.0;
+    public static final double BASE_MANA_REGEN_PER_TICK = 0.125; // 2.5 mana/sec slow base regen
+
+    private double currentMana = BASE_MAX_MANA;
+    private double maxMana = BASE_MAX_MANA;
+    private double manaRegenPerTick = BASE_MANA_REGEN_PER_TICK;
+    private double manaRegenBonusPerTick = 0.0;
+    private double flatMaxManaBonus = 0.0;
     private int manaRegenBoostTicks = 0;
     private int manaRegenBoostCooldownTicks = 0;
     @Deprecated
@@ -54,10 +59,29 @@ public final class PlayerSkillState {
     public void setChargeTicks(int ticks) { this.chargeTicks = ticks; }
 
     public double getCurrentMana() { return currentMana; }
-    public void setCurrentMana(double mana) { this.currentMana = Math.max(0.0, Math.min(maxMana, mana)); }
+    public void setCurrentMana(double mana) {
+        double safe = Double.isFinite(mana) ? mana : 0.0;
+        this.currentMana = Math.max(0.0, Math.min(maxMana, safe));
+    }
 
     public double getMaxMana() { return maxMana; }
-    public void setMaxMana(double max) { this.maxMana = Math.max(1.0, max); }
+    public void setMaxMana(double max) {
+        double safe = Double.isFinite(max) ? max : BASE_MAX_MANA;
+        this.maxMana = Math.max(1.0, safe);
+        if (this.currentMana > this.maxMana) {
+            this.currentMana = this.maxMana;
+        }
+    }
+
+    public double getManaRegenPerTick() { return manaRegenPerTick; }
+    public double getManaRegenBonusPerTick() { return manaRegenBonusPerTick; }
+    public void setManaRegenBonusPerTick(double bonus) {
+        this.manaRegenBonusPerTick = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+    }
+    public double getFlatMaxManaBonus() { return flatMaxManaBonus; }
+    public void setFlatMaxManaBonus(double bonus) {
+        this.flatMaxManaBonus = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+    }
 
     @Deprecated
     public double getUltimateEnergy() { return ultimateEnergy; }
@@ -121,7 +145,7 @@ public final class PlayerSkillState {
         if (manaRegenBoostCooldownTicks > 0) {
             manaRegenBoostCooldownTicks--;
         }
-        double regen = manaRegenPerTick;
+        double regen = manaRegenPerTick + manaRegenBonusPerTick;
         if (manaRegenBoostTicks > 0) {
             manaRegenBoostTicks--;
             regen += manaRegenPerTick;

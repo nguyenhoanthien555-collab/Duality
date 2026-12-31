@@ -32,7 +32,8 @@ class V4PolyMeshContractTest {
             new Spec("duality_v4/geo/entity/umbral_stalker.geo.json", "duality/animations/entity/umbral_stalker.animation.json"),
             new Spec("duality_v4/geo/entity/solar_sentinel.geo.json", "duality/animations/entity/solar_sentinel.animation.json"),
             new Spec("duality_v4/geo/entity/astral_acolyte.geo.json", "duality/animations/entity/astral_acolyte.animation.json"),
-            new Spec("duality_v4/geo/item/equinox_staff_scythe.geo.json", "duality/animations/item/equinox_staff_scythe.animation.json")
+            new Spec("duality_v4/geo/item/equinox_staff_scythe.geo.json", "duality/animations/item/equinox_staff_scythe.animation.json"),
+            new Spec("duality_v4/geo/block/equinox_forge.geo.json", "duality/animations/block/equinox_forge.animation.json")
     );
 
     @Test

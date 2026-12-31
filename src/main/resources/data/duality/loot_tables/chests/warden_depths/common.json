@@ -114,6 +114,16 @@
           "type": "minecraft:item",
           "name": "duality:blessed_essence",
           "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:aether_vessel",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:umbral_phylactery",
+          "weight": 1
         }
       ]
     }

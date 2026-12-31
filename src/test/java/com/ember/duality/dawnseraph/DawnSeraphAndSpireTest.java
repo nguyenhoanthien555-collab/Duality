@@ -31,13 +31,19 @@ class DawnSeraphAndSpireTest {
     }
 
     @Test
-    @DisplayName("Celestial Spire geometry tiers stay ordered and Sanctum arena radius is 26b")
+    @DisplayName("Celestial Cathedral chambers progress South->North with ordered gates and 28b Sanctuary arena")
     void spireGeometryContract() {
-        assertTrue(CelestialSpireLayout.BASE_ISLAND_Y >= 160);
-        assertTrue(CelestialSpireLayout.COURTYARD_Y > CelestialSpireLayout.BASE_ISLAND_Y);
-        assertTrue(CelestialSpireLayout.CLOISTER_Y > CelestialSpireLayout.COURTYARD_Y);
-        assertTrue(CelestialSpireLayout.SANCTUM_Y > CelestialSpireLayout.CLOISTER_Y);
-        assertEquals(26, CelestialSpireLayout.SANCTUM_RADIUS);
+        assertTrue(CelestialSpireLayout.BASE_ISLAND_Y >= 140);
+        assertTrue(CelestialSpireLayout.FLOOR_Y > CelestialSpireLayout.BASE_ISLAND_Y);
+        assertTrue(CelestialSpireLayout.NARTHEX_Z_MIN > CelestialSpireLayout.NAVE_Z_MIN);
+        assertTrue(CelestialSpireLayout.NAVE_Z_MIN > CelestialSpireLayout.CLOISTER_Z_MIN);
+        assertTrue(CelestialSpireLayout.CLOISTER_Z_MIN > CelestialSpireLayout.CHOIR_Z_MIN);
+        assertTrue(CelestialSpireLayout.CHOIR_Z_MIN > CelestialSpireLayout.SANCTUM_Z_MIN);
+        assertTrue(CelestialSpireLayout.GATE1_Z > CelestialSpireLayout.GATE2_Z);
+        assertTrue(CelestialSpireLayout.GATE2_Z > CelestialSpireLayout.GATE3_Z);
+        assertTrue(CelestialSpireLayout.SANCTUM_CENTER_Z > CelestialSpireLayout.SANCTUM_Z_MIN
+                && CelestialSpireLayout.SANCTUM_CENTER_Z < CelestialSpireLayout.SANCTUM_Z_MAX);
+        assertEquals(28, CelestialSpireLayout.SANCTUM_HALF_W);
     }
 
     @Test
@@ -57,6 +63,13 @@ class DawnSeraphAndSpireTest {
     void distSafeAndDualLocator() throws IOException {
         String boss = Files.readString(Path.of("src/main/java/com/ember/duality/dawnseraph/DawnSeraphEntity.java"), StandardCharsets.UTF_8);
         assertFalse(boss.contains("Minecraft.getInstance"));
+        assertTrue(boss.contains("public boolean isBusy()"), "Boss must enforce single-skill lock via isBusy()");
+        assertTrue(boss.contains("!isBusy() && --attackCooldown <= 0"), "Boss must pause attackCooldown while busy");
+        assertTrue(boss.contains("MobEffects.GLOWING"), "Halo Barrage must apply Radiant Mark (Glowing)");
+        assertTrue(boss.contains("MobEffects.MOVEMENT_SPEED"), "Dawn Judgment safe zone must reward Purified Resolve");
+        String seraphLoot = Files.readString(Path.of("src/main/resources/data/duality/loot_tables/entities/dawn_seraph.json"), StandardCharsets.UTF_8);
+        assertTrue(seraphLoot.contains("duality:solariel_feather"), "Solariel feather must be in entity loot table for JEI");
+        assertTrue(seraphLoot.contains("duality:gilded_armillary_core"), "Armillary core must be in entity loot table for JEI");
         String locator = Files.readString(Path.of("src/main/java/com/ember/duality/worldgen/WardenDepthsLocatorEvents.java"), StandardCharsets.UTF_8);
         assertTrue(locator.contains("CELESTIAL_SPIRE_KEY"));
         assertTrue(locator.contains("WARDEN_DEPTHS_KEY"));

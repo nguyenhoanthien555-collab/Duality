@@ -19,6 +19,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import software.bernie.geckolib.animatable.GeoBlockEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -28,10 +34,14 @@ import java.util.List;
  * Stores the center showcase item, up to 4 orbiting reagents, and active 3.5-second (70-tick)
  * ritual crafting state for {@link EquinoxForgeBlock}.
  */
-public class EquinoxForgeBlockEntity extends BlockEntity {
+public class EquinoxForgeBlockEntity extends BlockEntity implements GeoBlockEntity {
 
     public static final int REAGENT_SLOTS = 4;
     public static final int RITUAL_DURATION_TICKS = 70;
+
+    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation RITUAL_ANIM = RawAnimation.begin().thenLoop("ritual");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private ItemStack centerItem = ItemStack.EMPTY;
     private final NonNullList<ItemStack> reagents = NonNullList.withSize(REAGENT_SLOTS, ItemStack.EMPTY);
@@ -295,5 +305,16 @@ public class EquinoxForgeBlockEntity extends BlockEntity {
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4,
+                state -> state.setAndContinue(isRitualActive() ? RITUAL_ANIM : IDLE_ANIM)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 }

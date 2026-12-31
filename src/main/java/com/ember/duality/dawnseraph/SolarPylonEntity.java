@@ -91,7 +91,7 @@ public class SolarPylonEntity extends Mob implements GeoEntity {
             }
         }
 
-        if (++lifeTicks > 900) {
+        if (getOwnerUuid() != null && ++lifeTicks > 900) {
             this.discard();
         }
     }

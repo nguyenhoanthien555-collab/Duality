@@ -22,7 +22,7 @@
     {
       "type": "patchouli:text",
       "title": "Boss Vault & Drops",
-      "text": "The Warden Dragon and the dais vault chest pay $(l)separate$() rewards in $(6)v3.3.0$():$(br2)$(li)$(d)Warden Dragon$() — guaranteed $(l)Warden Heart$() plus dark boss cores and trophy rolls.$(li)$(l)Vault Chest$() — a distinct dark hoard of relics, dark artifacts, corrupted essence, echo shards and netherite materials (never duplicating the boss heart).$(br2)Shallow, mid and deep combat chests roll floor-scaled Duality materials and rare bonus pools."
+      "text": "The Warden Dragon and the dais vault chest pay $(l)separate$() rewards in $(6)v4.4.0$():$(br2)$(li)$(d)Warden Dragon$() — guaranteed $(l)Sovereign Echo Heart$(), $(l)Sovereign Scale$(), $(l)Abyssal Ingot$(), and first-kill $(d)Sovereign Resonance Relic$() + trophy.$(li)$(l)Vault Chest$() — a distinct dark hoard of relics, dark artifacts, corrupted essence, echo shards and netherite materials.$(br2)All chest loot tables across the world also roll tier-appropriate Duality materials and relics."
     }
   ]
 }

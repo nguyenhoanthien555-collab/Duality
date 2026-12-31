@@ -1,27 +1,26 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "duality:sovereign_scale"
-                        },
-                        {
-                            "item":  "duality:sovereign_scale"
-                        },
-                        {
-                            "item":  "duality:infernal_sigil"
-                        },
-                        {
-                            "item":  "duality:duality_catalyst"
-                        }
-                    ],
-    "result":  {
-                   "item":  "duality:fire_trident",
-                   "awakened":  true
-               },
-    "input_weapon":  {
-                         "item":  "duality:fire_trident",
-                         "awakened":  false
-                     },
-    "type":  "duality:legendary_forge",
-    "category":  "equipment",
-    "group":  "duality:trident_awakening"
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:fire_trident"
+  },
+  "reagents": [
+    {
+      "item": "duality:sovereign_scale"
+    },
+    {
+      "item": "duality:solariel_feather"
+    },
+    {
+      "item": "duality:infernal_sigil"
+    },
+    {
+      "item": "duality:duality_catalyst"
+    }
+  ],
+  "result": {
+    "item": "duality:fire_trident",
+    "count": 1
+  },
+  "awakened": true,
+  "preserve_nbt": true
 }

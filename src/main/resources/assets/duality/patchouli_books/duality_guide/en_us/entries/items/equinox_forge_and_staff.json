@@ -6,11 +6,33 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(item)Equinox Forge$() is a zero-GUI 3D ritual pedestal and weapon showcase. Right-click to place a center weapon, add up to 4 orbiting reagents, then empty-hand right-click to trigger the 3.5-second golden/violet forge ritual. All enchantments, names, and durability are preserved."
+      "title": "The 3D Equinox Forge",
+      "text": "Redesigned in $(6)v4.4.0$() as a sculpted Gothic obsidian-and-gold ritual pedestal with floating Eclipse core and dual rotating armillary rings.$(br2)Right-click to place a center weapon, add up to 4 orbiting reagents, then empty-hand right-click to trigger the 3.5-second ritual. Enchantments, names, and durability are preserved. Shift+RMB retrieves items."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Elemental Imbuing$(): Craft temporary $(item)Oils$() (3 min / 60 hits) or forge permanent $(item)Runestones$() onto $(bold)any vanilla or modded weapon, bow, or crossbow$() to unleash all 36 Elemental Reactions.$(br2)$(l)Equinox Staff-Scythe$(): $(bold)Shift + RMB$() shifts between Solar Staff (-22%%/-28%% mana, +15%% cast speed, Astral Bolt) and Lunar Scythe (mana siphon cleave + Eclipse Reap pull)."
+      "title": "Exclusive Endgame Rituals",
+      "text": "All $(bold)16 apex ascensions$() are forged $(bold)exclusively$() on the Equinox Forge (visible in JEI):$(br2)$(li)$(6)Eclipse Blade Stage III$() (Solar or Lunar)$(li)$(6)Aethernox Bow Stage III$()$(li)$(b)9 Awakened Primordial Tridents$()$(li)$(d)Equinox Heart$(), $(d)Equinox Crown$()$(li)$(5)Equinox Staff-Scythe$() & $(b)Awakened$() form."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Universal Elemental Imbuing",
+      "text": "Craft temporary $(item)Oils$() (3 min / 60 hits — hold weapon in off-hand and right-click) or forge permanent $(item)Runestones$() onto $(bold)any vanilla or modded weapon, bow, or crossbow$() at the Equinox Forge to trigger all 36 Elemental Reactions.$(br2)Use a $(item)Purifying Whetstone$() on the Forge to cleanse an existing imbue."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Staff Form — Myriad Swords",
+      "text": "Hold $(k:duality.skill_wheel) to open the radial $(l)Skill Wheel$(), hover & release to equip one skill, then tap/hold $(k:duality.cast_weapon_skill) to cast.$(br2)$(li)$(6)Hold RMB — Solar Beam$(): Drains $(b)50 mana/s$() with $(bold)no cap$()! Aim directly at grounded or flying mobs. On interrupt, auto-fires spent mana unless an Anti-Interrupt relic is equipped.$(li)$(6)Myriad Swords$(): Summons a massive Sky Gate of swords ($(b)10 / 8.5 mana$() each) that strike for huge dmg & refund $(b)+4 mana$() on recall.$(li)$(6)Sword Tempest$() & $(6)Spellblade Arts$(): Piercing volley & spell-cast synergy."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Scythe Form — Orbital Defense",
+      "text": "$(bold)Shift + RMB$() transforms Staff ↔ Scythe:$(br2)$(li)$(5)LMB — Crescent Cleave$(): Faint dark slash that recalls nearby planted swords to refund mana.$(li)$(5)Hold RMB — 360° Circular Slash$(): Drains $(b)50 mana/s$() with $(bold)no cap$(); damage, radius, thickness & sharpness scale with mana spent! Auto-releases on interrupt.$(li)$(5)Aegis of Blades$(): Recalls all swords into a spinning protective ring (DR% + shatters arrows).$(li)$(5)Eclipse Ward$() & $(5)Soul Recall$(): Blink shield & mana-refund recall."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Awakened & Mana Economy",
+      "text": "In $(6)v4.5.0$(), base mana starts at $(b)100$() with slow $(b)2.5/s$() regen. $(bold)Ritual & Sigil costs stay unchanged$() — equip the 9 new aligned Mana, Regen & Anti-Interrupt Artifacts/Relics to unlock massive beams, sword storms, and 136–158 mana Rituals.$(br2)The $(b)Awakened$() Staff-Scythe lowers sword cost to $(b)8.5 mana/sword$(), raises beam & ring efficiency, and amplifies recall refund."
     }
   ]
 }

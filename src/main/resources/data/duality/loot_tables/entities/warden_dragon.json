@@ -180,6 +180,21 @@
           "name": "duality:transcendent_essence"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.45 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:abyssal_blood_chalice" } ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.28 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:wardens_sundered_idol" } ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.14 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:covenant_of_two_skies" } ]
     }
   ]
 }

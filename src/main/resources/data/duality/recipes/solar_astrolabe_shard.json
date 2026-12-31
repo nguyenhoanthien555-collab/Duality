@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "LSL",
+    " C "
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "L": { "item": "minecraft:glowstone_dust" },
+    "S": { "item": "duality:light_piece" },
+    "C": { "item": "duality:aether_vessel" }
+  },
+  "result": {
+    "item": "duality:solar_astrolabe_shard",
+    "count": 1
+  }
+}

@@ -2,6 +2,11 @@ package com.ember.duality.worldgen.spire;
 
 import com.ember.duality.Duality;
 import com.ember.duality.dawnseraph.DawnSeraphEntity;
+import com.ember.duality.dawnseraph.SolarPylonEntity;
+import com.ember.duality.entity.mob.AstralAcolyteEntity;
+import com.ember.duality.entity.mob.ElementalWispEntity;
+import com.ember.duality.entity.mob.SolarSentinelEntity;
+import com.ember.duality.entity.mob.UmbralStalkerEntity;
 import com.ember.duality.registry.ModEntities;
 import com.ember.duality.registry.ModSounds;
 import com.ember.duality.worldgen.ModStructures;
@@ -15,9 +20,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -27,12 +34,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
+import java.util.UUID;
+
+import static com.ember.duality.worldgen.spire.CelestialSpireLayout.*;
 
 /**
- * Runtime controller for Celestial Spire:
- * - Overworld-only check (zero Nether/End tick overhead)
- * - Open-sky updraft columns: center (Y=166..193) and south bridge pad (Y=191..210)
- * - One-time Dawn Seraph (Solariel) Sanctum spawn with Peaceful/removal recovery
+ * Runtime chamber-progression &amp; boss controller for the flying Gothic <b>Celestial Cathedral</b>.
+ * Clearing each sealed chamber opens its Golden Barrier Gate (persisted via {@link CelestialSpireData})
+ * until the Grand Sanctuary opens for Solariel, The Gilded Arbiter.
  */
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class CelestialSpireBossController {
@@ -45,10 +54,11 @@ public final class CelestialSpireBossController {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
+        if (player.isSpectator()) return;
         if (player.tickCount % 10 != 0) return;
         ServerLevel level = player.serverLevel();
         if (level.dimension() != Level.OVERWORLD) return;
-        if (player.getY() < CelestialSpireLayout.BASE_ISLAND_Y - 6) return;
+        if (player.getY() < MIN_PROTECTION_Y || player.getY() > MAX_PROTECTION_Y) return;
 
         Structure spire = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ModStructures.CELESTIAL_SPIRE_KEY);
         if (spire == null) return;
@@ -58,63 +68,157 @@ public final class CelestialSpireBossController {
         for (StructureStart start : starts) {
             if (start == null || !start.isValid()) continue;
             for (StructurePiece piece : start.getPieces()) {
-                if (!(piece instanceof CelestialSpirePiece spirePiece)) continue;
-                BlockPos center = spirePiece.getCenter();
-                double horiz = Math.hypot(player.getX() - center.getX(), player.getZ() - center.getZ());
-                double southPadDist = Math.hypot(player.getX() - center.getX(),
-                        player.getZ() - (center.getZ() + CelestialSpirePiece.SOUTH_PAD_OFFSET_Z));
-                if (horiz > CelestialSpireLayout.SANCTUM_RADIUS + 8 && southPadDist > 6.0) continue;
+                if (!(piece instanceof CelestialSpirePiece cat)) continue;
+                BlockPos c = cat.getCenter();
+                if (!isInsideAnyHall(c.getX(), c.getZ(), pos.getX(), pos.getY(), pos.getZ(), 1)) continue;
 
-                // Grant enter_celestial_spire advancement
+                long key = c.asLong();
+                CelestialSpireData data = CelestialSpireData.get(level);
+
+                // Push unauthorized non-Creative survival players out of locked chambers (anti-clip safety net)
+                if (!player.getAbilities().instabuild && CelestialCathedralProtection.isLockedDestination(level, pos)) {
+                    int safeRelZ = !data.isRoomCleared(key, ROOM_NAVE) ? GATE1_Z + 2
+                            : (!data.isRoomCleared(key, ROOM_CLOISTER) ? GATE2_Z + 2 : GATE3_Z + 2);
+                    player.teleportTo(player.getX(), Math.max(FLOOR_Y + 1, player.getY()), c.getZ() + safeRelZ + 0.5);
+                    player.displayClientMessage(Component.literal("Sealed chamber — clear the preceding hall first.")
+                            .withStyle(ChatFormatting.YELLOW), true);
+                    return;
+                }
+
                 var adv = level.getServer().getAdvancements().getAdvancement(ADV_ENTER);
                 if (adv != null) {
                     player.getAdvancements().award(adv, "entered");
                 }
 
-                // Column 1: Central open shaft Base (166) -> Courtyard (176, open) -> Cloister (192, open)
-                if (horiz <= 4.5 && player.getY() >= CelestialSpireLayout.BASE_ISLAND_Y - 1
-                        && player.getY() < CelestialSpireLayout.CLOISTER_Y + 1.5) {
-                    player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 5, false, false, false));
-                    player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, false));
-                    level.sendParticles(ParticleTypes.END_ROD, center.getX() + 0.5, player.getY() + 0.2,
-                            center.getZ() + 0.5, 4, 0.7, 0.25, 0.7, 0.06);
+                // Never auto-unlock chambers or spawn/despawn Solariel in Peaceful difficulty
+                if (level.getDifficulty() == Difficulty.PEACEFUL) return;
+
+                // Chamber 1: Nave of Radiance -> opens Gate 1
+                if (!data.isRoomCleared(key, ROOM_NAVE)
+                        && inBox(pos, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
+                        && chamberChunksTicking(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
+                        && countGuards(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX) == 0) {
+                    data.markRoomCleared(key, ROOM_NAVE);
+                    openGate(level, c.getX(), c.getZ() + GATE1_Z, 3, 6, player, "Nave of Radiance cleared — Gate I unsealed!");
+                }
+                // Chamber 2: Astral Cloister (requires Nave cleared) -> opens Gate 2
+                if (data.isRoomCleared(key, ROOM_NAVE)
+                        && !data.isRoomCleared(key, ROOM_CLOISTER)
+                        && inBox(pos, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
+                        && chamberChunksTicking(level, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
+                        && countGuards(level, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX) == 0) {
+                    data.markRoomCleared(key, ROOM_CLOISTER);
+                    openGate(level, c.getX(), c.getZ() + GATE2_Z, 3, 6, player, "Astral Cloister cleared — Gate II unsealed!");
+                }
+                // Chamber 3: Choir of Dawn (requires Cloister cleared) -> opens Grand Sanctum Gate 3
+                if (data.isRoomCleared(key, ROOM_CLOISTER)
+                        && !data.isRoomCleared(key, ROOM_CHOIR)
+                        && inBox(pos, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX)
+                        && chamberChunksTicking(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX)
+                        && countGuards(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX) == 0) {
+                    data.markRoomCleared(key, ROOM_CHOIR);
+                    openGate(level, c.getX(), c.getZ() + GATE3_Z, 4, 7, player, "Choir of Dawn cleared — Grand Sanctuary unsealed!");
                 }
 
-                // Column 2: Exterior South Sky-Pad lifting from Cloister (192) straight onto Sanctum (208)
-                if (southPadDist <= 3.6 && player.getY() >= CelestialSpireLayout.CLOISTER_Y - 1
-                        && player.getY() < CelestialSpireLayout.SANCTUM_Y + 2.0) {
-                    player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 5, false, false, false));
-                    player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, false));
-                    level.sendParticles(ParticleTypes.END_ROD, center.getX() + 0.5, player.getY() + 0.2,
-                            center.getZ() + CelestialSpirePiece.SOUTH_PAD_OFFSET_Z + 0.5, 4, 0.6, 0.25, 0.6, 0.06);
-                }
-
-                // Spawn Solariel once player ascends to Sanctum of the Arbiter
-                if (player.getY() >= CelestialSpireLayout.SANCTUM_Y - 3 && horiz <= CelestialSpireLayout.SANCTUM_RADIUS) {
-                    long key = center.asLong();
-                    CelestialSpireData data = CelestialSpireData.get(level);
-                    // Recover from Peaceful/non-death discard if spawned flag is set with no boss nearby
+                // Chamber 4: Grand Sanctuary -> spawn Solariel once Gate 3 is cleared!
+                if (data.isRoomCleared(key, ROOM_CHOIR)
+                        && inBox(pos, c.getX(), c.getZ(), SANCTUM_HALF_W, SANCTUM_Z_MIN, SANCTUM_Z_MAX)) {
+                    BlockPos sanctumCenter = new BlockPos(c.getX(), FLOOR_Y, c.getZ() + SANCTUM_CENTER_Z);
                     if (data.isSpawned(key) && !data.isDefeated(key)) {
-                        AABB search = new AABB(center).inflate(72.0);
-                        if (level.getEntitiesOfClass(DawnSeraphEntity.class, search).isEmpty()) {
+                        if (isTrackedBossAlive(level, data, key, sanctumCenter)) {
+                            return;
+                        }
+                        // Only clear if Sanctum chunks are genuinely ticking so unloaded boss isn't duplicated
+                        if (level.isPositionEntityTicking(sanctumCenter)) {
                             data.clearForRematch(key);
+                        } else {
+                            return;
                         }
                     }
-                    if (!data.isSpawned(key) && !data.isDefeated(key)) {
-                        data.markSpawned(key);
+                    if (!data.isSpawned(key) && !data.isDefeated(key) && level.isPositionEntityTicking(sanctumCenter)) {
                         DawnSeraphEntity boss = ModEntities.DAWN_SERAPH.get().create(level);
                         if (boss != null) {
-                            boss.moveTo(center.getX() + 0.5, CelestialSpireLayout.SANCTUM_Y + 3.0, center.getZ() + 0.5, 0, 0);
+                            boss.moveTo(sanctumCenter.getX() + 0.5, FLOOR_Y + 3.0, sanctumCenter.getZ() + 0.5, 0, 0);
                             boss.setSanctumKey(key);
                             boss.setPersistenceRequired();
-                            level.addFreshEntity(boss);
-                            level.playSound(null, center, ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 1.8F, 1.0F);
-                            player.displayClientMessage(Component.translatable("message.duality.solariel.awaken")
-                                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+                            if (level.addFreshEntity(boss)) {
+                                data.markSpawned(key, boss.getUUID(), boss.blockPosition());
+                                level.playSound(null, sanctumCenter, ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 0.85F, 1.0F);
+                                player.displayClientMessage(Component.translatable("message.duality.solariel.awaken")
+                                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    private static boolean isTrackedBossAlive(ServerLevel level, CelestialSpireData data, long key, BlockPos sanctumCenter) {
+        UUID uuid = data.getActiveBossUuid(key);
+        if (uuid != null) {
+            Entity entity = level.getEntity(uuid);
+            if (entity instanceof DawnSeraphEntity boss && boss.isAlive()) {
+                data.updateBossLastPos(key, boss.blockPosition());
+                return true;
+            }
+            BlockPos lastPos = data.getActiveBossLastPos(key);
+            if (lastPos != null && !level.isPositionEntityTicking(lastPos)) {
+                return true; // Chunk unloaded — assume alive to avoid duplicates!
+            }
+        }
+        AABB search = new AABB(sanctumCenter).inflate(72.0);
+        List<DawnSeraphEntity> found = level.getEntitiesOfClass(DawnSeraphEntity.class, search, Entity::isAlive);
+        if (!found.isEmpty()) {
+            data.updateBossLastPos(key, found.get(0).blockPosition());
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean chamberChunksTicking(ServerLevel level, int cx, int cz, int halfW, int zMinRel, int zMaxRel) {
+        int minChunkX = SectionPos.blockToSectionCoord(cx - halfW);
+        int maxChunkX = SectionPos.blockToSectionCoord(cx + halfW);
+        int minChunkZ = SectionPos.blockToSectionCoord(cz + zMinRel);
+        int maxChunkZ = SectionPos.blockToSectionCoord(cz + zMaxRel);
+        for (int chX = minChunkX; chX <= maxChunkX; chX++) {
+            for (int chZ = minChunkZ; chZ <= maxChunkZ; chZ++) {
+                BlockPos sample = new BlockPos((chX << 4) + 8, FLOOR_Y, (chZ << 4) + 8);
+                if (!level.isPositionEntityTicking(sample)) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean inBox(BlockPos p, int cx, int cz, int halfW, int zMinRel, int zMaxRel) {
+        return p.getX() >= cx - halfW && p.getX() <= cx + halfW
+                && p.getZ() >= cz + zMinRel && p.getZ() <= cz + zMaxRel
+                && p.getY() >= FLOOR_Y - 2 && p.getY() <= FLOOR_Y + SANCTUM_H + 2;
+    }
+
+    private static int countGuards(ServerLevel level, int cx, int cz, int halfW, int zMinRel, int zMaxRel) {
+        AABB box = new AABB(cx - halfW, FLOOR_Y - 1, cz + zMinRel,
+                cx + halfW + 1, FLOOR_Y + CHOIR_H + 2, cz + zMaxRel + 1);
+        return level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e.isAlive() && (e instanceof SolarSentinelEntity
+                        || e instanceof AstralAcolyteEntity
+                        || e instanceof ElementalWispEntity
+                        || e instanceof UmbralStalkerEntity
+                        || e instanceof SolarPylonEntity)).size();
+    }
+
+    private static void openGate(ServerLevel level, int cx, int wz, int halfW, int h,
+                                 ServerPlayer notifier, String msg) {
+        for (int dx = -halfW; dx <= halfW; dx++) {
+            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + h; y++) {
+                BlockPos gp = new BlockPos(cx + dx, y, wz);
+                if (level.isLoaded(gp) && level.getBlockState(gp).is(Blocks.YELLOW_STAINED_GLASS)) {
+                    level.setBlock(gp, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+        level.sendParticles(ParticleTypes.END_ROD, cx + 0.5, FLOOR_Y + 3.0, wz + 0.5, 28, 2.2, 1.8, 0.4, 0.08);
+        level.playSound(null, cx, FLOOR_Y + 3, wz, ModSounds.SOLARIEL_AEGIS_SHATTER.get(), SoundSource.BLOCKS, 0.80F, 1.08F);
+        notifier.displayClientMessage(Component.literal("✦ " + msg).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
     }
 }

@@ -14,7 +14,12 @@ import com.ember.duality.equipment.effect.builtin.ArmorPierceEffectType;
 import com.ember.duality.equipment.effect.builtin.AttributeEffectType;
 import com.ember.duality.equipment.effect.builtin.BonusDamageEffectType;
 import com.ember.duality.equipment.effect.builtin.ChanceCondition;
+import com.ember.duality.equipment.effect.builtin.ChannelStabilityEffectType;
 import com.ember.duality.equipment.effect.builtin.CooldownReductionEffectType;
+import com.ember.duality.equipment.effect.builtin.ElementResistancePenaltyType;
+import com.ember.duality.equipment.effect.builtin.FlatMaxManaBonusEffectType;
+import com.ember.duality.equipment.effect.builtin.HealingPenaltyEffectType;
+import com.ember.duality.equipment.effect.builtin.ManaRegenBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.DamageScaleEffectType;
 import com.ember.duality.equipment.effect.builtin.DebuffDurationBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.ElementDamageEffectType;
@@ -643,6 +648,65 @@ public final class ArtifactEffectRegistry {
         // relics' 12: a relic slot is earned later than an artifact slot, but the bottom of the
         // ladder has to be climbable by the same arithmetic.
 
+        // ===== v4.5.0 — Mana, Regen & Anti-Interrupt Artifacts (placed strictly above RelicRegistry!) =====
+        // Low / Common-Rare Tier (craftable + chest loot) — Artifacts carry NO element-typed damage line.
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("aether_vessel")).displayName("Aether Vessel")
+                .rarity("UNCOMMON").elementAffinity("neutral")
+                .description("A cracked glass flask holding calm ambient ether.")
+                .alignmentWeight(AlignmentWeight.NONE)
+                .origin(ArtifactOrigin.CRAFTED).source("Crafted / Dungeon Chests")
+                .addEquipmentEffect(flatMana(35.0))
+                .addEquipmentEffect(manaRegen(0.8))
+                .addEquipmentEffect(EquipmentEffect.builder(AttributeEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("attribute", "minecraft:generic.attack_damage")
+                        .param("value", -0.04)
+                        .param("operation", "multiply_total")
+                        .param("slug", "aether_vessel_ad_penalty")
+                        .silent()
+                        .build())
+                .curse("-4% Attack Damage").build());
+
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("solar_astrolabe_shard")).displayName("Solar Astrolabe Shard")
+                .rarity("RARE").elementAffinity("light")
+                .description("A gilded brass arc tuned to dawn starlight.")
+                .alignmentWeight(AlignmentWeight.light(6))
+                .origin(ArtifactOrigin.CRAFTED).source("Crafted / Spire Chests")
+                .addEquipmentEffect(flatMana(65.0))
+                .addEquipmentEffect(manaRegen(1.4))
+                .curse("-8% Dark Resistance").build());
+
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("umbral_phylactery")).displayName("Umbral Phylactery")
+                .rarity("RARE").elementAffinity("darkness")
+                .description("A dark iron reliquary that drinks lingering void.")
+                .alignmentWeight(AlignmentWeight.dark(6))
+                .origin(ArtifactOrigin.CRAFTED).source("Crafted / Depths Chests")
+                .addEquipmentEffect(flatMana(70.0))
+                .addEquipmentEffect(manaRegen(1.2))
+                .curse("-8% Healing Received").build());
+
+        ArtifactRegistry.register(ArtifactProfile.builder()
+                .artifactId(id("ironwill_medallion")).displayName("Ironwill Medallion")
+                .rarity("EPIC").elementAffinity("neutral")
+                .description("An unyielding bronze seal hammered in bossfire.")
+                .alignmentWeight(AlignmentWeight.NONE)
+                .origin(ArtifactOrigin.BOSS).source("Boss: Wither / Ender Dragon")
+                .addEquipmentEffect(flatMana(70.0))
+                .addEquipmentEffect(manaRegen(1.5))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(EquipmentEffect.builder(AttributeEffectType.ID)
+                        .trigger(EquipmentTrigger.PASSIVE)
+                        .param("attribute", "minecraft:generic.movement_speed")
+                        .param("value", -0.06)
+                        .param("operation", "multiply_total")
+                        .param("slug", "ironwill_speed_penalty")
+                        .silent()
+                        .build())
+                .curse("-6% Movement Speed").build());
+
         // --- COMMON: one line each, nothing else. ---
 
         // Kindled Wick (Light) — the wick that has not gone out yet. One small light line.
@@ -1208,8 +1272,91 @@ public final class ArtifactEffectRegistry {
                         .build())
                 .build());
 
+        // ===== v4.5.0 — High & Apex Tier Mana, Regen & Anti-Interrupt Relics (Boss Drops ONLY) =====
+        // Zero curses on Relics; strictly <= 4 effects each; Legendary gated & Mythic build-defining.
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("seraphic_choir_chalice")).name("Seraphic Choir Chalice")
+                .rarity("EPIC").source("Boss: Dawn Seraph (Solariel)")
+                .passiveEffect("+95 Max Mana, +2.4/s Mana Regen, Anti-Interrupt while channeling, +12% Light Damage.")
+                .alignmentWeight(AlignmentWeight.light(10))
+                .addEquipmentEffect(flatMana(95.0))
+                .addEquipmentEffect(manaRegen(2.4))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(relicDamage("light", 0.12))
+                .build());
+
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("abyssal_blood_chalice")).name("Abyssal Blood Chalice")
+                .rarity("EPIC").source("Boss: Warden Dragon")
+                .passiveEffect("+105 Max Mana, +2.0/s Mana Regen, Anti-Interrupt while channeling, +12% Dark Damage.")
+                .alignmentWeight(AlignmentWeight.dark(10))
+                .addEquipmentEffect(flatMana(105.0))
+                .addEquipmentEffect(manaRegen(2.0))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(relicDamage("darkness", 0.12))
+                .build());
+
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("gilded_zenith_signet")).name("Gilded Zenith Signet")
+                .rarity("LEGENDARY").source("Boss: Dawn Seraph (Solariel)")
+                .passiveEffect("+150 Max Mana, Anti-Interrupt, +12% Light Damage. Kill: restore 18 Mana (3s CD).")
+                .alignmentWeight(AlignmentWeight.light(12))
+                .addEquipmentEffect(flatMana(150.0))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(relicDamage("light", 0.12))
+                .addEquipmentEffect(manaOn(EquipmentTrigger.KILL, 18.0, 0.0, 60, "light", "chime"))
+                .build());
+
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("wardens_sundered_idol")).name("Warden's Sundered Idol")
+                .rarity("LEGENDARY").source("Boss: Warden Dragon")
+                .passiveEffect("+160 Max Mana, Anti-Interrupt, +14% Dark Damage. Kill: restore 20 Mana (3s CD).")
+                .alignmentWeight(AlignmentWeight.dark(12))
+                .addEquipmentEffect(flatMana(160.0))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(relicDamage("darkness", 0.14))
+                .addEquipmentEffect(manaOn(EquipmentTrigger.KILL, 20.0, 0.0, 60, "dark", "chime"))
+                .build());
+
+        RelicRegistry.register(RelicProfile.builder()
+                .relicId(id("covenant_of_two_skies")).name("Covenant of Two Skies")
+                .rarity("MYTHIC").source("Boss: Solariel / Warden Dragon")
+                .passiveEffect("+200 Max Mana, +4.5/s Mana Regen, Anti-Interrupt. Kill: restore 22 Mana + 6% Max (2s CD).")
+                .alignmentWeight(AlignmentWeight.balanced(8, 14))
+                .addEquipmentEffect(flatMana(200.0))
+                .addEquipmentEffect(manaRegen(4.5))
+                .addEquipmentEffect(channelStability())
+                .addEquipmentEffect(manaOn(EquipmentTrigger.KILL, 22.0, 0.06, 40, "light", "chime"))
+                .build());
+
         Duality.LOGGER.debug("ArtifactEffectRegistry: registered {} effects, {} artifacts, {} relics",
                 byId.size(), ArtifactRegistry.size(), RelicRegistry.size());
+    }
+
+    private static EquipmentEffect flatMana(double value) {
+        return EquipmentEffect.builder(FlatMaxManaBonusEffectType.ID)
+                .trigger(EquipmentTrigger.PASSIVE).param("value", value).build();
+    }
+
+    private static EquipmentEffect manaRegen(double perSec) {
+        return EquipmentEffect.builder(ManaRegenBonusEffectType.ID)
+                .trigger(EquipmentTrigger.PASSIVE).param("value", perSec).build();
+    }
+
+    private static EquipmentEffect channelStability() {
+        return EquipmentEffect.builder(ChannelStabilityEffectType.ID)
+                .trigger(EquipmentTrigger.PASSIVE).param("value", 1.0).build();
+    }
+
+    private static EquipmentEffect resPenalty(String element, double value) {
+        return EquipmentEffect.builder(ElementResistancePenaltyType.ID)
+                .trigger(EquipmentTrigger.ELEMENT_RESISTANCE)
+                .param("element", element).param("value", value).build();
+    }
+
+    private static EquipmentEffect healPenalty(double value) {
+        return EquipmentEffect.builder(HealingPenaltyEffectType.ID)
+                .trigger(EquipmentTrigger.HEALING_RECEIVED).param("value", value).build();
     }
 
     private static ResourceLocation id(String path) {

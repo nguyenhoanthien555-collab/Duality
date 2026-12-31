@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GAG",
+    " Q "
+  ],
+  "key": {
+    "G": { "item": "minecraft:glass" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "Q": { "item": "duality:elemental_core" }
+  },
+  "result": {
+    "item": "duality:aether_vessel",
+    "count": 1
+  }
+}

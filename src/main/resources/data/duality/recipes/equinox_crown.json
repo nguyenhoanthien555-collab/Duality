@@ -1,22 +1,25 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " E ",
-    "CAC",
-    " E "
-  ],
-  "key": {
-    "E": {
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:artifact_core"
+  },
+  "reagents": [
+    {
       "item": "duality:eclipse_fragment"
     },
-    "A": {
-      "item": "duality:artifact_core"
+    {
+      "item": "duality:solariel_feather"
     },
-    "C": {
+    {
       "item": "duality:prismatic_gem"
+    },
+    {
+      "item": "duality:gilded_armillary_core"
     }
-  },
+  ],
   "result": {
-    "item": "duality:equinox_crown"
-  }
+    "item": "duality:equinox_crown",
+    "count": 1
+  },
+  "preserve_nbt": false
 }

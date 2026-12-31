@@ -1,27 +1,27 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "duality:sovereign_echo_heart"
-                        },
-                        {
-                            "item":  "duality:abyssal_forge_core"
-                        },
-                        {
-                            "item":  "duality:dragon_soul"
-                        },
-                        {
-                            "item":  "duality:prismatic_gem"
-                        }
-                    ],
-    "result":  {
-                   "stage":  3,
-                   "item":  "duality:aethernox_bow"
-               },
-    "input_weapon":  {
-                         "stage":  2,
-                         "item":  "duality:aethernox_bow"
-                     },
-    "type":  "duality:legendary_forge",
-    "category":  "equipment",
-    "group":  "duality:aethernox_bow_forge"
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:aethernox_bow"
+  },
+  "required_stage": 2,
+  "reagents": [
+    {
+      "item": "duality:sovereign_echo_heart"
+    },
+    {
+      "item": "duality:solariel_feather"
+    },
+    {
+      "item": "duality:abyssal_forge_core"
+    },
+    {
+      "item": "duality:prismatic_gem"
+    }
+  ],
+  "result": {
+    "item": "duality:aethernox_bow",
+    "count": 1
+  },
+  "stage": 3,
+  "preserve_nbt": true
 }

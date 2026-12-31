@@ -84,24 +84,24 @@ public final class V4MobVfxRenderer {
     private static int lifeTicksFor(byte kind, double ty) {
         return switch (kind) {
             case V4MobVfxPacket.KIND_WISP_BOLT -> 11;
-            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? 10 : 14;
+            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? 14 : 14;
             case V4MobVfxPacket.KIND_STALKER_BLINK -> 14;
             case V4MobVfxPacket.KIND_STALKER_X_SLASH -> 10;
             case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> 11;
             case V4MobVfxPacket.KIND_SENTINEL_WARD -> 12;
             case V4MobVfxPacket.KIND_SENTINEL_SHATTER -> 18;
-            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> 14;
+            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> 16;
             case V4MobVfxPacket.KIND_SENTINEL_BASH -> 12;
-            case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> 18;
-            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> 26;
-            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> 16;
+            case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> 22;
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> 30;
+            case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> 18;
             default -> 12;
         };
     }
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ACTIVE.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             ACTIVE.clear();
@@ -133,6 +133,9 @@ public final class V4MobVfxRenderer {
         Tesselator tess = Tesselator.getInstance();
         BufferBuilder buf = tess.getBuilder();
 
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.enableBlend();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
@@ -432,8 +435,8 @@ public final class V4MobVfxRenderer {
                 float hx = Mth.lerp(headT, ox, ex);
                 float hy = Mth.lerp(headT, oy, ey) + 0.65F * 4.0F * headT * (1 - headT);
                 float hz = Mth.lerp(headT, oz, ez);
-                emitBillboard(buf, mat, hx, hy, hz, right, up, 0.58F * (1.0F - t * 0.25F), age * 0.14F,
-                        WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - t * 0.5F) * 0.90F));
+                emitBillboard(buf, mat, hx, hy, hz, right, up, 0.42F * (1.0F - t * 0.25F), age * 0.14F,
+                        WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - t * 0.5F) * 0.62F));
             }
             case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> {
                 float env = (float) Math.sin(t * Math.PI);

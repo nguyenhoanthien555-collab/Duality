@@ -48,10 +48,18 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
     private final String branch;
     private final boolean awakened;
     private final boolean preserveNbt;
+    private final int requiredStage;
+    private final String requiredBranch;
 
     public EquinoxForgeRecipe(ResourceLocation id, Ingredient center, List<Ingredient> reagents,
                               ItemStack result, int stage, String branch, boolean awakened,
                               boolean preserveNbt) {
+        this(id, center, reagents, result, stage, branch, awakened, preserveNbt, 0, "");
+    }
+
+    public EquinoxForgeRecipe(ResourceLocation id, Ingredient center, List<Ingredient> reagents,
+                              ItemStack result, int stage, String branch, boolean awakened,
+                              boolean preserveNbt, int requiredStage, String requiredBranch) {
         this.id = id;
         this.center = center;
         this.reagents = List.copyOf(reagents);
@@ -60,6 +68,8 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
         this.branch = branch == null ? "" : branch;
         this.awakened = awakened;
         this.preserveNbt = preserveNbt;
+        this.requiredStage = requiredStage;
+        this.requiredBranch = requiredBranch == null ? "" : requiredBranch;
     }
 
     public Ingredient center() {
@@ -86,8 +96,22 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
         return preserveNbt;
     }
 
+    public int requiredStage() {
+        return requiredStage;
+    }
+
+    public String requiredBranch() {
+        return requiredBranch;
+    }
+
     public boolean matchesStacks(ItemStack centerStack, List<ItemStack> reagentStacks) {
         if (centerStack.isEmpty() || !center.test(centerStack)) {
+            return false;
+        }
+        if (requiredStage > 0 && LegendaryStage.of(centerStack) != requiredStage) {
+            return false;
+        }
+        if (!requiredBranch.isEmpty() && !requiredBranch.equals(LegendaryStage.branchOf(centerStack))) {
             return false;
         }
         if (awakened && centerStack.hasTag() && centerStack.getTag() != null
@@ -228,7 +252,9 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
             String branch = GsonHelper.getAsString(json, "branch", "");
             boolean awakened = GsonHelper.getAsBoolean(json, "awakened", false);
             boolean preserveNbt = GsonHelper.getAsBoolean(json, "preserve_nbt", true);
-            return new EquinoxForgeRecipe(id, center, reagents, result, stage, branch, awakened, preserveNbt);
+            int requiredStage = GsonHelper.getAsInt(json, "required_stage", 0);
+            String requiredBranch = GsonHelper.getAsString(json, "required_branch", "");
+            return new EquinoxForgeRecipe(id, center, reagents, result, stage, branch, awakened, preserveNbt, requiredStage, requiredBranch);
         }
 
         @Nullable
@@ -245,7 +271,9 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
             String branch = buf.readUtf(64);
             boolean awakened = buf.readBoolean();
             boolean preserveNbt = buf.readBoolean();
-            return new EquinoxForgeRecipe(id, center, reagents, result, stage, branch, awakened, preserveNbt);
+            int requiredStage = buf.readVarInt();
+            String requiredBranch = buf.readUtf(64);
+            return new EquinoxForgeRecipe(id, center, reagents, result, stage, branch, awakened, preserveNbt, requiredStage, requiredBranch);
         }
 
         @Override
@@ -260,6 +288,8 @@ public final class EquinoxForgeRecipe implements Recipe<SimpleContainer> {
             buf.writeUtf(recipe.branch, 64);
             buf.writeBoolean(recipe.awakened);
             buf.writeBoolean(recipe.preserveNbt);
+            buf.writeVarInt(recipe.requiredStage);
+            buf.writeUtf(recipe.requiredBranch, 64);
         }
     }
 }

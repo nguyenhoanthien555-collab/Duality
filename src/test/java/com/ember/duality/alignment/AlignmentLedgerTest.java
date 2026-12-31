@@ -168,20 +168,25 @@ public class AlignmentLedgerTest {
         // Read through the gate, which is what a player actually meets: a LEGENDARY Light item wants 24 Light,
         // and 24 Balance must not pay for it.
         java.util.UUID pid = java.util.UUID.randomUUID();
-        AlignmentManager.setClientStance(pid, AlignmentStance.BALANCE);
-        AlignmentManager.get(pid).setScores(0, 0, 24, 0);
+        AlignmentManager.enforceEquipLocks = true;
+        try {
+            AlignmentManager.setClientStance(pid, AlignmentStance.BALANCE);
+            AlignmentManager.get(pid).setScores(0, 0, 24, 0);
 
-        EquipRejection light = AlignmentManager.checkEquip(pid, ArtifactProfile.builder()
-                .artifactId(id("ledger_leg_light"))
-                .displayName("leg light")
-                .rarity("LEGENDARY")
-                .elementAffinity("light")
-                .alignmentWeight(AlignmentWeight.light(12))
-                .build());
+            EquipRejection light = AlignmentManager.checkEquip(pid, ArtifactProfile.builder()
+                    .artifactId(id("ledger_leg_light"))
+                    .displayName("leg light")
+                    .rarity("LEGENDARY")
+                    .elementAffinity("light")
+                    .alignmentWeight(AlignmentWeight.light(12))
+                    .build());
 
-        assertNotNull(light, "24 Balance must not satisfy a 24 Light requirement");
-        assertEquals(24, light.required());
-        assertEquals(0, light.current());
+            assertNotNull(light, "24 Balance must not satisfy a 24 Light requirement");
+            assertEquals(24, light.required());
+            assertEquals(0, light.current());
+        } finally {
+            AlignmentManager.enforceEquipLocks = false;
+        }
     }
 
     @Test

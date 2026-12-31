@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v3.3.0$(), the blade uses a streamlined $(l)2-button Sword-Qi$() moveset: $(o)LMB 4-hit combo$() and $(o)Hold RMB$() to charge and unleash traveling horizontal Sword-Qi waves across 3 tiers."
+      "text": "The $(l)Eclipse Blade$() is forged at a $(l)smithing table$(): the $(o)Eclipse Smithing Template$(), a $(o)Netherite Sword$(), and an $(o)Eclipse Fragment$().$(br2)In $(6)v4.4.0$(), the blade keeps its crisp $(l)2-button Sword-Qi$() moveset: $(o)LMB 4-hit combo$() and $(o)Hold RMB$() to unleash traveling horizontal razor crescent waves across 3 tiers."
     },
     {
       "type": "patchouli:crafting",
@@ -17,17 +17,17 @@
     {
       "type": "patchouli:text",
       "title": "Sword-Qi Controls (2 Buttons)",
-      "text": "$(li)$(l)LMB x4$(): Melee combo building $(o)Inner Qi$() (1 full cycle = +1 Stack, max 3).$(li)$(l)Hold RMB$(): Self-charges straight from $(o)0 → 1 → 2 → 3 Stacks$() without needing prior hits! Each stack already built with LMB charges twice as fast ($(o)0.30s$() vs $(o)0.60s$()).$(br2)Releasing spends only the released tier's stacks with matching cooldown: $(o)1.0s / 2.5s / 6.0s$() (Stage III: $(o)0.8s / 2.0s / 5.0s$())."
+      "text": "$(li)$(l)LMB x4$(): Melee combo building $(o)Inner Qi$() (1 full cycle = +1 Stack, max 3).$(li)$(l)Hold RMB$(): Self-charges straight from $(o)0 → 1 → 2 → 3 Stacks$() without prior hits! Pre-built LMB stacks charge twice as fast ($(o)0.30s$() vs $(o)0.60s$()).$(br2)Releasing spends only the released tier's stacks with cooldown matching the tier spent."
     },
     {
       "type": "patchouli:text",
-      "title": "3-Tier Sword Qi",
-      "text": "$(li)$(l)Tier 1 (1 Stack)$(): Thin slash ($(o)15b$(), $(o)1.55x AD$(), stops on blocks, fades to 45% at max range).$(li)$(l)Tier 2 (2 Stacks)$(): Wide crescent ($(o)22b$(), $(o)2.85x AD$(), stops on blocks, fades to 55% at max range, cleaves Sonic Roar).$(li)$(l)Tier 3 (3 Stacks)$(): Monumental dual-layer slash ($(o)36b$(), $(o)5.00x AD$(), $(6)pierces walls & blocks$(), $(6)zero falloff$(), bisects Sonic Roar)."
+      "title": "3-Tier Razor Sword Qi",
+      "text": "$(li)$(l)Tier 1 (1 Stack)$(): Thin razor arc ($(o)16b$(), $(o)1.65x AD$(), stops on blocks, fades to 45%).$(li)$(l)Tier 2 (2 Stacks)$(): Wide crescent ($(o)24b$(), $(o)3.10x AD$(), stops on blocks, fades to 55%, cleaves Sonic Roar).$(li)$(l)Tier 3 (3 Stacks)$(): Monumental dual-layer crescent ($(o)40b$(), $(o)5.80x AD$(), $(6)pierces blocks$(), $(6)zero falloff$(), bisects Sonic Roar)."
     },
     {
       "type": "patchouli:text",
-      "title": "Forge Stages (JEI Visible)",
-      "text": "All 6 Eclipse Blade crafting upgrades are fully visible in $(l)JEI$() (search $(o)Eclipse$() or inspect the Crafting Table recipes):$(br2)$(li)$(6)Stage II Solar$(): Solar Scorch (-20% armor + DoT), Tier 3 heals & cleanses.$(li)$(5)Stage II Lunar$(): Lifesteal & Execute (+35% vs <40% HP).$(li)$(d)Stage III Absolute$(): Both gifts, Unbreakable, +15% Crit, Aegis Save, and Tier 3 $(l)Twin Echo$() trailing wave (+35%)."
+      "title": "Stage Upgrades (Equinox Forge)",
+      "text": "$(li)$(6)Stage II Solar$() & $(5)Stage II Lunar$(): Visible in JEI via Legendary Forge recipes.$(li)$(d)Stage III Absolute$(): $(bold)Exclusive to the 3D Equinox Forge$()! Requires Stage II blade + $(o)Sovereign Echo Heart$(), $(o)Solariel Feather$(), $(o)Abyssal Forge Core$(), and $(o)Prismatic Gem$().$(br2)Grants both gifts, Unbreakable, +15% Crit, Aegis Save, and Tier 3 $(l)Twin Echo$() (+35%)."
     },
     {
       "type": "patchouli:text",

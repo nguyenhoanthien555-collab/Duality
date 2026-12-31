@@ -36,8 +36,8 @@ public final class ElementSkillHudOverlay {
     private static final long FADE_DELAY_MS = 1500;
     private static final long FADE_DURATION_MS = 1000;
 
-    private static final int BAR_WIDTH = 136;
-    private static final int BAR_HEIGHT = 5;
+    private static final int BAR_WIDTH = 124;
+    private static final int BAR_HEIGHT = 3;
 
     private static final int BADGE_SIZE = 16;
     private static final int BADGE_GAP = 3;
@@ -211,10 +211,9 @@ public final class ElementSkillHudOverlay {
                             withAlpha(0xFFFFFFFF, flash * manaAlpha));
                 }
 
-                // Crisp numeric mana readout centered right above the bar
+                // Crisp numeric mana readout neatly beside the bar (zero overlap with vanilla actionbar)
                 String manaText = ((int) Math.floor(ClientSkillData.getCurrentMana())) + "/" + ((int) Math.round(maxMana));
-                int tw = mc.font.width(manaText);
-                g.drawString(mc.font, manaText, screenWidth / 2 - tw / 2, baseY - 10,
+                g.drawString(mc.font, manaText, baseX + BAR_WIDTH + 5, baseY - 1,
                         withAlpha(0xFFE6F4FF, manaAlpha * 0.92f), true);
             }
 

@@ -25,11 +25,17 @@ public class AlignmentGatingAndSyncTest {
 
     @BeforeEach
     public void setup() {
+        AlignmentManager.enforceEquipLocks = true;
         playerId = UUID.randomUUID();
         AlignmentManager.setClientStance(playerId, AlignmentStance.BALANCE);
         PlayerAlignmentData data = AlignmentManager.get(playerId);
         data.setScores(0, 0, 0, 0);
         data.setItemCounts(0, 0, 0);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    public void tearDown() {
+        AlignmentManager.enforceEquipLocks = false;
     }
 
     @Test

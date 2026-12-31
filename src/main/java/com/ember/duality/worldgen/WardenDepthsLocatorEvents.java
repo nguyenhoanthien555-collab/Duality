@@ -62,7 +62,7 @@ public final class WardenDepthsLocatorEvents {
 
         boolean seekSpire = player.isShiftKeyDown();
         var targetKey = seekSpire ? ModStructures.CELESTIAL_SPIRE_KEY : ModStructures.WARDEN_DEPTHS_KEY;
-        String targetLabel = seekSpire ? "Celestial Spire" : "Warden Depths";
+        String targetLabel = seekSpire ? "Celestial Cathedral" : "Warden Depths";
         var structureReg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         var holderOpt = structureReg.getHolder(targetKey);
         if (holderOpt.isEmpty()) {
@@ -88,9 +88,12 @@ public final class WardenDepthsLocatorEvents {
         int dist = (int) Math.round(Math.hypot(dx, dz));
         String dir = compassBearing(dx, dz);
 
+        String coordHint = seekSpire
+                ? " (X=" + target.getX() + ", Y=" + com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y
+                        + ", Z=" + target.getZ() + ", Narthex at Z+" + com.ember.duality.worldgen.spire.CelestialSpireLayout.NARTHEX_Z_MAX + ")"
+                : " (X=" + target.getX() + ", Z=" + target.getZ() + ")";
         player.displayClientMessage(
-                Component.literal("Equinox Compass trembles: " + targetLabel + " ~" + dist + "m " + dir
-                                + " (X=" + target.getX() + ", Z=" + target.getZ() + ")")
+                Component.literal("Equinox Compass trembles: " + targetLabel + " ~" + dist + "m " + dir + coordHint)
                         .withStyle(seekSpire ? ChatFormatting.GOLD : ChatFormatting.AQUA), false);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 seekSpire ? SoundEvents.AMETHYST_CLUSTER_HIT : ModSounds.DEPTHS_AWAKEN.get(),
@@ -107,24 +110,29 @@ public final class WardenDepthsLocatorEvents {
         ServerLevel level = player.serverLevel();
         BlockPos pos = player.blockPosition();
 
-        // Celestial Spire Sanctum rematch altar (main hand, targeting central Beacon only!)
+        // Celestial Cathedral Sanctuary rematch altar (main hand, targeting central Sanctum Beacon only!)
         if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
                 && level.getBlockState(event.getPos()).is(net.minecraft.world.level.block.Blocks.BEACON)
                 && (stack.is(ModItems.SOLAR_ESSENCE.get()) || stack.is(ModItems.DIVINE_CORE.get()))) {
+            BlockPos clicked = event.getPos();
             Structure spire = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ModStructures.CELESTIAL_SPIRE_KEY);
             if (spire != null) {
-                for (StructureStart start : level.structureManager().startsForStructure(SectionPos.of(pos), spire)) {
+                for (StructureStart start : level.structureManager().startsForStructure(SectionPos.of(clicked), spire)) {
                     if (start == null || !start.isValid()) continue;
                     for (StructurePiece piece : start.getPieces()) {
-                        if (piece instanceof com.ember.duality.worldgen.spire.CelestialSpirePiece sp
-                                && sp.getCenter().distSqr(pos) <= 30 * 30
-                                && pos.getY() >= com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Y - 3) {
-                            long key = sp.getCenter().asLong();
+                        if (!(piece instanceof com.ember.duality.worldgen.spire.CelestialSpirePiece sp)) continue;
+                        BlockPos c = sp.getCenter();
+                        BlockPos altarPos = new BlockPos(c.getX(),
+                                com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y,
+                                c.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z);
+                        if (clicked.equals(altarPos)) {
+                            long key = c.asLong();
                             var data = com.ember.duality.worldgen.spire.CelestialSpireData.get(level);
-                            if (data.isDefeated(key) && data.clearForRematch(key)) {
+                            if (data.isRoomCleared(key, com.ember.duality.worldgen.spire.CelestialSpireLayout.ROOM_CHOIR)
+                                    && data.isDefeated(key) && data.clearForRematch(key)) {
                                 if (!player.getAbilities().instabuild) stack.shrink(1);
-                                level.playSound(null, pos.getX(), pos.getY(), pos.getZ(),
-                                        ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 1.4f, 1.0f);
+                                level.playSound(null, clicked.getX(), clicked.getY(), clicked.getZ(),
+                                        ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 0.95f, 1.0f);
                                 player.displayClientMessage(
                                         Component.literal("Solariel descends to judge you once more...")
                                                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);

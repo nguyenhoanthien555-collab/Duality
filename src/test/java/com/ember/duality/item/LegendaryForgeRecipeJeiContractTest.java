@@ -14,8 +14,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies the v3.1.0 JEI-visible Legendary Forge recipes:
- * all 17 explicit JSON recipes exist with {@code type = duality:legendary_forge},
+ * Verifies the JEI-visible Legendary Forge &amp; Equinox Forge recipes:
+ * 5 Stage II/swap recipes use {@code type = duality:legendary_forge},
+ * 12 apex upgrade recipes (Stage III &amp; Awakened Tridents) are exclusive to {@code type = duality:equinox_forge},
  * hidden {@code legendary_upgrade.json} is removed, {@code EclipseBladeItem} no longer
  * appends forge recipes inside its tooltip, and {@code ModCreativeTab} exposes staged variants.
  */
@@ -23,14 +24,17 @@ final class LegendaryForgeRecipeJeiContractTest {
 
     private static final Path RECIPES_DIR = Path.of("src/main/resources/data/duality/recipes");
 
-    private static final List<String> EXPECTED_RECIPES = List.of(
+    private static final List<String> LEGENDARY_FORGE_RECIPES = List.of(
             "eclipse_blade_stage2_solar.json",
             "eclipse_blade_stage2_lunar.json",
             "eclipse_blade_swap_to_lunar.json",
             "eclipse_blade_swap_to_solar.json",
+            "aethernox_bow_stage2.json"
+    );
+
+    private static final List<String> EQUINOX_FORGE_APEX_RECIPES = List.of(
             "eclipse_blade_stage3_from_solar.json",
             "eclipse_blade_stage3_from_lunar.json",
-            "aethernox_bow_stage2.json",
             "aethernox_bow_stage3.json",
             "fire_trident_awakened.json",
             "water_trident_awakened.json",
@@ -48,7 +52,7 @@ final class LegendaryForgeRecipeJeiContractTest {
         assertFalse(Files.exists(RECIPES_DIR.resolve("legendary_upgrade.json")),
                 "Hidden duality:legendary_upgrade recipe must be replaced by explicit JEI-visible recipes");
 
-        for (String name : EXPECTED_RECIPES) {
+        for (String name : LEGENDARY_FORGE_RECIPES) {
             Path file = RECIPES_DIR.resolve(name);
             assertTrue(Files.exists(file), "Missing recipe JSON: " + name);
             JsonObject obj = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -68,6 +72,29 @@ final class LegendaryForgeRecipeJeiContractTest {
             for (JsonElement elem : ings) {
                 assertTrue(elem.getAsJsonObject().has("item") || elem.getAsJsonObject().has("tag"),
                         "Invalid ingredient entry in " + name);
+            }
+        }
+
+        for (String name : EQUINOX_FORGE_APEX_RECIPES) {
+            Path file = RECIPES_DIR.resolve(name);
+            assertTrue(Files.exists(file), "Missing Equinox Forge apex recipe JSON: " + name);
+            JsonObject obj = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("duality:equinox_forge", obj.get("type").getAsString(), name);
+            assertTrue(obj.has("center"), "Missing center in " + name);
+            assertTrue(obj.has("reagents"), "Missing reagents in " + name);
+            assertTrue(obj.has("result"), "Missing result in " + name);
+
+            JsonObject center = obj.getAsJsonObject("center");
+            JsonObject result = obj.getAsJsonObject("result");
+            assertEquals(center.get("item").getAsString(), result.get("item").getAsString(),
+                    "Result item must match center in " + name);
+
+            JsonArray reagents = obj.getAsJsonArray("reagents");
+            assertFalse(reagents.isEmpty(), "Empty reagents in " + name);
+            assertTrue(reagents.size() <= 4, "Exceeds 4 pedestal reagent slots in " + name);
+            for (JsonElement elem : reagents) {
+                assertTrue(elem.getAsJsonObject().has("item") || elem.getAsJsonObject().has("tag"),
+                        "Invalid reagent entry in " + name);
             }
         }
     }

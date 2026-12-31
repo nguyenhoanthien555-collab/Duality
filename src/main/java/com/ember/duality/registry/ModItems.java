@@ -374,8 +374,7 @@ public class ModItems {
 
     // ===== v4.0.0 — Dawn & Equinox Expansion Items =====
     public static final RegistryObject<Item> EQUINOX_FORGE =
-            ITEMS.register("equinox_forge", () -> new net.minecraft.world.item.BlockItem(
-                    ModBlocks.EQUINOX_FORGE.get(), new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
+            ITEMS.register("equinox_forge", () -> new com.ember.duality.forge.EquinoxForgeBlockItem(ModBlocks.EQUINOX_FORGE.get()));
 
     public static final RegistryObject<Item> EQUINOX_STAFF_SCYTHE =
             ITEMS.register("equinox_staff_scythe", com.ember.duality.staffscythe.EquinoxStaffScytheItem::new);
@@ -390,6 +389,28 @@ public class ModItems {
             ITEMS.register("arbiter_halo_relic", RelicItem::new);
     public static final RegistryObject<Item> DAWN_SERAPH_TROPHY =
             ITEMS.register("dawn_seraph_trophy", ArtifactItem::new);
+
+    // ===== v4.5.0 — Mana, Regen & Anti-Interrupt Artifacts/Relics (Strict Tiered Acquisition) =====
+    // Low/Common Tier (craftable + chest loot)
+    public static final RegistryObject<Item> AETHER_VESSEL =
+            ITEMS.register("aether_vessel", ArtifactItem::new);
+    public static final RegistryObject<Item> SOLAR_ASTROLABE_SHARD =
+            ITEMS.register("solar_astrolabe_shard", ArtifactItem::new);
+    public static final RegistryObject<Item> UMBRAL_PHYLACTERY =
+            ITEMS.register("umbral_phylactery", ArtifactItem::new);
+    // High & Apex Tier (High-Tier Boss Drops ONLY — never craftable, never in common chests)
+    public static final RegistryObject<Item> SERAPHIC_CHOIR_CHALICE =
+            ITEMS.register("seraphic_choir_chalice", RelicItem::new);
+    public static final RegistryObject<Item> ABYSSAL_BLOOD_CHALICE =
+            ITEMS.register("abyssal_blood_chalice", RelicItem::new);
+    public static final RegistryObject<Item> IRONWILL_MEDALLION =
+            ITEMS.register("ironwill_medallion", ArtifactItem::new);
+    public static final RegistryObject<Item> GILDED_ZENITH_SIGNET =
+            ITEMS.register("gilded_zenith_signet", RelicItem::new);
+    public static final RegistryObject<Item> WARDENS_SUNDERED_IDOL =
+            ITEMS.register("wardens_sundered_idol", RelicItem::new);
+    public static final RegistryObject<Item> COVENANT_OF_TWO_SKIES =
+            ITEMS.register("covenant_of_two_skies", RelicItem::new);
 
     public static final RegistryObject<Item> PURIFYING_WHETSTONE =
             ITEMS.register("purifying_whetstone", com.ember.duality.imbue.PurifyingWhetstoneItem::new);

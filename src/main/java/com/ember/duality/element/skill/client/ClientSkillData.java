@@ -24,10 +24,9 @@ public final class ClientSkillData {
     ) {}
 
     private static int castStateOrdinal = 0;
-    // Matches PlayerSkillState's own pool so the HUD's first frame -- drawn before the first state packet
-    // arrives -- shows a full bar rather than a bar that is 62% full and then jumps.
-    private static double currentMana = 220.0;
-    private static double maxMana = 220.0;
+    // Matches PlayerSkillState's v4.5.0 base pool (100.0) so HUD's first frame shows a full bar.
+    private static double currentMana = 100.0;
+    private static double maxMana = 100.0;
     private static float channelProgress = 0.0f;
     private static int activeChannelSlot = -1;
     private static S2CPlayerSkillStatePacket.SlotSync slot0 = S2CPlayerSkillStatePacket.SlotSync.EMPTY;
@@ -118,8 +117,8 @@ public final class ClientSkillData {
     /** Clears transient client skill state on disconnect. */
     public static void reset() {
         castStateOrdinal = 0;
-        currentMana = 160.0;
-        maxMana = 160.0;
+        currentMana = 100.0;
+        maxMana = 100.0;
         channelProgress = 0.0f;
         activeChannelSlot = -1;
         slot0 = S2CPlayerSkillStatePacket.SlotSync.EMPTY;

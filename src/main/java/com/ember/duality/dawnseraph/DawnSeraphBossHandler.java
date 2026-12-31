@@ -40,9 +40,19 @@ public final class DawnSeraphBossHandler {
         if (event.getEntity() instanceof SolarSentinelEntity sentinel
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
             Structure spire = sl.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ModStructures.CELESTIAL_SPIRE_KEY);
-            if (spire != null && !sl.structureManager().startsForStructure(SectionPos.of(sentinel.blockPosition()), spire).isEmpty()) {
-                var adv = sl.getServer().getAdvancements().getAdvancement(ADV_SENTINEL);
-                if (adv != null) player.getAdvancements().award(adv, "killed");
+            if (spire != null) {
+                BlockPos sp = sentinel.blockPosition();
+                for (var start : sl.structureManager().startsForStructure(SectionPos.of(sp), spire)) {
+                    if (start == null || !start.isValid()) continue;
+                    for (var piece : start.getPieces()) {
+                        if (piece instanceof com.ember.duality.worldgen.spire.CelestialSpirePiece cat
+                                && cat.getBoundingBox().isInside(sp)) {
+                            var adv = sl.getServer().getAdvancements().getAdvancement(ADV_SENTINEL);
+                            if (adv != null) player.getAdvancements().award(adv, "killed");
+                            return;
+                        }
+                    }
+                }
             }
             return;
         }
@@ -52,14 +62,10 @@ public final class DawnSeraphBossHandler {
         long sanctumKey = boss.getSanctumKey();
         if (sanctumKey != 0L) {
             CelestialSpireData.get(sl).markDefeated(sanctumKey);
-        } else {
-            BlockPos pos = boss.blockPosition();
-            CelestialSpireData.get(sl).markDefeated(pos.asLong());
         }
 
-        // Guaranteed repeatable crafting drops
-        boss.spawnAtLocation(new ItemStack(ModItems.SOLARIEL_FEATHER.get(), 2));
-        boss.spawnAtLocation(new ItemStack(ModItems.GILDED_ARMILLARY_CORE.get()));
+        // Repeatable crafting drops (solariel_feather, gilded_armillary_core, solar_essence)
+        // live in data/duality/loot_tables/entities/dawn_seraph.json for JEI transparency.
 
         // Credit killer + nearby players in the arena (protects against DoT/void/pet kills losing Trophy!)
         Set<ServerPlayer> recipients = new LinkedHashSet<>();

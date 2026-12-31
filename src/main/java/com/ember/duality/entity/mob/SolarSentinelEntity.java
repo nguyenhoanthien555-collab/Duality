@@ -137,7 +137,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         if (joustCooldown > 0) joustCooldown--;
         if (bashCooldown > 0) bashCooldown--;
 
-        // Active Radiant Joust Charge telegraph (16t)
+        // Active Radiant Joust Charge telegraph (16t dodgeable lane!)
         if (joustTelegraphTicks > 0) {
             joustTelegraphTicks--;
             this.setDeltaMovement(0.0, this.getDeltaMovement().y, 0.0);
@@ -146,7 +146,6 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             if (joustTelegraphTicks == 0) {
                 joustDashTicks = 10;
                 joustHitDone = false;
-                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 1.0F, 1.35F);
             }
             return;
         }
@@ -154,7 +153,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         // Active Radiant Joust Charge dash
         if (joustDashTicks > 0) {
             joustDashTicks--;
-            this.setDeltaMovement(joustDirX * 0.88, Math.min(0.05, this.getDeltaMovement().y), joustDirZ * 0.88);
+            this.setDeltaMovement(joustDirX * 0.85, Math.min(0.05, this.getDeltaMovement().y), joustDirZ * 0.85);
             this.hurtMarked = true;
             if (!joustHitDone) {
                 float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.15F;
@@ -167,9 +166,10 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                     DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
                     ElementAPI.apply(ElementApplication.fromAbility(
                             hit, ElementIds.LIGHT, 1, 70, this, JOUST_ABILITY_ID));
-                    hit.push(joustDirX * 1.05, 0.32, joustDirZ * 1.05);
+                    hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 70, 0));
+                    hit.push(joustDirX * 0.95, 0.28, joustDirZ * 0.95);
                     hit.hurtMarked = true;
-                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 1.0F, 0.9F);
+                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.54F, 0.95F);
                     joustHitDone = true;
                     break;
                 }
@@ -177,7 +177,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             return;
         }
 
-        // Active Sunburst Shield Bash telegraph (8t)
+        // Active Sunburst Shield Bash telegraph (10t)
         if (bashTelegraphTicks > 0) {
             bashTelegraphTicks--;
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.3, 1.0, 0.3));
@@ -197,10 +197,9 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 Vec3 dir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
                 bashDirX = dir.x;
                 bashDirZ = dir.z;
-                bashTelegraphTicks = 7;
-                bashCooldown = 52 + this.random.nextInt(15);
+                bashTelegraphTicks = 10;
+                bashCooldown = 70 + this.random.nextInt(18);
                 triggerAnim("main", "bash");
-                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.72F, 1.25F);
                 return;
             }
 
@@ -212,10 +211,9 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                     double laneLen = Math.min(12.0, Math.sqrt(distSq) + 2.0);
                     joustDirX = dir.x;
                     joustDirZ = dir.z;
-                    joustTelegraphTicks = 12;
-                    joustCooldown = 68 + this.random.nextInt(17);
+                    joustTelegraphTicks = 16;
+                    joustCooldown = 86 + this.random.nextInt(20);
                     triggerAnim("main", "charge");
-                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.72F, 1.15F);
                     if (this.level() instanceof ServerLevel sl) {
                         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_JOUST,
                                 this.getX(), this.getY() + 0.08, this.getZ(),
@@ -229,7 +227,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
 
     private void executeSunburstBash() {
         double range = 4.0;
-        this.playSound(ModSounds.SENTINEL_SHIELD.get(), 1.05F, 0.82F);
+        this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.56F, 0.88F);
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_BASH,
                     this.getX(), this.getY() + 1.0, this.getZ(),
@@ -248,9 +246,10 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 Vec3 n = toHit.normalize();
                 if (n.x * bashDirX + n.z * bashDirZ < 0.25) continue;
                 DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
-                hit.push(n.x * 0.85, 0.26, n.z * 0.85);
+                hit.push(n.x * 0.80, 0.24, n.z * 0.80);
                 hit.hurtMarked = true;
                 hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+                hit.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 60, 0));
             }
         }
     }
@@ -262,7 +261,8 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             if (dark && isShielding()) {
                 shieldBreakTicks = 120;
                 this.entityData.set(SHIELDING, false);
-                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 1.0F, 0.65F);
+                this.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.56F, 0.68F);
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_SHATTER,
                             this.getX(), this.getY() + 1.1, this.getZ(),
@@ -270,7 +270,9 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 }
             } else if (isShielding() && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
                 if (isFromFront(arrow)) {
-                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.9F, 1.3F);
+                    // Aegis Bulwark self-buff on frontal guard reflect
+                    this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, true));
+                    this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.52F, 1.25F);
                     arrow.setDeltaMovement(arrow.getDeltaMovement().scale(-0.75));
                     arrow.hurtMarked = true;
                     if (this.level() instanceof ServerLevel sl) {

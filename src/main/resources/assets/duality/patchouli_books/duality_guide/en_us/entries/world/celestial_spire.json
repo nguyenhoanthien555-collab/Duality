@@ -1,16 +1,43 @@
 {
-  "name": "Celestial Spire & Solariel",
+  "name": "Celestial Cathedral & Solariel",
   "icon": "duality:solariel_feather",
   "category": "duality:world",
   "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The $(l)Celestial Spire$() floats above the clouds (Y 166-208). $(bold)Shift + Right-Click$() an $(item)Equinox Compass$() in the Overworld to locate the nearest Spire. Use the golden updraft wind-rings to ascend to the $(l)Sanctum of the Arbiter$()."
+      "title": "Finding the Cathedral",
+      "text": "In $(6)v4.5.0$(), the sky dungeon expands into the monumental Gothic $(l)Celestial Cathedral$() floating at Y=176+. $(bold)Shift + Right-Click$() an $(item)Equinox Compass$() in the Overworld to locate the nearest Cathedral.$(br2)All blocks inside are $(bold)strictly unbreakable$() — immune to mining, explosions, pistons, fluids, and pearl/chorus clips into locked halls."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Solariel, The Gilded Arbiter$() is shielded by a $(bold)Radiant Aegis$(). Break it swiftly with $(item)Eclipse Blade (Lunar / Absolute)$(), $(bold)Darkness$() reactions, or heavy strikes. Combine $(item)Sovereign Echo Heart$() + $(item)Gilded Armillary Core$() at the $(item)Equinox Forge$() to craft the $(item)Equinox Heart$()."
+      "title": "Sealed Chamber Progression",
+      "text": "Advance South to North like Warden Depths:$(br2)$(li)$(l)Narthex$(): Arrival hall.$(li)$(l)Nave of Radiance$(): Defeat 2 Sentinels & 2 Wisps to unseal $(6)Gate I$().$(li)$(l)Astral Cloister$(): Defeat 2 Acolytes & 2 Stalkers to unseal $(6)Gate II$().$(li)$(l)Choir of Dawn$(): Shatter 2 $(l)Solar Pylons$() & guards to unseal $(6)Gate III$().$(li)$(l)Grand Sanctuary$(): Face $(6)Solariel$() beneath the glass oculus! A 3x3 Gold Beacon rematch altar lets you fight her again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Radiant Aegis & Pylons",
+      "text": "$(l)Solariel, The Gilded Arbiter$() is protected by a $(bold)Radiant Aegis$() (0.28x damage while intact). Break it swiftly with $(item)Eclipse Blade (Lunar / Absolute)$() or Darkness reactions to stagger her (0.68x damage, all telegraphs cancelled).$(br2)In Phases 2–3, $(l)Solar Pylons$() grant Solariel Resistance and gentle regen — shatter them first!"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Phase 1 — Gilded Duelist",
+      "text": "In $(6)v4.4.0$(), Solariel casts $(bold)one clear skill at a time$() with generous dodge windows (2.6–3.3s recovery):$(br2)$(li)$(l)Solaris Sweep$(): 160° arc (14t windup). Hit inflicts Light, Weakness I & burn.$(li)$(l)Gilded Lance Thrust$(): Linear dash (16t line). Sidestepping rewards +0.9s punish! Hit inflicts Slowness & Mining Fatigue.$(li)$(l)Halo Barrage$(): Unified 5-lance fan. Hit applies $(o)Radiant Mark$() (Glowing, +20% next hit dmg)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Phase 2 — Armillary Judgment",
+      "text": "Below 65% HP (2.2–2.8s recovery):$(br2)$(li)$(l)Zenith Lance Rain$(): 3 cascading ground seals (26t fill). Walk out before detonation; hits apply Light & burn.$(li)$(l)Sanctuary Pillar Ring$(): 6 rotating light pillars with wide gaps to slip through. Hits apply Blindness & knockback."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Phase 3 — Supernova Arbiter",
+      "text": "Below 30% HP (1.9–2.4s recovery):$(br2)$(li)$(l)Twin Cross-Lance$(): Huge dark-backed X beam (24t windup). Stand in any quadrant to dodge; hits apply Light & Wither I.$(li)$(l)Dawn Judgment$(): 2.4s sky mandala windup. Stand inside the $(b)pale cyan ring (5.5–9.0m)$() to take 0 damage and gain $(o)Speed I$() during her 3.5s exhaustion window!"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drops & Progression",
+      "text": "Visible directly in JEI via Solariel's entity loot table:$(br2)$(li)$(item)Solariel Feather$() (2–3x) — required for all Stage III, Awakened Trident & Crown Forge rituals.$(li)$(item)Gilded Armillary Core$() (1x) — crafts $(item)Equinox Heart$() & $(item)Equinox Crown$().$(li)$(item)Solar Essence$() (1x).$(br2)First-kill rewards per player: $(d)Arbiter Halo Relic$() & $(6)Dawn Seraph Trophy$()."
     }
   ]
 }

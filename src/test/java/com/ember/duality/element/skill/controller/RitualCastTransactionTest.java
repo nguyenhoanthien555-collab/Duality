@@ -55,6 +55,9 @@ class RitualCastTransactionTest {
     @BeforeEach
     void freshState() {
         state = new PlayerSkillState();
+        // v4.5.0: Base mana is 100.0; Rituals require mana gear (artifacts/relics) to reach >= 158 mana.
+        state.setMaxMana(220.0);
+        state.setCurrentMana(220.0);
     }
 
     /** What a rung actually charges: the list price with that tier's surcharge applied. */
@@ -126,14 +129,16 @@ class RitualCastTransactionTest {
     @Test
     @DisplayName("Mana exactly at the cost casts; one below it does not")
     void theBoundaryOfAffordabilityIsExact() {
-        // Rituals register at BASIC (cost 136-158 out of 160 pool); verify boundary at BASIC.
+        // Rituals register at BASIC (cost 136-158) and require mana gear above base 100.0.
         double cost = price(RITUAL_LIST_COST, ElementCharmTier.BASIC);
         state = new PlayerSkillState();
+        state.setMaxMana(220.0);
         state.setCurrentMana(cost);
         assertTrue(startCast(RITUAL, cost, false), "Exactly enough mana was refused");
         assertEquals(0.0, state.getCurrentMana(), 1e-9, "Paying exact cost did not empty pool");
 
         state = new PlayerSkillState();
+        state.setMaxMana(220.0);
         state.setCurrentMana(cost - 1.0);
         assertFalse(startCast(RITUAL, cost, false), "One mana below cost was allowed to cast");
         assertEquals(cost - 1.0, state.getCurrentMana(), 1e-9, "Refused cast moved mana");
@@ -218,7 +223,7 @@ class RitualCastTransactionTest {
         // A pool that is clamped rather than merely arithmetic: a refund arriving after regen has topped
         // the player up cannot overfill it, so drift cannot accumulate upward either.
         assertTrue(startCast(RITUAL, cost, false));
-        for (int tick = 0; tick < 600; tick++) {
+        for (int tick = 0; tick < 1600; tick++) {
             state.tickManaRegen();
         }
         assertEquals(220.0, state.getCurrentMana(), 1e-9, "Regen overfilled the pool");
@@ -316,18 +321,21 @@ class RitualCastTransactionTest {
     }
 
     @Test
-    @DisplayName("The pool is sized for the ladder it prices: every rung of the heaviest skill is castable")
+    @DisplayName("v4.5.0 base pool is 100.0 (slow 2.5/s); geared 220 pool casts every single Ritual rung")
     void everyRungOfTheHeaviestSkillIsCastableFromFull() {
-        double pool = new PlayerSkillState().getMaxMana();
-        assertTrue(pool >= 158.0,
-                "Pool must hold the heaviest all-in Ritual (storm_ritual 158 mana)");
+        double basePool = new PlayerSkillState().getMaxMana();
+        assertEquals(100.0, basePool, 1e-9, "v4.5.0 base mana pool must be 100.0");
+        assertTrue(basePool < RITUAL_LIST_COST,
+                "Naked players must equip mana Artifacts/Relics before casting high-cost Rituals");
+
+        double gearedPool = 220.0;
         for (ElementCharmTier tier : ElementCharmTier.values()) {
             double charmCost = price(CHEAP_LIST_COST, tier);
-            assertTrue(charmCost <= pool,
-                    tier + " prices Basic Charm at " + charmCost + ", above pool " + pool);
+            assertTrue(charmCost <= gearedPool,
+                    tier + " prices Basic Charm at " + charmCost + ", above geared pool " + gearedPool);
         }
-        assertTrue(price(RITUAL_LIST_COST, ElementCharmTier.BASIC) * 2 > pool,
-                "Two all-in Rituals must never fit in a single mana pool");
+        assertTrue(price(RITUAL_LIST_COST, ElementCharmTier.BASIC) * 2 > gearedPool,
+                "Two all-in Rituals must never fit in a single 220-mana pool");
     }
 
     private static String source(String... parts) {

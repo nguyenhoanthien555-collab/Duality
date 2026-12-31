@@ -38,11 +38,10 @@ class KeybindDefaultsTest {
     private static final Path CLIENT = JAVA.resolve(Path.of("client", "keybind", "ModKeybinds.java"));
 
     /**
-     * Vanilla 1.20.1 defaults a mod must stay off. Movement, hotbar and the function keys are omitted
-     * because they are not plausible mod defaults; these are the letter and modifier keys vanilla owns.
+     * Vanilla 1.20.1 defaults a mod must stay off (except TAB, explicitly requested in v4.5.0 for
+     * {@code SWITCH_STATE} hold-1s so {@code V} casts weapon skills selected on the {@code R} Skill Wheel).
      */
     private static final Set<String> VANILLA_CLAIMED = Set.of(
-            "GLFW_KEY_TAB",     // key.playerlist
             "GLFW_KEY_E",       // key.inventory
             "GLFW_KEY_Q",       // key.drop
             "GLFW_KEY_F",       // key.swapOffhand
@@ -54,7 +53,7 @@ class KeybindDefaultsTest {
             "GLFW_KEY_LEFT_SHIFT", "GLFW_KEY_LEFT_CONTROL");
 
     private static final Pattern BINDING = Pattern.compile(
-            "\"(key\\.duality\\.[a-z_0-9]+)\"\\s*,\\s*InputConstants\\.Type\\.KEYSYM\\s*,\\s*"
+            "\"(key\\.duality\\.[a-z_0-9]+)\"\\s*,\\s*(?:KeyConflictContext\\.[A-Z_]+\\s*,\\s*)?InputConstants\\.Type\\.KEYSYM\\s*,\\s*"
                     + "GLFW\\.(GLFW_KEY_[A-Z_0-9]+)", Pattern.DOTALL);
 
     private record Binding(String translationKey, String glfwKey, String file) {}
@@ -69,34 +68,29 @@ class KeybindDefaultsTest {
                 found.add(new Binding(m.group(1), m.group(2), path.getParent().getFileName().toString()));
             }
         }
-        assertEquals(6, found.size(),
-                "expected the two charm casts plus switch state, equinox slash, codex and the "
-                        + "threshold ritual: " + found);
+        assertEquals(7, found.size(),
+                "expected the two charm casts plus switch state, skill wheel, cast weapon skill, codex "
+                        + "and threshold ritual (equinox slash removed in v4.5.0): " + found);
         return found;
     }
 
     @Test
-    @DisplayName("No default sits on a key vanilla already binds")
+    @DisplayName("No default sits on disallowed vanilla keys")
     void noVanillaCollision() throws IOException {
         for (Binding b : bindings()) {
             assertFalse(VANILLA_CLAIMED.contains(b.glfwKey()),
-                    b.translationKey() + " defaults to " + b.glfwKey() + ", which vanilla already binds. "
-                            + "KeybindHandler reads isDown() rather than consuming the click, so a mod "
-                            + "default on a vanilla key means one press drives both features");
+                    b.translationKey() + " defaults to " + b.glfwKey() + ", which vanilla already binds.");
         }
     }
 
     @Test
-    @DisplayName("Switch State is off TAB specifically")
-    void switchStateIsNotTab() throws IOException {
-        Binding switchState = bindings().stream()
-                .filter(b -> b.translationKey().equals("key.duality.switch_state"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("key.duality.switch_state is no longer registered"));
-
-        assertFalse("GLFW_KEY_TAB".equals(switchState.glfwKey()),
-                "Switch State is a one-second hold and vanilla's player list is a hold too, so sharing "
-                        + "TAB made the scoreboard unreadable without changing alignment");
+    @DisplayName("v4.5.0 binds Switch State to TAB, Skill Wheel to R, Cast Weapon Skill to V, and removes Equinox Slash")
+    void v45KeybindContract() throws IOException {
+        List<Binding> all = bindings();
+        assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.switch_state") && b.glfwKey().equals("GLFW_KEY_TAB")));
+        assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.skill_wheel") && b.glfwKey().equals("GLFW_KEY_R")));
+        assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.cast_weapon_skill") && b.glfwKey().equals("GLFW_KEY_V")));
+        assertFalse(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.equinox_slash")));
     }
 
     @Test

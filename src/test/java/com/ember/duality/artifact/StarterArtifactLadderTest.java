@@ -139,54 +139,58 @@ class StarterArtifactLadderTest {
     void aPlayerAtZeroAlignmentCanClimbToTheFirstRareRung() throws IOException {
         Map<String, ArtifactProfileSource.Profile> profiles = ArtifactProfileSource.profiles();
 
-        // Nothing below RARE may ask for score. This is what makes the bottom of the ladder reachable
-        // from an empty inventory, and it is the shipped gate answering, not a table copied into a test.
-        for (Affinity side : STARTERS.keySet()) {
-            for (EquipmentRarity rarity : List.of(EquipmentRarity.COMMON, EquipmentRarity.UNCOMMON)) {
-                String id = STARTERS.get(side).get(rarity);
-                assertEquals(0, lowestScoreThatOpens(profiles.get(id)),
-                        id + " cannot be equipped from zero alignment. A starter that needs score to "
-                                + "wear cannot be how score is earned.");
+        AlignmentManager.enforceEquipLocks = true;
+        try {
+            // Nothing below RARE may ask for score. This is what makes the bottom of the ladder reachable
+            // from an empty inventory, and it is the shipped gate answering, not a table copied into a test.
+            for (Affinity side : STARTERS.keySet()) {
+                for (EquipmentRarity rarity : List.of(EquipmentRarity.COMMON, EquipmentRarity.UNCOMMON)) {
+                    String id = STARTERS.get(side).get(rarity);
+                    assertEquals(0, lowestScoreThatOpens(profiles.get(id)),
+                            id + " cannot be equipped from zero alignment. A starter that needs score to "
+                                    + "wear cannot be how score is earned.");
+                }
             }
+
+            // Light and Dark: the two starters below RARE add up to exactly what the RARE asks for.
+            for (Affinity side : List.of(Affinity.LIGHT, Affinity.DARK)) {
+                Map<EquipmentRarity, String> ladder = STARTERS.get(side);
+                AlignmentWeight common = profiles.get(ladder.get(EquipmentRarity.COMMON)).built().alignmentWeight();
+                AlignmentWeight uncommon = profiles.get(ladder.get(EquipmentRarity.UNCOMMON)).built().alignmentWeight();
+                ArtifactProfileSource.Profile rare = profiles.get(ladder.get(EquipmentRarity.RARE));
+
+                int required = lowestScoreThatOpens(rare);
+                int earned = sideWeight(common, side) + sideWeight(uncommon, side);
+                assertTrue(required > 0, ladder.get(EquipmentRarity.RARE) + " is gated at 0 score, so the "
+                        + "rung below it has nothing to earn and this test proves nothing.");
+                assertEquals(required, earned, "The " + side + " starter pair carries " + earned
+                        + " score but " + ladder.get(EquipmentRarity.RARE) + " asks for " + required
+                        + ". These must match: less and the ladder has a gap the player cannot cross, more "
+                        + "and the rung was never really earned.");
+
+                // And one of the pair is not enough on its own, or the rung below it is decoration.
+                assertTrue(sideWeight(common, side) < required, ladder.get(EquipmentRarity.COMMON)
+                        + " alone already opens " + ladder.get(EquipmentRarity.RARE) + ".");
+                assertTrue(sideWeight(uncommon, side) < required, ladder.get(EquipmentRarity.UNCOMMON)
+                        + " alone already opens " + ladder.get(EquipmentRarity.RARE) + ".");
+            }
+            // Balance is gated differently on purpose: validateEquipment only asks a BALANCED item for score
+            // once the player has committed hard to a side (effective diff above 15), and then asks for half.
+            // So the claim here is about the committed player, who is the one the gate can actually refuse.
+            ArtifactProfileSource.Profile concord = profiles.get("concord_seal");
+            int balanceRequired = lowestBalanceScoreThatOpensForACommittedPlayer(concord);
+            assertTrue(balanceRequired > 0, "concord_seal is refused to nobody, so the balanced line has no "
+                    + "rung to earn. The gate's balanced branch may have changed shape.");
+            int twinCoin = profiles.get("twin_coin").built().alignmentWeight().balance();
+            int compass = profiles.get("equinox_compass").built().alignmentWeight().balance();
+            assertTrue(twinCoin < balanceRequired, "twin_coin alone opens concord_seal for a committed "
+                    + "player, which leaves equinox_compass with nothing to do on that line.");
+            assertTrue(twinCoin + compass >= balanceRequired, "The balanced starter pair carries "
+                    + (twinCoin + compass) + " balance score and concord_seal asks a committed player for "
+                    + balanceRequired + ", so the line cannot be climbed.");
+        } finally {
+            AlignmentManager.enforceEquipLocks = false;
         }
-
-        // Light and Dark: the two starters below RARE add up to exactly what the RARE asks for.
-        for (Affinity side : List.of(Affinity.LIGHT, Affinity.DARK)) {
-            Map<EquipmentRarity, String> ladder = STARTERS.get(side);
-            AlignmentWeight common = profiles.get(ladder.get(EquipmentRarity.COMMON)).built().alignmentWeight();
-            AlignmentWeight uncommon = profiles.get(ladder.get(EquipmentRarity.UNCOMMON)).built().alignmentWeight();
-            ArtifactProfileSource.Profile rare = profiles.get(ladder.get(EquipmentRarity.RARE));
-
-            int required = lowestScoreThatOpens(rare);
-            int earned = sideWeight(common, side) + sideWeight(uncommon, side);
-            assertTrue(required > 0, ladder.get(EquipmentRarity.RARE) + " is gated at 0 score, so the "
-                    + "rung below it has nothing to earn and this test proves nothing.");
-            assertEquals(required, earned, "The " + side + " starter pair carries " + earned
-                    + " score but " + ladder.get(EquipmentRarity.RARE) + " asks for " + required
-                    + ". These must match: less and the ladder has a gap the player cannot cross, more "
-                    + "and the rung was never really earned.");
-
-            // And one of the pair is not enough on its own, or the rung below it is decoration.
-            assertTrue(sideWeight(common, side) < required, ladder.get(EquipmentRarity.COMMON)
-                    + " alone already opens " + ladder.get(EquipmentRarity.RARE) + ".");
-            assertTrue(sideWeight(uncommon, side) < required, ladder.get(EquipmentRarity.UNCOMMON)
-                    + " alone already opens " + ladder.get(EquipmentRarity.RARE) + ".");
-        }
-
-        // Balance is gated differently on purpose: validateEquipment only asks a BALANCED item for score
-        // once the player has committed hard to a side (effective diff above 15), and then asks for half.
-        // So the claim here is about the committed player, who is the one the gate can actually refuse.
-        ArtifactProfileSource.Profile concord = profiles.get("concord_seal");
-        int balanceRequired = lowestBalanceScoreThatOpensForACommittedPlayer(concord);
-        assertTrue(balanceRequired > 0, "concord_seal is refused to nobody, so the balanced line has no "
-                + "rung to earn. The gate's balanced branch may have changed shape.");
-        int twinCoin = profiles.get("twin_coin").built().alignmentWeight().balance();
-        int compass = profiles.get("equinox_compass").built().alignmentWeight().balance();
-        assertTrue(twinCoin < balanceRequired, "twin_coin alone opens concord_seal for a committed "
-                + "player, which leaves equinox_compass with nothing to do on that line.");
-        assertTrue(twinCoin + compass >= balanceRequired, "The balanced starter pair carries "
-                + (twinCoin + compass) + " balance score and concord_seal asks a committed player for "
-                + balanceRequired + ", so the line cannot be climbed.");
     }
 
     // ===== power ordering =====

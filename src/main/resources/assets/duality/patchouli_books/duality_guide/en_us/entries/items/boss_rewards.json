@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Dragon Soul",
-      "text": "The only boss material spent at $(o)two$() different forges, which makes it the only one you may need twice.$(br2)$(6)Ascendant Eclipse$() — second forge:$(li)$(o)1$() Divine Core$(li)$(o)1$() Celestial Ingot$(li)$(o)1$() Dragon Soul$(br2)$(6)Aethernox Eternal$() — final forge:$(li)$(o)1$() Abyssal Forge Core$(li)$(o)1$() Dragon Soul$(li)$(o)1$() Prismatic Gem$(br2)Want an Ascendant blade $(o)and$() an Eternal bow? That is two dragons."
+      "text": "The only boss material spent at $(o)two$() different forges:$(br2)$(6)Ascendant Eclipse$() — second forge:$(li)$(o)1$() Divine Core$(li)$(o)1$() Celestial Ingot$(li)$(o)1$() Dragon Soul$(br2)$(6)Aethernox Eternal$() — now forged exclusively on the $(l)3D Equinox Forge$() using $(o)Sovereign Echo Heart$(), $(o)Solariel Feather$(), $(o)Abyssal Forge Core$(), and $(o)Prismatic Gem$()."
     },
     {
       "type": "patchouli:text",
@@ -45,13 +45,18 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Warden Dragon Rewards",
-      "text": "The $(d)Warden Dragon$() adds three exclusive Sovereign drops in $(6)v3.3.0$():$(br2)$(li)$(d)Sovereign Echo Heart$() — Mythic core for Eclipse Stage III & Aethernox Stage III.$(li)$(d)Sovereign Scale$() — Forges Awakened Tridents, Faction ascensions, and the Eclipse Whetstone.$(li)$(d)Sovereign Resonance Relic$() — First-kill relic: $(o)+12%$() Universal Damage, $(o)-25%$() Sonic & Boss damage taken, and a knockback + $(o)+8 Absorption$() ward below 40% HP."
+      "title": "Warden Dragon & Solariel Drops",
+      "text": "Both endgame bosses fuel the $(l)Equinox Forge$() in $(6)v4.4.0$():$(br2)$(li)$(d)Sovereign Echo Heart$() & $(d)Sovereign Scale$() (Warden Dragon) — Stage III blades, bows, Awakened Tridents & Equinox Heart.$(li)$(d)Sovereign Resonance Relic$() (Warden Dragon 1st kill) — +12% Universal Dmg, -25% Sonic/Boss Dmg.$(li)$(6)Solariel Feather$() (2–3x) & $(6)Gilded Armillary Core$() (Solariel entity loot table) — ALL 16 exclusive Equinox Forge ascensions.$(li)$(b)Arbiter Halo Relic$() & $(6)Dawn Seraph Trophy$() (Solariel 1st kill)."
     },
     {
       "type": "patchouli:text",
       "title": "Faction Skills & Tridents",
-      "text": "$(l)11 Faction Weapons$() now carry dedicated active skills: $(o)Godslayer's Pride, Voidforged Aegis, Thunderheart, Bloodfire Reaver, Stormchain, Astral Fang, Leviathan's Fang, Umbral Edge, Soulreaper, Abyssal Cleaver$() and $(o)Everguard$().$(br2)All nine $(l)Awakened Elemental Tridents$() (Tideborn, Emberheart, Worldshard, Stormcall, Frostveil, Verdant, Dawnpiercer, Voidreaver, Skydancer) ascend using $(d)Sovereign Scales$()."
+      "text": "$(l)11 Faction Weapons$() carry dedicated active skills: $(o)Godslayer's Pride, Voidforged Aegis, Thunderheart, Bloodfire Reaver, Stormchain, Astral Fang, Leviathan's Fang, Umbral Edge, Soulreaper, Abyssal Cleaver$() and $(o)Everguard$().$(br2)All nine $(l)Awakened Elemental Tridents$() ascend $(bold)exclusively on the Equinox Forge$() using $(d)Sovereign Scale$(), $(6)Solariel Feather$(), the matching Sigil, and a $(d)Duality Catalyst$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "v4.5.0 Mana & Anti-Interrupt Relics",
+      "text": "Nine aligned Curios support the $(b)100 base mana$() economy:$(br2)$(l)Craftable + Common Chests (3):$() $(o)Aether Vessel, Solar Astrolabe Shard, Umbral Phylactery$().$(br2)$(l)Boss-Exclusive Only (6 — no recipes):$()$(li)$(6)Wither / Ender Dragon$(): $(o)Abyssal Blood Chalice, Seraphic Choir Chalice, Ironwill Medallion$() (Anti-Interrupt).$(li)$(d)Dawn Seraph / Warden Dragon$(): $(o)Gilded Zenith Signet, Warden's Sundered Idol, Covenant of Two Skies$()."
     }
   ]
 }

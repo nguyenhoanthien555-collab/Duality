@@ -163,7 +163,7 @@ public class CodexScreen extends Screen {
         // Header Title & subtle v4.0 edition tag
         String headerTitle = clip("LIVING CODEX & CHRONICLE", guiWidth - 76);
         g.drawString(font, headerTitle, left + 14, top + 8, COL_GOLD_SOFT, false);
-        String verTag = "v4.0";
+        String verTag = "v4.4";
         g.drawString(font, verTag, left + guiWidth - font.width(verTag) - 24, top + 8, 0xFF6FA8C8, false);
         g.drawString(font, "×", left + guiWidth - 16, top + 7, 0xFFBB7788, false);
 

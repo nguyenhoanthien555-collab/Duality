@@ -42,7 +42,7 @@
     {
       "type": "patchouli:text",
       "title": "The Godlike Band",
-      "text": "Twelve $(l)relics$() and three apex artifacts, $(l)three$() draws per kill:$(br2)$(li)Relic of $(6)Sol$(), $(5)Luna$(), $(d)Aether$(), $(5)Abyss$()$(li)Relic of $(d)Time$(), $(4)War$(), $(9)Storms$(), $(9)Frost$()$(li)Relic of $(4)Flames$(), $(4)Blood$(), $(9)Lightning$(), $(5)Shadows$()$(li)$(o)Equinox Crown$(), $(o)Titan Core$(), $(o)Phantom Mirror$()$(br2)This is the only source of the twelve relics, and the reason a Godlike mob is worth hunting rather than avoiding."
+      "text": "Twelve $(l)relics$() and three apex artifacts, $(l)three$() draws per kill:$(br2)$(li)Relic of $(6)Sol$(), $(5)Luna$(), $(d)Aether$(), $(5)Abyss$()$(li)Relic of $(d)Time$(), $(4)War$(), $(9)Storms$(), $(9)Frost$()$(li)Relic of $(4)Flames$(), $(4)Blood$(), $(9)Lightning$(), $(5)Shadows$()$(li)$(o)Equinox Crown$() (also forgeable at Equinox Forge), $(o)Titan Core$(), $(o)Phantom Mirror$()$(br2)This is the only source of the twelve relics, and the reason a Godlike mob is worth hunting rather than avoiding."
     }
   ]
 }

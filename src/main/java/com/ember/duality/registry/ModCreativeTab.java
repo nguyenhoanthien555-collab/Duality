@@ -269,6 +269,16 @@ public class ModCreativeTab {
                         output.accept(ModItems.EQUINOX_HEART.get());
                         output.accept(ModItems.ARBITER_HALO_RELIC.get());
                         output.accept(ModItems.DAWN_SERAPH_TROPHY.get());
+                        // 7c. v4.5.0 Mana, Regen & Anti-Interrupt Artifacts/Relics
+                        output.accept(ModItems.AETHER_VESSEL.get());
+                        output.accept(ModItems.SOLAR_ASTROLABE_SHARD.get());
+                        output.accept(ModItems.UMBRAL_PHYLACTERY.get());
+                        output.accept(ModItems.SERAPHIC_CHOIR_CHALICE.get());
+                        output.accept(ModItems.ABYSSAL_BLOOD_CHALICE.get());
+                        output.accept(ModItems.IRONWILL_MEDALLION.get());
+                        output.accept(ModItems.GILDED_ZENITH_SIGNET.get());
+                        output.accept(ModItems.WARDENS_SUNDERED_IDOL.get());
+                        output.accept(ModItems.COVENANT_OF_TWO_SKIES.get());
                         output.accept(ModItems.PURIFYING_WHETSTONE.get());
                         output.accept(ModItems.FIRE_OIL.get());
                         output.accept(ModItems.WATER_OIL.get());

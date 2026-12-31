@@ -267,12 +267,14 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             double ty = Math.max(-0.10, Math.min(0.10, dy * 0.12));
             this.setDeltaMovement(this.getDeltaMovement().lerp(new Vec3(tx, ty, tz), 0.25));
 
-            // Harmonic Nova when target gets close (< 4.0b)
-            if (distSq < 16.0 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
-                novaTelegraphTicks = 10;
-                novaCooldown = 65 + this.random.nextInt(16);
+            // Harmonic Nova when target gets close (< 4.0b) — self-buffs Speed I
+            if (distSq < 16.0 && novaCooldown <= 0 && secondBoltDelay == 0 && this.hasLineOfSight(target)) {
+                novaTelegraphTicks = 14;
+                novaCooldown = 85 + this.random.nextInt(20);
                 triggerAnim("main", "nova");
-                this.playSound(ModSounds.WISP_CAST.get(), 0.72F, 1.35F);
+                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 60, 0));
+                this.playSound(ModSounds.WISP_CAST.get(), 0.48F, 1.15F);
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                             this.getX(), this.getY() + 0.5, this.getZ(),
@@ -281,14 +283,15 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
                 return;
             }
 
-            // Snappy Resonance Orb Volley (telegraphed 6t -> 1..2 colored elemental arcs)
-            if (--castCooldown <= 0 && this.hasLineOfSight(target)) {
-                castCooldown = 30 + this.random.nextInt(13);
-                boltTelegraphTicks = 6;
+            // Resonance Orb Volley (telegraphed 8t -> 1..2 colored elemental arcs, 1 sound per volley!)
+            if (secondBoltDelay == 0 && --castCooldown <= 0 && this.hasLineOfSight(target)) {
+                castCooldown = 42 + this.random.nextInt(15);
+                boltTelegraphTicks = 8;
                 triggerAnim("main", "cast");
+                this.playSound(ModSounds.WISP_CAST.get(), 0.46F, 1.0F + this.random.nextFloat() * 0.14F);
                 if (this.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.END_ROD,
-                            this.getX(), this.getEyeY(), this.getZ(), 4, 0.25, 0.2, 0.25, 0.03);
+                            this.getX(), this.getEyeY(), this.getZ(), 3, 0.25, 0.2, 0.25, 0.02);
                 }
             }
         } else if (castCooldown > 12) {
@@ -296,31 +299,45 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         }
     }
 
+    private void applyBiomeDebuff(LivingEntity target) {
+        if (target instanceof Player pl && (pl.isCreative() || pl.isSpectator())) return;
+        switch (getVariant()) {
+            case VARIANT_FIRE -> target.setSecondsOnFire(3);
+            case VARIANT_ICE -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            case VARIANT_LIGHTNING -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.WEAKNESS, 60, 0));
+            case VARIANT_NATURE -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.POISON, 60, 0));
+            case VARIANT_WIND -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.LEVITATION, 24, 0));
+            case VARIANT_WATER -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
+            default -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.BLINDNESS, 30, 0));
+        }
+    }
+
     private void fireResonanceBolt(LivingEntity target, int argb, float damageMult) {
-        this.playSound(ModSounds.WISP_CAST.get(), 0.7F, 1.0F + this.random.nextFloat() * 0.2F);
         float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMult;
         DualityDamageTypes.through(target, target.damageSources().indirectMagic(this, this), dmg);
         ElementAPI.apply(ElementApplication.fromAbility(
                 target, elementForVariant(getVariant()), 1, 70, this, ABILITY_ID));
+        applyBiomeDebuff(target);
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_BOLT,
                     this.getX(), this.getEyeY() - 0.1, this.getZ(),
                     target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
                     argb);
-            sl.sendParticles(ParticleTypes.END_ROD,
-                    target.getX(), target.getEyeY(), target.getZ(), 4, 0.2, 0.2, 0.2, 0.04);
         }
     }
 
     private void detonateHarmonicNova(int argb) {
         double radius = 3.8;
-        this.playSound(ModSounds.WISP_CAST.get(), 0.95F, 0.85F);
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                     this.getX(), this.getY() + 0.5, this.getZ(),
                     radius, 1.0, 0.0, argb);
-            sl.sendParticles(ParticleTypes.END_ROD,
-                    this.getX(), this.getY() + 0.5, this.getZ(), 8, 0.6, 0.3, 0.6, 0.08);
         }
         float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.85F;
         for (LivingEntity nearby : this.level().getEntitiesOfClass(
@@ -332,10 +349,11 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             DualityDamageTypes.through(nearby, nearby.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     nearby, elementForVariant(getVariant()), 1, 80, this, NOVA_ABILITY_ID));
+            applyBiomeDebuff(nearby);
             Vec3 push = nearby.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
             if (push.lengthSqr() > 1e-4) {
                 Vec3 n = push.normalize();
-                nearby.push(n.x * 0.55, 0.22, n.z * 0.55);
+                nearby.push(n.x * 0.50, 0.20, n.z * 0.50);
                 nearby.hurtMarked = true;
             }
         }

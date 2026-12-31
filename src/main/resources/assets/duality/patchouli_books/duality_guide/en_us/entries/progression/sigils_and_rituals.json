@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Beyond Charms",
-      "text": "Sigils and Rituals occupy the exact same $(k:duality.charm_slot_1) and $(k:duality.charm_slot_2) $(l)duality_element_charm$() slots as Element Charms, trading instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored $(6)v3.3.0$() skill definition."
+      "text": "Sigils and Rituals occupy the exact same $(k:duality.charm_slot_1) and $(k:duality.charm_slot_2) $(l)duality_element_charm$() slots as Element Charms, trading instant convenience for heavier spells, distinct $(l)Spell Circles$() and true channeled wind-ups.$(br2)They sit outside the 5-rung Charm ladder — their power lives directly inside their authored $(6)v4.4.0$() skill definition."
     },
     {
       "type": "patchouli:text",
@@ -17,12 +17,12 @@
     {
       "type": "patchouli:text",
       "title": "The Nine Sigils",
-      "text": "Damage, mana, cooldown and cast wind-up:$(br2)$(li)$(o)Tidal Sigil$() — 19 dmg, 26 mana, 2.0s, 0.6s$(li)$(o)Verdant Sigil$() — 15 dmg, 28 mana, 2.0s, 0.65s$(li)$(o)Seismic Sigil$() — 21 dmg, 32 mana, 2.4s, 0.7s$(li)$(o)Infernal Sigil$() — 17 dmg, 36 mana, 2.5s, 0.7s$(li)$(o)Tempest Sigil$() — 17 dmg, 36 mana, 2.4s, 0.6s$(li)$(o)Solar Sigil$() — 24 dmg, 40 mana, 2.8s, 0.75s$(li)$(o)Frost Sigil$() — 20 dmg, 42 mana, 3.5s, 0.75s$(li)$(o)Storm Sigil$() — 28 dmg, 54 mana, 4.4s, 0.8s$(li)$(o)Abyssal Sigil$() — 25 dmg, 56 mana, 4.5s, 0.9s"
+      "text": "Mana, cooldown and cast wind-up (AoE + multi-debuffs):$(br2)$(li)$(o)Tidal Sigil$() — 38 mana, 3.25s, 0.8s$(li)$(o)Verdant Sigil$() — 38 mana, 3.5s, 0.9s$(li)$(o)Tempest Sigil$() — 40 mana, 3.4s, 0.8s$(li)$(o)Infernal Sigil$() — 42 mana, 3.5s, 0.9s$(li)$(o)Seismic Sigil$() — 46 mana, 4.25s, 1.1s$(li)$(o)Frost Sigil$() — 46 mana, 4.4s, 0.95s$(li)$(o)Solar Sigil$() — 48 mana, 4.6s, 1.0s$(li)$(o)Storm Sigil$() — 54 mana, 5.25s, 1.0s$(li)$(o)Abyssal Sigil$() — 56 mana, 5.5s, 1.1s"
     },
     {
       "type": "patchouli:text",
       "title": "The Nine Rituals",
-      "text": "Large ground-anchored circles (8–11 block radius):$(br2)$(li)$(o)Tempest Ritual$() — 26 dmg, 68 mana, 13s, 2.75s$(li)$(o)Verdant Ritual$() — 24 dmg, 70 mana, 15s, 3.25s$(li)$(o)Tidal Ritual$() — 28 dmg, 72 mana, 14s, 3.0s$(li)$(o)Frost Ritual$() — 28 dmg, 74 mana, 16s, 3.5s$(li)$(o)Seismic Ritual$() — 30 dmg, 76 mana, 15s, 3.75s$(li)$(o)Solar Ritual$() — 34 dmg, 78 mana, 16s, 3.4s$(li)$(o)Infernal Ritual$() — 30 dmg, 80 mana, 17s, 3.5s$(li)$(o)Abyssal Ritual$() — 36 dmg, 82 mana, 19s, 3.6s$(li)$(o)Storm Ritual$() — 38 dmg, 84 mana, 18s, 2.5s"
+      "text": "Cataclysmic 3D monuments (9 unique silhouettes — costs unchanged in $(6)v4.5.0$(); requires Mana Artifacts/Relics above 100 base mana):$(br2)$(li)$(o)Tempest Ritual$() — 136 mana, 31s, 3.4s$(li)$(o)Verdant Ritual$() — 138 mana, 32s, 3.7s$(li)$(o)Tidal Ritual$() — 142 mana, 34s, 3.5s$(li)$(o)Frost Ritual$() — 144 mana, 36s, 3.6s$(li)$(o)Seismic Ritual$() — 148 mana, 39s, 4.2s$(li)$(o)Solar Ritual$() — 152 mana, 41s, 3.9s$(li)$(o)Infernal Ritual$() — 154 mana, 42s, 4.0s$(li)$(o)Abyssal Ritual$() — 156 mana, 43s, 4.1s$(li)$(o)Storm Ritual$() — 158 mana, 44s, 3.3s"
     },
     {
       "type": "patchouli:text",

@@ -1,31 +1,28 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "duality:sovereign_echo_heart"
-                        },
-                        {
-                            "item":  "duality:abyssal_forge_core"
-                        },
-                        {
-                            "item":  "duality:prismatic_gem"
-                        },
-                        {
-                            "item":  "duality:prismatic_gem"
-                        },
-                        {
-                            "item":  "duality:greater_essence"
-                        }
-                    ],
-    "result":  {
-                   "stage":  3,
-                   "item":  "duality:eclipse_blade"
-               },
-    "input_weapon":  {
-                         "branch":  "unholy",
-                         "item":  "duality:eclipse_blade",
-                         "stage":  2
-                     },
-    "type":  "duality:legendary_forge",
-    "category":  "equipment",
-    "group":  "duality:eclipse_blade_forge"
+  "type": "duality:equinox_forge",
+  "center": {
+    "item": "duality:eclipse_blade"
+  },
+  "required_stage": 2,
+  "required_branch": "unholy",
+  "reagents": [
+    {
+      "item": "duality:sovereign_echo_heart"
+    },
+    {
+      "item": "duality:solariel_feather"
+    },
+    {
+      "item": "duality:abyssal_forge_core"
+    },
+    {
+      "item": "duality:prismatic_gem"
+    }
+  ],
+  "result": {
+    "item": "duality:eclipse_blade",
+    "count": 1
+  },
+  "stage": 3,
+  "preserve_nbt": true
 }

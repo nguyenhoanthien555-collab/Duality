@@ -11,6 +11,10 @@ public final class EquinoxStaffScytheClientBridge {
 
     private EquinoxStaffScytheClientBridge() {}
 
+    public static boolean hasShiftDown() {
+        return net.minecraft.client.gui.screens.Screen.hasShiftDown();
+    }
+
     public static void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private EquinoxStaffScytheRenderer renderer;

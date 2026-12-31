@@ -34,6 +34,16 @@
         },
         {
           "type": "minecraft:item",
+          "name": "duality:aether_vessel",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:solar_astrolabe_shard",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
           "name": "minecraft:golden_apple",
           "weight": 12
         }

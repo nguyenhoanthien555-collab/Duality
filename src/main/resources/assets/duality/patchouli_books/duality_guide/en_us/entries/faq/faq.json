@@ -7,7 +7,7 @@
     {
       "type": "patchouli:text",
       "title": "Nothing Happens When I Press The Keys",
-      "text": "$(l)Switch State$() and $(l)Equinox Slash$() both check for a relic first. With no relic equipped in a Curios slot they send nothing at all — no message, no failure sound.$(br2)Start with $(l)The Call of God$(). Equip it, then hold the switch key for a full $(o)second$(); it is a hold, not a press.$(br2)The two Charm keys are separate and need no relic — only a Charm in the matching slot."
+      "text": "$(l)Switch State$() checks for a relic first — equip $(l)The Call of God$(), then hold $(k:duality.switch_state) for a full $(o)second$().$(br2)Weapons with skills (like $(l)Equinox Staff-Scythe$()) use hold $(k:duality.skill_wheel) to pick a skill and $(k:duality.cast_weapon_skill) to cast it.$(br2)The two Charm keys are separate and need only a Charm in the matching slot."
     },
     {
       "type": "patchouli:text",
@@ -32,7 +32,7 @@
     {
       "type": "patchouli:text",
       "title": "Where Is Everything?",
-      "text": "$(li)$(l)Curios slots$() — $(k:curios.open.desc)$(li)$(l)Living Codex$() — $(k:duality.open_codex)$(li)$(l)Charm slot 1$() — $(k:duality.charm_slot_1)$(li)$(l)Charm slot 2$() — $(k:duality.charm_slot_2)$(li)$(l)Switch State$() — hold $(k:duality.switch_state)$(li)$(l)Equinox Slash$() — $(k:duality.equinox_slash)$(br2)All of them rebind under Options, Controls, in the $(o)Duality$() and $(o)Duality Skills$() groups."
+      "text": "$(li)$(l)Curios slots$() — $(k:curios.open.desc)$(li)$(l)Living Codex$() — $(k:duality.open_codex)$(li)$(l)Charm slot 1$() — $(k:duality.charm_slot_1)$(li)$(l)Charm slot 2$() — $(k:duality.charm_slot_2)$(li)$(l)Switch State$() — hold $(k:duality.switch_state)$(li)$(l)Skill Wheel$() — hold $(k:duality.skill_wheel)$(li)$(l)Cast Weapon Skill$() — $(k:duality.cast_weapon_skill)$(br2)All of them rebind under Options, Controls, in the $(o)Duality$() and $(o)Duality Skills$() groups."
     },
     {
       "type": "patchouli:text",

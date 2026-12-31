@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 import java.util.Optional;
 
-/** Floating sky citadel counterpart to Warden Depths, generating at Y=166..208. */
+/** Flying Gothic sky cathedral counterpart to Warden Depths, generating at Y=175..200. */
 public class CelestialSpireStructure extends Structure {
 
     public static final Codec<CelestialSpireStructure> CODEC = simpleCodec(CelestialSpireStructure::new);

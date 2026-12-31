@@ -6,10 +6,50 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "duality:solariel_feather",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 2.0, "max": 3.0 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:gilded_armillary_core",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "duality:solar_essence",
           "weight": 1
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.45 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice" } ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.28 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:gilded_zenith_signet" } ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.14 } ],
+      "entries": [ { "type": "minecraft:item", "name": "duality:covenant_of_two_skies" } ]
     }
   ]
 }

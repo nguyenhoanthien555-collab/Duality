@@ -1,0 +1,33 @@
+{
+  "name": "Spire & Abyssal Creatures",
+  "icon": "duality:solar_sentinel_spawn_egg",
+  "category": "duality:world",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "4 Custom 3D Mobs",
+      "text": "Four sculpted GeckoLib creatures roam the Overworld, caves, and Celestial Spire in $(6)v4.4.0$(). All four are actively hostile $(bold)day and night$() with clear progress-filling telegraphs, self-buffs, and status debuffs.$(br2)Their drops feed directly into Elemental Oils, Runestones, Charms, and the Equinox Forge."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Elemental Wisp (7 Biomes)",
+      "text": "Hovers and kites around players, firing Resonance Orb volleys and a close-range $(l)Harmonic Nova$() (self-buffs Speed I).$(br2)Debuffs match biome variant: Fire (Burn), Ice (Slowness II), Lightning (Weakness), Nature (Poison), Wind (Levitation), Water (Slowness), Darkness (Blindness).$(br2)$(o)Drops:$() Lunar Dust, Light/Dark Pieces, 6% matching Basic Charm."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Umbral Stalker",
+      "text": "Deep-cave & dark-forest assassin. Vulnerable (+25%) to $(6)Light$().$(br2)$(li)$(l)Shadowstep Blink$(): Teleports behind you with $(o)Shadow Veil$() (brief Invisibility + Speed II); ambush applies Darkness & Weakness.$(li)$(l)Abyssal Rend Wave$(): 12t telegraphed wave inflicting Wither I.$(br2)$(o)Drops:$() Dark Piece, Void Shard, Shadow Fragment."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Solar Sentinel",
+      "text": "Golden-marble Spire knight. Frontal shield reflects arrows and grants $(o)Aegis Bulwark$() (Resistance I) until flanked or shattered by $(5)Darkness$().$(br2)$(li)$(l)Radiant Joust$(): 16t ground-lane charge inflicting Weakness & Light.$(li)$(l)Sunburst Bash$(): 10t cone knockback inflicting Slowness II & Mining Fatigue.$(br2)$(o)Drops:$() Light Piece, Solar Essence, Holy Emblem."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Astral Acolyte",
+      "text": "Levitating Spire priest keeping 9–14b distance.$(br2)$(li)$(l)Astral Chant$(): 24t interruptible cast (hit >=6 dmg to break!) granting nearby Sentinels & self $(o)Absorption I + Resistance I$().$(li)$(l)Constellation Starfall$(): 3 telegraphed star pillars (20t fill) inflicting Glowing, Slowness & Light.$(br2)$(o)Drops:$() Lunar Dust, Radiant Crystal, Celestial String, Solar Sigil."
+    }
+  ]
+}

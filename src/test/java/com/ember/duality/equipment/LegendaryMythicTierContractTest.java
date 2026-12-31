@@ -63,7 +63,10 @@ class LegendaryMythicTierContractTest {
 
     /** Effect types that are unconditional numbers, not mechanics. A signature is never one of these alone. */
     private static final Set<ResourceLocation> FLAT_STAT_TYPES = Set.of(
-            ElementDamageEffectType.ID, MaxManaBonusEffectType.ID);
+            ElementDamageEffectType.ID, MaxManaBonusEffectType.ID,
+            com.ember.duality.equipment.effect.builtin.FlatMaxManaBonusEffectType.ID,
+            com.ember.duality.equipment.effect.builtin.ManaRegenBonusEffectType.ID,
+            com.ember.duality.equipment.effect.builtin.ChannelStabilityEffectType.ID);
 
     /** Effect types that change what the player does rather than what the player's numbers are. */
     private static final Set<ResourceLocation> MECHANIC_TYPES = Set.of(
@@ -161,7 +164,8 @@ class LegendaryMythicTierContractTest {
         // That is the purest form of the contract and it is pinned directly below.
         Set<String> expectedMythics = new TreeSet<>(Set.of(
                 "dragon_essence", "origin_fragment", "relic_of_harmony", "relic_of_void",
-                "colossus", "sovereign_resonance_relic", "arbiter_halo_relic"));
+                "colossus", "sovereign_resonance_relic", "arbiter_halo_relic",
+                "covenant_of_two_skies"));
 
         Set<String> seen = new TreeSet<>();
         for (RelicProfile relic : RelicRegistry.getAll()) {

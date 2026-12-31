@@ -19,6 +19,9 @@ import com.ember.duality.equipment.effect.builtin.DebuffDurationBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.EffectFeedback;
 import com.ember.duality.equipment.effect.builtin.ElementDamageEffectType;
 import com.ember.duality.equipment.effect.builtin.ElementScope;
+import com.ember.duality.equipment.effect.builtin.ChannelStabilityEffectType;
+import com.ember.duality.equipment.effect.builtin.FlatMaxManaBonusEffectType;
+import com.ember.duality.equipment.effect.builtin.ManaRegenBonusEffectType;
 import com.ember.duality.equipment.effect.builtin.MaxManaBonusEffectType;
 import com.ember.duality.item.MemoryOfTheFirstItem;
 import net.minecraft.resources.ResourceLocation;
@@ -62,6 +65,9 @@ public final class EquipmentEffectEngine {
     private static final String UUID_NAMESPACE = "duality_equipment_modifier:";
     private static final Map<UUID, Set<ResourceLocation>> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Double> APPLIED_MAX_MANA_BONUS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> APPLIED_FLAT_MAX_MANA = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> APPLIED_MANA_REGEN = new ConcurrentHashMap<>();
+    private static final Set<UUID> CHANNEL_STABLE_PLAYERS = ConcurrentHashMap.newKeySet();
 
     private EquipmentEffectEngine() {
     }
@@ -102,30 +108,48 @@ public final class EquipmentEffectEngine {
     }
 
     /**
-     * Reconciles passive {@link MaxManaBonusEffectType} modifiers against the player's current
-     * Element Skill mana pool without drifting across equip/unequip cycles.
+     * Reconciles flat + percentage Max Mana, Mana Regen bonus, and Anti-Interrupt Channel Stability
+     * strictly from {@link PlayerSkillState#BASE_MAX_MANA} so equip/unequip cycles never drift.
      */
     private static void reconcileMaxMana(@Nonnull ServerPlayer player) {
         UUID playerId = player.getUUID();
-        double nextBonus = passiveBonusOfType(player, MaxManaBonusEffectType.ID);
+        double nextBonus = sanitizeFinite(passiveBonusOfType(player, MaxManaBonusEffectType.ID));
+        double nextFlat = Math.max(0.0, sanitizeFinite(passiveBonusOfType(player, FlatMaxManaBonusEffectType.ID)));
+        double nextRegenPerSec = Math.max(0.0, sanitizeFinite(passiveBonusOfType(player, ManaRegenBonusEffectType.ID)));
+        boolean stable = passiveBonusOfType(player, ChannelStabilityEffectType.ID) >= 1.0 - 1.0e-6;
+        if (stable) CHANNEL_STABLE_PLAYERS.add(playerId);
+        else CHANNEL_STABLE_PLAYERS.remove(playerId);
+
         double prevBonus = APPLIED_MAX_MANA_BONUS.getOrDefault(playerId, 0.0);
-        if (Math.abs(nextBonus - prevBonus) <= 1.0e-6) {
+        double prevFlat = APPLIED_FLAT_MAX_MANA.getOrDefault(playerId, 0.0);
+        double prevRegen = APPLIED_MANA_REGEN.getOrDefault(playerId, 0.0);
+        PlayerSkillState state = PlayerSkillController.getState(player);
+        double nextMax = Math.max(1.0, (PlayerSkillState.BASE_MAX_MANA + nextFlat) * (1.0 + nextBonus));
+        if (Math.abs(nextBonus - prevBonus) <= 1.0e-6
+                && Math.abs(nextFlat - prevFlat) <= 1.0e-6
+                && Math.abs(nextRegenPerSec - prevRegen) <= 1.0e-6
+                && Math.abs(state.getMaxMana() - nextMax) <= 1.0e-6) {
             return;
         }
-        PlayerSkillState state = PlayerSkillController.getState(player);
-        double denom = Math.max(0.1, 1.0 + prevBonus);
-        double baseMax = state.getMaxMana() / denom;
-        double nextMax = Math.max(1.0, baseMax * (1.0 + nextBonus));
+        state.setFlatMaxManaBonus(nextFlat);
+        state.setManaRegenBonusPerTick(nextRegenPerSec / 20.0);
         state.setMaxMana(nextMax);
-        if (state.getCurrentMana() > nextMax) {
-            state.setCurrentMana(nextMax);
-        }
-        if (Math.abs(nextBonus) <= 1.0e-6) {
-            APPLIED_MAX_MANA_BONUS.remove(playerId);
-        } else {
-            APPLIED_MAX_MANA_BONUS.put(playerId, nextBonus);
-        }
+        if (Math.abs(nextBonus) <= 1.0e-6) APPLIED_MAX_MANA_BONUS.remove(playerId);
+        else APPLIED_MAX_MANA_BONUS.put(playerId, nextBonus);
+        if (Math.abs(nextFlat) <= 1.0e-6) APPLIED_FLAT_MAX_MANA.remove(playerId);
+        else APPLIED_FLAT_MAX_MANA.put(playerId, nextFlat);
+        if (Math.abs(nextRegenPerSec) <= 1.0e-6) APPLIED_MANA_REGEN.remove(playerId);
+        else APPLIED_MANA_REGEN.put(playerId, nextRegenPerSec);
         PlayerSkillController.syncToClient(player);
+    }
+
+    /** True when the player wears any equipment granting {@code duality:channel_stability}. */
+    public static boolean hasChannelStability(@Nonnull ServerPlayer player) {
+        return CHANNEL_STABLE_PLAYERS.contains(player.getUUID());
+    }
+
+    private static double sanitizeFinite(double value) {
+        return Double.isFinite(value) ? value : 0.0;
     }
 
     /**
@@ -431,6 +455,9 @@ public final class EquipmentEffectEngine {
     public static void clearPlayer(@Nonnull UUID playerId) {
         ACTIVE.remove(playerId);
         APPLIED_MAX_MANA_BONUS.remove(playerId);
+        APPLIED_FLAT_MAX_MANA.remove(playerId);
+        APPLIED_MANA_REGEN.remove(playerId);
+        CHANNEL_STABLE_PLAYERS.remove(playerId);
         EffectCooldownStore.clear(playerId);
         EffectStateStore.clear(playerId);
         EffectStackStore.clear(playerId);

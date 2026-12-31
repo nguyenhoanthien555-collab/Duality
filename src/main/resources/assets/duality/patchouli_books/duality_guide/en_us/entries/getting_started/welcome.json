@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Duality $(6)v3.3.0$() is a relic mod built on one idea: every power worth having has an opposite, and you are expected to hold both.$(br2)It begins with an artifact called $(l)The Call of God$(). Carry it and you can stand in one of two states — $(6)Holy$() or $(4)Unholy$() — and change between them whenever you like.$(br2)$(6)Holy$() leans on $(o)healing and protection$().$(br)$(4)Unholy$() leans on $(o)damage and aggression$()."
+      "text": "Duality $(6)v4.5.0$() is a relic mod built on one idea: every power worth having has an opposite, and you are expected to hold both.$(br2)It begins with $(l)The Call of God$(). Carry it and hold $(k:duality.switch_state) to switch between $(6)Holy$() (healing & protection) and $(4)Unholy$() (damage & aggression).$(br2)Explore both realms: the deep $(l)Warden Depths$() and the unbreakable flying $(l)Celestial Cathedral$(), forge apex gear exclusively at the 3D $(l)Equinox Forge$(), imbue any weapon with $(l)Oils & Runestones$(), and wield the $(l)Equinox Staff-Scythe$()."
     },
     {
       "type": "patchouli:text",
