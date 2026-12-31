@@ -15,14 +15,16 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Built-in behavior for Light element: cleanses negative debuffs on players, and on every
- * {@link Enemy} hostile applies <i>Illuminated</i> (glowing outline + incoming damage vulnerability)
+ * {@link Enemy} hostile applies <i>Illuminated</i> ({@link #HOLY_KEY} + incoming damage vulnerability)
  * plus periodic radiant damage (extra vs Undead).
+ *
+ * <p>Deliberately avoids vanilla {@code MobEffects.GLOWING} so complex custom GeckoLib bosses
+ * (Solariel, Warden Dragon) never get covered by an ugly 2px white cartoon outline during combat.
  */
 public final class LightBehavior implements ElementBehavior {
 
     public static final LightBehavior INSTANCE = new LightBehavior();
     public static final String HOLY_KEY = "duality:holy_marked";
-    private static final int GLOW_REFRESH_TICKS = 40;
 
     private LightBehavior() {}
 
@@ -45,8 +47,6 @@ public final class LightBehavior implements ElementBehavior {
             entity.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
             entity.removeEffect(MobEffects.BLINDNESS);
             entity.removeEffect(MobEffects.WEAKNESS);
-        } else if (entity instanceof Enemy && !entity.level().isClientSide()) {
-            applyIlluminatedGlow(entity);
         }
     }
 
@@ -58,9 +58,6 @@ public final class LightBehavior implements ElementBehavior {
         }
 
         if (entity instanceof Enemy) {
-            if (context.tickCounter() % 20 == 0) {
-                applyIlluminatedGlow(entity);
-            }
             if (context.tickCounter() > 0 && context.tickCounter() % 30 == 0) {
                 float base = entity.isInvertedHealAndHarm() ? 1.5f : 1.0f;
                 float damage = ElementBehavior.scaleByIntensity(base, context.affliction().getIntensity());
@@ -79,20 +76,6 @@ public final class LightBehavior implements ElementBehavior {
     public void onRemoved(LivingEntity entity, ElementAffliction affliction, ElementEvents.RemovalReason reason) {
         if (affliction != null && affliction.getMetadata() != null && affliction.getMetadata().contains(HOLY_KEY)) {
             affliction.getMetadata().remove(HOLY_KEY);
-        }
-        if (entity != null && !entity.level().isClientSide()) {
-            MobEffectInstance glow = entity.getEffect(MobEffects.GLOWING);
-            // Only remove our short refreshed Illuminated glow, never a longer spectral-arrow glow.
-            if (glow != null && glow.getDuration() <= GLOW_REFRESH_TICKS + 5) {
-                entity.removeEffect(MobEffects.GLOWING);
-            }
-        }
-    }
-
-    private static void applyIlluminatedGlow(LivingEntity entity) {
-        MobEffectInstance current = entity.getEffect(MobEffects.GLOWING);
-        if (current == null || current.getDuration() < 25) {
-            entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_REFRESH_TICKS, 0, true, false, false));
         }
     }
 }

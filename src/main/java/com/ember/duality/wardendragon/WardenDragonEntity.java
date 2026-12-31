@@ -228,7 +228,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * runtime. Multiplying incoming damage by 0.30F stretches that pool to ~3,413 effective HP (plus
      * armor/toughness) without inflating attributes past vanilla limits.
      */
-    static final float DAMAGE_TAKEN_MULTIPLIER = 0.24F;
+    static final float DAMAGE_TAKEN_MULTIPLIER = 0.30F;
     /**
      * Cracked outer sculk armor multiplier while Resonance Shatter is active (4.5s after breaking
      * 100 sonic poise): raises incoming damage from 0.30F to 0.65F while still yielding to
@@ -1384,6 +1384,16 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     @Override
     public boolean canChangeDimensions() {
+        return false;
+    }
+
+    /**
+     * Suppress vanilla's full-screen Sobel outline pass: {@code GLOWING} routes rendering through
+     * {@code OutlineBufferSource}, which bypasses {@code GpuSkinningPipeline} and forces CPU
+     * skinning of all 172,019 vertices every frame.
+     */
+    @Override
+    public boolean isCurrentlyGlowing() {
         return false;
     }
 }

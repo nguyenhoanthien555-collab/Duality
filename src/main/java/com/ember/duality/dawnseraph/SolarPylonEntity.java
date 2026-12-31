@@ -145,4 +145,9 @@ public class SolarPylonEntity extends Mob implements GeoEntity {
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
     }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        return false;
+    }
 }

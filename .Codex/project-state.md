@@ -1,10 +1,16 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 11:24 +07:00
-**Version:** **`4.0.0`** (v4.2.0 / v4.3.0 release delta; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
+**Last Updated:** 2026-12-31 15:52 +07:00
+**Version:** **`4.0.0`** (v4.6.1 critic fixes, Cathedral gate discovery & `GLOWING`/v4 FPS overhaul; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-4.0.0.jar` (**26,011,821 bytes**, rebuilt 2026-12-31 11:18:40)
-**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v44_01..11.png`) **PASS** (**`108–114 FPS`** vs `51 FPS` baseline, **`20.000 TPS` / `2.959 ms` Overworld / `3.129 ms` overall**, `0` mod errors).
+**Build:** `build/libs/duality-4.0.0.jar` (**26,021,394 bytes**, rebuilt 2026-12-31 15:44)
+**Tests:** JUnit **`284` suites / `2,085` tests (`2,066` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v48_01..03.png`) **PASS** (Gate I unsealed on `/place structure`, **`62 FPS` / `2 ms`** across all 7 v4 models + Staff-Scythe, **`164 FPS` / `2 ms`** on Warden Dragon **with `GLOWING` applied**, `0` mod/CurseEffectParser warnings or errors).
+
+## Active Systems (v4.6.1 Critic Fixes, Gate Discovery & `GLOWING`/v4 FPS Overhaul)
+- **HUD & Boss Bars:** `ElementSkillHudOverlay` lifts mana bar above Netherite armor icons (`sh-70` when armored); `BossBarRenderer` suppresses `duality:ender_dragon` (single clean vanilla End boss bar).
+- **Celestial Cathedral Fixes:** Exact gate dimensions `(4,8)` / `(5,9)`, Transept-wide Cloister guard/chunk bounds (`TRANSEPT_HALF_W=36`), `GLOWSTONE` under `GLASS_GOLD` carpets, and `CelestialSpireData.knownCenters` + `tryDiscoverPlacedCathedral` fallback so `/place structure` Cathedrals auto-open Gates I/II/III and summon Solariel.
+- **Boss & Weapon Rebalance:** `DawnSeraphEntity` `960 HP`, 2s `phaseGateTicks` (`0.15F` DR), once-per-spawn `[BOSS ENCOUNTER]`; `WardenDragon` `SONIC_DAMAGE=8.0`, `SONIC_SECONDARY=3.5`, `ELEMENTAL_BREATH=2.5`, `WORLD_BREAK` sonic `6.0`, `DAMAGE_TAKEN_MULTIPLIER=0.30F` (synced w/ `WardenDragonPoise`); monotonic `effectiveMana` soft-cap above `250` on Staff/Scythe; grounded `plantSword()` (spark in End void); silent `CurseEffectParser` for `"attack damage"` / `"movement speed"`.
+- **`GLOWING` & v4 Model FPS Overhaul:** `LightBehavior` omits `MobEffects.GLOWING`; all 7 sculpted entities override `isCurrentlyGlowing() { return false; }` (prevents `OutlineBufferSource` from bypassing `WardenDragon`'s `GpuSkinningPipeline`); `EquinoxStaffScytheRenderer` upgraded to widened `V4SelectiveGlowLayer<T extends GeoAnimatable>`; zero-allocation `V4FastCubeRenderer` wired across all 6 v4 entity renderers + Staff-Scythe; mob glow cull tightened (`28→20b`, boss/pylon `36→28b`).
 
 ## Active Systems (v4.2.0 / v4.3.0 Performance, Hostile AI, ARPG VFX & Quiet Angelic SFX)
 - **3× Optimized Geometry & Rendering (`121,772 → 41,634` tris, `0` issues):** `V4MeshQuads` packs all bone triangles into **1 `GeoCube` per bone** (`33,186 → 32` `PoseStack` push/pops/frame on `dawn_seraph`); `DawnSeraphRenderer` & `SolarPylonRenderer` skip opaque/base bones in `inGlowPass`; `aaa_mesh_lib.py` + `build_dawn_seraph_and_pylon.py` cut redundant `double_sided=True` and cap tessellation (`dawn_seraph 10,258t`, `solar_sentinel 7,900t`, `umbral_stalker 7,886t`, `equinox_staff_scythe 5,930t`, `astral_acolyte 4,120t`, `solar_pylon 3,316t`, `elemental_wisp 2,224t`).

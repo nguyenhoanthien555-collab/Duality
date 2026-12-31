@@ -1,5 +1,16 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 14:21 +07:00
+## Last Updated: 2026-12-31 15:52 +07:00
+
+---
+
+## DUALITY v4.6.1 — CRITIC PLAYTHROUGH FIXES, CATHEDRAL GATE DISCOVERY & GLOWING/V4 FPS OVERHAUL (2026-12-31 15:52 +07:00)
+
+- [x] **HUD & Boss Bar Clarity:** `ElementSkillHudOverlay` shifts mana bar above Netherite armor icons (`screenHeight - 70` when armored); `BossBarRenderer` suppresses `duality:ender_dragon` for a single clean vanilla End boss bar.
+- [x] **Celestial Cathedral Gate, Transept & Carpet Fixes:** Aligned `openGate` with `buildSealedGate` (Gate I/II `(4, 8)`, Gate III `(5, 9)`), widened Cloister checks to `TRANSEPT_HALF_W = 36`, placed `GLOWSTONE` under `GLASS_GOLD` carpets, and added `CelestialSpireData.knownCenters` + `tryDiscoverPlacedCathedral` fallback so `/place structure` Cathedrals auto-open Gates I/II/III and spawn Solariel cleanly.
+- [x] **3-Boss & Weapon Rebalance:** `DawnSeraphEntity` `MAX_HEALTH 360 → 960`, 2s `phaseGateTicks` (`0.15F` DR), once-per-spawn `[BOSS ENCOUNTER]`; `WardenDragon` `SONIC_DAMAGE 13→8`, `SONIC_SECONDARY 5→3.5`, `ELEMENTAL_BREATH 4→2.5`, `WORLD_BREAK` sonic `12→6`, `DAMAGE_TAKEN_MULTIPLIER = WardenDragonPoise.DEFAULT_DAMAGE_MULTIPLIER = 0.30F`; monotonic `effectiveMana` soft-cap above `250` on Staff/Scythe; grounded `plantSword()` (spark over End void).
+- [x] **`GLOWING` Lag Bomb & Sculpted v4 Model FPS Overhaul:** `LightBehavior` omits `MobEffects.GLOWING`; `EquinoxStaffScytheItem` removes beam `GLOWING`; all 7 sculpted entities override `isCurrentlyGlowing() { return false; }` (keeps `WardenDragon` on `GpuSkinningPipeline`, preventing `OutlineBufferSource` CPU fallback of 172,019 verts); `EquinoxStaffScytheRenderer` upgraded to widened `V4SelectiveGlowLayer<T extends GeoAnimatable>`; added zero-alloc `V4FastCubeRenderer` across all 6 v4 entity renderers + Staff-Scythe; mob glow cull `28→20b`, boss/pylon `36→28b`.
+- [x] **Clean Logs:** `CurseEffectParser` recognizes `"attack damage"` and `"movement speed"` clauses silently (already enforced by `AttributeEffectType.ID`).
+- [x] **Build, Tests & Live Verification (`v47_*`, `v47b_*`, `v48_*`):** `284` suites / `2,085` tests (`2,066` pass, `19` skip, `0` fail, `0` err), `duality-4.0.0.jar` = `26,021,394` bytes. Gate I opened from pure `/place structure` (`v48_01_gate1_opened.png`, `3/3 Test passed`), **`62 FPS / 2 ms / 000 MB/s`** across all 7 v4 models + Staff-Scythe + `421` glowing targets (`v48_02`), **`164 FPS / 2 ms / GPU 49%`** on Warden Dragon **with `GLOWING` applied** (`v48_03`), `0` mod warnings/errors.
 
 ---
 

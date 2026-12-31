@@ -81,6 +81,10 @@ public final class CurseEffectParser {
                         .param("value", value)
                         .silent()
                         .build());
+            } else if (body.contains("attack damage") || body.contains("movement speed")) {
+                // Applied directly on the profile via silent AttributeEffectType.ID modifiers;
+                // recognise cleanly here so startup emits zero spurious warnings.
+                continue;
             } else {
                 // A percentage was authored but names nothing the engine knows how to apply. Silence
                 // here would present a drawback on the tooltip that never fires, which is the exact

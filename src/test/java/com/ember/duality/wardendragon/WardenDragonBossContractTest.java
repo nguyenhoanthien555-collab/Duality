@@ -148,8 +148,8 @@ class WardenDragonBossContractTest {
     @Test
     void incomingDamageIsMitigatedOutsideTheVentAndAmplifiedInsideIt() throws IOException {
         String source = Files.readString(ENTITY).replace("\r\n", "\n");
-        assertTrue(source.contains("DAMAGE_TAKEN_MULTIPLIER = 0.24F"),
-                "the v3.1.0 mitigation multiplier stretches the 1,024 clamp to ~4,266 effective HP");
+        assertTrue(source.contains("DAMAGE_TAKEN_MULTIPLIER = 0.30F"),
+                "the mitigation multiplier stretches the 1,024 clamp to ~3,413 effective HP");
         assertTrue(source.contains("PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F"),
                 "phase transition roars apply 85% armor so players cannot melt through phases");
         assertTrue(source.contains("amount *= DAMAGE_TAKEN_MULTIPLIER"),

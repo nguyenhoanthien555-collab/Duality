@@ -54,6 +54,7 @@ public final class BossBarRenderer {
     private static final ResourceLocation VANILLA_WARDEN_BOSS_ID = new ResourceLocation("duality", "warden");
     private static final ResourceLocation WARDEN_DRAGON_BOSS_ID = new ResourceLocation("duality", "warden_dragon");
     private static final ResourceLocation DAWN_SERAPH_BOSS_ID = new ResourceLocation("duality", "dawn_seraph");
+    private static final ResourceLocation ENDER_DRAGON_BOSS_ID = new ResourceLocation("duality", "ender_dragon");
 
     private BossBarRenderer() {}
 
@@ -64,7 +65,8 @@ public final class BossBarRenderer {
         ResourceLocation bossId = context.getProfile().getBossId();
         if (VANILLA_WARDEN_BOSS_ID.equals(bossId)
                 || WARDEN_DRAGON_BOSS_ID.equals(bossId)
-                || DAWN_SERAPH_BOSS_ID.equals(bossId)) {
+                || DAWN_SERAPH_BOSS_ID.equals(bossId)
+                || ENDER_DRAGON_BOSS_ID.equals(bossId)) {
             return;
         }
         switch (action) {

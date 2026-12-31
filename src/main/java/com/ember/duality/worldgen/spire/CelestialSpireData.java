@@ -25,6 +25,7 @@ public class CelestialSpireData extends SavedData {
     private static final String NAME = "duality_celestial_spire";
     private final Set<Long> spawned = new HashSet<>();
     private final Set<Long> defeated = new HashSet<>();
+    private final Set<Long> knownCenters = new HashSet<>();
     private final Map<Long, Integer> clearedRooms = new HashMap<>();
     private final Map<Long, UUID> activeBossUuids = new HashMap<>();
     private final Map<Long, Long> activeBossLastPos = new HashMap<>();
@@ -38,6 +39,7 @@ public class CelestialSpireData extends SavedData {
         CelestialSpireData data = new CelestialSpireData();
         for (Tag t : tag.getList("Spawned", Tag.TAG_LONG)) data.spawned.add(((LongTag) t).getAsLong());
         for (Tag t : tag.getList("Defeated", Tag.TAG_LONG)) data.defeated.add(((LongTag) t).getAsLong());
+        for (Tag t : tag.getList("KnownCenters", Tag.TAG_LONG)) data.knownCenters.add(((LongTag) t).getAsLong());
         ListTag rooms = tag.getList("ClearedRooms", Tag.TAG_COMPOUND);
         for (Tag t : rooms) {
             CompoundTag ct = (CompoundTag) t;
@@ -63,6 +65,8 @@ public class CelestialSpireData extends SavedData {
         spawned.forEach(k -> s.add(LongTag.valueOf(k)));
         ListTag d = new ListTag();
         defeated.forEach(k -> d.add(LongTag.valueOf(k)));
+        ListTag kc = new ListTag();
+        knownCenters.forEach(k -> kc.add(LongTag.valueOf(k)));
         ListTag r = new ListTag();
         clearedRooms.forEach((k, v) -> {
             CompoundTag ct = new CompoundTag();
@@ -81,6 +85,7 @@ public class CelestialSpireData extends SavedData {
         });
         tag.put("Spawned", s);
         tag.put("Defeated", d);
+        tag.put("KnownCenters", kc);
         tag.put("ClearedRooms", r);
         tag.put("ActiveBosses", b);
         return tag;
@@ -88,6 +93,12 @@ public class CelestialSpireData extends SavedData {
 
     public boolean isSpawned(long key) { return spawned.contains(key); }
     public boolean isDefeated(long key) { return defeated.contains(key); }
+    public Set<Long> getKnownCenters() { return Set.copyOf(knownCenters); }
+    public void registerCenter(BlockPos center) {
+        if (knownCenters.add(center.asLong())) {
+            setDirty();
+        }
+    }
     public boolean isRoomCleared(long key, int bit) { return (clearedRooms.getOrDefault(key, 0) & bit) != 0; }
     @Nullable public UUID getActiveBossUuid(long key) { return activeBossUuids.get(key); }
     @Nullable public BlockPos getActiveBossLastPos(long key) {

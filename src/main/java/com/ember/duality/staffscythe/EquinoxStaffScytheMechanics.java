@@ -70,11 +70,20 @@ public final class EquinoxStaffScytheMechanics {
         return computePerSwordDamage(awakened, solarBrand, false) * 0.55F;
     }
 
-    /** Exact unlimited-mana Staff RMB Beam damage: {@code base + 0.58 * manaSpent}. */
+    /**
+     * Smooth monotonic mana scaling with soft-cap knee above 250 mana so extreme endgame mana pools
+     * (775+ mana) remain rewarding and strictly monotonic without one-shotting bosses in 6 seconds.
+     */
+    public static double effectiveMana(double manaSpent) {
+        double m = Math.max(0.0, manaSpent);
+        return m <= 250.0 ? m : 250.0 + Math.sqrt(m - 250.0) * 14.0;
+    }
+
+    /** Exact unlimited-mana Staff RMB Beam damage: monotonic with soft-cap above 250 mana. */
     public static float computeStaffBeamDamage(double manaSpent, boolean awakened) {
         double base = awakened ? 14.0 : 10.0;
         double coeff = awakened ? 0.68 : 0.58;
-        return (float) (base + coeff * Math.max(0.0, manaSpent));
+        return (float) (base + coeff * effectiveMana(manaSpent));
     }
 
     /** Exact visual/hitbox beam width scaled from unlimited mana spent (capped softly for readability). */
@@ -82,11 +91,11 @@ public final class EquinoxStaffScytheMechanics {
         return (float) Math.min(1.65, 0.14 + Math.sqrt(Math.max(0.0, manaSpent)) * 0.065);
     }
 
-    /** Exact unlimited-mana Scythe RMB 360° circular slash damage: {@code base + 0.68 * manaSpent}. */
+    /** Exact unlimited-mana Scythe RMB 360° circular slash damage: monotonic with soft-cap above 250 mana. */
     public static float computeScytheCircleDamage(double manaSpent, boolean awakened) {
         double base = awakened ? 16.0 : 12.0;
         double coeff = awakened ? 0.78 : 0.68;
-        return (float) (base + coeff * Math.max(0.0, manaSpent));
+        return (float) (base + coeff * effectiveMana(manaSpent));
     }
 
     /** Exact Scythe 360° circular slash radius scaled from mana spent ({@code 3.5..7.5b}). */

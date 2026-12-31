@@ -1,11 +1,13 @@
 package com.ember.duality.entity.mob.client;
 
+import com.ember.duality.client.v4.V4FastCubeRenderer;
 import com.ember.duality.client.v4.V4SelectiveGlowLayer;
 import com.ember.duality.entity.mob.UmbralStalkerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class UmbralStalkerRenderer extends GeoEntityRenderer<UmbralStalkerEntity> {
@@ -13,7 +15,7 @@ public class UmbralStalkerRenderer extends GeoEntityRenderer<UmbralStalkerEntity
 
     public UmbralStalkerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new UmbralStalkerGeoModel());
-        this.glowLayer = new V4SelectiveGlowLayer<>(this, 28.0);
+        this.glowLayer = new V4SelectiveGlowLayer<>(this, 20.0);
         addRenderLayer(this.glowLayer);
         this.shadowRadius = 0.45F;
     }
@@ -26,5 +28,12 @@ public class UmbralStalkerRenderer extends GeoEntityRenderer<UmbralStalkerEntity
             return;
         }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer,
+                           int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        V4FastCubeRenderer.renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 }

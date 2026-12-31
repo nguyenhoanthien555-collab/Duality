@@ -585,9 +585,6 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
                 DualityDamageTypes.through(e, e.damageSources().indirectMagic(null, player), finalDmg);
                 applyPolarityElements(player, e, true, total);
                 addBrandStack(e, now, manaSpent >= 80 ? 2 : 1);
-                if (manaSpent >= 120) {
-                    e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
-                }
                 if (total) {
                     player.heal(EquinoxStaffScytheMath.capHeal(finalDmg, 0.10F, 5));
                 }
@@ -786,14 +783,31 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
     }
 
     private static void plantSword(UUID ownerId, ServerLevel level, Vec3 pos, long now, boolean awakened, boolean refundable) {
+        net.minecraft.core.BlockPos base = net.minecraft.core.BlockPos.containing(pos.x, pos.y, pos.z);
+        double groundY = Double.NaN;
+        for (int dy = 0; dy <= 2; dy++) {
+            net.minecraft.core.BlockPos bp = base.below(dy);
+            var shape = level.getBlockState(bp).getCollisionShape(level, bp);
+            if (!shape.isEmpty()) {
+                groundY = bp.getY() + Math.min(1.0, shape.max(net.minecraft.core.Direction.Axis.Y)) + 0.02;
+                break;
+            }
+        }
+        if (Double.isNaN(groundY)) {
+            // No solid ground within 2 blocks (e.g., flying Ender Dragon over End void) — emit spark instead of floating blade
+            StaffScytheVfxPacket.send(level, StaffScytheVfxPacket.KIND_SWORD_SPARK,
+                    pos.x, pos.y, pos.z, pos.x, pos.y, pos.z, awakened, 1.0F);
+            return;
+        }
+        Vec3 grounded = new Vec3(pos.x, groundY, pos.z);
         long ownCount = PLANTED_SWORDS.stream().filter(p -> p.ownerId().equals(ownerId)).count();
         if (ownCount >= EquinoxStaffScytheMechanics.MAX_PLANTED_SWORDS) {
             PLANTED_SWORDS.stream().filter(p -> p.ownerId().equals(ownerId)).findFirst().ifPresent(PLANTED_SWORDS::remove);
         }
-        PLANTED_SWORDS.add(new PlantedSword(ownerId, level.dimension().location(), pos,
+        PLANTED_SWORDS.add(new PlantedSword(ownerId, level.dimension().location(), grounded,
                 now + EquinoxStaffScytheMechanics.PLANTED_LIFE_TICKS, awakened, refundable));
         StaffScytheVfxPacket.send(level, StaffScytheVfxPacket.KIND_SWORD_PLANTED,
-                pos.x, pos.y, pos.z, pos.x, pos.y + 1.5, pos.z, awakened,
+                grounded.x, grounded.y, grounded.z, grounded.x, grounded.y + 1.5, grounded.z, awakened,
                 EquinoxStaffScytheMechanics.PLANTED_LIFE_TICKS / 20.0F);
     }
 

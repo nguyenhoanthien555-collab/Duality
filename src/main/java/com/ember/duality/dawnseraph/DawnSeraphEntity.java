@@ -142,6 +142,8 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     private int lastAttackRoll = -1;
     private long sanctumKey = 0L;
+    private int phaseGateTicks = 0;
+    private boolean encounterAnnounced = false;
 
     public DawnSeraphEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -153,7 +155,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 360.0)
+                .add(Attributes.MAX_HEALTH, 960.0)
                 .add(Attributes.ATTACK_DAMAGE, 32.0)
                 .add(Attributes.ARMOR, 14.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 10.0)
@@ -194,6 +196,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     public boolean isAegisShattered() { return this.entityData.get(SHATTERED); }
     public long getSanctumKey() { return sanctumKey; }
     public void setSanctumKey(long key) { this.sanctumKey = key; }
+    public void markEncounterAnnounced() { this.encounterAnnounced = true; }
 
     @Override
     protected void registerGoals() {
@@ -263,6 +266,17 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     public void customServerAiStep() {
         super.customServerAiStep();
         if (!(this.level() instanceof ServerLevel sl)) return;
+        if (!encounterAnnounced) {
+            encounterAnnounced = true;
+            Component banner = Component.literal("[BOSS ENCOUNTER] ")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD)
+                    .append(Component.translatable("message.duality.solariel.awaken")
+                            .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            for (ServerPlayer sp : sl.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(64.0))) {
+                sp.displayClientMessage(banner, false);
+            }
+        }
+        if (phaseGateTicks > 0) phaseGateTicks--;
         this.bossEvent.setProgress(Math.max(0.0F, Math.min(1.0F, this.getHealth() / this.getMaxHealth())));
 
         // Phase transitions
@@ -273,6 +287,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             this.entityData.set(POISE, MAX_RADIANT_POISE);
             this.entityData.set(SHATTERED, false);
             staggerTicks = 0;
+            phaseGateTicks = 40;
             cancelAllTelegraphs();
             attackCooldown = 40;
             triggerAnim("main", "pillar_cast");
@@ -789,6 +804,9 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         if (this.level().isClientSide()) return super.hurt(source, amount);
         if (amount <= 0.0F || this.isInvulnerableTo(source) || this.invulnerableTime > 10) return false;
+        if (phaseGateTicks > 0) {
+            return super.hurt(source, amount * 0.15F);
+        }
 
         boolean lunar = false;
         boolean absolute = false;
@@ -852,6 +870,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         tag.putInt("StaggerTicks", staggerTicks);
         tag.putInt("PylonCooldown", pylonCooldown);
         tag.putLong("SanctumKey", sanctumKey);
+        tag.putBoolean("EncounterAnnounced", encounterAnnounced);
     }
 
     @Override
@@ -862,6 +881,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (tag.contains("StaggerTicks")) staggerTicks = Math.max(0, tag.getInt("StaggerTicks"));
         if (tag.contains("PylonCooldown")) pylonCooldown = Math.max(0, tag.getInt("PylonCooldown"));
         if (tag.contains("SanctumKey")) sanctumKey = tag.getLong("SanctumKey");
+        if (tag.contains("EncounterAnnounced")) encounterAnnounced = tag.getBoolean("EncounterAnnounced");
         if (tag.contains("Shattered")) {
             boolean sh = tag.getBoolean("Shattered") && staggerTicks > 0;
             this.entityData.set(SHATTERED, sh);
@@ -886,5 +906,11 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
+    }
+
+    /** Suppress vanilla's expensive 2x outline pass on this high-poly sculpted boss. */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        return false;
     }
 }

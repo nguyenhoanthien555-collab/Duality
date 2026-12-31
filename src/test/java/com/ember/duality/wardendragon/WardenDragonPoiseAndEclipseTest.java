@@ -34,7 +34,7 @@ class WardenDragonPoiseAndEclipseTest {
         assertFalse(poise.applyPoiseDamage(45.0F, combat));
         assertEquals(95.0F, poise.poise(), EPS);
         assertFalse(poise.isShattered());
-        assertEquals(0.24F, poise.resolveDamageMultiplier(combat.state(), false), EPS);
+        assertEquals(0.30F, poise.resolveDamageMultiplier(combat.state(), false), EPS);
 
         // Push across 100 -> Resonance Shatter!
         assertTrue(poise.applyPoiseDamage(10.0F, combat), "crossing 100 poise must break");
@@ -55,13 +55,13 @@ class WardenDragonPoiseAndEclipseTest {
         assertEquals(0.15F, poise.resolveDamageMultiplier(WardenDragonState.PHASE_TRANSITION, false), EPS,
                 "PHASE_TRANSITION 0.15F MUST still win even while shattered");
 
-        // After 90 ticks, shatter ends and outer armor returns to 0.24F
+        // After 90 ticks, shatter ends and outer armor returns to 0.30F
         for (int i = 0; i < 90; i++) {
             poise.tick();
         }
         assertFalse(poise.isShattered());
         assertEquals(0, poise.shatterTicks());
-        assertEquals(0.24F, poise.resolveDamageMultiplier(WardenDragonState.IDLE, false), EPS);
+        assertEquals(0.30F, poise.resolveDamageMultiplier(WardenDragonState.IDLE, false), EPS);
     }
 
     @Test

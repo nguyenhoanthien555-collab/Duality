@@ -41,7 +41,7 @@ import java.util.WeakHashMap;
  *       Astral Acolyte 4,120 &rarr; ~120, Dawn Seraph 10,258 &rarr; ~1,264).</li>
  * </ol>
  */
-public class V4SelectiveGlowLayer<T extends Entity & GeoAnimatable> extends AutoGlowingGeoLayer<T> {
+public class V4SelectiveGlowLayer<T extends GeoAnimatable> extends AutoGlowingGeoLayer<T> {
 
     /** Sentinel marking a bone with zero glowing quads. */
     private static final GeoCube EMPTY_CUBE = new GeoCube(
@@ -68,7 +68,7 @@ public class V4SelectiveGlowLayer<T extends Entity & GeoAnimatable> extends Auto
                        float partialTick, int packedLight, int packedOverlay) {
         Minecraft mc = Minecraft.getInstance();
         Entity cam = mc.getCameraEntity();
-        if (cam != null && animatable.distanceToSqr(cam) > maxGlowDistSq) {
+        if (cam != null && animatable instanceof Entity entity && entity.distanceToSqr(cam) > maxGlowDistSq) {
             return;
         }
         ResourceLocation baseTex = getRenderer().getGeoModel().getTextureResource(animatable);

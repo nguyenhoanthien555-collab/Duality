@@ -66,6 +66,7 @@ public class CelestialSpirePiece extends StructurePiece {
     private static final BlockState GILDED = Blocks.GILDED_BLACKSTONE.defaultBlockState();
     private static final BlockState DEEPSLATE = Blocks.DEEPSLATE_TILES.defaultBlockState();
     private static final BlockState LANTERN = Blocks.SEA_LANTERN.defaultBlockState();
+    private static final BlockState GLOWSTONE = Blocks.GLOWSTONE.defaultBlockState();
     private static final BlockState GLOW_LANTERN = Blocks.LANTERN.defaultBlockState();
     private static final BlockState HUNG_LANTERN = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
     private static final BlockState CHAIN = Blocks.CHAIN.defaultBlockState();
@@ -215,7 +216,7 @@ public class CelestialSpirePiece extends StructurePiece {
             int hw = dz <= NARTHEX_Z_MAX + 4 ? 14 : 10;
             for (int dx = -hw; dx <= hw; dx++) {
                 set(level, box, cx + dx, y0, cz + dz, Math.abs(dx) <= 3 ? GLASS_GOLD : (Math.abs(dx) == hw ? GOLD : QUARTZ));
-                set(level, box, cx + dx, y0 - 1, cz + dz, GILDED);
+                set(level, box, cx + dx, y0 - 1, cz + dz, Math.abs(dx) <= 3 ? GLOWSTONE : GILDED);
                 if (Math.abs(dx) == hw || (dz == NARTHEX_Z_MAX + 8 && Math.abs(dx) > 4)) {
                     set(level, box, cx + dx, y0 + 1, cz + dz, CHISELED);
                     if ((dx + dz) % 4 == 0) {
@@ -230,7 +231,7 @@ public class CelestialSpirePiece extends StructurePiece {
             boolean end = (dz == NARTHEX_Z_MAX || dz == NARTHEX_Z_MIN);
             for (int dx = -NARTHEX_HALF_W; dx <= NARTHEX_HALF_W; dx++) {
                 set(level, box, cx + dx, y0, cz + dz, Math.abs(dx) <= 3 ? GLASS_GOLD : (Math.abs(dx) == 4 ? GOLD : QUARTZ));
-                set(level, box, cx + dx, y0 - 1, cz + dz, GILDED);
+                set(level, box, cx + dx, y0 - 1, cz + dz, Math.abs(dx) <= 3 ? GLOWSTONE : GILDED);
                 if (Math.abs(dx) == NARTHEX_HALF_W || end) {
                     for (int y = y0 + 1; y < y0 + NARTHEX_H; y++) {
                         boolean portal = (dz == NARTHEX_Z_MAX || dz == NARTHEX_Z_MIN) && Math.abs(dx) <= 4 && y <= y0 + 8;
@@ -361,7 +362,7 @@ public class CelestialSpirePiece extends StructurePiece {
                         : (adx == 3 || adx == arcadeX || adx == halfW - 1) ? GOLD
                         : (speckle(wx, wz) > 0.85f ? CALCITE : QUARTZ);
                 set(level, box, wx, y0, wz, floorBs);
-                set(level, box, wx, y0 - 1, wz, GILDED);
+                set(level, box, wx, y0 - 1, wz, floorBs == GLASS_GOLD ? GLOWSTONE : GILDED);
                 // Ethereal diffused ceiling/floor glow along nave & aisles (invisible LightBlock, level 10-11)
                 if (!zWall && adx == 0 && (dz - zMin) % 5 == 0) {
                     setSoftLight(level, box, wx, y0 + 2, wz, 10);
@@ -475,7 +476,7 @@ public class CelestialSpirePiece extends StructurePiece {
             for (int dx = -CLOISTER_HALF_W; dx <= CLOISTER_HALF_W; dx++) {
                 boolean floorGold = Math.abs(dx) <= 2 || (dz >= 10 && dz <= 14);
                 set(level, box, cx + dx, y0, cz + dz, floorGold ? GLASS_GOLD : (Math.hypot(dx, dz - 12) < 9 ? GOLD : QUARTZ));
-                set(level, box, cx + dx, y0 - 1, cz + dz, GILDED);
+                set(level, box, cx + dx, y0 - 1, cz + dz, floorGold ? GLOWSTONE : GILDED);
                 for (int y = y0 + 1; y < cTop; y++) {
                     boolean zWall = (dz == CLOISTER_Z_MIN || dz == CLOISTER_Z_MAX);
                     boolean xWall = Math.abs(dx) == CLOISTER_HALF_W && (dz < TRANSEPT_Z_MIN + 1 || dz > TRANSEPT_Z_MAX - 1);
@@ -494,7 +495,7 @@ public class CelestialSpirePiece extends StructurePiece {
                     int wz = cz + dz;
                     boolean zWall = (dz == TRANSEPT_Z_MIN || dz == TRANSEPT_Z_MAX);
                     set(level, box, wx, y0, wz, Math.abs(dz - 12) <= 2 ? GLASS_GOLD : (rib ? GOLD : QUARTZ));
-                    set(level, box, wx, y0 - 1, wz, GILDED);
+                    set(level, box, wx, y0 - 1, wz, Math.abs(dz - 12) <= 2 ? GLOWSTONE : GILDED);
                     for (int y = y0 + 1; y < y0 + TRANSEPT_H; y++) {
                         if (end || zWall) {
                             boolean win = zWall && !rib && y >= y0 + 4 && y <= y0 + TRANSEPT_H - 4;
@@ -592,7 +593,7 @@ public class CelestialSpirePiece extends StructurePiece {
                         : (dist <= 7.5 ? (speckle(wx, wz) > 0.6f ? GLASS_GOLD : QUARTZ)
                         : (speckle(wx, wz) > 0.82f ? CALCITE : QUARTZ));
                 set(level, box, wx, y0, wz, floorBs);
-                set(level, box, wx, y0 - 1, wz, GILDED);
+                set(level, box, wx, y0 - 1, wz, floorBs == GLASS_GOLD ? GLOWSTONE : GILDED);
 
                 // Cylindrical Gothic perimeter colonnade wall + soaring stained-glass lancets
                 if (dist >= r - 0.9 && dist <= r + 0.9) {

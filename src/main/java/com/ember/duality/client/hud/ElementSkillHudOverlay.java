@@ -188,7 +188,7 @@ public final class ElementSkillHudOverlay {
             int screenHeight = mc.getWindow().getGuiScaledHeight();
 
             int baseX = screenWidth / 2 - BAR_WIDTH / 2;
-            int baseY = screenHeight - 58; // Clear above hearts, food, armor & air bars
+            int baseY = screenHeight - (mc.player.getArmorValue() > 0 ? 70 : 58); // Clear above hearts, food, armor & air bars
 
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();

@@ -64,6 +64,8 @@ public final class CelestialSpireBossController {
         if (spire == null) return;
 
         BlockPos pos = player.blockPosition();
+        CelestialSpireData data = CelestialSpireData.get(level);
+        boolean matched = false;
         List<StructureStart> starts = level.structureManager().startsForStructure(SectionPos.of(pos), spire);
         for (StructureStart start : starts) {
             if (start == null || !start.isValid()) continue;
@@ -71,12 +73,36 @@ public final class CelestialSpireBossController {
                 if (!(piece instanceof CelestialSpirePiece cat)) continue;
                 BlockPos c = cat.getCenter();
                 if (!isInsideAnyHall(c.getX(), c.getZ(), pos.getX(), pos.getY(), pos.getZ(), 1)) continue;
+                matched = true;
+                data.registerCenter(c);
+                processCathedral(level, player, data, pos, c);
+                return;
+            }
+        }
+        // Fallback for `/place structure` (vanilla PlaceCommand omits chunk structure references!)
+        if (!matched) {
+            for (long key : data.getKnownCenters()) {
+                BlockPos c = BlockPos.of(key);
+                if (!isInsideAnyHall(c.getX(), c.getZ(), pos.getX(), pos.getY(), pos.getZ(), 1)) continue;
+                processCathedral(level, player, data, pos, c);
+                return;
+            }
+            if (player.tickCount % 20 == 0 && pos.getY() >= FLOOR_Y - 1 && pos.getY() <= FLOOR_Y + 12) {
+                BlockPos discovered = tryDiscoverPlacedCathedral(level, pos);
+                if (discovered != null) {
+                    data.registerCenter(discovered);
+                    processCathedral(level, player, data, pos, discovered);
+                }
+            }
+        }
+    }
 
+    private static void processCathedral(ServerLevel level, ServerPlayer player, CelestialSpireData data,
+                                         BlockPos pos, BlockPos c) {
                 long key = c.asLong();
-                CelestialSpireData data = CelestialSpireData.get(level);
 
                 // Push unauthorized non-Creative survival players out of locked chambers (anti-clip safety net)
-                if (!player.getAbilities().instabuild && CelestialCathedralProtection.isLockedDestination(level, pos)) {
+                if (!player.getAbilities().instabuild && isLockedChamberPos(data, key, pos, c)) {
                     int safeRelZ = !data.isRoomCleared(key, ROOM_NAVE) ? GATE1_Z + 2
                             : (!data.isRoomCleared(key, ROOM_CLOISTER) ? GATE2_Z + 2 : GATE3_Z + 2);
                     player.teleportTo(player.getX(), Math.max(FLOOR_Y + 1, player.getY()), c.getZ() + safeRelZ + 0.5);
@@ -99,16 +125,16 @@ public final class CelestialSpireBossController {
                         && chamberChunksTicking(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_NAVE);
-                    openGate(level, c.getX(), c.getZ() + GATE1_Z, 3, 6, player, "Nave of Radiance cleared — Gate I unsealed!");
+                    openGate(level, c.getX(), c.getZ() + GATE1_Z, 4, 8, player, "Nave of Radiance cleared — Gate I unsealed!");
                 }
-                // Chamber 2: Astral Cloister (requires Nave cleared) -> opens Gate 2
+                // Chamber 2: Astral Cloister + West/East Transepts (requires Nave cleared) -> opens Gate 2
                 if (data.isRoomCleared(key, ROOM_NAVE)
                         && !data.isRoomCleared(key, ROOM_CLOISTER)
-                        && inBox(pos, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
-                        && chamberChunksTicking(level, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
-                        && countGuards(level, c.getX(), c.getZ(), CLOISTER_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX) == 0) {
+                        && inBox(pos, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
+                        && chamberChunksTicking(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
+                        && countGuards(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_CLOISTER);
-                    openGate(level, c.getX(), c.getZ() + GATE2_Z, 3, 6, player, "Astral Cloister cleared — Gate II unsealed!");
+                    openGate(level, c.getX(), c.getZ() + GATE2_Z, 4, 8, player, "Astral Cloister cleared — Gate II unsealed!");
                 }
                 // Chamber 3: Choir of Dawn (requires Cloister cleared) -> opens Grand Sanctum Gate 3
                 if (data.isRoomCleared(key, ROOM_CLOISTER)
@@ -117,7 +143,7 @@ public final class CelestialSpireBossController {
                         && chamberChunksTicking(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_CHOIR);
-                    openGate(level, c.getX(), c.getZ() + GATE3_Z, 4, 7, player, "Choir of Dawn cleared — Grand Sanctuary unsealed!");
+                    openGate(level, c.getX(), c.getZ() + GATE3_Z, 5, 9, player, "Choir of Dawn cleared — Grand Sanctuary unsealed!");
                 }
 
                 // Chamber 4: Grand Sanctuary -> spawn Solariel once Gate 3 is cleared!
@@ -140,6 +166,7 @@ public final class CelestialSpireBossController {
                         if (boss != null) {
                             boss.moveTo(sanctumCenter.getX() + 0.5, FLOOR_Y + 3.0, sanctumCenter.getZ() + 0.5, 0, 0);
                             boss.setSanctumKey(key);
+                            boss.markEncounterAnnounced();
                             boss.setPersistenceRequired();
                             if (level.addFreshEntity(boss)) {
                                 data.markSpawned(key, boss.getUUID(), boss.blockPosition());
@@ -150,8 +177,54 @@ public final class CelestialSpireBossController {
                         }
                     }
                 }
+    }
+
+    private static boolean isLockedChamberPos(CelestialSpireData data, long key, BlockPos pos, BlockPos c) {
+        int dz = pos.getZ() - c.getZ();
+        if (dz < GATE1_Z && !data.isRoomCleared(key, ROOM_NAVE)) return true;
+        if (dz < GATE2_Z && !data.isRoomCleared(key, ROOM_CLOISTER)) return true;
+        return dz < GATE3_Z && !data.isRoomCleared(key, ROOM_CHOIR);
+    }
+
+    /**
+     * Detects a Cathedral placed via vanilla {@code /place structure} (which skips writing chunk
+     * structure references) by matching the exact GOLD-framed yellow stained-glass gate signature.
+     */
+    private static BlockPos tryDiscoverPlacedCathedral(ServerLevel level, BlockPos pos) {
+        int py = FLOOR_Y + 2;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dz = -32; dz <= 2; dz++) {
+            int wz = pos.getZ() + dz;
+            for (int dx = -16; dx <= 16; dx++) {
+                int wx = pos.getX() + dx;
+                m.set(wx, py, wz);
+                if (!level.isLoaded(m) || !level.getBlockState(m).is(Blocks.YELLOW_STAINED_GLASS)) continue;
+                // Check left GOLD pillar edge directly west of this glass pane
+                if (!level.getBlockState(m.set(wx - 1, py, wz)).is(Blocks.GOLD_BLOCK)) continue;
+                if (matchesGateFrame(level, wx + 4, wz, 4, 8)) {
+                    int gx = wx + 4;
+                    if (matchesGateFrame(level, gx, wz - 28, 4, 8)) {
+                        return new BlockPos(gx, FLOOR_Y, wz - GATE1_Z);
+                    }
+                    if (matchesGateFrame(level, gx, wz - 28, 5, 9)) {
+                        return new BlockPos(gx, FLOOR_Y, wz - GATE2_Z);
+                    }
+                } else if (matchesGateFrame(level, wx + 5, wz, 5, 9)) {
+                    return new BlockPos(wx + 5, FLOOR_Y, wz - GATE3_Z);
+                }
             }
         }
+        return null;
+    }
+
+    private static boolean matchesGateFrame(ServerLevel level, int gx, int wz, int halfW, int h) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        m.set(gx - halfW - 1, FLOOR_Y + 2, wz);
+        if (!level.isLoaded(m) || !level.getBlockState(m).is(Blocks.GOLD_BLOCK)) return false;
+        if (!level.getBlockState(m.set(gx + halfW + 1, FLOOR_Y + 2, wz)).is(Blocks.GOLD_BLOCK)) return false;
+        if (!level.getBlockState(m.set(gx, FLOOR_Y + h + 1, wz)).is(Blocks.GOLD_BLOCK)) return false;
+        if (!level.getBlockState(m.set(gx, FLOOR_Y + 2, wz)).is(Blocks.YELLOW_STAINED_GLASS)) return false;
+        return level.getBlockState(m.set(gx, FLOOR_Y + h, wz)).is(Blocks.YELLOW_STAINED_GLASS);
     }
 
     private static boolean isTrackedBossAlive(ServerLevel level, CelestialSpireData data, long key, BlockPos sanctumCenter) {

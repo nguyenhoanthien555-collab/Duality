@@ -263,7 +263,7 @@ public final class WardenDragonImpact {
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.45D));
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 12.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 6.0F);
                 } else if (attack == WardenDragonAttack.GROUND_POUND
                         || attack == WardenDragonAttack.ELEMENTAL_POUND
                         || attack == WardenDragonAttack.CRYSTAL_ERUPTION) {

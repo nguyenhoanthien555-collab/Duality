@@ -286,4 +286,9 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     public AnimatableInstanceCache getAnimatableInstanceCache() {
         return cache;
     }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        return false;
+    }
 }
