@@ -16,7 +16,7 @@
         {
           "type": "minecraft:item",
           "name": "duality:celestial_ingot",
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 3.0, "max": 5.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         }
       ]
     },
@@ -25,37 +25,37 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:netherite_ingot",
-          "weight": 40,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+          "name": "duality:divine_core",
+          "weight": 40
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:enchanted_golden_apple",
+          "name": "minecraft:netherite_scrap",
           "weight": 35,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:divine_core",
+          "name": "minecraft:golden_apple",
           "weight": 25,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": 2.0 }]
         }
       ]
     },
     {
       "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.65 }],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:gilded_zenith_signet", "weight": 30 },
-        { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice", "weight": 25 },
-        { "type": "minecraft:item", "name": "duality:solar_sigil", "weight": 20 },
-        { "type": "minecraft:item", "name": "duality:covenant_of_two_skies", "weight": 10 },
-        { "type": "minecraft:item", "name": "duality:transcendent_essence", "weight": 15 }
+        { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice", "weight": 30 },
+        { "type": "minecraft:item", "name": "duality:gilded_zenith_signet", "weight": 25 },
+        { "type": "minecraft:item", "name": "duality:solar_sigil", "weight": 25 },
+        { "type": "minecraft:item", "name": "duality:transcendent_essence", "weight": 15 },
+        { "type": "minecraft:item", "name": "duality:covenant_of_two_skies", "weight": 5 }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.65 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.40 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:eclipse_smithing_template", "weight": 35 },
         { "type": "minecraft:item", "name": "duality:astral_prism", "weight": 35 },
@@ -64,6 +64,7 @@
     },
     {
       "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.50 }],
       "entries": [
         {
           "type": "minecraft:item",
@@ -72,7 +73,7 @@
           "functions": [
             {
               "function": "minecraft:enchant_with_levels",
-              "levels": { "min": 30.0, "max": 30.0 },
+              "levels": { "min": 20.0, "max": 28.0 },
               "treasure": true
             }
           ]

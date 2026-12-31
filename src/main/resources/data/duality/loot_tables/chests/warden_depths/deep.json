@@ -2,68 +2,40 @@
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": 3,
+      "rolls": 2,
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:netherite_scrap",
-          "weight": 14,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 1.0,
-                "max": 2.0
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:diamond",
-          "weight": 14,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 2.0,
-                "max": 5.0
-              }
-            }
-          ]
+          "name": "minecraft:gold_ingot",
+          "weight": 16,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:echo_shard",
-          "weight": 8,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 1.0,
-                "max": 2.0
-              }
-            }
-          ]
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "duality:artifact_core",
-          "weight": 12,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 1.0,
-                "max": 2.0
-              }
-            }
-          ]
+          "weight": 10
         },
         {
           "type": "minecraft:item",
           "name": "duality:relic_fragment",
           "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "weight": 4
         },
         {
           "type": "minecraft:item",
@@ -79,75 +51,28 @@
     },
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.42
-        }
-      ],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.22 }],
       "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:radiant_crystal",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:sacred_alloy",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:ancient_mechanism",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:celestial_string",
-          "weight": 2
-        }
+        { "type": "minecraft:item", "name": "duality:radiant_crystal", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:sacred_alloy", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:ancient_mechanism", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:celestial_string", "weight": 2 }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.2
-        }
-      ],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.10 }],
       "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:ancient_memory",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:elemental_core",
-          "weight": 2
-        }
+        { "type": "minecraft:item", "name": "duality:ancient_memory", "weight": 2 },
+        { "type": "minecraft:item", "name": "duality:elemental_core", "weight": 2 }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
       "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "duality:chrono_fragment",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:aetheric_weave",
-          "weight": 3
-        }
+        { "type": "minecraft:item", "name": "duality:chrono_fragment", "weight": 3 },
+        { "type": "minecraft:item", "name": "duality:aetheric_weave", "weight": 3 }
       ]
     }
   ]

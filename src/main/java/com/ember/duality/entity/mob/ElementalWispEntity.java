@@ -3,7 +3,6 @@ package com.ember.duality.entity.mob;
 import com.ember.duality.element.ElementAPI;
 import com.ember.duality.element.ElementApplication;
 import com.ember.duality.element.ElementIds;
-import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.ElementCharmTier;
 import com.ember.duality.registry.DualityConfig;
 import com.ember.duality.registry.ModItems;
@@ -77,10 +76,11 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private static final ResourceLocation NOVA_ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_nova");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int castCooldown = 12;
+    private int castCooldown = 45;
     private int boltTelegraphTicks = 0;
-    private int secondBoltDelay = 0;
-    private int novaCooldown = 24;
+    @Nullable
+    private Vec3 boltAimPos;
+    private int novaCooldown = 100;
     private int novaTelegraphTicks = 0;
     private int strafeDir = 1;
     private int strafeFlipTimer = 40;
@@ -94,11 +94,11 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 26.0)
-                .add(Attributes.ATTACK_DAMAGE, 4.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.28)
-                .add(Attributes.FLYING_SPEED, 0.42)
-                .add(Attributes.FOLLOW_RANGE, 20.0);
+                .add(Attributes.MAX_HEALTH, 16.0)
+                .add(Attributes.ATTACK_DAMAGE, 2.5)
+                .add(Attributes.MOVEMENT_SPEED, 0.20)
+                .add(Attributes.FLYING_SPEED, 0.26)
+                .add(Attributes.FOLLOW_RANGE, 14.0);
     }
 
     public static boolean checkWispSpawnRules(EntityType<ElementalWispEntity> type, LevelAccessor level,
@@ -199,20 +199,24 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
         LivingEntity target = this.getTarget();
         if (target == null && this.level() instanceof ServerLevel sl) {
-            Player nearest = sl.getNearestPlayer(this, 20.0);
+            Player nearest = sl.getNearestPlayer(this, 14.0);
             if (nearest != null && nearest.isAlive() && !nearest.isCreative() && !nearest.isSpectator()) {
                 this.setTarget(nearest);
                 target = nearest;
             }
         }
+        enforceLowAltitudeCeiling(target);
         int argb = colorForVariant(getVariant());
 
         // Active Harmonic Nova telegraph -> detonation
         if (novaTelegraphTicks > 0) {
             novaTelegraphTicks--;
-            this.setDeltaMovement(this.getDeltaMovement().scale(0.7));
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.55));
             if (target != null && target.isAlive()) {
                 this.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                double sink = Math.max(-0.08, Math.min(0.0, (target.getY() + 0.75 - this.getY()) * 0.25));
+                Vec3 vel = this.getDeltaMovement();
+                this.setDeltaMovement(vel.x, Math.min(vel.y, sink), vel.z);
             }
             if (novaTelegraphTicks == 0) {
                 detonateHarmonicNova(argb);
@@ -220,140 +224,177 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             return;
         }
 
-        // Active Resonance Bolt windup telegraph (6t) -> fire
+        // Active Resonance Bolt windup telegraph (16t) -> fire toward locked aim point
         if (boltTelegraphTicks > 0) {
             boltTelegraphTicks--;
-            this.setDeltaMovement(this.getDeltaMovement().scale(0.78));
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.55));
             if (target != null && target.isAlive()) {
                 this.getLookControl().setLookAt(target, 35.0F, 35.0F);
-                if (boltTelegraphTicks == 0 && this.distanceToSqr(target) < 289.0 && this.hasLineOfSight(target)) {
-                    fireResonanceBolt(target, argb, 1.0F);
-                    if (this.distanceToSqr(target) < 225.0 || this.random.nextFloat() < 0.70F) {
-                        secondBoltDelay = 6;
+                double sink = Math.max(-0.08, Math.min(0.0, (target.getY() + 0.75 - this.getY()) * 0.25));
+                Vec3 vel = this.getDeltaMovement();
+                this.setDeltaMovement(vel.x, Math.min(vel.y, sink), vel.z);
+                if (boltTelegraphTicks == 0) {
+                    Vec3 aim = this.boltAimPos;
+                    this.boltAimPos = null;
+                    if (aim != null && this.distanceToSqr(target) < 169.0 && this.hasLineOfSight(target)) {
+                        fireResonanceBolt(target, aim, argb);
                     }
                 }
+            } else if (boltTelegraphTicks == 0) {
+                this.boltAimPos = null;
             }
             return;
         }
 
-        // Staggered 2nd Resonance Orb follow-up
-        if (secondBoltDelay > 0) {
-            secondBoltDelay--;
-            if (secondBoltDelay == 0 && target != null && target.isAlive()
-                    && this.distanceToSqr(target) < 289.0 && this.hasLineOfSight(target)) {
-                fireResonanceBolt(target, argb, 0.65F);
-            }
-        }
-
-        if (target != null && target.isAlive() && this.distanceToSqr(target) < 400.0) {
+        if (target != null && target.isAlive() && this.distanceToSqr(target) < 256.0) {
             double distSq = this.distanceToSqr(target);
             double dist = Math.sqrt(distSq);
             this.getLookControl().setLookAt(target, 35.0F, 35.0F);
 
-            // Agile combat orbit/kite hovering 1.6..2.8b above target at 6.5..10.5b range
+            // Low chest-height hover reachable by melee without jumping or excessive kiting
             if (--strafeFlipTimer <= 0) {
                 strafeDir = -strafeDir;
-                strafeFlipTimer = 36 + this.random.nextInt(32);
+                strafeFlipTimer = 44 + this.random.nextInt(32);
             }
             double dx = this.getX() - target.getX();
             double dz = this.getZ() - target.getZ();
             double horiz = Math.max(0.05, Math.hypot(dx, dz));
             double radX = dx / horiz, radZ = dz / horiz;
-            double desiredY = target.getY() + 2.1;
+            double desiredY = target.getY() + 0.85;
             double dy = desiredY - this.getY();
-            double pushRadial = dist < 5.5 ? 0.14 : (dist > 11.5 ? -0.18 : 0.0);
-            double tx = (radX * pushRadial - radZ * 0.11 * strafeDir);
-            double tz = (radZ * pushRadial + radX * 0.11 * strafeDir);
-            double ty = Math.max(-0.10, Math.min(0.10, dy * 0.12));
+            double pushRadial = dist < 2.2 ? 0.05 : (dist > 4.2 ? -0.10 : 0.0);
+            double tx = (radX * pushRadial - radZ * 0.045 * strafeDir);
+            double tz = (radZ * pushRadial + radX * 0.045 * strafeDir);
+            double ty = Math.max(-0.08, Math.min(0.06, dy * 0.14));
             this.setDeltaMovement(this.getDeltaMovement().lerp(new Vec3(tx, ty, tz), 0.25));
 
-            // Harmonic Nova when target gets close (< 4.0b) — self-buffs Speed I
-            if (distSq < 16.0 && novaCooldown <= 0 && secondBoltDelay == 0 && this.hasLineOfSight(target)) {
-                novaTelegraphTicks = 14;
-                novaCooldown = 85 + this.random.nextInt(20);
+            // Harmonic Nova when target gets close (< 3.2b)
+            if (distSq < 10.24 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
+                novaTelegraphTicks = 22;
+                novaCooldown = 180 + this.random.nextInt(40);
                 triggerAnim("main", "nova");
-                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 60, 0));
-                this.playSound(ModSounds.WISP_CAST.get(), 0.48F, 1.15F);
+                this.playSound(ModSounds.WISP_CAST.get(), 0.45F, 1.15F);
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                             this.getX(), this.getY() + 0.5, this.getZ(),
-                            3.8, 0.0, 0.0, argb);
+                            2.8, 0.0, 0.0, argb);
                 }
                 return;
             }
 
-            // Resonance Orb Volley (telegraphed 8t -> 1..2 colored elemental arcs, 1 sound per volley!)
-            if (secondBoltDelay == 0 && --castCooldown <= 0 && this.hasLineOfSight(target)) {
-                castCooldown = 42 + this.random.nextInt(15);
-                boltTelegraphTicks = 8;
+            // Single telegraphed Resonance Bolt (16t windup, dodgeable by sidestepping locked aim)
+            if (--castCooldown <= 0 && this.distanceToSqr(target) < 169.0 && this.hasLineOfSight(target)) {
+                castCooldown = 95 + this.random.nextInt(35);
+                boltTelegraphTicks = 16;
+                boltAimPos = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ());
                 triggerAnim("main", "cast");
-                this.playSound(ModSounds.WISP_CAST.get(), 0.46F, 1.0F + this.random.nextFloat() * 0.14F);
+                this.playSound(ModSounds.WISP_CAST.get(), 0.44F, 1.0F + this.random.nextFloat() * 0.12F);
                 if (this.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.END_ROD,
                             this.getX(), this.getEyeY(), this.getZ(), 3, 0.25, 0.2, 0.25, 0.02);
                 }
             }
-        } else if (castCooldown > 12) {
+        } else if (castCooldown > 45) {
             castCooldown--;
         }
+    }
+
+    private void enforceLowAltitudeCeiling(@Nullable LivingEntity target) {
+        int airBelow = 0;
+        BlockPos pos = this.blockPosition();
+        for (int dy = 1; dy <= 4; dy++) {
+            if (this.level().getBlockState(pos.below(dy)).isAir()) {
+                airBelow++;
+            } else {
+                break;
+            }
+        }
+        boolean tooHigh = airBelow > 2 || (target != null && target.isAlive() && this.getY() > target.getY() + 1.4);
+        if (tooHigh) {
+            Vec3 vel = this.getDeltaMovement();
+            this.setDeltaMovement(vel.x, Math.min(vel.y, -0.08), vel.z);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !this.level().isClientSide()) {
+            this.boltTelegraphTicks = 0;
+            this.boltAimPos = null;
+            this.novaTelegraphTicks = 0;
+            Vec3 vel = this.getDeltaMovement();
+            this.setDeltaMovement(vel.x, Math.min(vel.y, -0.08), vel.z);
+        }
+        return hit;
     }
 
     private void applyBiomeDebuff(LivingEntity target) {
         if (target instanceof Player pl && (pl.isCreative() || pl.isSpectator())) return;
         switch (getVariant()) {
-            case VARIANT_FIRE -> target.setSecondsOnFire(3);
+            case VARIANT_FIRE -> target.setSecondsOnFire(2);
             case VARIANT_ICE -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 35, 0));
             case VARIANT_LIGHTNING -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.WEAKNESS, 60, 0));
+                    net.minecraft.world.effect.MobEffects.WEAKNESS, 40, 0));
             case VARIANT_NATURE -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.POISON, 60, 0));
-            case VARIANT_WIND -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.LEVITATION, 24, 0));
+                    net.minecraft.world.effect.MobEffects.POISON, 40, 0));
+            case VARIANT_WIND -> {
+                Vec3 push = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (push.lengthSqr() > 1e-4) {
+                    Vec3 n = push.normalize();
+                    target.push(n.x * 0.18, 0.0, n.z * 0.18);
+                    target.hurtMarked = true;
+                }
+            }
             case VARIANT_WATER -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 0));
             default -> target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.BLINDNESS, 30, 0));
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 0));
         }
     }
 
-    private void fireResonanceBolt(LivingEntity target, int argb, float damageMult) {
-        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * damageMult;
-        DualityDamageTypes.through(target, target.damageSources().indirectMagic(this, this), dmg);
-        ElementAPI.apply(ElementApplication.fromAbility(
-                target, elementForVariant(getVariant()), 1, 70, this, ABILITY_ID));
-        applyBiomeDebuff(target);
+    private void fireResonanceBolt(LivingEntity target, Vec3 aimPos, int argb) {
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_BOLT,
                     this.getX(), this.getEyeY() - 0.1, this.getZ(),
-                    target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                    aimPos.x, aimPos.y, aimPos.z,
                     argb);
+        }
+        Vec3 targetCenter = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+        if (targetCenter.distanceToSqr(aimPos) <= 4.84) {
+            float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            target.hurt(target.damageSources().indirectMagic(this, this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    target, elementForVariant(getVariant()), 1, 70, this, ABILITY_ID));
+            if (this.random.nextFloat() < 0.45F) {
+                applyBiomeDebuff(target);
+            }
         }
     }
 
     private void detonateHarmonicNova(int argb) {
-        double radius = 3.8;
+        double radius = 2.8;
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                     this.getX(), this.getY() + 0.5, this.getZ(),
                     radius, 1.0, 0.0, argb);
         }
-        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.85F;
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.70F;
         for (LivingEntity nearby : this.level().getEntitiesOfClass(
                 LivingEntity.class, this.getBoundingBox().inflate(radius))) {
             if (nearby == this || !nearby.isAlive()) continue;
             if (nearby instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(nearby instanceof Player) && nearby != this.getTarget()) continue;
             if (this.distanceToSqr(nearby) > radius * radius || !this.hasLineOfSight(nearby)) continue;
-            DualityDamageTypes.through(nearby, nearby.damageSources().indirectMagic(this, this), dmg);
+            nearby.hurt(nearby.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     nearby, elementForVariant(getVariant()), 1, 80, this, NOVA_ABILITY_ID));
             applyBiomeDebuff(nearby);
             Vec3 push = nearby.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
             if (push.lengthSqr() > 1e-4) {
                 Vec3 n = push.normalize();
-                nearby.push(n.x * 0.50, 0.20, n.z * 0.50);
+                nearby.push(n.x * 0.22, 0.08, n.z * 0.22);
                 nearby.hurtMarked = true;
             }
         }

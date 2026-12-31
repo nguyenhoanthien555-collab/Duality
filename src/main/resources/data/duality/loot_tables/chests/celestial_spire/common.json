@@ -2,61 +2,71 @@
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": { "min": 3, "max": 4 },
+      "rolls": { "min": 2, "max": 3 },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:solar_essence",
+          "name": "minecraft:gold_ingot",
           "weight": 22,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:radiant_crystal",
+          "name": "minecraft:iron_ingot",
           "weight": 20,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 5.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:dawn_ember",
-          "weight": 18,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:celestial_string",
+          "name": "minecraft:lapis_lazuli",
           "weight": 16,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:lunar_dust",
-          "weight": 12,
+          "name": "minecraft:golden_carrot",
+          "weight": 16,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_apple",
+          "name": "duality:solar_essence",
           "weight": 14,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:celestial_string",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:lunar_dust",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:diamond",
-          "weight": 14,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 6
         }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.55 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:light_runestone", "weight": 24 },
-        { "type": "minecraft:item", "name": "duality:solar_astrolabe_shard", "weight": 20 },
-        { "type": "minecraft:item", "name": "duality:aether_vessel", "weight": 18 },
-        { "type": "minecraft:item", "name": "duality:greater_essence", "weight": 22 },
-        { "type": "minecraft:item", "name": "duality:prismatic_gem", "weight": 16 }
+        { "type": "minecraft:item", "name": "duality:radiant_crystal", "weight": 30 },
+        { "type": "minecraft:item", "name": "duality:dawn_ember", "weight": 25 },
+        { "type": "minecraft:item", "name": "duality:light_runestone", "weight": 20 },
+        { "type": "minecraft:item", "name": "duality:solar_astrolabe_shard", "weight": 15 },
+        { "type": "minecraft:item", "name": "duality:aether_vessel", "weight": 10 }
       ]
     }
   ]
