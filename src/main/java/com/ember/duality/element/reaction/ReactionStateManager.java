@@ -920,7 +920,9 @@ public final class ReactionStateManager {
             } else if (periodicDue(now, burning.nextTickGameTime())) {
                 float dmg = scaledDotDamage(entity, ElementIds.FIRE, BURNING_ID, burning.tickDamage());
                 if (dmg > 0.0f) {
-                    entity.hurt(dotDamageSource(entity, burning.source()), dmg);
+                    DamageSource ds = dotDamageSource(entity, burning.source());
+                    dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
+                    entity.hurt(ds, dmg);
                 }
                 BURNING_STATES.put(uuid, new BurningState(burning.expireGameTime(), nextPeriodicTick(now, burning.intervalTicks()), burning.tickDamage(), burning.intervalTicks(), burning.source()));
             }
@@ -945,7 +947,9 @@ public final class ReactionStateManager {
             } else if (periodicDue(now, electro.nextTickGameTime())) {
                 float dmg = scaledDotDamage(entity, ElementIds.LIGHTNING, ELECTRO_CHARGED_ID, electro.tickDamage());
                 if (dmg > 0.0f) {
-                    entity.hurt(dotDamageSource(entity, electro.source()), dmg);
+                    DamageSource ds = dotDamageSource(entity, electro.source());
+                    dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
+                    entity.hurt(ds, dmg);
                 }
                 ELECTRO_CHARGED_STATES.put(uuid, new ElectroChargedState(electro.expireGameTime(), nextPeriodicTick(now, electro.intervalTicks()), electro.tickDamage(), electro.intervalTicks(), electro.source()));
             }
@@ -1004,7 +1008,9 @@ public final class ReactionStateManager {
             } else if (periodicDue(now, blight.nextTickGameTime())) {
                 float dmg = scaledDotDamage(entity, ElementIds.DARKNESS, BLIGHT_ID, blight.tickDamage());
                 if (dmg > 0.0f) {
-                    entity.hurt(dotDamageSource(entity, blight.source()), dmg);
+                    DamageSource ds = dotDamageSource(entity, blight.source());
+                    dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
+                    entity.hurt(ds, dmg);
                 }
                 BLIGHT_STATES.put(uuid, new BlightState(blight.expireGameTime(), nextPeriodicTick(now, blight.intervalTicks()), blight.tickDamage(), blight.intervalTicks(), blight.healingReduction(), blight.source()));
             }
@@ -1108,11 +1114,22 @@ public final class ReactionStateManager {
             return;
         }
 
-        float bonus = computePhysicalShatterBonus(target);
+        float bonus = applyMasteryReactionBonus(computePhysicalShatterBonus(target), player);
         if (bonus > 0.0f) {
             event.setAmount(event.getAmount() + bonus);
         }
         applyShatterAftermath(target, player, bonus);
+    }
+
+    private static float applyMasteryReactionBonus(float damage, @Nullable net.minecraft.world.entity.Entity sourceEntity) {
+        if (damage > 0.0f && sourceEntity instanceof net.minecraft.server.level.ServerPlayer sp) {
+            double bonus = com.ember.duality.mastery.CodexMasteryBlessings.reactionDamageBonus(sp)
+                    + com.ember.duality.skilltree.SkillTreeStatEngine.getReactionDamageBonus(sp);
+            if (bonus > 0.0) {
+                return damage * (float) (1.0 + bonus);
+            }
+        }
+        return damage;
     }
 
     /**
@@ -1130,7 +1147,7 @@ public final class ReactionStateManager {
      * canceling any triggering melee hit, then applies Shatter's freeze break and aftermath.
      */
     public static void triggerShatter(@Nonnull LivingEntity target, @Nonnull Player player) {
-        float bonus = computePhysicalShatterBonus(target);
+        float bonus = applyMasteryReactionBonus(computePhysicalShatterBonus(target), player);
         if (bonus > 0.0f) {
             DualityDamageTypes.through(target, target.damageSources().playerAttack(player), bonus);
         }

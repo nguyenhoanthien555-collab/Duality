@@ -2,6 +2,7 @@ package com.ember.duality.client.hud;
 
 import com.ember.duality.Duality;
 import com.ember.duality.client.keybind.ModKeybinds;
+import com.ember.duality.combat.dash.client.PhantomDashClientState;
 import com.ember.duality.element.ElementDefinition;
 import com.ember.duality.element.ElementRegistry;
 import com.ember.duality.element.debug.ElementProfiler;
@@ -171,6 +172,11 @@ public final class ElementSkillHudOverlay {
         boolean anyEquipped = slot0.isEquipped() || slot1.isEquipped();
 
         boolean drawMana = manaAlpha > 0.0f;
+        boolean dashRecharging = PhantomDashClientState.isRecharging();
+        boolean dashPerfectFlash = PhantomDashClientState.isPerfectFlashReady();
+        float dashAlpha = Math.max(manaAlpha,
+                (dashRecharging || dashPerfectFlash) ? 0.95f : fadeAlpha(PhantomDashClientState.getLastUpdateMs()));
+        boolean drawDashPip = dashAlpha > 0.01f;
         boolean drawBadges = anyEquipped || anyCooldown || isChanneling;
 
         if (!drawMana) {
@@ -178,7 +184,7 @@ public final class ElementSkillHudOverlay {
             previousFraction = -1.0f;
             lastFrameNanos = 0L;
         }
-        if (!drawMana && !drawBadges) {
+        if (!drawMana && !drawBadges && !drawDashPip) {
             return;
         }
 
@@ -215,6 +221,10 @@ public final class ElementSkillHudOverlay {
                 String manaText = ((int) Math.floor(ClientSkillData.getCurrentMana())) + "/" + ((int) Math.round(maxMana));
                 g.drawString(mc.font, manaText, baseX + BAR_WIDTH + 5, baseY - 1,
                         withAlpha(0xFFE6F4FF, manaAlpha * 0.92f), true);
+            }
+
+            if (drawDashPip) {
+                renderPhantomDashPips(g, baseX - 9, baseY + 1, dashAlpha);
             }
 
             if (isChanneling) {
@@ -315,6 +325,58 @@ public final class ElementSkillHudOverlay {
             g.fill(x, stripY, x + BADGE_SIZE, stripY + CHANNEL_STRIP_HEIGHT, withAlpha(COLOR_OUTLINE, alpha));
             int fillW = Math.max(1, Math.round(BADGE_SIZE * Mth.clamp(channelProgress, 0.0f, 1.0f)));
             g.fill(x, stripY, x + fillW, stripY + CHANNEL_STRIP_HEIGHT, withAlpha(elemColor, alpha));
+        }
+    }
+
+    /**
+     * Renders sleek minimalist diamond pip(s) beside the mana bar showing Phantom Flash Dash
+     * readiness, recharge fill, and Perfect Flash golden glow. Zero text labels.
+     */
+    private static void renderPhantomDashPips(GuiGraphics g, int anchorCx, int anchorCy, float alpha) {
+        int maxCharges = PhantomDashClientState.getMaxCharges();
+        int charges = PhantomDashClientState.getCharges();
+        float recharge = PhantomDashClientState.getRechargeProgress();
+        boolean perfectFlash = PhantomDashClientState.isPerfectFlashReady();
+
+        for (int i = 0; i < maxCharges; i++) {
+            int cx = anchorCx - i * 8;
+            boolean ready = i < charges;
+            boolean rechargingSlot = i == charges;
+            float fillFrac = ready ? 1.0f : (rechargingSlot ? recharge : 0.0f);
+
+            int fillRgb = perfectFlash
+                    ? 0xFFFFE07D
+                    : (ready ? 0xFF66E6FF : 0xFFB83A6A);
+            int rimRgb = perfectFlash
+                    ? 0xFFFFF4C2
+                    : (ready ? 0xFFCCF6FF : 0xFF3A2438);
+
+            // Outer obsidian diamond outline (radius 3 -> 7x7px crisp silhouette)
+            drawDiamond(g, cx, anchorCy, 3, withAlpha(0xFF0A0A12, alpha));
+            // Inner dark cavity
+            drawDiamond(g, cx, anchorCy, 2, withAlpha(0xCC120B16, alpha));
+
+            // Bottom-to-top fill inside the diamond (radius 2 -> 5 rows: dy = +2 down to -2)
+            if (fillFrac > 0.01f) {
+                int litRows = Math.max(1, Math.round(fillFrac * 5.0f));
+                int topDy = 3 - litRows;
+                for (int dy = 2; dy >= topDy; dy--) {
+                    int span = 2 - Math.abs(dy);
+                    g.fill(cx - span, anchorCy + dy, cx + span + 1, anchorCy + dy + 1,
+                            withAlpha(fillRgb, alpha));
+                }
+                if (ready) {
+                    // Subtle center glint pixel when charged
+                    g.fill(cx, anchorCy - 1, cx + 1, anchorCy, withAlpha(rimRgb, alpha));
+                }
+            }
+        }
+    }
+
+    private static void drawDiamond(GuiGraphics g, int cx, int cy, int radius, int color) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            int span = radius - Math.abs(dy);
+            g.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, color);
         }
     }
 }

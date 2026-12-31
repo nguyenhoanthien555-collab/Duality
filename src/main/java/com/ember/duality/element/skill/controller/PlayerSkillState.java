@@ -11,9 +11,9 @@ import net.minecraft.resources.ResourceLocation;
  * upper rungs <em>discounted</em> mana; once those rungs became a surcharge that pool stopped being able
  * to hold the spells it was meant to pay for. A Masterwork Ritual costs 118.9 of the old 100.
  *
- * <p>160 and 6.0/s are chosen against the actual authored costs rather than rounded up for comfort. The
+ * <p>160 and 5.5/s are chosen against the actual authored costs rather than rounded up for comfort. The
  * heaviest authored skill is the 82-mana Ritual on a 380-tick cooldown: at Masterwork it costs 118.9 and
- * comes back in 285 ticks, over which the pool regenerates 85.5 — sustainable, but only just, and never
+ * comes back in 285 ticks, over which the pool regenerates 78.4 — sustainable, but only just, and never
  * twice in a row, because two Masterwork Rituals want 237.8 and the pool holds 160. A Masterwork
  * lightning_strike at 58 mana leaves room for two casts from full and a third after four seconds. The
  * ladder therefore stays castable at every rung without any rung becoming free.
@@ -26,14 +26,18 @@ public final class PlayerSkillState {
     private ResourceLocation activeSkillId = null;
     private int castTicks = 0;
     private int chargeTicks = 0;
-    public static final double BASE_MAX_MANA = 100.0;
-    public static final double BASE_MANA_REGEN_PER_TICK = 0.125; // 2.5 mana/sec slow base regen
+    public static final double BASE_MAX_MANA = 160.0;
+    public static final double BASE_MANA_REGEN_PER_TICK = 0.275; // 5.5 mana/sec base regen
 
     private double currentMana = BASE_MAX_MANA;
     private double maxMana = BASE_MAX_MANA;
     private double manaRegenPerTick = BASE_MANA_REGEN_PER_TICK;
     private double manaRegenBonusPerTick = 0.0;
     private double flatMaxManaBonus = 0.0;
+    private double milestoneMaxManaBonus = 0.0;
+    private double skillTreeMaxManaBonus = 0.0;
+    private double temperingMaxManaBonus = 0.0;
+    private double maxManaMultiplierBonus = 0.0;
     private int manaRegenBoostTicks = 0;
     private int manaRegenBoostCooldownTicks = 0;
     @Deprecated
@@ -81,6 +85,42 @@ public final class PlayerSkillState {
     public double getFlatMaxManaBonus() { return flatMaxManaBonus; }
     public void setFlatMaxManaBonus(double bonus) {
         this.flatMaxManaBonus = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+    }
+
+    public double getMilestoneMaxManaBonus() { return milestoneMaxManaBonus; }
+    public void setMilestoneMaxManaBonus(double bonus) {
+        this.milestoneMaxManaBonus = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+        recomputeMaxMana();
+    }
+
+    public double getSkillTreeMaxManaBonus() { return skillTreeMaxManaBonus; }
+    public void setSkillTreeMaxManaBonus(double bonus) {
+        this.skillTreeMaxManaBonus = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+        recomputeMaxMana();
+    }
+
+    public double getTemperingMaxManaBonus() { return temperingMaxManaBonus; }
+    public void setTemperingMaxManaBonus(double bonus) {
+        this.temperingMaxManaBonus = Double.isFinite(bonus) ? Math.max(0.0, bonus) : 0.0;
+        recomputeMaxMana();
+    }
+
+    public double getMaxManaMultiplierBonus() { return maxManaMultiplierBonus; }
+    public void setMaxManaMultiplierBonus(double bonus) {
+        this.maxManaMultiplierBonus = Double.isFinite(bonus) ? bonus : 0.0;
+    }
+
+    /**
+     * Single authority for computing {@code maxMana} from base, curio flat bonus, permanent Soul
+     * Resonance milestone bonus, Skill Tree passive bonus, Tempering bonus, and curio percentage
+     * bonus so no system overwrites another.
+     */
+    public void recomputeMaxMana() {
+        double nextMax = Math.max(1.0,
+                (BASE_MAX_MANA + flatMaxManaBonus + milestoneMaxManaBonus
+                        + skillTreeMaxManaBonus + temperingMaxManaBonus)
+                        * (1.0 + maxManaMultiplierBonus));
+        setMaxMana(nextMax);
     }
 
     @Deprecated
@@ -142,13 +182,18 @@ public final class PlayerSkillState {
     }
 
     public void tickManaRegen() {
+        tickManaRegen(1.0);
+    }
+
+    public void tickManaRegen(double regenMultiplier) {
         if (manaRegenBoostCooldownTicks > 0) {
             manaRegenBoostCooldownTicks--;
         }
-        double regen = manaRegenPerTick + manaRegenBonusPerTick;
+        double safeMult = (Double.isFinite(regenMultiplier) && regenMultiplier > 0.0) ? regenMultiplier : 1.0;
+        double regen = (manaRegenPerTick + manaRegenBonusPerTick) * safeMult;
         if (manaRegenBoostTicks > 0) {
             manaRegenBoostTicks--;
-            regen += manaRegenPerTick;
+            regen += manaRegenPerTick * safeMult;
         }
         if (currentMana < maxMana) {
             setCurrentMana(currentMana + regen);

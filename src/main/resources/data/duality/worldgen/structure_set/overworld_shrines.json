@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "duality:sunlit_obelisk",
+      "weight": 1
+    },
+    {
+      "structure": "duality:umbral_cairn",
+      "weight": 1
+    },
+    {
+      "structure": "duality:equinox_wayshrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 42,
+    "separation": 20,
+    "salt": 40202644
+  }
+}

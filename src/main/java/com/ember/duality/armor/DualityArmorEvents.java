@@ -48,6 +48,7 @@ public final class DualityArmorEvents {
     /** Stable ids, derived once. Armour holds at most one full set, so one id per attribute suffices. */
     private static final UUID SPEED_ID = UUID.fromString("d0a11751-a121-4000-8000-000000000001");
     private static final UUID ATTACK_ID = UUID.fromString("d0a11751-a121-4000-8000-000000000002");
+    private static final UUID MAX_HEALTH_ID = UUID.fromString("d0a11751-a121-4000-8000-000000000003");
 
     /** Long enough that the vanilla low-duration flash never shows while the set is worn. */
     private static final int NIGHT_VISION_DURATION = 400;
@@ -231,6 +232,11 @@ public final class DualityArmorEvents {
                 set.movementSpeedFactor(), AttributeModifier.Operation.MULTIPLY_BASE);
         applyAttribute(player, Attributes.ATTACK_DAMAGE, ATTACK_ID, "Duality armor attack",
                 set.attackDamageBonus(), AttributeModifier.Operation.ADDITION);
+        applyAttribute(player, Attributes.MAX_HEALTH, MAX_HEALTH_ID, "Duality armor max health",
+                set.maxHealthBonus(), AttributeModifier.Operation.ADDITION);
+        if (player.isAlive() && player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
     }
 
     private static void applyAttribute(ServerPlayer player, Attribute attribute, UUID id,
@@ -276,6 +282,22 @@ public final class DualityArmorEvents {
         // duration means the player has their own night vision and it is not this code's to take away.
         if (active != null && active.getDuration() <= NIGHT_VISION_DURATION) {
             player.removeEffect(MobEffects.NIGHT_VISION);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DualityArmorTier tier = DualityArmorSets.fullSetTier(player);
+            syncAttributes(player, passivesFor(player, tier));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DualityArmorTier tier = DualityArmorSets.fullSetTier(player);
+            syncAttributes(player, passivesFor(player, tier));
         }
     }
 

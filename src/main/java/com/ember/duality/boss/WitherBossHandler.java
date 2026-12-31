@@ -2,6 +2,7 @@ package com.ember.duality.boss;
 
 import com.ember.duality.Duality;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -73,6 +74,12 @@ public final class WitherBossHandler {
 
         BossContext ctx = BossManager.getContext(wither.getUUID());
         if (ctx == null) return;
+
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            BossManager.addParticipant(wither.getUUID(), attacker.getUUID());
+        } else if (event.getSource().getDirectEntity() instanceof ServerPlayer direct) {
+            BossManager.addParticipant(wither.getUUID(), direct.getUUID());
+        }
 
         float newHp = wither.getHealth() - event.getAmount();
         BossManager.setHp(wither.getUUID(), Math.max(0f, newHp), wither.getMaxHealth());

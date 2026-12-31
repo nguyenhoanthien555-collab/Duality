@@ -1942,5 +1942,245 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "anime.flash_dash": {
+    "subtitle": "subtitles.duality.anime.flash_dash",
+    "sounds": [
+      {
+        "name": "duality:anime/flash_dash",
+        "volume": 0.9,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "anime.perfect_flash": {
+    "subtitle": "subtitles.duality.anime.perfect_flash",
+    "sounds": [
+      {
+        "name": "duality:anime/perfect_flash",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "anime.black_flash_charge": {
+    "subtitle": "subtitles.duality.anime.black_flash_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/black_flash_charge",
+        "volume": 0.92,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "anime.black_flash_impact": {
+    "subtitle": "subtitles.duality.anime.black_flash_impact",
+    "sounds": [
+      {
+        "name": "duality:anime/black_flash_impact",
+        "volume": 1.0,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "anime.heavenly_slash": {
+    "subtitle": "subtitles.duality.anime.heavenly_slash",
+    "sounds": [
+      {
+        "name": "duality:anime/heavenly_slash",
+        "volume": 0.94,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "anime.hollow_purple_charge": {
+    "subtitle": "subtitles.duality.anime.hollow_purple_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/hollow_purple_charge",
+        "volume": 0.94,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "anime.hollow_purple_fire": {
+    "subtitle": "subtitles.duality.anime.hollow_purple_fire",
+    "sounds": [
+      {
+        "name": "duality:anime/hollow_purple_fire",
+        "volume": 1.0,
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "anime.getsuga_fire": {
+    "subtitle": "subtitles.duality.anime.getsuga_fire",
+    "sounds": [
+      {
+        "name": "duality:anime/getsuga_fire",
+        "volume": 0.96,
+        "attenuation_distance": 42
+      }
+    ]
+  },
+  "anime.senbonzakura_open": {
+    "subtitle": "subtitles.duality.anime.senbonzakura_open",
+    "sounds": [
+      {
+        "name": "duality:anime/senbonzakura_open",
+        "volume": 0.9,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "anime.senbonzakura_loop": {
+    "subtitle": "subtitles.duality.anime.senbonzakura_loop",
+    "sounds": [
+      {
+        "name": "duality:anime/senbonzakura_loop",
+        "volume": 0.78,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "anime.senbonzakura_close": {
+    "subtitle": "subtitles.duality.anime.senbonzakura_close",
+    "sounds": [
+      {
+        "name": "duality:anime/senbonzakura_close",
+        "volume": 0.88,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "anime.rasenshuriken_charge": {
+    "subtitle": "subtitles.duality.anime.rasenshuriken_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/rasenshuriken_charge",
+        "volume": 0.94,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "anime.rasenshuriken_boom": {
+    "subtitle": "subtitles.duality.anime.rasenshuriken_boom",
+    "sounds": [
+      {
+        "name": "duality:anime/rasenshuriken_boom",
+        "volume": 1.0,
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "anime.chidori_charge": {
+    "subtitle": "subtitles.duality.anime.chidori_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/chidori_charge",
+        "volume": 0.92,
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "anime.chidori_lunge": {
+    "subtitle": "subtitles.duality.anime.chidori_lunge",
+    "sounds": [
+      {
+        "name": "duality:anime/chidori_lunge",
+        "volume": 0.96,
+        "attenuation_distance": 42
+      }
+    ]
+  },
+  "anime.solar_judgment": {
+    "subtitle": "subtitles.duality.anime.solar_judgment",
+    "sounds": [
+      {
+        "name": "duality:anime/solar_judgment",
+        "volume": 0.98,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "anime.conqueror_wrath": {
+    "subtitle": "subtitles.duality.anime.conqueror_wrath",
+    "sounds": [
+      {
+        "name": "duality:anime/conqueror_wrath",
+        "volume": 1.0,
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "anime.azure_lotus_open": {
+    "subtitle": "subtitles.duality.anime.azure_lotus_open",
+    "sounds": [
+      {
+        "name": "duality:anime/azure_lotus_open",
+        "volume": 0.92,
+        "attenuation_distance": 38
+      }
+    ]
+  },
+  "anime.azure_lotus_strike": {
+    "subtitle": "subtitles.duality.anime.azure_lotus_strike",
+    "sounds": [
+      {
+        "name": "duality:anime/azure_lotus_strike",
+        "volume": 0.88,
+        "attenuation_distance": 34
+      }
+    ]
+  },
+  "anime.azure_lotus_plunge": {
+    "subtitle": "subtitles.duality.anime.azure_lotus_plunge",
+    "sounds": [
+      {
+        "name": "duality:anime/azure_lotus_plunge",
+        "volume": 1.0,
+        "attenuation_distance": 50
+      }
+    ]
+  },
+  "anime.fury_lotus_charge": {
+    "subtitle": "subtitles.duality.anime.fury_lotus_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/fury_lotus_charge",
+        "volume": 0.94,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "anime.fury_lotus_boom": {
+    "subtitle": "subtitles.duality.anime.fury_lotus_boom",
+    "sounds": [
+      {
+        "name": "duality:anime/fury_lotus_boom",
+        "volume": 1.0,
+        "attenuation_distance": 54
+      }
+    ]
+  },
+  "anime.sovereign_avatar_open": {
+    "subtitle": "subtitles.duality.anime.sovereign_avatar_open",
+    "sounds": [
+      {
+        "name": "duality:anime/sovereign_avatar_open",
+        "volume": 0.98,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "anime.sovereign_avatar_wave": {
+    "subtitle": "subtitles.duality.anime.sovereign_avatar_wave",
+    "sounds": [
+      {
+        "name": "duality:anime/sovereign_avatar_wave",
+        "volume": 0.94,
+        "attenuation_distance": 42
+      }
+    ]
   }
 }

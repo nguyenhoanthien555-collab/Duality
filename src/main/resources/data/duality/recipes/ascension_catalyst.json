@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LED",
+    "ANA",
+    "DEL"
+  ],
+  "key": {
+    "L": { "item": "duality:light_piece" },
+    "D": { "item": "duality:dark_piece" },
+    "E": { "item": "minecraft:echo_shard" },
+    "A": { "item": "duality:artifact_core" },
+    "N": { "item": "minecraft:nether_star" }
+  },
+  "result": {
+    "item": "duality:ascension_catalyst",
+    "count": 1
+  }
+}

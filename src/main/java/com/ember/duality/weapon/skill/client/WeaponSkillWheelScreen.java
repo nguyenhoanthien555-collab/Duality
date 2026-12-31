@@ -2,6 +2,8 @@ package com.ember.duality.weapon.skill.client;
 
 import com.ember.duality.keybind.ModKeybinds;
 import com.ember.duality.network.ModNetwork;
+import com.ember.duality.skilltree.AnimeCapstoneWheelBridge;
+import com.ember.duality.skilltree.client.ClientSkillTreeState;
 import com.ember.duality.weapon.skill.C2SWeaponSkillPacket;
 import com.ember.duality.weapon.skill.SkillWheelProvider;
 import com.ember.duality.weapon.skill.WeaponSkillEntry;
@@ -16,24 +18,38 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Radial Xianxia ink-and-gold Skill Wheel opened while holding {@code R} (or rebound key/mouse)
- * with a {@link SkillWheelProvider} weapon equipped. Hover cursor over a wedge and release to equip
- * that single active skill (cast with {@code V} or rebound key).
+ * with a {@link SkillWheelProvider} weapon equipped, or in standalone Capstone mode when an Anime
+ * Capstone Ultimate is unlocked without holding a {@link SkillWheelProvider}. Hover cursor over a
+ * wedge and release to equip that single active skill (cast with {@code V} or rebound key).
  */
 public class WeaponSkillWheelScreen extends Screen {
 
     private final List<WeaponSkillEntry> skills;
     private final String formKey;
+    private final int weaponSkillCount;
+    private final boolean standaloneCapstone;
     private int hoveredIndex;
     private int openTicks = 0;
 
     public WeaponSkillWheelScreen(List<WeaponSkillEntry> skills, String formKey, int initialIndex) {
-        super(Component.literal("Weapon Skill Wheel"));
-        this.skills = skills;
+        this(skills, formKey, initialIndex, skills != null ? skills.size() : 0, false);
+    }
+
+    public WeaponSkillWheelScreen(List<WeaponSkillEntry> skills,
+                                  String formKey,
+                                  int initialIndex,
+                                  int weaponSkillCount,
+                                  boolean standaloneCapstone) {
+        super(Component.literal("Skill Wheel"));
+        this.skills = skills != null ? skills : List.of();
         this.formKey = formKey != null ? formKey : "";
-        this.hoveredIndex = WeaponSkillSelection.clampIndex(initialIndex, skills.size());
+        this.weaponSkillCount = Math.max(0, weaponSkillCount);
+        this.standaloneCapstone = standaloneCapstone;
+        this.hoveredIndex = WeaponSkillSelection.clampIndex(initialIndex, this.skills.size());
     }
 
     @Override
@@ -51,10 +67,17 @@ public class WeaponSkillWheelScreen extends Screen {
             return;
         }
         ItemStack main = mc.player.getMainHandItem();
-        if (!(main.getItem() instanceof SkillWheelProvider provider)
-                || !this.formKey.equals(provider.getWheelFormKey(main))) {
-            onClose();
-            return;
+        if (standaloneCapstone) {
+            if (main.getItem() instanceof SkillWheelProvider || !ClientSkillTreeState.hasUnlockedCapstone()) {
+                onClose();
+                return;
+            }
+        } else {
+            if (!(main.getItem() instanceof SkillWheelProvider provider)
+                    || !this.formKey.equals(provider.getWheelFormKey(main))) {
+                onClose();
+                return;
+            }
         }
         // Check raw GLFW key OR mouse-button state so rebinds work cleanly without trapping focus
         long window = mc.getWindow().getWindow();
@@ -69,9 +92,19 @@ public class WeaponSkillWheelScreen extends Screen {
 
     private void commitAndClose() {
         if (!skills.isEmpty()) {
-            WeaponSkillSelection.setClient(formKey, hoveredIndex, skills.size());
-            ModNetwork.CHANNEL.sendToServer(new C2SWeaponSkillPacket(
-                    C2SWeaponSkillPacket.ACTION_SELECT, hoveredIndex, 0));
+            int safeHover = WeaponSkillSelection.clampIndex(hoveredIndex, skills.size());
+            WeaponSkillEntry chosen = skills.get(safeHover);
+            if (AnimeCapstoneWheelBridge.isCapstoneEntry(chosen)) {
+                if (!standaloneCapstone) {
+                    WeaponSkillSelection.setClientWithCapstone(
+                            formKey, WeaponSkillSelection.ANIME_CAPSTONE_SKILL_INDEX, weaponSkillCount);
+                }
+            } else if (!standaloneCapstone && weaponSkillCount > 0) {
+                int weaponIdx = WeaponSkillSelection.clampIndex(safeHover, weaponSkillCount);
+                WeaponSkillSelection.setClientWithCapstone(formKey, weaponIdx, weaponSkillCount);
+                ModNetwork.CHANNEL.sendToServer(new C2SWeaponSkillPacket(
+                        C2SWeaponSkillPacket.ACTION_SELECT, weaponIdx, 0));
+            }
         }
         ModKeybinds.SKILL_WHEEL.setDown(false);
         onClose();
@@ -94,6 +127,10 @@ public class WeaponSkillWheelScreen extends Screen {
 
     private void updateHover(double mouseX, double mouseY) {
         if (skills.isEmpty()) return;
+        if (skills.size() == 1) {
+            this.hoveredIndex = 0;
+            return;
+        }
         double cx = this.width * 0.5;
         double cy = this.height * 0.5;
         double dx = mouseX - cx;
@@ -115,22 +152,30 @@ public class WeaponSkillWheelScreen extends Screen {
         int n = skills.size();
         int cx = this.width / 2;
         int cy = this.height / 2;
-        int radius = n >= 4 ? 112 : 88;
+        int radius = n == 1 ? 68 : (n >= 4 ? 112 : 88);
 
         gg.fill(0, 0, this.width, this.height, 0x4405070D);
         drawCircleBorder(gg, cx, cy, radius + 24, 0x55F4CB73);
         drawCircleBorder(gg, cx, cy, 34, 0x66F4CB73);
 
         WeaponSkillEntry active = skills.get(WeaponSkillSelection.clampIndex(hoveredIndex, n));
+        String centerSub = active.manaLabel();
+        if (AnimeCapstoneWheelBridge.isCapstoneEntry(active)) {
+            int cdTicks = ClientSkillTreeState.getUltimateCooldownTicks();
+            if (cdTicks > 0) {
+                centerSub = String.format(Locale.ROOT, "CD: %.1fs", cdTicks / 20.0);
+            }
+        }
 
         gg.drawCenteredString(this.font, active.displayName(), cx, cy - 8, 0xFFF4CB73);
-        gg.drawCenteredString(this.font, active.manaLabel(), cx, cy + 4, 0xFF72E8F8);
+        gg.drawCenteredString(this.font, centerSub, cx, cy + 4, 0xFF72E8F8);
         int promptY = Math.min(this.height - 14, cy + radius + 54);
+        String promptText = standaloneCapstone ? "Press V to cast \u00B7 Release to close" : "Release to equip";
         var pose = gg.pose();
         pose.pushPose();
         pose.translate(cx, promptY, 0.0f);
         pose.scale(0.80f, 0.80f, 1.0f);
-        gg.drawCenteredString(this.font, "Release to equip", 0, 0, 0x99D9D2C5);
+        gg.drawCenteredString(this.font, promptText, 0, 0, 0x99D9D2C5);
         pose.popPose();
 
         for (int i = 0; i < n; i++) {

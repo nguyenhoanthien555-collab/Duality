@@ -42,9 +42,9 @@ public final class EclipseMartialState {
     public static final int TIER_2 = 2;
     public static final int TIER_3 = 3;
 
-    public static final float TIER1_DMG_MULT = 1.65f;
-    public static final float TIER2_DMG_MULT = 3.10f;
-    public static final float TIER3_DMG_MULT = 5.80f;
+    public static final float TIER1_DMG_MULT = 1.60f;
+    public static final float TIER2_DMG_MULT = 2.95f;
+    public static final float TIER3_DMG_MULT = 5.30f;
 
     public static final double TIER1_SPEED = 1.50;
     public static final double TIER2_SPEED = 1.65;
@@ -93,7 +93,7 @@ public final class EclipseMartialState {
     public static final float LUNAR_EXECUTE_DMG_MULT = 1.35f;      // +35% dmg below 40% HP
     public static final int LUNAR_EXECUTE_SLOW_TICKS = 60;         // 3.0s Slowness II
 
-    public static final float ABSOLUTE_CRIT_CHANCE = 0.15f;        // +15% Crit chance
+    public static final float ABSOLUTE_CRIT_CHANCE = 0.20f;        // +20% Crit chance (Stage III)
     public static final float ABSOLUTE_CRIT_MULT = 1.50f;          // 1.5x Crit damage
     public static final int STAGE3_ECHO_DELAY_TICKS = 4;           // 0.20s Song Ảnh follow-up wave
     public static final float STAGE3_ECHO_DMG_MULT = 0.35f;        // +35% damage echo wave
@@ -127,13 +127,13 @@ public final class EclipseMartialState {
             boolean unbreakable) {}
 
     public static final StageStats STAGE_1_STATS = new StageStats(
-            10.0, 1.80, 0.50, 0.15f, 2031, 0.0f, false);
+            11.5, 1.80, 0.50, 0.15f, 2031, 0.05f, false);
     public static final StageStats STAGE_2_SOLAR_STATS = new StageStats(
-            12.0, 1.90, 0.75, 0.20f, 2500, 0.0f, false);
+            14.0, 1.90, 0.75, 0.20f, 2500, 0.10f, false);
     public static final StageStats STAGE_2_LUNAR_STATS = new StageStats(
-            12.0, 1.95, 0.50, 0.30f, 2500, 0.0f, false);
+            14.0, 1.95, 0.50, 0.30f, 2500, 0.10f, false);
     public static final StageStats STAGE_3_ABSOLUTE_STATS = new StageStats(
-            14.0, 2.00, 1.00, 0.35f, 0, ABSOLUTE_CRIT_CHANCE, true);
+            16.5, 2.00, 1.00, 0.35f, 0, ABSOLUTE_CRIT_CHANCE, true);
 
     // ===== Instance State (for headless simulation & NBT hydration) =====
     private int qi;

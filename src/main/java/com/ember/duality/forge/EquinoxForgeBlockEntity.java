@@ -1,5 +1,7 @@
 package com.ember.duality.forge;
 
+import com.ember.duality.forge.tempering.EquinoxTempering;
+import com.ember.duality.forge.tempering.TemperingRoll;
 import com.ember.duality.imbue.ElementalImbueHelper;
 import com.ember.duality.imbue.ElementalRunestoneItem;
 import com.ember.duality.registry.ModBlockEntities;
@@ -28,7 +30,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Stores the center showcase item, up to 4 orbiting reagents, and active 3.5-second (70-tick)
@@ -50,6 +55,11 @@ public class EquinoxForgeBlockEntity extends BlockEntity implements GeoBlockEnti
     private String pendingImbueElement = "";
     private boolean pendingPurify = false;
 
+    // Per-player Keep-Old / Accept-New Tempering preview map (multi-player safe; never mutates item until accepted)
+    public record PendingTemper(TemperingRoll roll, String stackFingerprint) {}
+
+    private final Map<UUID, PendingTemper> pendingTempers = new LinkedHashMap<>();
+
     public EquinoxForgeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.EQUINOX_FORGE.get(), pos, state);
     }
@@ -68,6 +78,29 @@ public class EquinoxForgeBlockEntity extends BlockEntity implements GeoBlockEnti
 
     public boolean isRitualActive() {
         return ritualTicks > 0;
+    }
+
+    public boolean hasPendingTemperFor(@Nullable UUID playerId) {
+        return playerId != null && pendingTempers.containsKey(playerId);
+    }
+
+    @Nullable
+    public PendingTemper getPendingTemper(@Nullable UUID playerId) {
+        return playerId == null ? null : pendingTempers.get(playerId);
+    }
+
+    public void setPendingTemper(UUID playerId, TemperingRoll roll, String stackFingerprint) {
+        if (playerId == null || roll == null) {
+            return;
+        }
+        pendingTempers.put(playerId, new PendingTemper(roll, stackFingerprint != null ? stackFingerprint : ""));
+        sync();
+    }
+
+    public void clearPendingTemper(@Nullable UUID playerId) {
+        if (playerId != null && pendingTempers.remove(playerId) != null) {
+            sync();
+        }
     }
 
     public void setCenterItem(ItemStack stack) {
@@ -269,6 +302,17 @@ public class EquinoxForgeBlockEntity extends BlockEntity implements GeoBlockEnti
             tag.putString("PendingImbue", pendingImbueElement);
         }
         tag.putBoolean("PendingPurify", pendingPurify);
+        if (!pendingTempers.isEmpty()) {
+            ListTag temperList = new ListTag();
+            for (Map.Entry<UUID, PendingTemper> entry : pendingTempers.entrySet()) {
+                CompoundTag temperTag = new CompoundTag();
+                temperTag.putUUID("Player", entry.getKey());
+                temperTag.put("Roll", EquinoxTempering.writeToTag(entry.getValue().roll()));
+                temperTag.putString("Fingerprint", entry.getValue().stackFingerprint());
+                temperList.add(temperTag);
+            }
+            tag.put("PendingTemperings", temperList);
+        }
     }
 
     @Override
@@ -292,6 +336,19 @@ public class EquinoxForgeBlockEntity extends BlockEntity implements GeoBlockEnti
                 ? ResourceLocation.tryParse(tag.getString("ActiveRecipe")) : null;
         pendingImbueElement = tag.getString("PendingImbue");
         pendingPurify = tag.getBoolean("PendingPurify");
+        pendingTempers.clear();
+        if (tag.contains("PendingTemperings", Tag.TAG_LIST)) {
+            ListTag temperList = tag.getList("PendingTemperings", Tag.TAG_COMPOUND);
+            for (int i = 0; i < temperList.size(); i++) {
+                CompoundTag temperTag = temperList.getCompound(i);
+                UUID pid = temperTag.hasUUID("Player") ? temperTag.getUUID("Player") : null;
+                TemperingRoll roll = temperTag.contains("Roll", Tag.TAG_COMPOUND)
+                        ? EquinoxTempering.readFromTag(temperTag.getCompound("Roll")) : null;
+                if (pid != null && roll != null) {
+                    pendingTempers.put(pid, new PendingTemper(roll, temperTag.getString("Fingerprint")));
+                }
+            }
+        }
     }
 
     @Override

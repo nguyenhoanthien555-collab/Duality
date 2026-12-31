@@ -242,7 +242,7 @@ class EconomyAndLootBalanceTest {
     @Test
     @DisplayName("warden_depths/boss.json and entities/warden_dragon.json only share sovereign_scale crafting material")
     void bossChestAndWardenDragonAreCompletelyDisjoint() throws IOException {
-        assertEquals(14, jsonFiles(LOOT_TABLES_DIR).size(), "Expected 14 duality loot tables (5 base + v4.0.0 forge/spire/mobs)");
+        assertEquals(17, jsonFiles(LOOT_TABLES_DIR).size(), "Expected 17 duality loot tables (5 base + v4.0.0 forge/spire/mobs + 3 Wave 4 shrines)");
 
         Set<String> bossItems = allLootTableItems(readJson("data/duality/loot_tables/chests/warden_depths/boss.json"));
         Set<String> dragonItems = allLootTableItems(readJson("data/duality/loot_tables/entities/warden_dragon.json"));

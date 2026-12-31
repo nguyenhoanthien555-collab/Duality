@@ -321,12 +321,14 @@ class RitualCastTransactionTest {
     }
 
     @Test
-    @DisplayName("v4.5.0 base pool is 100.0 (slow 2.5/s); geared 220 pool casts every single Ritual rung")
+    @DisplayName("Base pool is 160.0 (5.5/s regen); casts a single Basic Ritual from full, never two in a row")
     void everyRungOfTheHeaviestSkillIsCastableFromFull() {
         double basePool = new PlayerSkillState().getMaxMana();
-        assertEquals(100.0, basePool, 1e-9, "v4.5.0 base mana pool must be 100.0");
-        assertTrue(basePool < RITUAL_LIST_COST,
-                "Naked players must equip mana Artifacts/Relics before casting high-cost Rituals");
+        assertEquals(160.0, basePool, 1e-9, "Base mana pool must be 160.0");
+        assertTrue(basePool >= price(RITUAL_LIST_COST, ElementCharmTier.BASIC),
+                "A full 160-mana base pool must accommodate a single Basic Ritual (" + RITUAL_LIST_COST + ")");
+        assertTrue(price(RITUAL_LIST_COST, ElementCharmTier.BASIC) * 2 > basePool,
+                "Two all-in Rituals must never fit in a single base mana pool");
 
         double gearedPool = 220.0;
         for (ElementCharmTier tier : ElementCharmTier.values()) {

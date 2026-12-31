@@ -1,5 +1,7 @@
 package com.ember.duality.forge;
 
+import com.ember.duality.forge.tempering.EquinoxTempering;
+import com.ember.duality.forge.tempering.TemperingRoll;
 import com.ember.duality.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -83,6 +85,65 @@ public class EquinoxForgeBlock extends BaseEntityBlock {
         }
 
         ItemStack held = player.getItemInHand(hand);
+        ItemStack offhand = player.getOffhandItem();
+
+        // Safe Keep-Old / Accept-New Tempering Reforge Flow (per-player map, upfront catalyst cost)
+        if (be.hasPendingTemperFor(player.getUUID())) {
+            EquinoxForgeBlockEntity.PendingTemper pending = be.getPendingTemper(player.getUUID());
+            if (player.isShiftKeyDown() && pending != null && EquinoxTempering.isTemperable(held)) {
+                String currentFingerprint = EquinoxTempering.computeStackFingerprint(held);
+                if (!currentFingerprint.equals(pending.stackFingerprint())) {
+                    player.displayClientMessage(Component.literal(
+                                    "Hold the exact item you previewed to accept Tempering, or Right-Click with an empty hand to Keep Old.")
+                            .withStyle(ChatFormatting.YELLOW), true);
+                    return InteractionResult.CONSUME;
+                }
+                EquinoxTempering.apply(held, pending.roll());
+                be.clearPendingTemper(player.getUUID());
+                level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.85F, 1.25F);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.4F);
+                if (level instanceof ServerLevel sl) {
+                    EquinoxForgeVfxPacket.send(sl, pos, EquinoxForgeVfxPacket.KIND_COMPLETE, pending.roll().prefix().rgbColor());
+                }
+                player.displayClientMessage(Component.literal("Tempering Applied: [" + pending.roll().displayTitle()
+                        + " (" + pending.roll().statSummary() + ")]")
+                        .withStyle(ChatFormatting.GOLD), true);
+                return InteractionResult.CONSUME;
+            }
+            if (!player.isShiftKeyDown() && (offhand.isEmpty() || held.isEmpty())) {
+                be.clearPendingTemper(player.getUUID());
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.6F, 0.9F);
+                player.displayClientMessage(Component.literal("Tempering Cancelled — Kept previous prefix safely.")
+                        .withStyle(ChatFormatting.GRAY), true);
+                return InteractionResult.CONSUME;
+            }
+            player.displayClientMessage(Component.literal(
+                            "Tempering preview already pending — Sneak+Right-Click to Accept New, or Right-Click with Empty Hand to Keep Old.")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (EquinoxTempering.isTemperable(held) && EquinoxTempering.isCatalyst(offhand)) {
+            boolean guaranteedMax = EquinoxTempering.isMaxRollCatalyst(offhand);
+            if (!player.getAbilities().instabuild) {
+                offhand.shrink(1);
+            }
+            TemperingRoll preview = EquinoxTempering.rollPrefix(level.random, guaranteedMax);
+            TemperingRoll existing = EquinoxTempering.get(held);
+            String fingerprint = EquinoxTempering.computeStackFingerprint(held);
+            be.setPendingTemper(player.getUUID(), preview, fingerprint);
+            String oldLabel = existing == null ? "None" : (existing.displayTitle() + " (" + existing.statSummary() + ")");
+            String newLabel = preview.displayTitle() + " (" + preview.statSummary() + ")";
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.85F, 1.15F);
+            if (level instanceof ServerLevel sl) {
+                EquinoxForgeVfxPacket.send(sl, pos, EquinoxForgeVfxPacket.KIND_IMBUE, preview.prefix().rgbColor());
+            }
+            player.displayClientMessage(Component.literal("Tempering Preview: [" + newLabel + "] vs [" + oldLabel
+                    + "] — Sneak+Right-Click to Accept, Right-Click with Empty Hand to Keep Old")
+                    .withStyle(ChatFormatting.AQUA), false);
+            return InteractionResult.CONSUME;
+        }
+
         if (held.isEmpty()) {
             if (player.isShiftKeyDown()) {
                 ItemStack out = be.removeLastReagent();

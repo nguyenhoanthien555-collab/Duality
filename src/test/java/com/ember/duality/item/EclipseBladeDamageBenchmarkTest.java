@@ -38,7 +38,7 @@ class EclipseBladeDamageBenchmarkTest {
     }
 
     @Test
-    @DisplayName("Stage I base constructor declares 10.0 damage (Tiers.NETHERITE 4 + 5 + 1) at 1.8 swings/s")
+    @DisplayName("Stage I base stats declare 11.5 damage (5% crit) at 1.8 swings/s")
     void stage1BaseDeclarationMatchesPlan() {
         Matcher m = Pattern.compile("super\\(Tiers\\.NETHERITE,\\s*(-?[\\d.]+),\\s*(-?[\\d.]+)[fF]?\\s*,")
                 .matcher(blade);
@@ -47,16 +47,17 @@ class EclipseBladeDamageBenchmarkTest {
         assertEquals(-2.2, Double.parseDouble(m.group(2)), 1e-9);
 
         var s1 = EclipseMartialState.statsFor(1, false, false);
-        assertEquals(10.0, s1.attackDamage(), 1e-9);
+        assertEquals(11.5, s1.attackDamage(), 1e-9);
         assertEquals(1.8, s1.attackSpeed(), 1e-9);
+        assertEquals(0.05f, s1.critChance(), 1e-6);
         double rawDps = s1.attackDamage() * s1.attackSpeed();
-        assertEquals(18.0, rawDps, 1e-9);
+        assertEquals(20.7, rawDps, 1e-9);
         assertTrue(s1.attackDamage() > VANILLA_NETHERITE_HIT);
         assertTrue(rawDps > VANILLA_NETHERITE_DPS);
     }
 
     @Test
-    @DisplayName("Stage I -> II -> III raw DPS strictly escalates and reaches 28.0 raw at Stage III Absolute")
+    @DisplayName("Stage I -> II -> III raw DPS strictly escalates and reaches 33.0 raw at Stage III Absolute")
     void stageProgressionEscalatesCleanly() {
         var s1 = EclipseMartialState.statsFor(1, false, false);
         var s2Solar = EclipseMartialState.statsFor(2, true, false);
@@ -68,20 +69,20 @@ class EclipseBladeDamageBenchmarkTest {
         double dps2Lunar = s2Lunar.attackDamage() * s2Lunar.attackSpeed();
         double dps3 = s3.attackDamage() * s3.attackSpeed();
 
-        assertEquals(18.0, dps1, 1e-9);
-        assertEquals(22.8, dps2Solar, 1e-9);
-        assertEquals(23.4, dps2Lunar, 1e-9);
-        assertEquals(28.0, dps3, 1e-9);
+        assertEquals(20.7, dps1, 1e-9);
+        assertEquals(26.6, dps2Solar, 1e-9);
+        assertEquals(27.3, dps2Lunar, 1e-9);
+        assertEquals(33.0, dps3, 1e-9);
         assertTrue(dps1 < dps2Solar && dps2Solar < dps2Lunar && dps2Lunar < dps3);
     }
 
     @Test
-    @DisplayName("Stage III Tier 3 Sword Qi hits hard (81.2 base + 28.4 echo) while staying boss-safe and direct-melee gated")
+    @DisplayName("Stage III Tier 3 Sword Qi hits hard (87.45 base + 30.6 echo) while staying boss-safe and direct-melee gated")
     void swordQiCeilingAndCorruptedEdgeGate() {
         float stage1Qi = EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3);
         float stage3Qi = EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3);
-        assertEquals(58.0f, stage1Qi, 1e-4);
-        assertEquals(81.2f, stage3Qi, 1e-4);
+        assertEquals(60.95f, stage1Qi, 1e-4);
+        assertEquals(87.45f, stage3Qi, 1e-4);
 
         // Even unbuffed Stage III Tier 3 Sword Qi requires >= 3 casts to kill the weakest vanilla boss (200 HP)
         assertTrue(Math.ceil(WEAKEST_VANILLA_BOSS_HEALTH / stage3Qi) >= 3);

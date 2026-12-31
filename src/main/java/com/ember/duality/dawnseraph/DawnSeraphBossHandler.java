@@ -2,6 +2,7 @@ package com.ember.duality.dawnseraph;
 
 import com.ember.duality.Duality;
 import com.ember.duality.entity.mob.SolarSentinelEntity;
+import com.ember.duality.progression.ProgressionManager;
 import com.ember.duality.registry.ModItems;
 import com.ember.duality.worldgen.ModStructures;
 import com.ember.duality.worldgen.spire.CelestialSpireData;
@@ -19,6 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Tracks Solariel &amp; Spire Sentinel defeats, marks sanctum defeat reliably via saved
@@ -88,10 +90,22 @@ public final class DawnSeraphBossHandler {
         Set<ServerPlayer> recipients = new LinkedHashSet<>();
         if (event.getSource().getEntity() instanceof ServerPlayer killer) {
             recipients.add(killer);
+        } else if (event.getSource().getDirectEntity() instanceof ServerPlayer direct) {
+            recipients.add(direct);
         }
         for (ServerPlayer nearby : sl.getEntitiesOfClass(ServerPlayer.class, boss.getBoundingBox().inflate(48.0))) {
             recipients.add(nearby);
         }
+
+        // Credit permanent boss progression ("duality:dawn_seraph" -> first_solariel_kill milestone).
+        // DawnSeraphEntity is not registered in BossManager, so this is the single credit authority.
+        Set<UUID> participantIds = new LinkedHashSet<>();
+        for (ServerPlayer p : recipients) {
+            if (!p.isSpectator()) {
+                participantIds.add(p.getUUID());
+            }
+        }
+        ProgressionManager.creditBossKill("duality:dawn_seraph", participantIds);
 
         var adv = sl.getServer().getAdvancements().getAdvancement(ADV_SOLARIEL);
         for (ServerPlayer p : recipients) {

@@ -26,6 +26,10 @@ public class ModStructurePieces {
             STRUCTURE_PIECES.register("celestial_spire_piece",
                     () -> (StructurePieceType.ContextlessType) com.ember.duality.worldgen.spire.CelestialSpirePiece::new);
 
+    public static final RegistryObject<StructurePieceType> OVERWORLD_SHRINE_PIECE =
+            STRUCTURE_PIECES.register("overworld_shrine_piece",
+                    () -> (StructurePieceType.ContextlessType) com.ember.duality.worldgen.shrine.OverworldShrinePiece::new);
+
     public static void register(IEventBus eventBus) {
         STRUCTURE_PIECES.register(eventBus);
     }

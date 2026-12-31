@@ -63,33 +63,37 @@ class EclipseMartialStateTest {
     }
 
     @Test
-    @DisplayName("Stage I / II Solar / II Lunar / III Absolute stats, pierce, unbreakable, and Sword-Qi damage match v3.1.0")
+    @DisplayName("Stage I / II Solar / II Lunar / III Absolute stats, crit, pierce, unbreakable, and Sword-Qi damage match Wave 2 rebalance")
     void stageStatsAndSwordQiDamage() {
         var s1 = EclipseMartialState.statsFor(1, false, false);
-        assertEquals(10.0, s1.attackDamage(), 1e-9);
+        assertEquals(11.5, s1.attackDamage(), 1e-9);
         assertEquals(0.15f, s1.armorPierce(), 1e-6);
+        assertEquals(0.05f, s1.critChance(), 1e-6);
         assertEquals(2031, s1.maxDurability());
         assertFalse(s1.unbreakable());
 
         var s2Solar = EclipseMartialState.statsFor(2, true, false);
-        assertEquals(12.0, s2Solar.attackDamage(), 1e-9);
+        assertEquals(14.0, s2Solar.attackDamage(), 1e-9);
         assertEquals(0.20f, s2Solar.armorPierce(), 1e-6);
+        assertEquals(0.10f, s2Solar.critChance(), 1e-6);
         assertEquals(2500, s2Solar.maxDurability());
 
         var s2Lunar = EclipseMartialState.statsFor(2, false, true);
-        assertEquals(12.0, s2Lunar.attackDamage(), 1e-9);
+        assertEquals(14.0, s2Lunar.attackDamage(), 1e-9);
         assertEquals(0.30f, s2Lunar.armorPierce(), 1e-6);
+        assertEquals(0.10f, s2Lunar.critChance(), 1e-6);
 
         var s3 = EclipseMartialState.statsFor(3, true, true);
-        assertEquals(14.0, s3.attackDamage(), 1e-9);
+        assertEquals(16.5, s3.attackDamage(), 1e-9);
         assertEquals(0.35f, s3.armorPierce(), 1e-6);
-        assertEquals(0.15f, s3.critChance(), 1e-6);
+        assertEquals(0.20f, s3.critChance(), 1e-6);
+        assertEquals(0.20f, EclipseMartialState.ABSOLUTE_CRIT_CHANCE, 1e-6);
         assertTrue(s3.unbreakable());
 
-        assertEquals(16.5f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 1), 1e-4f);
-        assertEquals(31.0f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 2), 1e-4f);
-        assertEquals(58.0f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3), 1e-4f);
-        assertEquals(81.2f, EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3), 1e-4f);
+        assertEquals(18.4f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 1), 1e-4f);
+        assertEquals(33.925f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 2), 1e-4f);
+        assertEquals(60.95f, EclipseMartialState.computeSwordQiBaseDamage(1, false, false, 3), 1e-4f);
+        assertEquals(87.45f, EclipseMartialState.computeSwordQiBaseDamage(3, true, true, 3), 1e-4f);
 
         assertEquals(4.0f, EclipseMartialState.computeSolarTier3Heal(1), 1e-5f);
         assertEquals(8.0f, EclipseMartialState.computeSolarTier3Heal(10), 1e-5f);
@@ -147,5 +151,13 @@ class EclipseMartialStateTest {
         assertTrue(events.contains("if (EclipseBladeItem.isInMartialSkill()) return;"));
         assertTrue(events.contains("if (!event.getSource().is(DamageTypes.PLAYER_ATTACK)) return;"));
         assertTrue(events.contains("onPlayerRespawn"));
+        assertTrue(events.contains("EclipseBladeItem.statsOf(stack).critChance()"),
+                "Melee crit must roll Stage I/II/III critChance from StageStats rather than hardcoding Stage III");
+
+        String swordQi = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/java/com/ember/duality/eclipse/EclipseSwordQiEntity.java"),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(swordQi.contains(".critChance()"),
+                "Sword Qi crit must roll Stage I/II/III critChance from StageStats rather than hardcoding Stage III");
     }
 }

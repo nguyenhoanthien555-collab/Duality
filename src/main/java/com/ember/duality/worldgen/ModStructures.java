@@ -40,6 +40,27 @@ public class ModStructures {
     public static final ResourceKey<Structure> CELESTIAL_SPIRE_KEY =
             ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "celestial_spire"));
 
+    public static final RegistryObject<StructureType<com.ember.duality.worldgen.shrine.OverworldShrineStructure>> SUNLIT_OBELISK =
+            STRUCTURE_TYPES.register("sunlit_obelisk",
+                    () -> () -> com.ember.duality.worldgen.shrine.OverworldShrineStructure.SUNLIT_CODEC);
+
+    public static final ResourceKey<Structure> SUNLIT_OBELISK_KEY =
+            ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "sunlit_obelisk"));
+
+    public static final RegistryObject<StructureType<com.ember.duality.worldgen.shrine.OverworldShrineStructure>> UMBRAL_CAIRN =
+            STRUCTURE_TYPES.register("umbral_cairn",
+                    () -> () -> com.ember.duality.worldgen.shrine.OverworldShrineStructure.UMBRAL_CODEC);
+
+    public static final ResourceKey<Structure> UMBRAL_CAIRN_KEY =
+            ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "umbral_cairn"));
+
+    public static final RegistryObject<StructureType<com.ember.duality.worldgen.shrine.OverworldShrineStructure>> EQUINOX_WAYSHRINE =
+            STRUCTURE_TYPES.register("equinox_wayshrine",
+                    () -> () -> com.ember.duality.worldgen.shrine.OverworldShrineStructure.EQUINOX_CODEC);
+
+    public static final ResourceKey<Structure> EQUINOX_WAYSHRINE_KEY =
+            ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(Duality.MOD_ID, "equinox_wayshrine"));
+
     public static void register(IEventBus eventBus) {
         STRUCTURE_TYPES.register(eventBus);
     }

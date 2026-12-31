@@ -44,6 +44,15 @@ public final class ModKeybinds {
             CATEGORY
     );
 
+    /** Tap Left Alt to perform a Toji-style Phantom Flash Dash along the 8-directional WASD impulse. */
+    public static final KeyMapping DODGE_DASH = new KeyMapping(
+            "key.duality.dodge_dash",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_ALT,
+            CATEGORY
+    );
+
     public static final KeyMapping OPEN_CODEX = new KeyMapping(
             "key.duality.open_codex",
             InputConstants.Type.KEYSYM,
@@ -72,6 +81,7 @@ public final class ModKeybinds {
         event.register(SWITCH_STATE);
         event.register(SKILL_WHEEL);
         event.register(CAST_WEAPON_SKILL);
+        event.register(DODGE_DASH);
         event.register(OPEN_CODEX);
         event.register(THRESHOLD_RITUAL);
     }

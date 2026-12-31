@@ -8,6 +8,7 @@ import com.ember.duality.threat.ThreatTier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -190,6 +191,20 @@ public final class BossManager {
         LivingEntity entity = event.getEntity();
         ActiveBoss ab = active.get(entity.getUUID());
         if (ab != null && ab.context.getState().isActive()) {
+            // Ensure killer and nearby non-spectator players are credited as participants before
+            // BossDefeated fires so vanilla bosses (Wither/Dragon/Warden) always credit progression.
+            if (event.getSource().getEntity() instanceof ServerPlayer killer) {
+                addParticipant(entity.getUUID(), killer.getUUID());
+            } else if (event.getSource().getDirectEntity() instanceof ServerPlayer directKiller) {
+                addParticipant(entity.getUUID(), directKiller.getUUID());
+            }
+            if (entity.level() instanceof ServerLevel sl) {
+                for (Player p : sl.players()) {
+                    if (!p.isSpectator() && p.distanceToSqr(entity) < 64 * 64) {
+                        addParticipant(entity.getUUID(), p.getUUID());
+                    }
+                }
+            }
             setState(entity.getUUID(), BossState.DEFEATED);
             defeatedTimestamps.put(entity.getUUID(), entity.level().getGameTime());
 

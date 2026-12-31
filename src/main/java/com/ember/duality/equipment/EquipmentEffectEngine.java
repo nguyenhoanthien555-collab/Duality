@@ -108,8 +108,9 @@ public final class EquipmentEffectEngine {
     }
 
     /**
-     * Reconciles flat + percentage Max Mana, Mana Regen bonus, and Anti-Interrupt Channel Stability
-     * strictly from {@link PlayerSkillState#BASE_MAX_MANA} so equip/unequip cycles never drift.
+     * Reconciles flat + milestone + percentage Max Mana, Mana Regen bonus, and Anti-Interrupt
+     * Channel Stability strictly from {@link PlayerSkillState#BASE_MAX_MANA} so equip/unequip
+     * cycles never drift and permanent milestone mana bonuses are never overwritten.
      */
     private static void reconcileMaxMana(@Nonnull ServerPlayer player) {
         UUID playerId = player.getUUID();
@@ -124,7 +125,8 @@ public final class EquipmentEffectEngine {
         double prevFlat = APPLIED_FLAT_MAX_MANA.getOrDefault(playerId, 0.0);
         double prevRegen = APPLIED_MANA_REGEN.getOrDefault(playerId, 0.0);
         PlayerSkillState state = PlayerSkillController.getState(player);
-        double nextMax = Math.max(1.0, (PlayerSkillState.BASE_MAX_MANA + nextFlat) * (1.0 + nextBonus));
+        double milestoneFlat = state.getMilestoneMaxManaBonus();
+        double nextMax = Math.max(1.0, (PlayerSkillState.BASE_MAX_MANA + nextFlat + milestoneFlat) * (1.0 + nextBonus));
         if (Math.abs(nextBonus - prevBonus) <= 1.0e-6
                 && Math.abs(nextFlat - prevFlat) <= 1.0e-6
                 && Math.abs(nextRegenPerSec - prevRegen) <= 1.0e-6
@@ -132,8 +134,9 @@ public final class EquipmentEffectEngine {
             return;
         }
         state.setFlatMaxManaBonus(nextFlat);
+        state.setMaxManaMultiplierBonus(nextBonus);
         state.setManaRegenBonusPerTick(nextRegenPerSec / 20.0);
-        state.setMaxMana(nextMax);
+        state.recomputeMaxMana();
         if (Math.abs(nextBonus) <= 1.0e-6) APPLIED_MAX_MANA_BONUS.remove(playerId);
         else APPLIED_MAX_MANA_BONUS.put(playerId, nextBonus);
         if (Math.abs(nextFlat) <= 1.0e-6) APPLIED_FLAT_MAX_MANA.remove(playerId);

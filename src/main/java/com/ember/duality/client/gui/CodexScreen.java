@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -70,6 +71,7 @@ public class CodexScreen extends Screen {
 
     private int activeCategoryIndex = 0;
     private EditBox searchBox;
+    private Button skillTreeButton;
     private final List<CodexRegistry.Definition> filteredEntries = new ArrayList<>();
     private int selectedEntryIndex = -1;
 
@@ -103,6 +105,17 @@ public class CodexScreen extends Screen {
             updateFilteredEntries();
         });
         this.addRenderableWidget(this.searchBox);
+
+        // Sleek obsidian & antique-gold "Skill Tree" header button (sits cleanly left of version tag)
+        int verWidth = this.font.width("v4.4");
+        int stBtnW = Math.max(66, this.font.width("Skill Tree") + 16);
+        int stBtnH = 13;
+        int stBtnX = left + guiWidth - verWidth - 24 - stBtnW - 8;
+        int stBtnY = top + 5;
+        this.skillTreeButton = new SkillTreeHeaderButton(stBtnX, stBtnY, stBtnW, stBtnH,
+                btn -> Minecraft.getInstance().setScreen(
+                        new com.ember.duality.skilltree.client.ui.AnimeSkillTreeScreen(this)));
+        this.addRenderableWidget(this.skillTreeButton);
 
         updateFilteredEntries();
     }
@@ -160,10 +173,13 @@ public class CodexScreen extends Screen {
         // Gothic/Celestial corner bevels (Gold TL/BR, Cyan TR/BL)
         drawCornerBevels(g, left, top, guiWidth, guiHeight, 9, COL_GOLD, COL_CYAN);
 
-        // Header Title & subtle v4.0 edition tag
-        String headerTitle = clip("LIVING CODEX & CHRONICLE", guiWidth - 76);
-        g.drawString(font, headerTitle, left + 14, top + 8, COL_GOLD_SOFT, false);
+        // Header Title & subtle v4.0 edition tag (clipped cleanly left of Skill Tree button)
         String verTag = "v4.4";
+        int titleRightLimit = this.skillTreeButton != null
+                ? this.skillTreeButton.getX() - 8
+                : (left + guiWidth - font.width(verTag) - 30);
+        String headerTitle = clip("LIVING CODEX & CHRONICLE", Math.max(40, titleRightLimit - (left + 14)));
+        g.drawString(font, headerTitle, left + 14, top + 8, COL_GOLD_SOFT, false);
         g.drawString(font, verTag, left + guiWidth - font.width(verTag) - 24, top + 8, 0xFF6FA8C8, false);
         g.drawString(font, "×", left + guiWidth - 16, top + 7, 0xFFBB7788, false);
 
@@ -854,5 +870,42 @@ public class CodexScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /**
+     * Refined obsidian &amp; antique-gold header button matching Living Codex's celestial palette.
+     */
+    private final class SkillTreeHeaderButton extends Button {
+        SkillTreeHeaderButton(int x, int y, int width, int height, OnPress onPress) {
+            super(x, y, width, height, Component.literal("Skill Tree"), onPress, DEFAULT_NARRATION);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            int x = getX();
+            int y = getY();
+            int w = getWidth();
+            int h = getHeight();
+            boolean hovered = isHoveredOrFocused();
+            boolean hasSp = com.ember.duality.skilltree.client.ClientSkillTreeState.getAvailablePoints() > 0;
+
+            int bg = hovered ? 0xE622314A : 0xD8111827;
+            int border = hovered ? COL_GOLD_SOFT : (hasSp ? COL_GOLD : 0xFF475C7D);
+            int textCol = hovered ? 0xFFFFFFFF : COL_GOLD_SOFT;
+
+            g.fill(x, y, x + w, y + h, bg);
+            drawBorder(g, x, y, w, h, border);
+            g.fill(x + 1, y + 1, x + w - 1, y + 2, hovered ? 0x45D4AF37 : 0x265CC8E8);
+
+            String label = "Skill Tree";
+            int tw = font.width(label);
+            int tx = x + (w - tw) / 2;
+            int ty = y + (h - font.lineHeight) / 2 + 1;
+            g.drawString(font, label, tx, ty, textCol, false);
+
+            if (hasSp) {
+                g.fill(x + w - 5, y + 2, x + w - 2, y + 5, COL_GOLD);
+            }
+        }
     }
 }

@@ -1,0 +1,55 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": { "min": 3, "max": 4 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "duality:dark_piece",
+          "weight": 26,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 3.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:lunar_dust",
+          "weight": 22,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:void_shard",
+          "weight": 16,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:amethyst_shard",
+          "weight": 18,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 4.0, "max": 8.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:darkness_oil",
+          "weight": 12
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.35 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "duality:abyssal_ingot", "weight": 35 },
+        { "type": "minecraft:item", "name": "duality:corrupted_essence", "weight": 35 },
+        { "type": "minecraft:item", "name": "duality:darkness_runestone", "weight": 20 },
+        { "type": "minecraft:item", "name": "duality:astral_tempering_core", "weight": 10 }
+      ]
+    }
+  ]
+}

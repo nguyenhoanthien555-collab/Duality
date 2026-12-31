@@ -42,6 +42,8 @@ public final class ProgressionManager {
         MILESTONES.put("first_warden_kill", data -> data.getBossKills("duality:warden") >= 1);
         MILESTONES.put("first_wither_kill", data -> data.getBossKills("duality:wither") >= 1);
         MILESTONES.put("first_dragon_kill", data -> data.getBossKills("duality:ender_dragon") >= 1);
+        MILESTONES.put("first_solariel_kill", data -> data.getBossKills("duality:dawn_seraph") >= 1);
+        MILESTONES.put("first_warden_dragon_kill", data -> data.getBossKills("duality:warden_dragon") >= 1);
         // The hidden hunters' ambush gate (C1) reads this milestone: no ambush before the player's
         // first Legendary-band kill. Credit comes from onLivingDeath below — rarity kills are not
         // boss kills, so the boss-defeat pipeline never touches this counter.
@@ -75,6 +77,17 @@ public final class ProgressionManager {
         // Elite kills are tracked without per-player attribution (no participant system)
         Duality.LOGGER.debug("Progression: elite {} defeated — tracked globally", eliteId);
         // Future: per-player credit when Elite encounters gain participant tracking
+    }
+
+    /**
+     * Credits a boss kill directly for standalone bosses that do not route through {@link BossManager}
+     * (e.g., {@code duality:dawn_seraph}). Deduplicates participant IDs cleanly.
+     */
+    public static void creditBossKill(String bossId, Collection<UUID> participants) {
+        if (bossId == null || bossId.isBlank() || participants == null || participants.isEmpty()) {
+            return;
+        }
+        creditKills(bossId, new LinkedHashSet<>(participants));
     }
 
     private static void creditKills(String id, Set<UUID> participants) {
@@ -179,12 +192,18 @@ public final class ProgressionManager {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
-        if (!event.isWasDeath()) return;
         Player oldPlayer = event.getOriginal();
         Player newPlayer = event.getEntity();
         PlayerProgressionData oldData = playerData.get(oldPlayer.getUUID());
         if (oldData != null) {
             playerData.put(newPlayer.getUUID(), oldData);
+            newPlayer.getPersistentData().put(PlayerProgressionData.NBT_KEY, oldData.serialize());
+        } else {
+            CompoundTag persisted = oldPlayer.getPersistentData().getCompound(PlayerProgressionData.NBT_KEY);
+            if (!persisted.isEmpty()) {
+                newPlayer.getPersistentData().put(PlayerProgressionData.NBT_KEY, persisted.copy());
+                playerData.put(newPlayer.getUUID(), PlayerProgressionData.deserialize(persisted));
+            }
         }
     }
 

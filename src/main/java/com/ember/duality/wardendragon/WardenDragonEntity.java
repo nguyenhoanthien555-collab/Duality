@@ -858,6 +858,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         WardenDragonPresentation.onPhaseTransition(this, phase);
         WardenDragonBossHandler.syncPhaseTransition(this, phase);
         this.triggerAnim(CONTROLLER_MAIN, triggerKey);
+        this.refreshAscendedBossBar();
     }
 
     /** The encounter phase as the kit's own enum, which is what the brain and the goal read. */
@@ -899,6 +900,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.setHeavyStance(bossPhase >= PHASE_HEAVY);
         this.bossEvent.setName(this.getDisplayName());
         this.bossEvent.setColor(WardenDragonBossPhase.bySyncId(bossPhase).barColor());
+        this.refreshAscendedBossBar();
 
         int savedAge = tag.getInt(TAG_COMBAT_AGE);
         boolean savedDead = tag.getBoolean(TAG_COMBAT_DEAD) || this.getHealth() <= 0.0F;
@@ -985,6 +987,9 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 amount *= RESONANCE_SHATTER_DAMAGE_MULTIPLIER;
             } else {
                 amount *= DAMAGE_TAKEN_MULTIPLIER;
+            }
+            if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)) {
+                amount *= com.ember.duality.boss.ascension.AscensionMath.INCOMING_DAMAGE_MULT;
             }
         }
         float healthBefore = this.getHealth();
@@ -1369,6 +1374,15 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
         this.entityData.set(TELEGRAPH_ATTACK, 0);
         this.entityData.set(TELEGRAPH_PROGRESS, 0.0F);
+    }
+
+    /** Re-applies Ascended bossbar title and crimson tint after spawn or chunk reload. */
+    public void refreshAscendedBossBar() {
+        if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)) {
+            this.bossEvent.setName(Component.literal(com.ember.duality.boss.ascension.AscensionMath.ASCENDED_WARDEN_DRAGON_NAME)
+                    .withStyle(net.minecraft.ChatFormatting.AQUA, net.minecraft.ChatFormatting.BOLD));
+            this.bossEvent.setColor(BossEvent.BossBarColor.RED);
+        }
     }
 
     /** A boss stays loaded. Overridden rather than left to {@code setPersistenceRequired} alone. */

@@ -43,7 +43,7 @@ import java.util.function.Supplier;
  */
 public enum DualityArmorTier implements ArmorMaterial {
 
-    // ===== LAYER 1: reinforced conventional plate. No alignment, no passives. =====
+    // ===== LAYER 1: reinforced conventional plate. No alignment or elemental passives; modest full-set +Max Health on reinforced sets. =====
     //
     // Each of these four costs 24 blocks of its material, so each has to read as obviously worth
     // forging next to the vanilla set it replaces. The figures are chosen per tier rather than by one
@@ -74,12 +74,16 @@ public enum DualityArmorTier implements ArmorMaterial {
     REINFORCED_IRON("reinforced_iron", ArmorAlignment.NONE, Rarity.COMMON, false, false,
             4, 9, 7, 4, 2.5f, 0.0f, 2050, 12,
             SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(Items.IRON_INGOT),
-            DualityArmorPassives.NONE),
+            new DualityArmorPassives(
+                    0.0, 0.0, 0.0, 0.0,
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 2.0)),
 
     REINFORCED_DIAMOND("reinforced_diamond", ArmorAlignment.NONE, Rarity.UNCOMMON, false, false,
             5, 11, 8, 5, 4.0f, 0.0f, 2280, 14,
             SoundEvents.ARMOR_EQUIP_DIAMOND, () -> Ingredient.of(Items.DIAMOND),
-            DualityArmorPassives.NONE),
+            new DualityArmorPassives(
+                    0.0, 0.0, 0.0, 0.0,
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 2.0)),
 
     /**
      * Reached through vanilla smithing rather than a block recipe, so the netherite economy stays the
@@ -88,7 +92,9 @@ public enum DualityArmorTier implements ArmorMaterial {
     REINFORCED_NETHERITE("reinforced_netherite", ArmorAlignment.NONE, Rarity.RARE, true, false,
             6, 12, 9, 6, 5.5f, 0.1f, 2500, 17,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(Items.NETHERITE_INGOT),
-            DualityArmorPassives.NONE),
+            new DualityArmorPassives(
+                    0.0, 0.0, 0.0, 0.0,
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 4.0)),
 
     // ===== LAYER 2: the three Duality states. =====
 
@@ -99,12 +105,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.15, 0.00,   // Light damage / Dark damage
                     0.20, 0.00,   // Light resistance / Dark resistance
-                    0.04,         // all-damage reduction
-                    1.0f, 60,     // 1 hp every 3s
+                    0.07,         // all-damage reduction
+                    1.0f, 50,     // 1 hp every 2.5s
                     0.00, 0f,     // no lifesteal
                     0.0,          // no attack bonus
                     0.0,          // no movement change
-                    false, false)),
+                    false, false,
+                    6.0)),        // +6 Max Health
 
     /**
      * Versatility. Every individual figure here is weaker than the matching specialist figure on
@@ -117,12 +124,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.06, 0.06,   // both, and each below Celestial's 0.15 / Unholy's 0.15
                     0.10, 0.10,   // both, and each below the specialists' 0.20
-                    0.03,
+                    0.06,
                     0f, 0,
                     0.00, 0f,
-                    0.0,
-                    0.04,         // light footwork is the versatile set's own perk
-                    false, false)),
+                    1.0,
+                    0.06,         // light footwork is the versatile set's own perk
+                    false, false,
+                    6.0)),        // +6 Max Health
 
     /** Dark offence and sustain. Lifesteal is capped per strike so it cannot outrun incoming damage. */
     UNHOLY("unholy", ArmorAlignment.DARK, Rarity.RARE, true, true,
@@ -131,12 +139,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.00, 0.15,
                     0.00, 0.20,
-                    0.04,
+                    0.07,
                     0f, 0,
-                    0.08, 2.0f,   // 8% of melee dealt, at most 2 hp a swing
-                    1.0,
+                    0.10, 3.0f,   // 10% of melee dealt, at most 3 hp a swing
+                    2.0,
                     0.0,
-                    true, false)),
+                    true, false,
+                    6.0)),        // +6 Max Health
 
     // ===== LAYER 3: Heavy variants. Same identities, more of everything, and a real cost. =====
     //
@@ -152,12 +161,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.22, 0.00,
                     0.28, 0.00,
-                    0.08,
-                    1.0f, 40,
+                    0.12,
+                    1.5f, 40,
                     0.00, 0f,
-                    0.0,
+                    1.0,
                     DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
-                    false, false)),
+                    false, false,
+                    10.0)),
 
     HEAVY_EQUILIBRIUM("heavy_equilibrium", ArmorAlignment.NEUTRAL, Rarity.EPIC, true, true,
             8, 15, 11, 8, 10.0f, 0.25f, 2900, 15,
@@ -165,12 +175,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.10, 0.10,
                     0.18, 0.18,
-                    0.06,
+                    0.10,
                     0f, 0,
                     0.00, 0f,
-                    0.0,
+                    1.5,
                     DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
-                    false, false)),
+                    false, false,
+                    10.0)),
 
     HEAVY_UNHOLY("heavy_unholy", ArmorAlignment.DARK, Rarity.EPIC, true, true,
             8, 15, 11, 8, 11.0f, 0.30f, 2900, 15,
@@ -178,12 +189,13 @@ public enum DualityArmorTier implements ArmorMaterial {
             new DualityArmorPassives(
                     0.00, 0.22,
                     0.00, 0.28,
-                    0.08,
+                    0.12,
                     0f, 0,
-                    0.12, 3.0f,
-                    2.0,
+                    0.14, 4.0f,
+                    3.0,
                     DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
-                    true, false)),
+                    true, false,
+                    10.0)),
 
     // ===== LAYER 4: Eclipse. The end of the ladder. =====
 
@@ -204,7 +216,7 @@ public enum DualityArmorTier implements ArmorMaterial {
      * The Heavy movement cost, as a multiplicative factor. Charged once for a complete Heavy set and
      * never per piece — a quarter of it on each boot is a different, much worse mechanic.
      */
-    public static final double HEAVY_MOVEMENT_PENALTY = -0.14;
+    public static final double HEAVY_MOVEMENT_PENALTY = -0.05;
 
     /** Eclipse's Light-state profile: the recovery and protection end of the set. */
     private static final DualityArmorPassives ECLIPSE_LIGHT = new DualityArmorPassives(
@@ -215,7 +227,8 @@ public enum DualityArmorTier implements ArmorMaterial {
             0.00, 0f,
             0.0,
             0.0,
-            false, true);
+            false, true,
+            14.0);
 
     /**
      * Eclipse's Equilibrium profile: both sides at once, the heaviest flat mitigation of the three, and
@@ -229,7 +242,8 @@ public enum DualityArmorTier implements ArmorMaterial {
             0.08, 2.5f,
             1.0,
             0.0,
-            false, true);
+            false, true,
+            14.0);
 
     /** Eclipse's Dark-state profile: the offensive-sustain end of the set. */
     private static final DualityArmorPassives ECLIPSE_DARK = new DualityArmorPassives(
@@ -240,7 +254,8 @@ public enum DualityArmorTier implements ArmorMaterial {
             0.18, 5.0f,
             3.0,
             0.0,
-            true, true);
+            true, true,
+            14.0);
 
     private static final int[] BASE_DURABILITY = {11, 16, 15, 13}; // HELMET, CHESTPLATE, LEGGINGS, BOOTS
 

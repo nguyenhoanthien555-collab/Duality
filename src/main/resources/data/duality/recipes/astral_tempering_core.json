@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LPL",
+    "ANA",
+    "DPD"
+  ],
+  "key": {
+    "L": { "item": "duality:light_piece" },
+    "D": { "item": "duality:dark_piece" },
+    "P": { "item": "duality:astral_prism" },
+    "A": { "item": "duality:artifact_core" },
+    "N": { "item": "minecraft:nether_star" }
+  },
+  "result": {
+    "item": "duality:astral_tempering_core",
+    "count": 1
+  }
+}

@@ -30,7 +30,11 @@ public final class ModNetwork {
     // Bumped from 19 when v4.0.0 VFX packets (EquinoxForge, StaffScythe, Solariel) were appended.
     // Bumped from 20 when V4MobVfxPacket (ID 35) was appended for v4.1.0 mob skill VFX.
     // Bumped from 21 when C2SWeaponSkillPacket (ID 36) was appended for v4.5.0 Weapon Skill Wheel.
-    private static final String PROTOCOL_VERSION = "22"; // Increment on packet structure changes
+    // Bumped from 22 when Phantom Flash Dash packets (IDs 37-39) were appended for Wave 2.
+    // Bumped from 23 when Wave 3 Skill Tree & Anime Capstone packets (IDs 40-43) were appended.
+    // Bumped from 24 when Wave 5 updated wire formats for S2CAnimeAnimPacket (animMode, powerScale)
+    // and S2CSyncSkillTreePacket (toggleActive, chargingPowerScale).
+    private static final String PROTOCOL_VERSION = "25"; // Increment on packet structure changes
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Duality.MOD_ID, "main"),
@@ -142,6 +146,34 @@ public final class ModNetwork {
                 com.ember.duality.weapon.skill.C2SWeaponSkillPacket::encode,
                 com.ember.duality.weapon.skill.C2SWeaponSkillPacket::decode,
                 com.ember.duality.weapon.skill.C2SWeaponSkillPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.combat.dash.C2SPhantomDashPacket.class,
+                com.ember.duality.combat.dash.C2SPhantomDashPacket::encode,
+                com.ember.duality.combat.dash.C2SPhantomDashPacket::decode,
+                com.ember.duality.combat.dash.C2SPhantomDashPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.combat.dash.S2CPhantomDashVfxPacket.class,
+                com.ember.duality.combat.dash.S2CPhantomDashVfxPacket::encode,
+                com.ember.duality.combat.dash.S2CPhantomDashVfxPacket::decode,
+                com.ember.duality.combat.dash.S2CPhantomDashVfxPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.combat.dash.S2CPhantomDashHudPacket.class,
+                com.ember.duality.combat.dash.S2CPhantomDashHudPacket::encode,
+                com.ember.duality.combat.dash.S2CPhantomDashHudPacket::decode,
+                com.ember.duality.combat.dash.S2CPhantomDashHudPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.skilltree.C2SSkillTreeActionPacket.class,
+                com.ember.duality.skilltree.C2SSkillTreeActionPacket::encode,
+                com.ember.duality.skilltree.C2SSkillTreeActionPacket::decode,
+                com.ember.duality.skilltree.C2SSkillTreeActionPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.skilltree.S2CSyncSkillTreePacket.class,
+                com.ember.duality.skilltree.S2CSyncSkillTreePacket::encode,
+                com.ember.duality.skilltree.S2CSyncSkillTreePacket::decode,
+                com.ember.duality.skilltree.S2CSyncSkillTreePacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.skilltree.S2CAnimeAnimPacket.class,
+                com.ember.duality.skilltree.S2CAnimeAnimPacket::encode,
+                com.ember.duality.skilltree.S2CAnimeAnimPacket::decode,
+                com.ember.duality.skilltree.S2CAnimeAnimPacket::handle);
+        CHANNEL.registerMessage(packetId++, com.ember.duality.skilltree.skill.AnimeCapstoneVfxPacket.class,
+                com.ember.duality.skilltree.skill.AnimeCapstoneVfxPacket::encode,
+                com.ember.duality.skilltree.skill.AnimeCapstoneVfxPacket::decode,
+                com.ember.duality.skilltree.skill.AnimeCapstoneVfxPacket::handle);
     }
 
     public static void syncAlignment(ServerPlayer player, com.ember.duality.alignment.PlayerAlignmentData data, com.ember.duality.alignment.AlignmentManager.Dominance dominance) {

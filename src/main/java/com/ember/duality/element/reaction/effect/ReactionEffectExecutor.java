@@ -135,6 +135,13 @@ public final class ReactionEffectExecutor {
             switch (effect.getType()) {
                 case DIRECT_DAMAGE -> {
                     float finalDamage = com.ember.duality.element.resistance.ReactionRules.calculateDamage(target, effectiveId, effect.getFloatParam());
+                    if (finalDamage > 0.0f && attacker instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        double masteryBonus = com.ember.duality.mastery.CodexMasteryBlessings.reactionDamageBonus(sp)
+                                + com.ember.duality.skilltree.SkillTreeStatEngine.getReactionDamageBonus(sp);
+                        if (masteryBonus > 0.0) {
+                            finalDamage *= (float) (1.0 + masteryBonus);
+                        }
+                    }
                     if (finalDamage > 0.0f) {
                         DamageSource damageSource = attacker != null
                                 ? target.damageSources().indirectMagic(attacker, attacker)

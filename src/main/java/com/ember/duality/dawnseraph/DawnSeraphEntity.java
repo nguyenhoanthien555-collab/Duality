@@ -206,6 +206,14 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     public void setSanctumKey(long key) { this.sanctumKey = key; }
     public void markEncounterAnnounced() { this.encounterAnnounced = true; }
 
+    public void refreshAscendedBossBar() {
+        if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)) {
+            this.bossEvent.setName(Component.literal(com.ember.duality.boss.ascension.AscensionMath.ASCENDED_SOLARIEL_NAME)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+            this.bossEvent.setColor(BossEvent.BossBarColor.RED);
+        }
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 24.0F));
@@ -285,6 +293,11 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
         }
         if (phaseGateTicks > 0) phaseGateTicks--;
+        if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)
+                && this.tickCount % com.ember.duality.boss.ascension.AscensionMath.CADENCE_BONUS_TICK_INTERVAL == 0
+                && attackCooldown > 1) {
+            attackCooldown--;
+        }
         this.bossEvent.setProgress(Math.max(0.0F, Math.min(1.0F, this.getHealth() / this.getMaxHealth())));
 
         // Phase transitions
@@ -870,7 +883,9 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (this.level().isClientSide()) return super.hurt(source, amount);
         if (amount <= 0.0F || this.isInvulnerableTo(source) || this.invulnerableTime > 10) return false;
         if (phaseGateTicks > 0) {
-            return super.hurt(source, amount * 0.15F);
+            float mult = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
+                    0.15F, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+            return super.hurt(source, amount * mult);
         }
 
         boolean lunar = false;
@@ -901,9 +916,13 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_SHATTER,
                         getX(), getY() + 2.0, getZ(), getX(), getY() + 2.0, getZ(), 5.0F);
             }
-            return super.hurt(source, amount * INTACT_DR_MULT);
+            float dr = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
+                    INTACT_DR_MULT, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+            return super.hurt(source, amount * dr);
         }
-        return super.hurt(source, amount * SHATTERED_DR_MULT);
+        float shatteredDr = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
+                SHATTERED_DR_MULT, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+        return super.hurt(source, amount * shatteredDr);
     }
 
     @Override
@@ -963,6 +982,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
         }
         if (this.hasCustomName()) this.bossEvent.setName(this.getDisplayName());
+        refreshAscendedBossBar();
     }
 
     @Override

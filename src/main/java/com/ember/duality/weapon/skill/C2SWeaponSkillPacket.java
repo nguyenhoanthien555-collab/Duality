@@ -50,6 +50,7 @@ public final class C2SWeaponSkillPacket {
             if (!(main.getItem() instanceof SkillWheelProvider provider)) return;
             List<WeaponSkillEntry> skills = provider.getWheelSkills(main);
             if (skills.isEmpty()) return;
+            if (msg.skillIndex == WeaponSkillSelection.ANIME_CAPSTONE_SKILL_INDEX) return;
             String formKey = provider.getWheelFormKey(main);
             int idx = WeaponSkillSelection.clampIndex(msg.skillIndex, skills.size());
             int held = Math.max(0, Math.min(MAX_HELD_TICKS, msg.heldTicks));

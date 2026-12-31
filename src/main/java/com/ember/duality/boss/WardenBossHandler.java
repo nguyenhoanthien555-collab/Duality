@@ -2,6 +2,7 @@ package com.ember.duality.boss;
 
 import com.ember.duality.Duality;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -76,6 +77,12 @@ public final class WardenBossHandler {
 
         BossContext ctx = BossManager.getContext(warden.getUUID());
         if (ctx == null) return;
+
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            BossManager.addParticipant(warden.getUUID(), attacker.getUUID());
+        } else if (event.getSource().getDirectEntity() instanceof ServerPlayer direct) {
+            BossManager.addParticipant(warden.getUUID(), direct.getUUID());
+        }
 
         // Update HP
         float newHp = warden.getHealth() - event.getAmount();

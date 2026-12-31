@@ -112,6 +112,9 @@ public class DualityArmorItem extends ArmorItem {
             tooltip.add(Component.empty());
             tooltip.add(Component.translatable("armor.duality.eclipse.resonance")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (passives.hasMaxHealthBonus()) {
+                tooltip.add(bonus("max_health", trim((float) passives.maxHealthBonus())));
+            }
             tooltip.add(Component.translatable("armor.duality.eclipse.resonance.light")
                     .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("armor.duality.eclipse.resonance.balanced")
@@ -138,8 +141,14 @@ public class DualityArmorItem extends ArmorItem {
         // {@link DualityArmorSets} accrues element damage and resistance a quarter per worn piece, while
         // everything else is gated on {@link DualityArmorSets#fullSetTier}. Said once here rather than
         // qualifying each of the four scaling lines, which would crowd the tooltip to say less.
-        tooltip.add(Component.translatable("armor.duality.set_bonus.scaling")
-                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        if (passives.lightDamage() > 0 || passives.darkDamage() > 0
+                || passives.lightResistance() > 0 || passives.darkResistance() > 0) {
+            tooltip.add(Component.translatable("armor.duality.set_bonus.scaling")
+                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        }
+        if (passives.hasMaxHealthBonus()) {
+            tooltip.add(bonus("max_health", trim((float) passives.maxHealthBonus())));
+        }
         if (passives.lightDamage() > 0) {
             tooltip.add(bonus("light_damage", pct(passives.lightDamage())));
         }
@@ -166,7 +175,7 @@ public class DualityArmorItem extends ArmorItem {
                     .withStyle(ChatFormatting.GRAY));
         }
         if (passives.attackDamageBonus() > 0) {
-            tooltip.add(bonus("attack_damage", (int) Math.round(passives.attackDamageBonus())));
+            tooltip.add(bonus("attack_damage", trim((float) passives.attackDamageBonus())));
         }
         if (passives.nightVision()) {
             tooltip.add(Component.translatable("armor.duality.bonus.night_vision")

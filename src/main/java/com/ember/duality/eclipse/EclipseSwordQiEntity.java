@@ -357,8 +357,9 @@ public class EclipseSwordQiEntity extends Entity {
                 dmg *= EclipseMartialState.DRAGON_SLAYER_DMG_MULT;
             }
 
-            // Stage III Crit (+15% chance for 1.5x)
-            if (stage >= 3 && owner.getRandom().nextFloat() < EclipseMartialState.ABSOLUTE_CRIT_CHANCE) {
+            // Stage-scaled Crit (Stage I 5%, Stage II 10%, Stage III 20% for 1.5x)
+            float critChance = EclipseMartialState.statsFor(stage, branch == 1, branch == 2).critChance();
+            if (critChance > 0.0f && owner.getRandom().nextFloat() < critChance) {
                 dmg *= EclipseMartialState.ABSOLUTE_CRIT_MULT;
                 level.sendParticles(ParticleTypes.CRIT,
                         center.x, center.y, center.z, 6, 0.25, 0.25, 0.25, 0.14);

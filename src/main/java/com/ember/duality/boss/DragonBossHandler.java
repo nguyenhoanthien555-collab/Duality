@@ -2,6 +2,7 @@ package com.ember.duality.boss;
 
 import com.ember.duality.Duality;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -76,6 +77,12 @@ public final class DragonBossHandler {
 
         BossContext ctx = BossManager.getContext(dragon.getUUID());
         if (ctx == null) return;
+
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            BossManager.addParticipant(dragon.getUUID(), attacker.getUUID());
+        } else if (event.getSource().getDirectEntity() instanceof ServerPlayer direct) {
+            BossManager.addParticipant(dragon.getUUID(), direct.getUUID());
+        }
 
         float newHp = dragon.getHealth() - event.getAmount();
         BossManager.setHp(dragon.getUUID(), Math.max(0f, newHp), dragon.getMaxHealth());

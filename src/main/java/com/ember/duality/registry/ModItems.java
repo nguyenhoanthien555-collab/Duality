@@ -444,6 +444,16 @@ public class ModItems {
     public static final RegistryObject<Item> ASTRAL_ACOLYTE_SPAWN_EGG = ITEMS.register("astral_acolyte_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.ASTRAL_ACOLYTE, 0xF5EBD4, 0xFFD966, new Item.Properties()));
 
+    // ===== Wave 3 — Committed Anime Skill Tree =====
+    public static final RegistryObject<Item> REINCARNATION_SEAL =
+            ITEMS.register("reincarnation_seal", com.ember.duality.skilltree.ReincarnationSealItem::new);
+
+    // ===== Wave 4 — Equinox Tempering & Mythic Ascension Rematch =====
+    public static final RegistryObject<Item> ASTRAL_TEMPERING_CORE =
+            ITEMS.register("astral_tempering_core", com.ember.duality.forge.tempering.AstralTemperingCoreItem::new);
+    public static final RegistryObject<Item> ASCENSION_CATALYST =
+            ITEMS.register("ascension_catalyst", com.ember.duality.boss.ascension.AscensionCatalystItem::new);
+
     private static EnumMap<ElementCharmTier, RegistryObject<Item>> registerCharmVariants(
             String baseName, ResourceLocation elementId, ResourceLocation skillId, Rarity baseRarity) {
         EnumMap<ElementCharmTier, RegistryObject<Item>> variants = new EnumMap<>(ElementCharmTier.class);

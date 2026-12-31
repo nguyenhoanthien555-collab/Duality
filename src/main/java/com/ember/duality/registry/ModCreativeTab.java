@@ -303,6 +303,13 @@ public class ModCreativeTab {
                         output.accept(ModItems.SOLAR_SENTINEL_SPAWN_EGG.get());
                         output.accept(ModItems.ASTRAL_ACOLYTE_SPAWN_EGG.get());
 
+                        // 7d. Wave 3 — Committed Anime Skill Tree Reset Seal
+                        output.accept(ModItems.REINCARNATION_SEAL.get());
+
+                        // 7e. Wave 4 — Equinox Tempering & Mythic Boss Ascension Rematch
+                        output.accept(ModItems.ASTRAL_TEMPERING_CORE.get());
+                        output.accept(ModItems.ASCENSION_CATALYST.get());
+
                         // 8. Duality Manual (Patchouli Guide Book)
                         var patchouliBook = BuiltInRegistries.ITEM.get(
                                 new ResourceLocation("patchouli", "guide_book"));

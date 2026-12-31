@@ -68,9 +68,9 @@ class KeybindDefaultsTest {
                 found.add(new Binding(m.group(1), m.group(2), path.getParent().getFileName().toString()));
             }
         }
-        assertEquals(7, found.size(),
-                "expected the two charm casts plus switch state, skill wheel, cast weapon skill, codex "
-                        + "and threshold ritual (equinox slash removed in v4.5.0): " + found);
+        assertEquals(8, found.size(),
+                "expected the two charm casts plus switch state, skill wheel, cast weapon skill, "
+                        + "dodge dash, codex and threshold ritual (equinox slash removed in v4.5.0): " + found);
         return found;
     }
 
@@ -90,6 +90,7 @@ class KeybindDefaultsTest {
         assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.switch_state") && b.glfwKey().equals("GLFW_KEY_TAB")));
         assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.skill_wheel") && b.glfwKey().equals("GLFW_KEY_R")));
         assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.cast_weapon_skill") && b.glfwKey().equals("GLFW_KEY_V")));
+        assertTrue(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.dodge_dash") && b.glfwKey().equals("GLFW_KEY_LEFT_ALT")));
         assertFalse(all.stream().anyMatch(b -> b.translationKey().equals("key.duality.equinox_slash")));
     }
 

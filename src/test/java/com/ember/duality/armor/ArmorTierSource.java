@@ -218,9 +218,9 @@ final class ArmorTierSource {
         return record(splitArguments(argument, open + "new DualityArmorPassives(".length()));
     }
 
-    /** Thirteen positional arguments through the shipped record, so its accessors do the reasoning. */
+    /** Fourteen positional arguments through the shipped record, so its accessors do the reasoning. */
     private static DualityArmorPassives record(List<String> args) {
-        assertEquals(13, args.size(), "DualityArmorPassives takes thirteen components; found "
+        assertEquals(14, args.size(), "DualityArmorPassives takes fourteen components; found "
                 + args.size() + ": " + args);
         return new DualityArmorPassives(
                 number(args.get(0)), number(args.get(1)),
@@ -230,7 +230,8 @@ final class ArmorTierSource {
                 number(args.get(7)), (float) number(args.get(8)),
                 number(args.get(9)),
                 number(args.get(10)),
-                Boolean.parseBoolean(args.get(11)), Boolean.parseBoolean(args.get(12)));
+                Boolean.parseBoolean(args.get(11)), Boolean.parseBoolean(args.get(12)),
+                number(args.get(13)));
     }
 
     /**

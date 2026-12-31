@@ -111,7 +111,21 @@ class SoundRegistryIntegrityTest {
             "imbue_apply", "imbue_purify",
             "staff_scythe_transform", "staff_scythe_bolt", "staff_scythe_reap", "staff_scythe_surge",
             "wisp_ambient", "wisp_cast", "stalker_blink", "sentinel_shield", "acolyte_chant",
-            "solariel_phase", "solariel_lance", "solariel_barrage", "solariel_judgment", "solariel_aegis_shatter"));
+            "solariel_phase", "solariel_lance", "solariel_barrage", "solariel_judgment", "solariel_aegis_shatter",
+            // Wave 5B Authentic Anime Custom DSP SFX (24 events).
+            "anime.flash_dash", "anime.perfect_flash",
+            "anime.black_flash_charge", "anime.black_flash_impact",
+            "anime.heavenly_slash",
+            "anime.hollow_purple_charge", "anime.hollow_purple_fire",
+            "anime.getsuga_fire",
+            "anime.senbonzakura_open", "anime.senbonzakura_loop", "anime.senbonzakura_close",
+            "anime.rasenshuriken_charge", "anime.rasenshuriken_boom",
+            "anime.chidori_charge", "anime.chidori_lunge",
+            "anime.solar_judgment",
+            "anime.conqueror_wrath",
+            "anime.azure_lotus_open", "anime.azure_lotus_strike", "anime.azure_lotus_plunge",
+            "anime.fury_lotus_charge", "anime.fury_lotus_boom",
+            "anime.sovereign_avatar_open", "anime.sovereign_avatar_wave"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

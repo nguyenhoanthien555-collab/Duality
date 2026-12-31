@@ -172,13 +172,16 @@ public final class PlayerSkillController {
             double surgeMult = canUseSurge
                     ? com.ember.duality.staffscythe.EquinoxStaffScytheItem.peekHarmonicSurgePowerMultiplier(player)
                     : 1.0;
+            double skillTreeCdMult = com.ember.duality.skilltree.SkillTreeStatEngine.getSkillCooldownMultiplier(player);
+            double temperingCdMult = com.ember.duality.forge.tempering.TemperingEvents.getCooldownMultiplier(player);
+            double skillTreePowerMult = 1.0 + com.ember.duality.skilltree.SkillTreeStatEngine.getSpellPowerBonus(player);
             ElementSkillContext context = ElementSkillContext.of(player, null)
                     .withElementalApplication(
                             charm.getApplicationIntensityBonus(),
                             charm.getApplicationDurationMultiplier()
                     )
                     .withCharmEfficiency(
-                            charm.getCooldownMultiplier(),
+                            charm.getCooldownMultiplier() * skillTreeCdMult * temperingCdMult,
                             charm.getManaCostMultiplier()
                     )
                     // The rung as well as what it buys: without it the executor cannot tell a Masterwork
@@ -189,7 +192,7 @@ public final class PlayerSkillController {
                     // cooldown, mana and aura uptime, so every rung resolved for identical damage -- the
                     // upgrade the player could feel least of all. DamageEffect and HealEffect read it
                     // through ElementSkillContext.scaledPower.
-                    .withCharmPower(charm.getPowerMultiplier() * surgeMult)
+                    .withCharmPower(charm.getPowerMultiplier() * surgeMult * skillTreePowerMult)
                     // And what the rung costs in commitment. Every Charm skill is authored instant, so
                     // this is the only thing that gives an above-Basic cast a wind-up at all: the executor
                     // reads it to decide whether the cast channels, and a channel telegraphs and can be
@@ -426,7 +429,11 @@ public final class PlayerSkillController {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide()) {
             PlayerSkillState state = getState(event.player);
-            state.tickManaRegen();
+            state.setSkillTreeMaxManaBonus(com.ember.duality.skilltree.SkillTreeStatEngine.getMaxManaBonus(event.player));
+            double masteryManaMult = com.ember.duality.mastery.CodexMasteryBlessings.manaRegenMultiplier(event.player);
+            double skillTreeManaMult = com.ember.duality.skilltree.SkillTreeStatEngine.getManaRegenMultiplier(event.player);
+            double temperingManaMult = com.ember.duality.forge.tempering.TemperingEvents.getManaRegenMultiplier(event.player);
+            state.tickManaRegen(masteryManaMult * skillTreeManaMult * temperingManaMult);
             if (event.player instanceof ServerPlayer serverPlayer) {
                 reconcileCastState(serverPlayer, state);
                 boolean channeling = ElementSkillCastManager.isChannelActive(serverPlayer);
@@ -521,7 +528,11 @@ public final class PlayerSkillController {
                     ""
             );
         }
-        int totalCd = ElementSkillContext.scaleCooldownTicks(skill.getCooldownTicks(), charm.getCooldownMultiplier());
+        int totalCd = ElementSkillContext.scaleCooldownTicks(
+                skill.getCooldownTicks(),
+                charm.getCooldownMultiplier()
+                        * com.ember.duality.skilltree.SkillTreeStatEngine.getSkillCooldownMultiplier(player)
+                        * com.ember.duality.forge.tempering.TemperingEvents.getCooldownMultiplier(player));
         return new S2CPlayerSkillStatePacket.SlotSync(
                 skillId.toString(),
                 skill.getElementId().toString(),

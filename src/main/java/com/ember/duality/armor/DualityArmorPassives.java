@@ -34,6 +34,7 @@ package com.ember.duality.armor;
  * @param movementSpeedFactor multiplicative movement speed change; negative is the Heavy penalty
  * @param nightVision         whether the set grants continuous night vision
  * @param eclipseWard         whether the set runs {@link EclipseWard}
+ * @param maxHealthBonus      flat maximum health bonus while the set is complete
  */
 public record DualityArmorPassives(
         double lightDamage,
@@ -48,12 +49,13 @@ public record DualityArmorPassives(
         double attackDamageBonus,
         double movementSpeedFactor,
         boolean nightVision,
-        boolean eclipseWard
+        boolean eclipseWard,
+        double maxHealthBonus
 ) {
 
-    /** Layer 1 armour: conventional plate, no Duality gameplay whatsoever. */
+    /** No set passives whatsoever. */
     public static final DualityArmorPassives NONE = new DualityArmorPassives(
-            0.0, 0.0, 0.0, 0.0, 0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false);
+            0.0, 0.0, 0.0, 0.0, 0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 0.0);
 
     public boolean isEmpty() {
         return this.equals(NONE);
@@ -65,6 +67,10 @@ public record DualityArmorPassives(
 
     public boolean hasLifesteal() {
         return lifestealFraction > 0.0 && lifestealCap > 0f;
+    }
+
+    public boolean hasMaxHealthBonus() {
+        return maxHealthBonus > 0.0;
     }
 
     /**
@@ -79,6 +85,6 @@ public record DualityArmorPassives(
                 darkDamage * factor,
                 lightResistance * factor,
                 darkResistance * factor,
-                0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false);
+                0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 0.0);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "type": "duality:umbral_cairn",
+  "biomes": "#minecraft:is_overworld",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

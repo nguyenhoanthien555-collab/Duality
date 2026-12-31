@@ -257,8 +257,8 @@ class AethernoxBowChargedCadenceTest {
     @DisplayName("(5) The fastest sustained rotation lands under the Legendary melee benchmark")
     void sustainedOutputStaysUnderTheMeleeBenchmark() {
         double benchmark = eclipseBladeDps();
-        assertEquals(28.0, benchmark, 0.1,
-                "Eclipse Blade's v3.0.0 Stage III bare melee output moved, so the number this bow was balanced "
+        assertEquals(33.0, benchmark, 0.1,
+                "Eclipse Blade's Wave 2 Stage III bare melee output moved, so the number this bow was balanced "
                         + "against is no longer the number in EclipseMartialState. Re-derive the bow's ceiling "
                         + "before changing this expectation.");
 
@@ -298,10 +298,10 @@ class AethernoxBowChargedCadenceTest {
         double shippedGap = 1.0 - shipped / benchmark;
         double untrimmedGap = 1.0 - untrimmed / benchmark;
 
-        assertEquals(1.0 - 20.0 / 28.0, shippedGap, 0.01,
-                "The shipped bow must give up a substantial margin of the v3.0.0 melee Legendary's output for the "
+        assertEquals(1.0 - 20.0 / 33.0, shippedGap, 0.01,
+                "The shipped bow must give up a substantial margin of the Wave 2 melee Legendary's output for the "
                         + "privilege of never being in range of it");
-        assertEquals(1.0 - 22.1 / 28.0, untrimmedGap, 0.01,
+        assertEquals(1.0 - 22.1 / 33.0, untrimmedGap, 0.01,
                 "The un-trimmed hypothetical's margin. If this has moved, either the bow's bases or the "
                         + "blade's numbers changed and both gaps need re-deriving together.");
         assertTrue(shippedGap > untrimmedGap * 1.15,

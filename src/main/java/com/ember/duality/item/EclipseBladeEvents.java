@@ -94,9 +94,9 @@ public final class EclipseBladeEvents {
                     EclipseMartialState.LUNAR_EXECUTE_SLOW_TICKS, 1, false, true));
         }
 
-        // 4. Stage III Crit (+15% chance for 1.5x)
-        if (stage >= LegendaryStage.STAGE_ABSOLUTE
-                && player.getRandom().nextFloat() < EclipseMartialState.ABSOLUTE_CRIT_CHANCE) {
+        // 4. Stage-scaled Crit (Stage I 5%, Stage II 10%, Stage III 20% for 1.5x)
+        float critChance = EclipseBladeItem.statsOf(stack).critChance();
+        if (critChance > 0.0f && player.getRandom().nextFloat() < critChance) {
             amount *= EclipseMartialState.ABSOLUTE_CRIT_MULT;
             player.serverLevel().sendParticles(ParticleTypes.CRIT,
                     target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),

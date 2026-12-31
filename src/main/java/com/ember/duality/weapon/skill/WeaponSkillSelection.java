@@ -35,14 +35,50 @@ public final class WeaponSkillSelection {
                 .put(formKey, clampIndex(index, maxSize));
     }
 
+    public static final int ANIME_CAPSTONE_SKILL_INDEX =
+            com.ember.duality.skilltree.AnimeCapstoneWheelBridge.ANIME_CAPSTONE_SKILL_INDEX;
+
     public static int getClient(String formKey, int maxSize) {
         if (formKey == null || maxSize <= 0) return 0;
-        return clampIndex(CLIENT_MAP.getOrDefault(formKey, 0), maxSize);
+        int stored = CLIENT_MAP.getOrDefault(formKey, 0);
+        if (stored == ANIME_CAPSTONE_SKILL_INDEX) {
+            return 0;
+        }
+        return clampIndex(stored, maxSize);
     }
 
     public static void setClient(String formKey, int index, int maxSize) {
         if (formKey == null || maxSize <= 0) return;
         CLIENT_MAP.put(formKey, clampIndex(index, maxSize));
+    }
+
+    /**
+     * Capstone-aware client selection getter that preserves {@link #ANIME_CAPSTONE_SKILL_INDEX}
+     * without clamping it into the weapon's {@code 0..N-1} range.
+     */
+    public static int getClientWithCapstone(String formKey, int weaponSkillCount, boolean hasCapstone) {
+        if (weaponSkillCount <= 0) {
+            return hasCapstone ? ANIME_CAPSTONE_SKILL_INDEX : -1;
+        }
+        if (formKey == null) return 0;
+        int stored = CLIENT_MAP.getOrDefault(formKey, 0);
+        if (stored == ANIME_CAPSTONE_SKILL_INDEX) {
+            return hasCapstone ? ANIME_CAPSTONE_SKILL_INDEX : 0;
+        }
+        return clampIndex(stored, weaponSkillCount);
+    }
+
+    /**
+     * Capstone-aware client selection setter storing either {@link #ANIME_CAPSTONE_SKILL_INDEX}
+     * or a clamped weapon skill index.
+     */
+    public static void setClientWithCapstone(String formKey, int selectionIndex, int weaponSkillCount) {
+        if (formKey == null) return;
+        if (selectionIndex == ANIME_CAPSTONE_SKILL_INDEX) {
+            CLIENT_MAP.put(formKey, ANIME_CAPSTONE_SKILL_INDEX);
+        } else if (weaponSkillCount > 0) {
+            CLIENT_MAP.put(formKey, clampIndex(selectionIndex, weaponSkillCount));
+        }
     }
 
     public static void clearClient() {

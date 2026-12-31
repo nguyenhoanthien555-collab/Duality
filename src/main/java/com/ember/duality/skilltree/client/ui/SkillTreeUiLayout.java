@@ -1,0 +1,372 @@
+package com.ember.duality.skilltree.client.ui;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Pure, Minecraft-free layout math for the Celestial Constellation Anime Skill Tree UI.
+ *
+ * <p>Arranges 12 radial spokes spaced evenly every 30 degrees around the central Equinox Origin,
+ * with 6 tiers per spoke (2 minor circular medallions, 3 ascendant octagonal/diamond nodes,
+ * and 1 ornate capstone star-seal). Guarantees strict non-overlap clearance between every pair
+ * of the 72 nodes at default zoom and responsive, non-overlapping canvas/inspector bounds across
+ * all supported GUI scales and viewport sizes.</p>
+ */
+public final class SkillTreeUiLayout {
+
+    public static final int BRANCH_COUNT = 12;
+    public static final int NODES_PER_BRANCH = 6;
+    public static final int TOTAL_NODES = BRANCH_COUNT * NODES_PER_BRANCH;
+
+    public static final double SPOKE_ANGLE_STEP_DEG = 30.0;
+    public static final double SPOKE_ANGLE_STEP_RAD = Math.toRadians(SPOKE_ANGLE_STEP_DEG);
+
+    public static final double ORIGIN_RADIUS = 30.0;
+    public static final double PADLOCK_ANCHOR_RADIUS = 54.0;
+
+    public static final double MINOR_NODE_RADIUS = 9.0;
+    public static final double ASCENDANT_NODE_RADIUS = 11.0;
+    public static final double CAPSTONE_NODE_RADIUS = 14.0;
+
+    public static final double MAX_NODE_DIAMETER = CAPSTONE_NODE_RADIUS * 2.0;
+    public static final double MIN_EDGE_CLEARANCE = 12.0;
+    public static final double REQUIRED_MIN_CENTER_DISTANCE = MAX_NODE_DIAMETER + MIN_EDGE_CLEARANCE;
+
+    /**
+     * Radial ring distances in world pixels (zoom = 1.0) for node tiers 0..5.
+     * At tier 0 (R = 88), adjacent 30-degree chord distance is 2 * 88 * sin(15 deg) = 45.55px,
+     * strictly exceeding MAX_NODE_DIAMETER (28px) + 12px = 40px.
+     */
+    public static final double[] RING_RADII = {
+            88.0,
+            134.0,
+            182.0,
+            230.0,
+            278.0,
+            332.0
+    };
+
+    /** Outer world radius enclosing all nodes plus subtle capstone halo/label margin. */
+    public static final double CONSTELLATION_BOUND_RADIUS = 368.0;
+
+    public static final double DEFAULT_ZOOM = 1.0;
+    public static final double MIN_ZOOM = 0.28;
+    public static final double MAX_ZOOM = 2.40;
+
+    private static final List<NodePos> CACHED_NODES = buildAllNodes();
+
+    private SkillTreeUiLayout() {
+    }
+
+    public enum NodeShape {
+        MINOR_CIRCLE,
+        ASCENDANT_OCTAGON,
+        CAPSTONE_STAR
+    }
+
+    public record NodePos(
+            int branchIndex,
+            int nodeIndex,
+            double x,
+            double y,
+            double radius,
+            double angleRad,
+            NodeShape shape
+    ) {
+        public double diameter() {
+            return radius * 2.0;
+        }
+
+        public double distanceTo(NodePos other) {
+            double dx = this.x - other.x;
+            double dy = this.y - other.y;
+            return Math.hypot(dx, dy);
+        }
+    }
+
+    public record PanelBounds(
+            int canvasX,
+            int canvasY,
+            int canvasW,
+            int canvasH,
+            int inspectorX,
+            int inspectorY,
+            int inspectorW,
+            int inspectorH
+    ) {
+        public int canvasRight() {
+            return canvasX + canvasW;
+        }
+
+        public int canvasBottom() {
+            return canvasY + canvasH;
+        }
+
+        public int inspectorRight() {
+            return inspectorX + inspectorW;
+        }
+
+        public int inspectorBottom() {
+            return inspectorY + inspectorH;
+        }
+
+        public double canvasCenterX() {
+            return canvasX + canvasW * 0.5;
+        }
+
+        public double canvasCenterY() {
+            return canvasY + canvasH * 0.5;
+        }
+
+        public boolean containsCanvas(double px, double py) {
+            return px >= canvasX && px < canvasRight() && py >= canvasY && py < canvasBottom();
+        }
+
+        public boolean containsInspector(double px, double py) {
+            return px >= inspectorX && px < inspectorRight() && py >= inspectorY && py < inspectorBottom();
+        }
+    }
+
+    public record Rect(int x, int y, int w, int h) {
+        public int right() {
+            return x + w;
+        }
+
+        public int bottom() {
+            return y + h;
+        }
+
+        public boolean contains(double px, double py) {
+            return px >= x && px < x + w && py >= y && py < y + h;
+        }
+    }
+
+    public record Point2D(double x, double y) {
+    }
+
+    public static NodeShape shapeForNode(int nodeIndex) {
+        if (nodeIndex < 0 || nodeIndex >= NODES_PER_BRANCH) {
+            throw new IllegalArgumentException("nodeIndex out of range [0..5]: " + nodeIndex);
+        }
+        if (nodeIndex <= 1) {
+            return NodeShape.MINOR_CIRCLE;
+        }
+        if (nodeIndex <= 4) {
+            return NodeShape.ASCENDANT_OCTAGON;
+        }
+        return NodeShape.CAPSTONE_STAR;
+    }
+
+    public static double radiusForNode(int nodeIndex) {
+        return switch (shapeForNode(nodeIndex)) {
+            case MINOR_CIRCLE -> MINOR_NODE_RADIUS;
+            case ASCENDANT_OCTAGON -> ASCENDANT_NODE_RADIUS;
+            case CAPSTONE_STAR -> CAPSTONE_NODE_RADIUS;
+        };
+    }
+
+    public static double diameterForNode(int nodeIndex) {
+        return radiusForNode(nodeIndex) * 2.0;
+    }
+
+    /**
+     * Spoke angle in radians. Branch 0 points straight up (-90 degrees, 12 o'clock)
+     * and subsequent branches advance clockwise every 30 degrees.
+     */
+    public static double spokeAngleRad(int branchIndex) {
+        if (branchIndex < 0 || branchIndex >= BRANCH_COUNT) {
+            throw new IllegalArgumentException("branchIndex out of range [0..11]: " + branchIndex);
+        }
+        return -Math.PI * 0.5 + branchIndex * SPOKE_ANGLE_STEP_RAD;
+    }
+
+    public static NodePos computeNode(int branchIndex, int nodeIndex) {
+        double angle = spokeAngleRad(branchIndex);
+        if (nodeIndex < 0 || nodeIndex >= NODES_PER_BRANCH) {
+            throw new IllegalArgumentException("nodeIndex out of range [0..5]: " + nodeIndex);
+        }
+        double r = RING_RADII[nodeIndex];
+        double x = Math.cos(angle) * r;
+        double y = Math.sin(angle) * r;
+        NodeShape shape = shapeForNode(nodeIndex);
+        double radius = radiusForNode(nodeIndex);
+        return new NodePos(branchIndex, nodeIndex, x, y, radius, angle, shape);
+    }
+
+    public static List<NodePos> computeAllNodes() {
+        return CACHED_NODES;
+    }
+
+    private static List<NodePos> buildAllNodes() {
+        List<NodePos> list = new ArrayList<>(TOTAL_NODES);
+        for (int b = 0; b < BRANCH_COUNT; b++) {
+            for (int n = 0; n < NODES_PER_BRANCH; n++) {
+                list.add(computeNode(b, n));
+            }
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    /** World coordinates for the minimal padlock icon rendered at the root of a locked branch. */
+    public static Point2D padlockAnchor(int branchIndex) {
+        double angle = spokeAngleRad(branchIndex);
+        return new Point2D(Math.cos(angle) * PADLOCK_ANCHOR_RADIUS, Math.sin(angle) * PADLOCK_ANCHOR_RADIUS);
+    }
+
+    /** World coordinates for a spoke's outer constellation tag beyond the capstone node. */
+    public static Point2D branchTagAnchor(int branchIndex) {
+        double angle = spokeAngleRad(branchIndex);
+        double r = RING_RADII[NODES_PER_BRANCH - 1] + 24.0;
+        return new Point2D(Math.cos(angle) * r, Math.sin(angle) * r);
+    }
+
+    /**
+     * Computes responsive non-overlapping bounds for the left/center star-map canvas
+     * and the right-hand inspector panel across all supported GUI scales and resolutions.
+     */
+    public static PanelBounds computePanelBounds(int screenW, int screenH) {
+        int safeW = Math.max(4, screenW);
+        int safeH = Math.max(4, screenH);
+
+        int outerPad = (safeW < 500 || safeH < 280) ? 6 : 10;
+        if (safeW <= outerPad * 2 + 12) {
+            outerPad = Math.max(0, safeW / 16);
+        }
+        if (safeH <= outerPad * 2 + 12) {
+            outerPad = Math.min(outerPad, Math.max(0, safeH / 16));
+        }
+
+        int gutter = (safeW < 500) ? 6 : 8;
+        int innerSpanW = safeW - outerPad * 2;
+        if (innerSpanW - gutter < 4) {
+            gutter = Math.max(1, innerSpanW / 10);
+        }
+
+        int availW = Math.max(2, innerSpanW - gutter);
+        int availH = Math.max(1, safeH - outerPad * 2);
+
+        int desiredInspectorW = Math.round(availW * 0.35f);
+        int minInspectorW = Math.min(158, Math.max(1, availW / 2));
+        int maxInspectorW = Math.min(234, Math.max(minInspectorW, availW - 140));
+        int inspectorW = Math.max(minInspectorW, Math.min(maxInspectorW, desiredInspectorW));
+        int canvasW = Math.max(1, availW - inspectorW);
+
+        int canvasX = outerPad;
+        int canvasY = outerPad;
+        int inspectorX = canvasX + canvasW + gutter;
+        int inspectorY = outerPad;
+
+        return new PanelBounds(
+                canvasX, canvasY, canvasW, availH,
+                inspectorX, inspectorY, inspectorW, availH
+        );
+    }
+
+    /** Computes the initial overview zoom that cleanly frames all 12 spokes inside the canvas. */
+    public static double computeFitZoom(PanelBounds bounds) {
+        int minDim = Math.max(1, Math.min(bounds.canvasW(), bounds.canvasH()));
+        double diameterWorld = CONSTELLATION_BOUND_RADIUS * 2.0;
+        double fit = (minDim - 18.0) / diameterWorld;
+        return clampZoom(fit);
+    }
+
+    public static double clampZoom(double zoom) {
+        if (!Double.isFinite(zoom)) {
+            return DEFAULT_ZOOM;
+        }
+        return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    }
+
+    public static double clampPan(double panWorld) {
+        if (!Double.isFinite(panWorld)) {
+            return 0.0;
+        }
+        double limit = CONSTELLATION_BOUND_RADIUS + 80.0;
+        return Math.max(-limit, Math.min(limit, panWorld));
+    }
+
+    public static Point2D worldToScreen(
+            double worldX,
+            double worldY,
+            PanelBounds bounds,
+            double panWorldX,
+            double panWorldY,
+            double zoom
+    ) {
+        double sx = bounds.canvasCenterX() + (worldX + panWorldX) * zoom;
+        double sy = bounds.canvasCenterY() + (worldY + panWorldY) * zoom;
+        return new Point2D(sx, sy);
+    }
+
+    public static Point2D screenToWorld(
+            double screenX,
+            double screenY,
+            PanelBounds bounds,
+            double panWorldX,
+            double panWorldY,
+            double zoom
+    ) {
+        double safeZoom = Math.max(1.0e-4, zoom);
+        double wx = (screenX - bounds.canvasCenterX()) / safeZoom - panWorldX;
+        double wy = (screenY - bounds.canvasCenterY()) / safeZoom - panWorldY;
+        return new Point2D(wx, wy);
+    }
+
+    /** Crisp tiny "Reset View" button tucked inside the bottom-right corner of the star-map canvas. */
+    public static Rect computeResetViewButton(PanelBounds bounds) {
+        int btnW = Math.min(64, Math.max(46, bounds.canvasW() - 12));
+        int btnH = 14;
+        int x = bounds.canvasRight() - btnW - 6;
+        int y = bounds.canvasBottom() - btnH - 6;
+        return new Rect(x, y, btnW, btnH);
+    }
+
+    /**
+     * Finds the closest constellation node under the cursor (if within its scaled hit radius).
+     * Enforces a minimum clickable screen radius so zoomed-out nodes remain effortless to select.
+     */
+    public static NodePos hitTestNode(
+            double screenX,
+            double screenY,
+            List<NodePos> nodes,
+            PanelBounds bounds,
+            double panWorldX,
+            double panWorldY,
+            double zoom
+    ) {
+        if (!bounds.containsCanvas(screenX, screenY)) {
+            return null;
+        }
+        NodePos best = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (NodePos node : nodes) {
+            Point2D sp = worldToScreen(node.x(), node.y(), bounds, panWorldX, panWorldY, zoom);
+            double hitR = Math.max(node.radius() * zoom + 3.0, 6.5);
+            double dx = screenX - sp.x();
+            double dy = screenY - sp.y();
+            double distSq = dx * dx + dy * dy;
+            if (distSq <= hitR * hitR && distSq < bestDistSq) {
+                bestDistSq = distSq;
+                best = node;
+            }
+        }
+        return best;
+    }
+
+    /** Computes the minimum pairwise Euclidean center-to-center distance across all given nodes. */
+    public static double computeMinPairwiseDistance(List<NodePos> nodes) {
+        double min = Double.POSITIVE_INFINITY;
+        int size = nodes.size();
+        for (int i = 0; i < size; i++) {
+            NodePos a = nodes.get(i);
+            for (int j = i + 1; j < size; j++) {
+                double d = a.distanceTo(nodes.get(j));
+                if (d < min) {
+                    min = d;
+                }
+            }
+        }
+        return min;
+    }
+}

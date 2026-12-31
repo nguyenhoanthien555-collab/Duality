@@ -633,12 +633,12 @@ class FactionWeaponBalanceBenchmarkTest {
         double eclipseStage3Dps = stage3.attackDamage() * stage3.attackSpeed();
         assertEquals(20.0, bowDps, 1e-9,
                 "Aethernox Eternal's charged cadence no longer produces the pinned 20 DPS benchmark");
-        assertEquals(18.0, eclipseStage1Dps, 1e-9);
-        assertEquals(28.0, eclipseStage3Dps, 1e-9);
-        assertTrue(bowDps > eclipseStage1Dps,
-                "The ranged bow should beat the Stage I blade's bare swing for its range investment");
+        assertEquals(20.7, eclipseStage1Dps, 1e-9);
+        assertEquals(33.0, eclipseStage3Dps, 1e-9);
+        assertTrue(bowDps < eclipseStage1Dps,
+                "The Wave 2 rebalanced Stage I melee blade should edge out the ranged bow at close quarters");
         assertTrue(bowDps < eclipseStage3Dps,
-                "The ranged bow must remain below Eclipse Blade's v3.0.0 Stage III melee benchmark");
+                "The ranged bow must remain below Eclipse Blade's Wave 2 Stage III melee benchmark");
 
         assertContains(bladeEvents, "if (event.getSource().getDirectEntity() != player) return;",
                 "Eclipse Blade's universal bonus would otherwise compound its detonation ceiling");

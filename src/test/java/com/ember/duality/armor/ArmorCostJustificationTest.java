@@ -215,6 +215,8 @@ public class ArmorCostJustificationTest {
                 breaches.put(state + " durability",
                         top.durabilityMultiplier() + " >= " + duality.durabilityMultiplier());
             }
+            assertTrue(top.passives().maxHealthBonus() < duality.passives().maxHealthBonus(),
+                    "Reinforced netherite Max Health bonus must stay strictly below " + state);
             assertFalse(duality.passives().isEmpty(),
                     state + " should carry the passives that are the real reason to commit to it");
         }
@@ -222,9 +224,14 @@ public class ArmorCostJustificationTest {
         assertTrue(breaches.isEmpty(), "Reinforced netherite has reached or passed a Duality set, so "
                 + "forging blocks substitutes for choosing a side: " + breaches);
 
-        // And it keeps none of the identity that the sets above it are actually bought for.
+        // And it keeps none of the alignment/elemental/sustain identity that the sets above it are bought for.
         assertEquals(ArmorAlignment.NONE, top.alignment());
-        assertTrue(top.passives().isEmpty(), "Layer 1 is conventional plate and carries no passives");
+        assertEquals(4.0, top.passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(0.0, top.passives().damageReduction(), 1.0e-9);
+        assertEquals(0.0, top.passives().lightDamage(), 1.0e-9);
+        assertEquals(0.0, top.passives().darkDamage(), 1.0e-9);
+        assertFalse(top.passives().hasRegeneration());
+        assertFalse(top.passives().hasLifesteal());
     }
 
     /**

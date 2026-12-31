@@ -186,6 +186,13 @@ public final class ReactionSplash {
         for (LivingEntity victim : gather(origin, radius, maxTargets, author)) {
             float scaled = baseDamage * falloff(origin, victim, radius);
             float finalDamage = ReactionRules.calculateDamage(victim, elementId, scaled);
+            if (finalDamage > 0.0f && author instanceof net.minecraft.server.level.ServerPlayer sp) {
+                double masteryBonus = com.ember.duality.mastery.CodexMasteryBlessings.reactionDamageBonus(sp)
+                        + com.ember.duality.skilltree.SkillTreeStatEngine.getReactionDamageBonus(sp);
+                if (masteryBonus > 0.0) {
+                    finalDamage *= (float) (1.0 + masteryBonus);
+                }
+            }
             if (finalDamage <= 0.0f) {
                 continue;
             }

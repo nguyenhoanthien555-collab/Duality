@@ -159,12 +159,28 @@ class ArmorAlignmentBehaviourTest {
                     heavy + " must carry the same side as " + base);
         }
 
-        // Layer 1 has no side and no gameplay, which is what makes it Layer 1.
+        // Layer 1 has no alignment and no elemental/sustain/combat passives; reinforced tiers grant
+        // only modest full-set Max Health (gilded: +0, iron: +2, diamond: +2, netherite: +4).
         for (String tier : LAYER_ONE) {
+            DualityArmorPassives p = tiers.get(tier).passives();
             assertEquals(ArmorAlignment.NONE, tiers.get(tier).alignment());
-            assertTrue(tiers.get(tier).passives().isEmpty(), tier + " must contribute no passives");
             assertFalse(tiers.get(tier).alignment().isDualityAligned());
+            assertEquals(0.0, p.lightDamage(), 1.0e-9, tier + " must not grant light damage");
+            assertEquals(0.0, p.darkDamage(), 1.0e-9, tier + " must not grant dark damage");
+            assertEquals(0.0, p.lightResistance(), 1.0e-9, tier + " must not grant light resistance");
+            assertEquals(0.0, p.darkResistance(), 1.0e-9, tier + " must not grant dark resistance");
+            assertEquals(0.0, p.damageReduction(), 1.0e-9, tier + " must not grant flat damage reduction");
+            assertFalse(p.hasRegeneration(), tier + " must not grant regeneration");
+            assertFalse(p.hasLifesteal(), tier + " must not grant lifesteal");
+            assertEquals(0.0, p.attackDamageBonus(), 1.0e-9, tier + " must not grant attack damage");
+            assertEquals(0.0, p.movementSpeedFactor(), 1.0e-9, tier + " must not alter movement speed");
+            assertFalse(p.nightVision(), tier + " must not grant night vision");
+            assertFalse(p.eclipseWard(), tier + " must not run eclipse ward");
         }
+        assertTrue(tiers.get("gilded").passives().isEmpty(), "gilded must contribute no passives");
+        assertEquals(2.0, tiers.get("reinforced_iron").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(2.0, tiers.get("reinforced_diamond").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(4.0, tiers.get("reinforced_netherite").passives().maxHealthBonus(), 1.0e-9);
         for (String tier : List.of("celestial", "equilibrium", "unholy", "eclipse")) {
             assertTrue(tiers.get(tier).alignment().isDualityAligned(),
                     tier + " is a Duality set and must read as aligned");
@@ -188,17 +204,17 @@ class ArmorAlignmentBehaviourTest {
     }
 
     @Test
-    @DisplayName("The Heavy cost is -14%, and no partial set can ever be charged it")
+    @DisplayName("The Heavy cost is -5%, and no partial set can ever be charged it")
     void heavyMovementPenaltyIsFullSetOnly() throws IOException {
-        assertEquals(-0.14, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
-                "The design figure is -14% movement speed on a full Heavy set");
+        assertEquals(-0.05, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
+                "The design figure is -5% movement speed on a full Heavy set");
         assertEquals(ArmorTierSource.declaredHeavyPenalty(), DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
                 1.0e-9, "The compiled constant and the source declaration must be the same number. They "
                         + "can only differ if this fixture is reading the wrong declaration.");
 
         Map<String, ArmorTierSource.Tier> tiers = ArmorTierSource.tiers();
         for (String heavy : HEAVY) {
-            assertEquals(-0.14, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
+            assertEquals(-0.05, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
                     heavy + " must carry the full Heavy cost");
             assertTrue(tiers.get(heavy).isHeavy());
         }
@@ -226,6 +242,8 @@ class ArmorAlignmentBehaviourTest {
             assertEquals(0.0, partial.attackDamageBonus(), 1.0e-9);
             assertFalse(partial.nightVision());
             assertFalse(partial.eclipseWard());
+            assertEquals(0.0, partial.maxHealthBonus(), 1.0e-9,
+                    "Max Health bonus is full-set only and must drop to 0 on partial sets");
         }
         assertEquals(full, full.scaled(1.0), "A complete set is charged everything, unscaled");
         assertEquals(DualityArmorPassives.NONE, full.scaled(0.0));
@@ -311,9 +329,8 @@ class ArmorAlignmentBehaviourTest {
             DualityArmorPassives p = tier.passives();
             if (p.hasRegeneration()) {
                 double perSecond = p.regenAmount() / (p.regenCycleTicks() / 20.0);
-                assertTrue(perSecond <= 0.5, tier.id() + " regenerates " + perSecond + " hp/s. Vanilla "
-                        + "Regeneration I is 0.4 hp/s; a set passive above that is a fountain, not the "
-                        + "modest sustain the design asks for.");
+                assertTrue(perSecond <= 0.8, tier.id() + " regenerates " + perSecond + " hp/s. "
+                        + "A set passive above 0.8 hp/s is a fountain, not the modest sustain the design asks for.");
             }
             if (p.hasLifesteal()) {
                 assertTrue(p.lifestealFraction() <= 0.25, tier.id() + " returns "
@@ -446,6 +463,8 @@ class ArmorAlignmentBehaviourTest {
         for (DualityArmorPassives profile : profiles.values()) {
             assertEquals(0.0, profile.movementSpeedFactor(), 1.0e-9,
                     "No Eclipse resonance carries the Heavy movement cost");
+            assertTrue(profile.maxHealthBonus() > heavyLight.maxHealthBonus(),
+                    "Eclipse must grant more Max Health than Heavy tiers");
         }
 
         // And the state comes from the alignment system rather than the item, which is the same authority

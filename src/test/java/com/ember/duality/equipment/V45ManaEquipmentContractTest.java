@@ -57,11 +57,11 @@ class V45ManaEquipmentContractTest {
     }
 
     @Test
-    @DisplayName("Base mana is 100.0 with slow 2.5/s regen and EquipmentEffectEngine wires ChannelStability")
+    @DisplayName("Base mana is 160.0 with 5.5/s regen and EquipmentEffectEngine wires ChannelStability")
     void baseManaAndEngineHooks() throws IOException {
         String state = Files.readString(Path.of("src/main/java/com/ember/duality/element/skill/controller/PlayerSkillState.java"), StandardCharsets.UTF_8);
-        assertTrue(state.contains("BASE_MAX_MANA = 100.0"));
-        assertTrue(state.contains("BASE_MANA_REGEN_PER_TICK = 0.125"));
+        assertTrue(state.contains("BASE_MAX_MANA = 160.0"));
+        assertTrue(state.contains("BASE_MANA_REGEN_PER_TICK = 0.275"));
 
         String engine = Files.readString(Path.of("src/main/java/com/ember/duality/equipment/EquipmentEffectEngine.java"), StandardCharsets.UTF_8);
         assertTrue(engine.contains("FlatMaxManaBonusEffectType.ID"));
