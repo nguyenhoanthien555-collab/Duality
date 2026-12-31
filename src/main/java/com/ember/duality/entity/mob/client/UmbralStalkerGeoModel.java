@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class UmbralStalkerGeoModel extends GeoModel<UmbralStalkerEntity> {
 
     private static final ResourceLocation MODEL =
-            new ResourceLocation(Duality.MOD_ID, "geo/entity/umbral_stalker.geo.json");
+            new ResourceLocation("duality_v4", "geo/entity/umbral_stalker.geo.json");
     private static final ResourceLocation TEXTURE =
             new ResourceLocation(Duality.MOD_ID, "textures/entity/umbral_stalker.png");
     private static final ResourceLocation ANIM =

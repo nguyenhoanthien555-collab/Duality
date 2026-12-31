@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class ElementalWispGeoModel extends GeoModel<ElementalWispEntity> {
 
     private static final ResourceLocation MODEL =
-            new ResourceLocation(Duality.MOD_ID, "geo/entity/elemental_wisp.geo.json");
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp.geo.json");
     private static final ResourceLocation ANIM =
             new ResourceLocation(Duality.MOD_ID, "animations/entity/elemental_wisp.animation.json");
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[]{

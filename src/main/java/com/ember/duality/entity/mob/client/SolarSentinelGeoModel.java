@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class SolarSentinelGeoModel extends GeoModel<SolarSentinelEntity> {
 
     private static final ResourceLocation MODEL =
-            new ResourceLocation(Duality.MOD_ID, "geo/entity/solar_sentinel.geo.json");
+            new ResourceLocation("duality_v4", "geo/entity/solar_sentinel.geo.json");
     private static final ResourceLocation TEXTURE =
             new ResourceLocation(Duality.MOD_ID, "textures/entity/solar_sentinel.png");
     private static final ResourceLocation ANIM =

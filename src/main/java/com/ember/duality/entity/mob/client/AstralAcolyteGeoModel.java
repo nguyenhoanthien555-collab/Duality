@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class AstralAcolyteGeoModel extends GeoModel<AstralAcolyteEntity> {
 
     private static final ResourceLocation MODEL =
-            new ResourceLocation(Duality.MOD_ID, "geo/entity/astral_acolyte.geo.json");
+            new ResourceLocation("duality_v4", "geo/entity/astral_acolyte.geo.json");
     private static final ResourceLocation TEXTURE =
             new ResourceLocation(Duality.MOD_ID, "textures/entity/astral_acolyte.png");
     private static final ResourceLocation ANIM =

@@ -1,5 +1,21 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 03:13 +07:00
+## Last Updated: 2026-12-31 10:01 +07:00
+
+---
+
+## DUALITY v4.0.1 — AAA SCULPTED `poly_mesh` REWORK OF ALL 8 v4.0.0 MODELS (2026-12-31 10:01 +07:00)
+
+- [x] **Dedicated `duality_v4` Sculpted `poly_mesh` Pipeline:** Added `V4MeshQuads.java` & `V4PolyMeshGeoModelFactory.java` (registered in `ModClientEvents`), enforcing strict sculpted `poly_mesh` geometry (zero Bedrock cubes, zero bone rest rotations, X-mirror outward winding) and deleted all 7 old cube `.geo.json` files from `assets/duality/geo/`.
+- [x] **All 7 Sculpted GeckoLib 4 `poly_mesh` Rigs + `512×512` Painterly Atlases (`tools/v4/generate_v4_models_and_textures.py`):**
+  - `dawn_seraph` (**`5,460` tris**, `glow_px=6.3%`): 6 lush overlapping curved golden-ivory feathered wings, 3 smooth 24-segment beveled golden armillary halos, sunburst diadem helm, pleated crimson-white floating vestments, Solaris Greatspear + Astrolabe Buckler.
+  - `solar_pylon` (**`976` tris**, `glow_px=2.2%`): split hexagonal alabaster obelisk + double-ended octagonal sun crystal + dual golden gyroscopes.
+  - `elemental_wisp` (**`940` tris**, `glow_px=3.0%`, 7 biome atlases): faceted teardrop crystal heart, bold filigree ribs, 4 sculpted crystal moth wings, tilted halo w/ floating motes.
+  - `umbral_stalker` (**`1,050` tris**, `glow_px=4.4%`): hunched ribbed violet-obsidian assassin, twin curved horns, glowing eyes/heart, tattered cloak tendrils, curved diamond-beveled Void Mantis scythe-blades.
+  - `solar_sentinel` (**`1,352` tris**, `glow_px=4.4%`): winged cathedral templar knight, plumed Gothic barbute, arched convex kite greatshield, fluted sun-lance w/ properly seated vamplate guard.
+  - `astral_acolyte` (**`1,724` tris**, `glow_px=3.8%`): flared pleated ivory bell-robe, starry-indigo cloak & front stole, golden waist sash & arched mantle, glowing twin star-gem eyes, astrolabe scepter & halo.
+  - `equinox_staff_scythe` (**`1,438` tris**, `glow_px=2.8%`): fluted octagonal polearm, twin-wing guard, dual intersecting astrolabe sun-orb, **1 continuous 14-station Bezier crescent scythe blade** w/ gold dorsal spine (zero detached segments!).
+- [x] **Sculpted `Equinox Forge` Altar + Rotating Celestial Rings:** Upgraded `models/block/equinox_forge.json` + painterly `64×64` textures (stepped plinth, recessed glowing core, corner buttresses, inlaid Solar-Lunar compass plate, 4 angled gilded cradle prongs) + dual counter-rotating Solar gold & tilted Lunar violet astrolabe halo rings in `EquinoxForgeBlockEntityRenderer.java`.
+- [x] **Contract Test, Build & Live 360° Verification (`v41_01..08`):** Added `V4PolyMeshContractTest.java`, updated `ModelResourcePipelineTest.java` (`duality_v4` allowlist), upgraded headless software renderer `tools/v4/render_v4_3d_audit.py` (`v41_models_polymesh_audit.png`). `gradle.bat jar test --no-daemon` → **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; `build/libs/duality-4.0.0.jar` (**`21,503,711` bytes**). Live `runClientSolo` (`1920×1009`) confirmed all 7 `[DualityV4] baked sculpted poly_mesh` lines, solid 360° Front & Back silhouettes (`v41_01..08`), **`20.000 TPS` (`3.005 ms` Overworld / `3.191 ms` overall)**, **`0` `ERROR`/`FATAL`/`Exception`/`Missing texture`**.
 
 ---
 

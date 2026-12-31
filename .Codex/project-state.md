@@ -1,10 +1,15 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 03:13 +07:00
+**Last Updated:** 2026-12-31 10:01 +07:00
 **Version:** **`4.0.0`** (`mod_version=4.0.0`, network protocol **`20`** / `35` packets)
 **Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-4.0.0.jar` (**20,736,826 bytes**, rebuilt 2026-12-31 03:10 +07:00)
-**Tests:** JUnit **`282` suites / `2,079` tests (`2,060` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v40_live_*`) **PASS** (`20.000 TPS`, `0` mod errors).
+**Build:** `build/libs/duality-4.0.0.jar` (**21,503,711 bytes**, rebuilt 2026-12-31 09:55 +07:00)
+**Tests:** JUnit **`283` suites / `2,080` tests (`2,061` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v41_01..08`) **PASS** (`20.000 TPS`, `0` mod errors).
+
+## Active Systems (v4.0.1 Sculpted `duality_v4` `poly_mesh` Overhaul)
+- **`V4PolyMeshGeoModelFactory` / `V4MeshQuads`:** Dedicated `duality_v4` namespace enforcing zero cubes, zero bone rest rotations, X-mirror outward winding; 7 stale cube `.geo.json` files removed.
+- **Sculpted Models:** `dawn_seraph` (`5,460t`), `solar_pylon` (`976t`), `elemental_wisp` (`940t`, 7 biome atlases), `umbral_stalker` (`1,050t`), `solar_sentinel` (`1,352t`), `astral_acolyte` (`1,724t`), `equinox_staff_scythe` (`1,438t`, continuous 14-station Bezier crescent blade), plus stepped sculpted `equinox_forge` altar w/ dual rotating Solar/Lunar astrolabe halo rings (`EquinoxForgeBlockEntityRenderer`).
+- **Tests:** `V4PolyMeshContractTest` + `ModelResourcePipelineTest` (`duality_v4` allowlist).
 
 ## Active Systems (v4.0.0 Dawn & Equinox Expansion)
 - **Celestial Spire & Dawn Seraph (Solariel):** `duality:celestial_spire` (`Y=166..208`, open ascent shafts, south sky-pad, dual updrafts, `3×3 GOLD_BLOCK` beacon rematch altar), `DawnSeraphEntity` (6-wing GeckoLib 3D boss, persisted `StaggerTicks`/`PylonCooldown`/`SanctumKey`, telegraphed attacks, Aegis shatter cancel), `SolarPylonEntity`, `DawnSeraphBossHandler`, `SolarielVfxPacket`, `Equinox Compass` Shift+RMB Spire locator, `equinox_heart` & boss drops, 3 advancements.

@@ -71,6 +71,9 @@ public final class ModClientEvents {
         // Zero Sabers (Z / ZX): sculpted poly_mesh in isolated duality_saber namespace.
         BakedModelFactory.register(com.ember.duality.saber.client.SaberGeoModelFactory.NAMESPACE,
                 new com.ember.duality.saber.client.SaberGeoModelFactory());
+        // v4.0.0 sculpted poly_mesh models in isolated duality_v4 namespace.
+        BakedModelFactory.register(com.ember.duality.client.v4.V4PolyMeshGeoModelFactory.NAMESPACE,
+                new com.ember.duality.client.v4.V4PolyMeshGeoModelFactory());
         // The Arbiter's B2 proxy: no body to draw — name tag plus the handler's Light/Dark particle
         // column are its presence until the GeckoLib form exists (D3). Registered before the mod's
         // own log line below so renderer registration stays one block.

@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public class EquinoxStaffScytheGeoModel extends GeoModel<EquinoxStaffScytheItem> {
 
     private static final ResourceLocation MODEL =
-            new ResourceLocation(Duality.MOD_ID, "geo/item/equinox_staff_scythe.geo.json");
+            new ResourceLocation("duality_v4", "geo/item/equinox_staff_scythe.geo.json");
     private static final ResourceLocation TEXTURE =
             new ResourceLocation(Duality.MOD_ID, "textures/entity/equinox_staff_scythe.png");
     private static final ResourceLocation ANIM =
