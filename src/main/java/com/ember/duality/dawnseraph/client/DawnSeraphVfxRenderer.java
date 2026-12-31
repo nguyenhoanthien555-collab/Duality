@@ -44,6 +44,8 @@ public final class DawnSeraphVfxRenderer {
     private static final float AMETHYST_R = 0.72f, AMETHYST_G = 0.46f, AMETHYST_B = 1.00f;
 
     private static final List<Fx> ACTIVE = new CopyOnWriteArrayList<>();
+    private static final List<Fx> VISIBLE_SCRATCH = new ArrayList<>(MAX_ACTIVE);
+    private static final List<Fx> EXPIRED_SCRATCH = new ArrayList<>(16);
 
     private record Fx(byte kind, double x, double y, double z, double tx, double ty, double tz,
                       float param, long startTick, int lifeTicks) {}
@@ -97,20 +99,21 @@ public final class DawnSeraphVfxRenderer {
         Vec3 cam = camera.getPosition();
         Matrix4f mat = event.getPoseStack().last().pose();
 
-        List<Fx> visible = new ArrayList<>(ACTIVE.size());
-        List<Fx> expired = new ArrayList<>();
+        VISIBLE_SCRATCH.clear();
+        EXPIRED_SCRATCH.clear();
         for (Fx fx : ACTIVE) {
             float age = (now - fx.startTick) + partial;
             if (age < 0.0F || age >= fx.lifeTicks) {
-                expired.add(fx);
+                EXPIRED_SCRATCH.add(fx);
                 continue;
             }
             double dx = fx.x - cam.x, dy = fx.y - cam.y, dz = fx.z - cam.z;
             if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQ) continue;
-            visible.add(fx);
+            VISIBLE_SCRATCH.add(fx);
         }
-        if (!expired.isEmpty()) ACTIVE.removeAll(expired);
-        if (visible.isEmpty()) return;
+        if (!EXPIRED_SCRATCH.isEmpty()) ACTIVE.removeAll(EXPIRED_SCRATCH);
+        if (VISIBLE_SCRATCH.isEmpty()) return;
+        List<Fx> visible = VISIBLE_SCRATCH;
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 

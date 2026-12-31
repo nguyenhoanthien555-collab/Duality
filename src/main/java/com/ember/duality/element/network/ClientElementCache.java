@@ -57,6 +57,10 @@ public final class ClientElementCache {
 
     private ClientElementCache() {}
 
+    public static boolean hasAnyAfflictions() {
+        return !STATE_BY_UUID.isEmpty() || !LEGACY_ELEMENT_CACHE.isEmpty();
+    }
+
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         clearAll();

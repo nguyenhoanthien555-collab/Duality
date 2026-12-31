@@ -114,6 +114,14 @@ public final class PrimordialTridentItemRenderer extends GeoItemRenderer<Primord
                 animatable.getAspect(), gr, gg, gb, Mth.clamp(pulse, 0.0F, 0.42F));
     }
 
+    @Override
+    public void renderCube(PoseStack poseStack, software.bernie.geckolib.cache.object.GeoCube cube,
+                           VertexConsumer buffer, int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        com.ember.duality.client.v4.V4FastCubeRenderer.renderCube(
+                poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
     private static void applyFirstPersonMotion(PoseStack poseStack, float b, float handSign,
                                                boolean awakened, boolean fullyCharged, long nowNanos) {
         if (b > 0.005F) {

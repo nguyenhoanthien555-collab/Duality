@@ -168,4 +168,12 @@ public class EquinoxForgeBlockEntityRenderer extends GeoBlockRenderer<EquinoxFor
             RenderSystem.disableBlend();
         }
     }
+
+    @Override
+    public void renderCube(PoseStack poseStack, software.bernie.geckolib.cache.object.GeoCube cube,
+                           VertexConsumer buffer, int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        com.ember.duality.client.v4.V4FastCubeRenderer.renderCube(
+                poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
 }

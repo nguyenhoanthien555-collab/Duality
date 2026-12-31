@@ -85,7 +85,7 @@ final class TridentMeshQuads {
         float textureHeight = (float) props.textureHeight();
         int vertexCount = positions.length / 3;
 
-        List<GeoCube> cubes = new ArrayList<>(polys.length);
+        GeoQuad[] quads = new GeoQuad[polys.length];
         for (int t = 0; t < polys.length; t++) {
             double[][] triangle = polys[t];
             if (triangle.length != 3) {
@@ -142,13 +142,10 @@ final class TridentMeshQuads {
             // Direction is unused at emission (no culling) but must not be null; pick the closest
             // axis for honesty.
             Direction direction = Direction.getNearest(normal.x, normal.y, normal.z);
-            GeoQuad quad = new GeoQuad(vertices, normal, direction);
-            // size (1,1,1) keeps RenderUtils.fixInvertedFlatCube - which flips normals when a size
-            // component is zero - out of the way; size is never consulted for emission.
-            cubes.add(new GeoCube(new GeoQuad[] {quad}, Vec3.ZERO, Vec3.ZERO,
-                    new Vec3(1.0, 1.0, 1.0), 0.0, false));
+            quads[t] = new GeoQuad(vertices, normal, direction);
         }
-        return cubes;
+        return List.of(new GeoCube(quads, Vec3.ZERO, Vec3.ZERO,
+                new Vec3(1.0, 1.0, 1.0), 0.0, false));
     }
 
     private static int length(double[] array) {

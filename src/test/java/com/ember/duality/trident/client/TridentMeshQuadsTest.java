@@ -185,7 +185,7 @@ class TridentMeshQuadsTest {
         }
         List<GeoCube> cubes = TridentMeshQuads.toDegenerateCubes(
                 mesh(POSITIONS, UVS, polys), props());
-        assertEquals(64, cubes.size());
-        assertTrue(cubes.stream().allMatch(c -> c.quads().length == 1));
+        assertEquals(1, cubes.size());
+        assertEquals(64, cubes.get(0).quads().length);
     }
 }

@@ -99,6 +99,9 @@ public final class V4MobVfxRenderer {
         };
     }
 
+    private static final List<Fx> VISIBLE_SCRATCH = new ArrayList<>(32);
+    private static final List<Fx> EXPIRED_SCRATCH = new ArrayList<>(16);
+
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ACTIVE.isEmpty()) return;
@@ -116,18 +119,21 @@ public final class V4MobVfxRenderer {
         Vector3f camRight = new Vector3f(1, 0, 0).rotate(camera.rotation());
         Vector3f camUp = new Vector3f(0, 1, 0).rotate(camera.rotation());
 
-        List<Fx> visible = new ArrayList<>(ACTIVE.size());
+        VISIBLE_SCRATCH.clear();
+        EXPIRED_SCRATCH.clear();
         for (Fx fx : ACTIVE) {
             float age = (now - fx.startTick) + partial;
             if (age < 0.0F || age >= fx.lifeTicks) {
-                ACTIVE.remove(fx);
+                EXPIRED_SCRATCH.add(fx);
                 continue;
             }
             double dx = fx.x - cam.x, dy = fx.y - cam.y, dz = fx.z - cam.z;
             if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQR) continue;
-            visible.add(fx);
+            VISIBLE_SCRATCH.add(fx);
         }
-        if (visible.isEmpty()) return;
+        if (!EXPIRED_SCRATCH.isEmpty()) ACTIVE.removeAll(EXPIRED_SCRATCH);
+        if (VISIBLE_SCRATCH.isEmpty()) return;
+        List<Fx> visible = VISIBLE_SCRATCH;
 
         pose.pushPose();
         Tesselator tess = Tesselator.getInstance();

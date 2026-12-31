@@ -41,6 +41,8 @@ public final class StaffScytheVfxRenderer {
     private static final int MAX_ACTIVE = 128;
     private static final double CULL_DIST_SQ = 60.0 * 60.0;
     private static final List<Vfx> ACTIVE = new CopyOnWriteArrayList<>();
+    private static final List<Vfx> VISIBLE_SCRATCH = new ArrayList<>(MAX_ACTIVE);
+    private static final List<Vfx> EXPIRED_SCRATCH = new ArrayList<>(32);
     private static final Map<Integer, ClientRing> RINGS = new ConcurrentHashMap<>();
 
     // High-contrast ink + refined Xianxia light palette
@@ -123,21 +125,22 @@ public final class StaffScytheVfxRenderer {
         Vec3 cam = camera.getPosition();
         PoseStack pose = event.getPoseStack();
 
-        List<Vfx> visible = new ArrayList<>(ACTIVE.size());
-        List<Vfx> expired = new ArrayList<>();
+        VISIBLE_SCRATCH.clear();
+        EXPIRED_SCRATCH.clear();
         for (Vfx v : ACTIVE) {
             float age = (now - v.startTick) + partial;
             if (age < 0.0F || age >= v.lifeTicks) {
-                expired.add(v);
+                EXPIRED_SCRATCH.add(v);
                 continue;
             }
             double dx = v.x - cam.x, dy = v.y - cam.y, dz = v.z - cam.z;
             if (dx * dx + dy * dy + dz * dz > CULL_DIST_SQ) continue;
-            visible.add(v);
+            VISIBLE_SCRATCH.add(v);
         }
-        if (!expired.isEmpty()) ACTIVE.removeAll(expired);
+        if (!EXPIRED_SCRATCH.isEmpty()) ACTIVE.removeAll(EXPIRED_SCRATCH);
         RINGS.entrySet().removeIf(e -> now > e.getValue().expireTick());
-        if (visible.isEmpty() && RINGS.isEmpty()) return;
+        if (VISIBLE_SCRATCH.isEmpty() && RINGS.isEmpty()) return;
+        List<Vfx> visible = VISIBLE_SCRATCH;
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Matrix4f mat = pose.last().pose();

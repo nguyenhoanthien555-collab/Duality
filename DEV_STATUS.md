@@ -1,5 +1,15 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 16:04 +07:00
+## Last Updated: 2026-12-31 16:14 +07:00
+
+---
+
+## DUALITY v4.6.3 — FULL PERFORMANCE AUDIT & HOT-PATH OPTIMIZATION (2026-12-31 16:14 +07:00)
+
+- [x] **1-`GeoCube`-Per-Bone Packing for Sabers & Tridents:** `SaberMeshQuads` & `TridentMeshQuads` now pack all bone triangles into **1 `GeoCube`** (`GeoQuad[] quads`) instead of 1 `GeoCube` per triangle (cutting thousands of `PoseStack.push/pop` calls per frame for Z Saber, ZX Saber, and all 9 Primordial Tridents); updated `SaberGeoModelFactory.countCubes()` & `TridentGeoModelFactory.countCubes()` to sum `cube.quads().length`, and updated `TridentMeshQuadsTest`.
+- [x] **Zero-Allocation Fast Triangle Rendering Everywhere:** Wired `V4FastCubeRenderer.renderCube(...)` into `SecretSaberItemRenderer` (+ zero-alloc `emitBoneRaw` reusing degenerate `v3 == v0`), `PrimordialTridentItemRenderer`, and `EquinoxForgeBlockEntityRenderer`.
+- [x] **O(1) Idle Skip on `ElementAuraRenderer`:** Added `ClientElementCache.hasAnyAfflictions()` early-return so `ElementAuraRenderer.onRenderLevelStage` stops scanning `mc.level.entitiesForRendering()` every frame when no entity has active elemental afflictions.
+- [x] **Zero Per-Frame List Churn & Batched `CopyOnWriteArrayList` Removal:** Replaced per-frame `new ArrayList<>()` scratch allocations in `DawnSeraphVfxRenderer`, `StaffScytheVfxRenderer`, and `V4MobVfxRenderer` with reusable static scratch lists; fixed `V4MobVfxRenderer` calling `ACTIVE.remove(fx)` inside the loop (now batched into a single `ACTIVE.removeAll(EXPIRED_SCRATCH)`).
+- [x] **Build & Targeted Tests:** `duality-4.0.0.jar` rebuilt cleanly; **`450/450`** targeted tests pass (`*Saber*`, `*Trident*`, `*EclipseBlade*`, `*V4*`, `*Element*`, `19` skipped, `0` fail, `0` err) after updating `TridentMeshQuadsTest`.
 
 ---
 
