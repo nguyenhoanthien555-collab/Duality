@@ -28,6 +28,9 @@ public final class CelestialSpireLayout {
     public static final int TRANSEPT_Z_MIN = 2, TRANSEPT_Z_MAX = 22, TRANSEPT_H = 18;
     public static final int CHOIR_Z_MIN = -30, CHOIR_Z_MAX = -2, CHOIR_HALF_W = 17, CHOIR_H = 20;
     public static final int SANCTUM_Z_MIN = -88, SANCTUM_Z_MAX = -30, SANCTUM_HALF_W = 28, SANCTUM_H = 26;
+    public static final int VAULT_Z_MIN = -100, VAULT_Z_MAX = -87, VAULT_HALF_W = 10, VAULT_H = 12;
+    public static final int VAULT_GATE_Z = -87;
+    public static final int VAULT_CENTER_Z = -94;
 
     public static final int SANCTUM_CENTER_Z = -59;
     public static final int MIN_PROTECTION_Y = BASE_ISLAND_Y - 4;
@@ -60,6 +63,7 @@ public final class CelestialSpireLayout {
         if (inHall(dx, dz, y, CLOISTER_HALF_W + 2, CLOISTER_Z_MIN, CLOISTER_Z_MAX, 56, pad)) return true;
         if (inHall(dx, dz, y, TRANSEPT_HALF_W, TRANSEPT_Z_MIN, TRANSEPT_Z_MAX, TRANSEPT_H + 10, pad)) return true;
         if (inHall(dx, dz, y, CHOIR_HALF_W + 4, CHOIR_Z_MIN, CHOIR_Z_MAX, CHOIR_H + 10, pad)) return true;
+        if (inHall(dx, dz, y, VAULT_HALF_W + 2, VAULT_Z_MIN, VAULT_Z_MAX, VAULT_H + 6, pad)) return true;
         return inHall(dx, dz, y, SANCTUM_HALF_W + 4, SANCTUM_Z_MIN - 2, SANCTUM_Z_MAX, SANCTUM_H + 18, pad);
     }
 

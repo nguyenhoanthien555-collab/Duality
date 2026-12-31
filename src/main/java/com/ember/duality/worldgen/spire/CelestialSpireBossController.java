@@ -122,36 +122,48 @@ public final class CelestialSpireBossController {
                 // Never auto-unlock chambers or spawn/despawn Solariel in Peaceful difficulty
                 if (level.getDifficulty() == Difficulty.PEACEFUL) return;
 
-                // Chamber 1: Nave of Radiance -> opens Gate 1 & reveals reward chest
+                // Chamber 1: Nave of Radiance -> opens Gate 1 & reveals 2 Chapel reward chests
                 if (!data.isRoomCleared(key, ROOM_NAVE)
                         && inBox(pos, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
                         && chamberChunksTicking(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), NAVE_HALF_W, NAVE_Z_MIN, NAVE_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_NAVE);
-                    spawnRewardChest(level, c.getX() + NAVE_HALF_W - 2, FLOOR_Y + 1, c.getZ() + 40,
+                    spawnRewardChest(level, c.getX() - 12, FLOOR_Y + 1, c.getZ() + 40,
+                            net.minecraft.core.Direction.EAST, CHEST_COMMON, c.getX(), c.getZ());
+                    spawnRewardChest(level, c.getX() + 12, FLOOR_Y + 1, c.getZ() + 40,
                             net.minecraft.core.Direction.WEST, CHEST_COMMON, c.getX(), c.getZ());
                     openGate(level, c.getX(), c.getZ() + GATE1_Z, 4, 8, player, "Nave of Radiance cleared — Gate I unsealed!");
                 }
-                // Chamber 2: Astral Cloister + West/East Transepts (requires Nave cleared) -> opens Gate 2 & reveals rare chests
+                // Chamber 2: Astral Cloister + West Library + East Sky Garden -> opens Gate 2 & reveals 4 wing chests
                 if (data.isRoomCleared(key, ROOM_NAVE)
                         && !data.isRoomCleared(key, ROOM_CLOISTER)
                         && inBox(pos, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
                         && chamberChunksTicking(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), TRANSEPT_HALF_W, CLOISTER_Z_MIN, CLOISTER_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_CLOISTER);
-                    spawnRewardChest(level, c.getX() - TRANSEPT_HALF_W + 4, FLOOR_Y + 1, c.getZ() + 12,
+                    // West Wing: Sanctuary Library (2 Rare chests)
+                    spawnRewardChest(level, c.getX() - 31, FLOOR_Y + 1, c.getZ() + 8,
                             net.minecraft.core.Direction.EAST, CHEST_RARE, c.getX(), c.getZ());
-                    spawnRewardChest(level, c.getX() + TRANSEPT_HALF_W - 4, FLOOR_Y + 1, c.getZ() + 12,
+                    spawnRewardChest(level, c.getX() - 31, FLOOR_Y + 1, c.getZ() + 16,
+                            net.minecraft.core.Direction.EAST, CHEST_RARE, c.getX(), c.getZ());
+                    // East Wing: Hanging Sky Garden (2 Rare chests — NO Equinox Forge here; unlocked in Vault post-boss!)
+                    spawnRewardChest(level, c.getX() + 31, FLOOR_Y + 1, c.getZ() + 8,
+                            net.minecraft.core.Direction.WEST, CHEST_RARE, c.getX(), c.getZ());
+                    spawnRewardChest(level, c.getX() + 31, FLOOR_Y + 1, c.getZ() + 16,
                             net.minecraft.core.Direction.WEST, CHEST_RARE, c.getX(), c.getZ());
                     openGate(level, c.getX(), c.getZ() + GATE2_Z, 4, 8, player, "Astral Cloister cleared — Gate II unsealed!");
                 }
-                // Chamber 3: Choir of Dawn (requires Cloister cleared) -> opens Grand Sanctum Gate 3
+                // Chamber 3: Choir of Dawn (requires Cloister cleared) -> opens Grand Sanctum Gate 3 & reveals 2 Choir chests
                 if (data.isRoomCleared(key, ROOM_CLOISTER)
                         && !data.isRoomCleared(key, ROOM_CHOIR)
                         && inBox(pos, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX)
                         && chamberChunksTicking(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX)
                         && countGuards(level, c.getX(), c.getZ(), CHOIR_HALF_W, CHOIR_Z_MIN, CHOIR_Z_MAX) == 0) {
                     data.markRoomCleared(key, ROOM_CHOIR);
+                    spawnRewardChest(level, c.getX() - 12, FLOOR_Y + 1, c.getZ() - 16,
+                            net.minecraft.core.Direction.EAST, CHEST_RARE, c.getX(), c.getZ());
+                    spawnRewardChest(level, c.getX() + 12, FLOOR_Y + 1, c.getZ() - 16,
+                            net.minecraft.core.Direction.WEST, CHEST_RARE, c.getX(), c.getZ());
                     openGate(level, c.getX(), c.getZ() + GATE3_Z, 5, 9, player, "Choir of Dawn cleared — Grand Sanctuary unsealed!");
                 }
 
@@ -287,6 +299,48 @@ public final class CelestialSpireBossController {
                         || e instanceof ElementalWispEntity
                         || e instanceof UmbralStalkerEntity
                         || e instanceof SolarPylonEntity)).size();
+    }
+
+    /**
+     * Unseals the hidden <b>Apse Reliquary Vault</b> behind Solariel's Throne Dais upon first defeat:
+     * removes the golden-glass barrier, reveals the <b>Equinox Forge</b> pedestal centerpiece,
+     * and spawns 1 Boss Chest + 2 Rare Vault Chests with celebratory sparks &amp; chimes.
+     */
+    public static void unlockApseVault(ServerLevel level, BlockPos catCenter) {
+        int cx = catCenter.getX();
+        int cz = catCenter.getZ();
+        int y0 = FLOOR_Y + 2;
+        int doorZ = cz + VAULT_GATE_Z;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int y = y0 + 1; y <= y0 + 6; y++) {
+                BlockPos gp = new BlockPos(cx + dx, y, doorZ);
+                if (level.isLoaded(gp) && level.getBlockState(gp).is(Blocks.YELLOW_STAINED_GLASS)) {
+                    level.setBlock(gp, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+        // Reveal the Equinox Forge inside the Vault ONLY after Solariel is defeated!
+        BlockPos forgePos = new BlockPos(cx, y0 + 1, cz + VAULT_CENTER_Z);
+        if (level.isLoaded(forgePos)) {
+            level.setBlock(forgePos, com.ember.duality.registry.ModBlocks.EQUINOX_FORGE.get().defaultBlockState(), 3);
+        }
+        spawnRewardChest(level, cx, y0 + 1, cz + VAULT_CENTER_Z - 3,
+                net.minecraft.core.Direction.SOUTH, CHEST_BOSS, cx, cz);
+        spawnRewardChest(level, cx - 5, y0 + 1, cz + VAULT_CENTER_Z,
+                net.minecraft.core.Direction.EAST, CHEST_RARE, cx, cz);
+        spawnRewardChest(level, cx + 5, y0 + 1, cz + VAULT_CENTER_Z,
+                net.minecraft.core.Direction.WEST, CHEST_RARE, cx, cz);
+
+        level.sendParticles(ParticleTypes.END_ROD, cx + 0.5, y0 + 3.0, doorZ + 0.5, 42, 2.5, 2.0, 0.8, 0.1);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, forgePos.getX() + 0.5, forgePos.getY() + 1.2,
+                forgePos.getZ() + 0.5, 36, 0.8, 0.8, 0.8, 0.25);
+        level.playSound(null, forgePos, ModSounds.SOLARIEL_PHASE.get(), SoundSource.BLOCKS, 0.9F, 1.25F);
+        Component msg = Component.literal("✦ The Apse Reliquary Vault unseals — the Equinox Forge awaits!")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class,
+                new AABB(new BlockPos(cx, FLOOR_Y, cz + SANCTUM_CENTER_Z)).inflate(64.0))) {
+            sp.displayClientMessage(msg, false);
+        }
     }
 
     /** Spawns a loot-table reward chest with subtle chime &amp; golden sparks once a chamber or boss is cleared. */

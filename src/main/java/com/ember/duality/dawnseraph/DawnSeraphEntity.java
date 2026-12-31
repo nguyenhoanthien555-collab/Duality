@@ -99,8 +99,16 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             BossEvent.BossBarColor.YELLOW,
             BossEvent.BossBarOverlay.NOTCHED_12);
 
+    private static final int MAX_PYLON_WAVES = 3;
+    private static final int HEAL_FLOAT_DURATION_TICKS = 80;
+    private static final double HEAL_FLOAT_HEIGHT = 4.5;
+
     private int attackCooldown = 36;
-    private int pylonCooldown = 340;
+    private int pylonCooldown = 900;
+    private int pylonWavesUsed = 0;
+    private int pylonWaveAgeTicks = 0;
+    private int healFloatTicks = 0;
+    private double healFloatTargetY = 0.0;
     private int staggerTicks = 0;
 
     // Phase 1 telegraphs
@@ -297,22 +305,44 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_DOME,
                     getX(), getY() + 1.8, getZ(), getX(), getY() + 1.8, getZ(), 3.6F);
             pushBackPlayers(sl, 9.0, 1.25);
-            if (prevPhase == 1 && expectedPhase >= 2) {
-                spawnSolarPylons(sl);
+            if (prevPhase == 1 && expectedPhase == 2 && pylonWavesUsed < 1) {
+                startHealingAscent(sl, 2);
+            } else if (expectedPhase >= 3 && pylonWavesUsed < 2) {
+                startHealingAscent(sl, 3);
             }
         }
 
-        // Solar Pylon tether regen, Resistance buff & shield restore
+        // Solar Pylon tether regen (capped 0.75 HP/s per pylon, softens after 20s, NO double Resistance!)
         if (this.tickCount % 20 == 0) {
             List<SolarPylonEntity> pylons = activePylons(sl);
             if (!pylons.isEmpty()) {
-                this.heal(2.0F * pylons.size());
-                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 30, 0, true, false));
+                pylonWaveAgeTicks += 20;
+                float healPerPylon = pylonWaveAgeTicks > 400 ? 0.50F : 0.75F;
+                float healAmt = Math.min(2.25F, healPerPylon * pylons.size());
+                this.heal(healAmt);
                 if (!isAegisShattered()) {
-                    this.entityData.set(POISE, Math.min(MAX_RADIANT_POISE, getPoise() + 3.5F * pylons.size()));
+                    this.entityData.set(POISE, Math.min(MAX_RADIANT_POISE, getPoise() + 1.2F * pylons.size()));
                 }
+            } else {
+                pylonWaveAgeTicks = 0;
             }
+        }
+
+        // Graceful 4-5 block upward ascent during healing wave invocation
+        if (healFloatTicks > 0) {
+            healFloatTicks--;
+            double dy = healFloatTargetY - this.getY();
+            double vy = Math.max(-0.18, Math.min(0.24, dy * 0.12));
+            this.setDeltaMovement(this.getDeltaMovement().x * 0.65, vy, this.getDeltaMovement().z * 0.65);
+            this.getLookControl().setLookAt(getX(), getY() - 2.0, getZ() + 2.0, 12.0F, 12.0F);
+            if (this.tickCount % 10 == 0) {
+                SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_DOME,
+                        getX(), getY() + 1.8, getZ(), getX(), getY() + 1.8, getZ(), 3.2F);
+            }
+            if (healFloatTicks % 20 == 0 && activePylons(sl).isEmpty()) {
+                healFloatTicks = 0;
+            }
+            return;
         }
 
         // Shattered stagger window
@@ -350,13 +380,13 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.85, 0.85, 0.85));
         }
 
-        if (getPhase() >= 2 && !isBusy() && --pylonCooldown <= 0) {
-            pylonCooldown = 500;
+        // Final optional 3rd healing wave below 18% HP (strictly capped at MAX_PYLON_WAVES = 3 per fight!)
+        if (getPhase() >= 3 && pylonWavesUsed < MAX_PYLON_WAVES
+                && this.getHealth() / this.getMaxHealth() <= 0.18F
+                && !isBusy() && --pylonCooldown <= 0) {
+            pylonCooldown = 900;
             if (activePylons(sl).isEmpty()) {
-                triggerAnim("main", "pillar_cast");
-                SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_DOME,
-                        getX(), getY() + 1.8, getZ(), getX(), getY() + 1.8, getZ(), 3.2F);
-                spawnSolarPylons(sl);
+                startHealingAscent(sl, 2);
             }
         }
 
@@ -758,7 +788,22 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         }
     }
 
-    private void spawnSolarPylons(ServerLevel sl) {
+    private void startHealingAscent(ServerLevel sl, int pylonCount) {
+        pylonWavesUsed++;
+        pylonWaveAgeTicks = 0;
+        pylonCooldown = 900;
+        healFloatTicks = HEAL_FLOAT_DURATION_TICKS;
+        double capY = com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + 9.5;
+        healFloatTargetY = getSanctumKey() != 0L
+                ? Math.min(capY, Math.max(getY() + HEAL_FLOAT_HEIGHT, com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + HEAL_FLOAT_HEIGHT))
+                : getY() + HEAL_FLOAT_HEIGHT;
+        triggerAnim("main", "pillar_cast");
+        SolarielVfxPacket.send(sl, SolarielVfxPacket.KIND_AEGIS_DOME,
+                getX(), getY() + 1.8, getZ(), getX(), getY() + 1.8, getZ(), 3.8F);
+        spawnSolarPylons(sl, pylonCount);
+    }
+
+    private void spawnSolarPylons(ServerLevel sl, int count) {
         double anchorX = getX();
         double anchorZ = getZ();
         long key = getSanctumKey();
@@ -767,7 +812,6 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             double scx = catCenter.getX() + 0.5;
             double scz = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z + 0.5;
             double maxArenaR = com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_RADIUS - 5.5;
-            // Clamp anchor radially inside the circular Sanctuary (diagonal corners of a square poke outside!)
             double adx = anchorX - scx;
             double adz = anchorZ - scz;
             double adist = Math.hypot(adx, adz);
@@ -776,11 +820,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 anchorX = scx + adx * scale;
                 anchorZ = scz + adz * scale;
             }
-            for (int i = 0; i < 3; i++) {
-                double ang = i * Math.PI * 2.0 / 3.0;
+            for (int i = 0; i < count; i++) {
+                double ang = i * Math.PI * 2.0 / Math.max(1, count);
                 double px = anchorX + Math.cos(ang) * 10.0;
                 double pz = anchorZ + Math.sin(ang) * 10.0;
-                // Strictly enforce circular dome boundary so NO pylon ever spawns outside the stained-glass walls
                 double pdx = px - scx;
                 double pdz = pz - scz;
                 double pdist = Math.hypot(pdx, pdz);
@@ -797,20 +840,18 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
             return;
         }
-        // Fallback when summoned via /summon directly inside a Cathedral (sanctumKey == 0L):
-        // resolve nearest known Cathedral center so pylons still obey the circular Sanctuary wall!
         for (long kc : com.ember.duality.worldgen.spire.CelestialSpireData.get(sl).getKnownCenters()) {
             net.minecraft.core.BlockPos catCenter = net.minecraft.core.BlockPos.of(kc);
             double scx = catCenter.getX() + 0.5;
             double scz = catCenter.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z + 0.5;
             if (Math.hypot(anchorX - scx, anchorZ - scz) <= com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_RADIUS + 4.0) {
                 setSanctumKey(kc);
-                spawnSolarPylons(sl);
+                spawnSolarPylons(sl, count);
                 return;
             }
         }
-        for (int i = 0; i < 3; i++) {
-            double ang = i * Math.PI * 2.0 / 3.0;
+        for (int i = 0; i < count; i++) {
+            double ang = i * Math.PI * 2.0 / Math.max(1, count);
             SolarPylonEntity pylon = ModEntities.SOLAR_PYLON.get().create(sl);
             if (pylon == null) continue;
             pylon.moveTo(getX() + Math.cos(ang) * 9.0, getY() + 0.5, getZ() + Math.sin(ang) * 9.0, 0, 0);
@@ -893,6 +934,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         tag.putBoolean("Shattered", isAegisShattered());
         tag.putInt("StaggerTicks", staggerTicks);
         tag.putInt("PylonCooldown", pylonCooldown);
+        tag.putInt("PylonWavesUsed", pylonWavesUsed);
+        tag.putInt("PylonWaveAgeTicks", pylonWaveAgeTicks);
+        tag.putInt("HealFloatTicks", healFloatTicks);
+        tag.putDouble("HealFloatTargetY", healFloatTargetY);
         tag.putLong("SanctumKey", sanctumKey);
         tag.putBoolean("EncounterAnnounced", encounterAnnounced);
     }
@@ -904,6 +949,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (tag.contains("Poise")) this.entityData.set(POISE, Math.max(0.0F, Math.min(MAX_RADIANT_POISE, tag.getFloat("Poise"))));
         if (tag.contains("StaggerTicks")) staggerTicks = Math.max(0, tag.getInt("StaggerTicks"));
         if (tag.contains("PylonCooldown")) pylonCooldown = Math.max(0, tag.getInt("PylonCooldown"));
+        if (tag.contains("PylonWavesUsed")) pylonWavesUsed = Math.max(0, Math.min(MAX_PYLON_WAVES, tag.getInt("PylonWavesUsed")));
+        if (tag.contains("PylonWaveAgeTicks")) pylonWaveAgeTicks = Math.max(0, tag.getInt("PylonWaveAgeTicks"));
+        if (tag.contains("HealFloatTicks")) healFloatTicks = Math.max(0, tag.getInt("HealFloatTicks"));
+        if (tag.contains("HealFloatTargetY")) healFloatTargetY = tag.getDouble("HealFloatTargetY");
         if (tag.contains("SanctumKey")) sanctumKey = tag.getLong("SanctumKey");
         if (tag.contains("EncounterAnnounced")) encounterAnnounced = tag.getBoolean("EncounterAnnounced");
         if (tag.contains("Shattered")) {

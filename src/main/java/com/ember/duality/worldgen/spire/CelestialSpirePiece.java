@@ -85,7 +85,7 @@ public class CelestialSpirePiece extends StructurePiece {
                 new BoundingBox(
                         center.getX() - TRANSEPT_HALF_W - 6,
                         BASE_ISLAND_Y - 4,
-                        center.getZ() + SANCTUM_Z_MIN - 6,
+                        center.getZ() + VAULT_Z_MIN - 4,
                         center.getX() + TRANSEPT_HALF_W + 6,
                         MAX_PROTECTION_Y + 4,
                         center.getZ() + NARTHEX_Z_MAX + 12));
@@ -144,7 +144,9 @@ public class CelestialSpirePiece extends StructurePiece {
         buildSealedGate(level, box, cx, cz + GATE2_Z, 4, 8);
         buildSealedGate(level, box, cx, cz + GATE3_Z, 5, 9);
 
-        // 8. Treasure chests spawn dynamically only after each chamber (or Solariel) is cleared!
+        // 8. Rich handcrafted interior, themed wings, secret bell-tower caches & hidden Apse Reliquary Vault!
+        CelestialCathedralInterior.buildAll(level, box, cx, cz);
+        // (All combat-room chests & the Equinox Forge Vault unlock dynamically when each chamber/boss is cleared!)
 
         // 9. Guardians (spawn deterministically inside each chamber once the chunk owning their pos generates)
         spawnGuard(level, box, cx - 5, FLOOR_Y + 1, cz + 38, 0);
@@ -670,8 +672,8 @@ public class CelestialSpirePiece extends StructurePiece {
             set(level, box, cx + side, FLOOR_Y + 5, scz - 19, END_ROD);
         }
 
-        // Massive 15-block Apse Rose Window soaring behind Solariel!
-        buildRoseWindowZ(level, box, cx, FLOOR_Y + 14, scz - r, 7);
+        // Massive 15-block Apse Rose Window soaring above the sealed Apse Reliquary Vault arch!
+        buildRoseWindowZ(level, box, cx, FLOOR_Y + 16, scz - r, 7);
     }
 
     // ---- Shared Gothic Helpers ----

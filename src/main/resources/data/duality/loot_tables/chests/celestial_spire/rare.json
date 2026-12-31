@@ -65,6 +65,24 @@
         { "type": "minecraft:item", "name": "duality:eclipse_smithing_template", "weight": 25 },
         { "type": "minecraft:item", "name": "duality:gilded_zenith_signet", "weight": 20 }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.40 }],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": { "min": 25.0, "max": 30.0 },
+              "treasure": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -60,20 +60,25 @@ public final class DawnSeraphBossHandler {
         if (!(event.getEntity() instanceof DawnSeraphEntity boss)) return;
 
         long sanctumKey = boss.getSanctumKey();
-        if (sanctumKey != 0L) {
-            CelestialSpireData data = CelestialSpireData.get(sl);
-            if (!data.isDefeated(sanctumKey)) {
-                BlockPos c = BlockPos.of(sanctumKey);
-                com.ember.duality.worldgen.spire.CelestialSpireBossController.spawnRewardChest(
-                        sl,
-                        c.getX(),
-                        com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + 3,
-                        c.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_Z_MIN + 6,
-                        net.minecraft.core.Direction.SOUTH,
-                        com.ember.duality.worldgen.spire.CelestialSpireBossController.CHEST_BOSS,
-                        c.getX(), c.getZ());
+        CelestialSpireData spireData = CelestialSpireData.get(sl);
+        if (sanctumKey == 0L) {
+            for (long kc : spireData.getKnownCenters()) {
+                BlockPos c = BlockPos.of(kc);
+                double scx = c.getX() + 0.5;
+                double scz = c.getZ() + com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_CENTER_Z + 0.5;
+                if (Math.hypot(boss.getX() - scx, boss.getZ() - scz)
+                        <= com.ember.duality.worldgen.spire.CelestialSpireLayout.SANCTUM_RADIUS + 4.0) {
+                    sanctumKey = kc;
+                    break;
+                }
             }
-            data.markDefeated(sanctumKey);
+        }
+        if (sanctumKey != 0L) {
+            if (!spireData.isDefeated(sanctumKey)) {
+                com.ember.duality.worldgen.spire.CelestialSpireBossController.unlockApseVault(
+                        sl, BlockPos.of(sanctumKey));
+            }
+            spireData.markDefeated(sanctumKey);
         }
 
         // Repeatable crafting drops (solariel_feather, gilded_armillary_core, solar_essence)

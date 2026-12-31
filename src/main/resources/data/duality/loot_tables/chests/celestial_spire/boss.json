@@ -61,6 +61,23 @@
         { "type": "minecraft:item", "name": "duality:astral_prism", "weight": 35 },
         { "type": "minecraft:item", "name": "duality:arbiters_fragment", "weight": 30 }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": { "min": 30.0, "max": 30.0 },
+              "treasure": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }

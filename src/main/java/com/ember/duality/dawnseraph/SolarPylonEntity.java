@@ -50,7 +50,7 @@ public class SolarPylonEntity extends Mob implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 40.0)
+                .add(Attributes.MAX_HEALTH, 28.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.0);
     }
@@ -91,7 +91,7 @@ public class SolarPylonEntity extends Mob implements GeoEntity {
             }
         }
 
-        if (getOwnerUuid() != null && ++lifeTicks > 900) {
+        if (getOwnerUuid() != null && ++lifeTicks > 480) {
             this.discard();
         }
     }

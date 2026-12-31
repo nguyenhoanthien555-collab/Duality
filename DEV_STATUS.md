@@ -1,5 +1,28 @@
 # Duality Mod — Development Status
-## Last Updated: 2026-12-31 16:14 +07:00
+## Last Updated: 2026-12-31 16:33 +07:00
+
+---
+
+## DUALITY v4.7.0 — CELESTIAL CATHEDRAL GRAND OVERHAUL, POST-BOSS EQUINOX VAULT & SOLARIEL HEAL REWORK (2026-12-31 16:33 +07:00)
+
+- [x] **Solariel Healing Ascent & Pylon Rebalance (`DawnSeraphEntity`, `SolarPylonEntity`):**
+  - Strictly capped at **`MAX_PYLON_WAVES = 3`** per fight (Phase 2: `2` pylons, Phase 3: `3` pylons, `<18% HP`: `2` pylons; persisted via `PylonWavesUsed` NBT).
+  - Solariel **ascends `+4.5` blocks** (`healFloatTicks = 80`) to hover gracefully beneath the skylight oculus while channeling healing waves.
+  - Tuned `SolarPylonEntity`: `MAX_HEALTH 40 → 28`, auto-expire `900t → 480t` (`24s`), heal **`0.75 HP/s`/pylon** (cap `2.25/s`, drops to `0.5/s` after `20s`), removed double `DAMAGE_RESISTANCE`, poise restore `3.5 → 1.2/s`/pylon.
+- [x] **Grand *Celestial Cathedral* Interior Overhaul (`CelestialCathedralInterior`, `CelestialSpireLayout`, `CelestialSpirePiece`):**
+  - **South Terrace:** guardian plinths, lore lectern, baptismal basin, starter supply chest (`common`).
+  - **Twin Bell Towers:** navigable spiral staircases from ground floor up to the Belfry (`2` secret `rare` exploration caches, astronomer's lectern & reliquary shelf).
+  - **Nave of Radiance:** 4 rows of warm dark-oak pews w/ crimson runners, tall `END_ROD` candelabras, 4 arched side chapels (`2` room-clear-gated `common` chests).
+  - **Astral Cloister Crossing:** circular glowing mirror reflection pool, suspended golden-sky Armillary Sphere, 4 corner reliquary display pillars.
+  - **West Wing (*Sanctuary Library*):** 2-story bookshelves, wooden mezzanine balcony, complete **Lv.30 Enchanting Table** (`2` room-clear-gated `rare` chests).
+  - **East Wing (*Hanging Sky Garden*):** celestial fountain pool, cherry & flowering azalea trees, mossy floral terrace (`2` room-clear-gated `rare` chests; **no** Equinox Forge here!).
+  - **Choir of Dawn:** twin 14-block **Grand Golden Pipe Organs**, tiered choir stalls w/ music lecterns (`2` room-clear-gated `rare` chests).
+  - **Grand Sanctuary Arena:** keeps central `r = 22` combat floor 100% open; adds circular **upper Triforium Gallery**, `12` wall sconces, crimson velvet drapes & twin angel wing statues behind Throne Dais.
+  - **Hidden *Apse Reliquary Vault* (`z = -100..-87`):** sealed behind Solariel's throne by golden glass until her **first defeat** (`unlockApseVault` + `/summon` fallback via `knownCenters`) → unseals doorway, reveals the **`Equinox Forge`**, and spawns **`1 CHEST_BOSS` + `2 CHEST_RARE`**!
+- [x] **High-Tier Enchanted Books:** Added `enchant_with_levels` (25–30 / 30, `treasure: true`) books into `celestial_spire/rare.json` and `boss.json`.
+- [x] **Build, Tests & Live Verification (`cat_v2_01..07.png` at `1920×1009`):**
+  - `gradle.bat jar test --no-daemon`: **`BUILD SUCCESSFUL`**, **`284` suites / `2,085` tests (`2,066` pass, `19` skip, `0` fail, `0` err)**; `duality-4.0.0.jar` = **`26,037,149` bytes**.
+  - Live `runClientSolo`: **`85 FPS`** in Nave, stunning visuals across all 7 rooms, **`✦ Nave of Radiance cleared — Gate I unsealed!`**, **`✦ The Apse Reliquary Vault unseals — the Equinox Forge awaits!`** + **`3/3 Test passed`** (`equinox_forge`, `chest`, `air`), `0` mod warnings/errors. `warden_dragon.animation.json` and `global_loot_modifiers.json` untouched.
 
 ---
 
