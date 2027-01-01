@@ -64,14 +64,14 @@
     {
       "path": "src/main/resources/assets/duality_warden_dragon/textures/entity/warden_dragon.png",
       "role": "active nine-material atlas",
-      "bytes": 1092044,
-      "sha256": "817b0d066352d68320525df0381ca58c76fd5f706219b7c3ebee683dd70d4700"
+      "bytes": 1239896,
+      "sha256": "4528bab463c121a6af1e3e0cb433fd50c36a8f2d5d7b415024de3965a0e66781"
     },
     {
       "path": "src/main/resources/assets/duality_warden_dragon/weighted_mesh/entity/warden_dragon.weighted_mesh.json",
       "role": "activated full weighted-mesh companion",
       "bytes": 5998670,
-      "sha256": "88fa84096731a60abe84ca3fd8f373bb555594c89bedc7899ad5a5c2b8677836"
+      "sha256": "16b11b8e27f093ebbb936e05b2ca71b437589b56a291cb448a1856ed98cc58e0"
     }
   ]
 }

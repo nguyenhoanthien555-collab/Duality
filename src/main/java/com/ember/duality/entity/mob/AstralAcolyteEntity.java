@@ -44,6 +44,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Boolean> CHANTING =
             SynchedEntityData.defineId(AstralAcolyteEntity.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation MOVE = RawAnimation.begin().thenLoop("move");
     private static final RawAnimation CHANT = RawAnimation.begin().thenLoop("chant");
     private static final RawAnimation STARFALL = RawAnimation.begin().thenPlay("starfall");
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "astral_acolyte_beam");
@@ -306,9 +307,20 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 0,
-                state -> state.setAndContinue(this.entityData.get(CHANTING) ? CHANT : IDLE))
-                .triggerableAnim("starfall", STARFALL));
+        AnimationController<AstralAcolyteEntity> controller = new AnimationController<>(this, "main", 4, state -> {
+            state.getController().transitionLength(4);
+            if (this.entityData.get(CHANTING)) {
+                return state.setAndContinue(CHANT);
+            }
+            return state.setAndContinue(MobAttackTiming.isHorizontallyMoving(this, state.isMoving()) ? MOVE : IDLE);
+        }) {
+            @Override
+            public boolean tryTriggerAnimation(String key) {
+                transitionLength(1);
+                return super.tryTriggerAnimation(key);
+            }
+        };
+        controllers.add(controller.triggerableAnim("starfall", STARFALL));
     }
 
     @Override

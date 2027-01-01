@@ -582,8 +582,12 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             }
         }
 
-        if (state.isMoving()) {
-            if (dragon.getDeltaMovement().horizontalDistanceSqr() > RUN_SPEED_SQR) {
+        double dx = dragon.getX() - dragon.xo;
+        double dz = dragon.getZ() - dragon.zo;
+        double horizSpeedSq = Math.max(dx * dx + dz * dz,
+                dragon.getDeltaMovement().horizontalDistanceSqr());
+        if (state.isMoving() || horizSpeedSq > 0.0004) {
+            if (horizSpeedSq > RUN_SPEED_SQR) {
                 return state.setAndContinue(ANIM_RUN);
             }
             return state.setAndContinue(dragon.isHeavyStance() ? ANIM_HEAVY_WALK : ANIM_WALK);

@@ -496,40 +496,40 @@ def build_umbral_stalker(geo_only: bool = False):
             (side * 9.3, 14.0, -2.2), (side * 11.4, 15.2, -1.6), (side * 0.4, 0.5, 0.0),
             0.85, 0.24, "obsidian", segs=3,
         )
-        # Sleek, solid fullered curved VOID MANTIS SCYTHE-BLADE (broad crescent readable from front & side!)
+        # Sleek, dramatic crescent VOID MANTIS SCYTHE-BLADE (deep scythe curve readable from ALL angles!)
         blade_ctrl = [
             (side * 9.3, 14.0, -2.5),
-            (side * 10.8, 11.2, -3.5),
-            (side * 11.1,  7.6, -4.5),
-            (side * 10.0,  3.8, -5.5),
-            (side *  7.4,  0.8, -6.2),
+            (side * 11.4, 11.2, -3.9),
+            (side * 12.0,  7.2, -5.6),
+            (side * 10.2,  3.2, -7.2),
+            (side *  6.2,  0.4, -7.8),
         ]
         b_pts = catmull_rom(blade_ctrl, 2)
         blade_stations = []
         nb = len(b_pts)
         for i, pt in enumerate(b_pts):
             t = i / max(1, nb - 1)
-            w = max(0.10, 1.92 * (math.sin(max(0.05, min(0.99, t)) ** 0.72 * math.pi) * 0.82 + (1.0 - t) * 0.34))
-            th = max(0.08, 0.52 * (1.0 - t * 0.74))
-            blade_stations.append((pt, w, th, (side * 0.34, 0.0, 0.94)))
+            w = max(0.10, 2.28 * (math.sin(max(0.05, min(0.99, t)) ** 0.72 * math.pi) * 0.84 + (1.0 - t) * 0.34))
+            th = max(0.08, 0.56 * (1.0 - t * 0.72))
+            blade_stations.append((pt, w, th, (side * 0.42, 0.0, 0.91)))
         ba.airfoil_blade(blade_stations, "void_blade", spine_thick=1.0)
         ba.feather(
-            (side * 9.2, 13.8, -2.6), (side * 7.8, 12.2, -3.4), (-side * 0.2, 0.3, -0.2),
-            0.65, 0.18, "void_blade", segs=3,
+            (side * 9.2, 13.8, -2.6), (side * 7.6, 11.8, -3.8), (-side * 0.3, 0.3, -0.3),
+            0.82, 0.22, "void_blade", segs=3,
         )
 
     # -----------------------------------------------------------------------
     # ARTICULATED SINEWY DIGITIGRADE LEGS + SMOOTH JOINT CAPS + GROUNDED 3-CLAW TALON FEET
     # -----------------------------------------------------------------------
     for side, sfx in ((-1.0, "l"), (1.0, "r")):
-        # Thigh (muscular hip -> forward-angled sculpted knee with seamless joint cap)
+        # Thigh (muscular hip -> forward-angled sculpted knee with generous overlapping joint balls)
         th = gm.bone(f"thigh_{sfx}", (side * 3.2, 16.0, 0.0), parent="pelvis")
-        th.add_rounded_cap((side * 3.2, 16.0, 0.0), 2.15, 2.25, 1.95, "sinew", segs=8, rings=4)
+        th.add_rounded_cap((side * 3.1, 16.4, 0.0), 2.35, 2.55, 2.15, "sinew", segs=8, rings=4)
         th.spline_tube(
-            [(side * 3.2, 16.2, 0.0), (side * 4.0, 13.4, -1.0), (side * 4.5, 10.6, -2.0)],
-            [2.25, 1.88, 1.48], 8, "sinew", samples=2,
+            [(side * 3.2, 16.4, 0.0), (side * 4.0, 13.4, -1.0), (side * 4.5, 10.4, -2.0)],
+            [2.32, 1.92, 1.54], 8, "sinew", samples=2,
         )
-        th.add_rounded_cap((side * 4.5, 10.6, -2.0), 1.48, 1.55, 1.52, "obsidian", segs=8, rings=4)
+        th.add_rounded_cap((side * 4.5, 10.6, -2.0), 1.62, 1.68, 1.65, "obsidian", segs=8, rings=4)
         # Sleek armored obsidian thigh plate wrapping front-outer thigh
         add_lamellar_plate(
             th, (side * 4.1, 16.4, -1.35), 3.7, 6.4, 1.12, 0.45,

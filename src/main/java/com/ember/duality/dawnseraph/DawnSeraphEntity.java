@@ -90,6 +90,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(DawnSeraphEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation FLY = RawAnimation.begin().thenLoop("fly");
     private static final RawAnimation SWEEP = RawAnimation.begin().thenPlay("sweep");
     private static final RawAnimation THRUST = RawAnimation.begin().thenPlay("thrust");
     private static final RawAnimation JUDGMENT = RawAnimation.begin().thenPlay("judgment");
@@ -1145,9 +1146,26 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        // Cast clips contain their own anticipation and recovery. Blending here delays contact.
-        controllers.add(new AnimationController<>(this, "main", 0,
-                state -> state.setAndContinue(isAegisShattered() ? STAGGER : IDLE))
+        // Locomotion blends smoothly (4t) between hover idle and 6-wing flight; cast triggers stay 0t-crisp for contact timing.
+        AnimationController<DawnSeraphEntity> controller = new AnimationController<>(this, "main", 4, state -> {
+            state.getController().transitionLength(4);
+            if (isAegisShattered()) {
+                return state.setAndContinue(STAGGER);
+            }
+            double dx = this.getX() - this.xo;
+            double dz = this.getZ() - this.zo;
+            boolean moving = state.isMoving()
+                    || (dx * dx + dz * dz) > 0.0004
+                    || this.getDeltaMovement().horizontalDistanceSqr() > 0.0004;
+            return state.setAndContinue(moving ? FLY : IDLE);
+        }) {
+            @Override
+            public boolean tryTriggerAnimation(String key) {
+                transitionLength(0);
+                return super.tryTriggerAnimation(key);
+            }
+        };
+        controllers.add(controller
                 .triggerableAnim("sweep", SWEEP)
                 .triggerableAnim("thrust", THRUST)
                 .triggerableAnim("judgment", JUDGMENT)

@@ -77,6 +77,11 @@ public final class AnimeThirdPersonPlayerRenderer {
         if (active == null) {
             return;
         }
+        boolean isWeaponAnim = active.branchId().startsWith("staff_")
+                || active.branchId().startsWith("scythe_");
+        if (isWeaponAnim && !(player.getMainHandItem().getItem() instanceof com.ember.duality.staffscythe.EquinoxStaffScytheItem)) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return;
@@ -127,7 +132,8 @@ public final class AnimeThirdPersonPlayerRenderer {
             poseStack.translate(0.0f, -1.501f, 0.0f);
 
             // Reset & author every skeletal bone pose directly from Sampled3P
-            applyBonePoses(model, pose3P, headPitchLook, headYawDelta, mainIsRight);
+            applyBonePoses(model, pose3P, headPitchLook, headYawDelta, mainIsRight,
+                    AnimeAnimationCatalog.SCYTHE_REAP_LMB.equals(active.branchId()) ? player : null, partialTick);
 
             int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0f);
 
@@ -159,7 +165,8 @@ public final class AnimeThirdPersonPlayerRenderer {
     }
 
     private static void applyBonePoses(PlayerModel<AbstractClientPlayer> model, Sampled3P pose,
-                                       float lookPitchDeg, float lookYawDeltaDeg, boolean mainIsRight) {
+                                       float lookPitchDeg, float lookYawDeltaDeg, boolean mainIsRight,
+                                       AbstractClientPlayer movingLegSource, float partialTick) {
         resetModelPoses(model);
 
         float chirality = mainIsRight ? 1.0f : -1.0f;
@@ -188,10 +195,17 @@ public final class AnimeThirdPersonPlayerRenderer {
         applyBone(model.leftArm, leftArmPose);
         model.leftSleeve.copyFrom(model.leftArm);
 
-        applyBone(model.rightLeg, rightLegPose);
+        if (movingLegSource != null) {
+            float limbPos = movingLegSource.walkAnimation.position(partialTick);
+            float limbSpd = Math.min(1.0f, movingLegSource.walkAnimation.speed(partialTick));
+            float walkSwing = Mth.cos(limbPos * 0.6662f) * 1.4f * limbSpd;
+            model.rightLeg.xRot = walkSwing + rightLegPose.rx() * 0.25f;
+            model.leftLeg.xRot = -walkSwing + leftLegPose.rx() * 0.25f;
+        } else {
+            applyBone(model.rightLeg, rightLegPose);
+            applyBone(model.leftLeg, leftLegPose);
+        }
         model.rightPants.copyFrom(model.rightLeg);
-
-        applyBone(model.leftLeg, leftLegPose);
         model.leftPants.copyFrom(model.leftLeg);
     }
 

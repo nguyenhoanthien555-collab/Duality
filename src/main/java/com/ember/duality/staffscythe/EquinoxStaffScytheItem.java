@@ -988,7 +988,14 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
     // ---- Scythe LMB (Subtle Faint Slash + Pull Nearby Swords for Mana Refund) ----
     @Override
     public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
-        if (!entity.level().isClientSide() && entity instanceof ServerPlayer sp && isScythe(stack)) {
+        if (!isScythe(stack)) {
+            return false;
+        }
+        if (entity.level().isClientSide()) {
+            EquinoxStaffScytheClientBridge.triggerLocalScytheSwing(entity);
+            return false;
+        }
+        if (entity instanceof ServerPlayer sp) {
             long now = sp.level().getGameTime();
             CompoundTag pd = sp.getPersistentData();
             if (now - pd.getLong(PD_LMB_ANIM_TICK) >= 4L) {

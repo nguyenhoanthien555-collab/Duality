@@ -329,6 +329,7 @@ def build_solar_sentinel(geo_only: bool = False):
 
         # Upper arm: dark chainmail joint + sculpted marble rerebrace + winged elbow-cop (couter)
         ua = gm.bone(f"upper_arm_{sfx}", (side * 8.2, 29.0, 0.0), parent=f"shoulder_{sfx}")
+        ua.add_rounded_cap((side * 8.0, 29.2, 0.0), 2.05, 2.10, 1.95, "chainmail", segs=8, rings=4)
         ua.spline_tube(
             [(side * 8.2, 29.2, 0.0), (side * 8.9, 26.2, -0.2), (side * 9.4, 23.0, -0.4)],
             [1.85, 1.72, 1.60], 8, "chainmail", samples=2
@@ -464,11 +465,13 @@ def build_solar_sentinel(geo_only: bool = False):
     # --- LEGS: THIGH, SHIN, FOOT ---
     for side, sfx in ((-1.0, "l"), (1.0, "r")):
         th = gm.bone(f"thigh_{sfx}", (side * 3.4, 17.5, 0.0), parent="pelvis")
-        # Dark chainmail inner thigh
+        # Seamless chainmail hip-ball & knee-ball sockets so deep marching strides never show gaps!
+        th.add_rounded_cap((side * 3.4, 17.4, 0.0), 2.55, 2.65, 2.45, "chainmail", segs=8, rings=4)
         th.spline_tube(
-            [(side * 3.4, 17.2, 0.0), (side * 3.6, 13.8, -0.1), (side * 3.7, 10.6, 0.0)],
-            [2.45, 2.15, 1.82], 8, "chainmail", samples=1
+            [(side * 3.4, 17.2, 0.0), (side * 3.6, 13.8, -0.1), (side * 3.7, 10.4, 0.0)],
+            [2.45, 2.15, 1.88], 8, "chainmail", samples=1
         )
+        th.add_rounded_cap((side * 3.7, 10.2, 0.1), 1.92, 1.95, 1.95, "chainmail", segs=8, rings=4)
         # Sculpted marble cuisse armor plate wrapping thigh
         th.lathe(
             [(10.8, 2.10), (12.8, 2.35), (15.0, 2.55), (16.6, 2.48)],
@@ -486,8 +489,9 @@ def build_solar_sentinel(geo_only: bool = False):
             1.10, 0.34, "gold", segs=3
         )
 
-        # Shin: tapered fluted alabaster-gold greave
+        # Shin: tapered fluted alabaster-gold greave + ankle chainmail socket
         shn = gm.bone(f"shin_{sfx}", (side * 3.7, 10.2, 0.1), parent=f"thigh_{sfx}")
+        shn.add_rounded_cap((side * 3.7, 2.3, 0.2), 1.65, 1.65, 1.68, "chainmail", segs=8, rings=4)
         shn.lathe(
             [
                 (2.2, 1.62),

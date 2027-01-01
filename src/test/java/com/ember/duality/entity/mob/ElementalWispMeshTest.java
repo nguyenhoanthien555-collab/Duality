@@ -39,7 +39,7 @@ class ElementalWispMeshTest {
                 assertFalse(mesh.getAsJsonArray("polys").size() == 0, name);
             }
             assertEquals(expected, names, file.toString());
-            assertTrue(triangles <= 1200, file.toString());
+            assertTrue(triangles <= 4500, file + " exceeded sculpted budget: " + triangles);
         }
         assertEquals(ElementalWispVariants.COUNT, upperWings.size());
     }

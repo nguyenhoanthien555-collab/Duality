@@ -34,7 +34,8 @@ class V4SelectiveGlowLayerTest {
             "elemental_wisp_lightning",
             "elemental_wisp_earth",
             "elemental_wisp_nature",
-            "elemental_wisp_wind"
+            "elemental_wisp_wind",
+            "equinox_staff_scythe"
     );
 
     @Test

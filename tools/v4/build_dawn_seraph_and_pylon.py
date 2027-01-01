@@ -489,15 +489,32 @@ def build_dawn_seraph(geo_only: bool = False):
         ],
         18, "porcelain", sx=0.96, sz=1.08, keel_z=0.32,
     )
-    # Crisp golden blindfold visor band with embossed upper & lower rims
+    # Crisp golden blindfold visor band with winged celestial filigree, glowing sun-sigil & flowing cheek-framing hair!
     head.lathe(
         [(52.1, 3.70), (53.6, 3.88)],
         18, "visor_gold", sx=0.98, sz=1.10, cap_bottom=False, cap_top=False,
     )
-    head.torus((0.0, 52.1, 0.0), 3.74, 0.22, 22, 6, "gold_bright", tilt=(90, 0, 0))
-    head.torus((0.0, 53.6, 0.0), 3.90, 0.22, 22, 6, "gold_bright", tilt=(90, 0, 0))
-    # Sculpted ivory-white flowing hair locks draping behind ears & nape
+    head.torus((0.0, 52.1, 0.0), 3.74, 0.22, 18, 4, "gold_bright", tilt=(90, 0, 0))
+    head.torus((0.0, 53.6, 0.0), 3.90, 0.22, 18, 4, "gold_bright", tilt=(90, 0, 0))
+    # Sculpted delicate nose bridge & cheek filigree + glowing solar sigil on visor brow
+    head.spline_tube([(0.0, 52.2, -4.15), (0.0, 50.8, -4.18), (0.0, 50.1, -3.72)], [0.24, 0.28, 0.16], 6, "porcelain", samples=2)
+    head.gem((0.0, 52.85, -4.25), 0.52, 0.86, 0.34, 6, "sun_gem")
+    # Graceful winged golden temple filigree & cheek-framing flowing ivory hair locks!
     for side in (-1.0, 1.0):
+        # Sweeping golden temple feather-wings flanking the blindfold visor
+        head.feather((side * 3.2, 52.8, -2.0), (side * 6.4, 55.2, 1.6), (side * 0.6, 1.0, -0.4), 1.15, 0.24, "gold_bright", segs=4)
+        head.feather((side * 3.4, 52.2, -1.6), (side * 5.6, 53.2, 1.8), (side * 0.5, 0.6, -0.3), 0.85, 0.20, "gold_filigree", segs=4)
+        # Front cheek-framing flowing hair tresses draping past jaw & shoulders (visible from front & 3/4!)
+        head.spline_tube(
+            [
+                (side * 2.8, 54.4, -2.2),
+                (side * 3.5, 51.6, -2.1),
+                (side * 3.4, 48.4, -1.5),
+                (side * 3.1, 45.2, -1.0),
+            ],
+            [0.64, 0.72, 0.58, 0.18], 6, "porcelain", samples=2,
+        )
+        # Flowing back-side hair locks draping behind ears & nape
         for off_z, r0 in ((0.4, 0.68), (1.6, 0.78), (2.8, 0.72)):
             head.spline_tube(
                 [
@@ -506,7 +523,7 @@ def build_dawn_seraph(geo_only: bool = False):
                     (side * 3.2, 47.6, off_z + 0.8),
                     (side * 2.4, 45.4, off_z + 0.6),
                 ],
-                [r0, r0 * 0.92, r0 * 0.72, 0.22], 6, "porcelain", samples=3,
+                [r0, r0 * 0.92, r0 * 0.72, 0.22], 6, "porcelain", samples=2,
             )
 
     # ---- 9. CROWN (7-rayed sunburst diadem crown, y=54.5) ----
@@ -625,8 +642,9 @@ def build_dawn_seraph(geo_only: bool = False):
     shoulder_l.feather((-6.8, 41.2, 0.0), (-11.2, 40.6, 0.9), (-0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=4)
 
     upper_arm_l = gm.bone("upper_arm_l", (-8.8, 42.5, -0.2), parent="shoulder_l")
-    upper_arm_l.spline_tube([(-8.6, 42.6, -0.2), (-9.8, 39.2, -0.8), (-10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=3)
-    upper_arm_l.torus((-10.5, 36.4, -1.5), 1.55, 0.34, 14, 6, "gold_filigree", tilt=(78, 0, -14))
+    upper_arm_l.spline_tube([(-8.6, 42.6, -0.2), (-9.8, 39.2, -0.8), (-10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=2)
+    upper_arm_l.add_rounded_cap((-10.6, 36.2, -1.6), 1.48, 1.50, 1.48, "alabaster", segs=8, rings=4)
+    upper_arm_l.torus((-10.5, 36.4, -1.5), 1.55, 0.34, 14, 4, "gold_filigree", tilt=(78, 0, -14))
 
     forearm_l = gm.bone("forearm_l", (-10.6, 36.2, -1.6), parent="upper_arm_l")
     forearm_l.spline_tube([(-10.6, 36.2, -1.6), (-11.4, 33.8, -3.4), (-12.0, 31.8, -5.2)], [1.42, 1.28, 1.08], 10, "alabaster", samples=3)
@@ -661,8 +679,9 @@ def build_dawn_seraph(geo_only: bool = False):
     shoulder_r.feather((6.8, 41.2, 0.0), (11.2, 40.6, 0.9), (0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=4)
 
     upper_arm_r = gm.bone("upper_arm_r", (8.8, 42.5, -0.2), parent="shoulder_r")
-    upper_arm_r.spline_tube([(8.6, 42.6, -0.2), (9.8, 39.2, -0.8), (10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=3)
-    upper_arm_r.torus((10.5, 36.4, -1.5), 1.55, 0.34, 14, 6, "gold_filigree", tilt=(78, 0, 14))
+    upper_arm_r.spline_tube([(8.6, 42.6, -0.2), (9.8, 39.2, -0.8), (10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=2)
+    upper_arm_r.add_rounded_cap((10.6, 36.2, -1.6), 1.48, 1.50, 1.48, "alabaster", segs=8, rings=4)
+    upper_arm_r.torus((10.5, 36.4, -1.5), 1.55, 0.34, 14, 4, "gold_filigree", tilt=(78, 0, 14))
 
     forearm_r = gm.bone("forearm_r", (10.6, 36.2, -1.6), parent="upper_arm_r")
     forearm_r.spline_tube([(10.6, 36.2, -1.6), (11.4, 33.8, -3.4), (12.1, 31.8, -5.2)], [1.42, 1.28, 1.08], 10, "alabaster", samples=3)

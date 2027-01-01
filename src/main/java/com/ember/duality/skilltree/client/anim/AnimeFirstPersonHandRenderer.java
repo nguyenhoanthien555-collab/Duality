@@ -58,7 +58,20 @@ public final class AnimeFirstPersonHandRenderer {
             return;
         }
 
-        // Cancel vanilla hand rendering so our full dual-hand choreography takes full control
+        boolean isWeaponAnim = active.branchId().startsWith("staff_")
+                || active.branchId().startsWith("scythe_");
+        if (isWeaponAnim && !(player.getMainHandItem().getItem() instanceof com.ember.duality.staffscythe.EquinoxStaffScytheItem)) {
+            return;
+        }
+        // For weapon swings/casts, keep offhand natural (never pop a phantom bare left arm onto screen!)
+        if (isWeaponAnim && event.getHand() == InteractionHand.OFF_HAND) {
+            if (event.getItemStack().isEmpty()) {
+                event.setCanceled(true);
+            }
+            return;
+        }
+
+        // Cancel vanilla hand rendering so our choreography takes clean control
         event.setCanceled(true);
 
         EntityRenderer<? super AbstractClientPlayer> rawRenderer =
@@ -99,33 +112,44 @@ public final class AnimeFirstPersonHandRenderer {
         MultiBufferSource buffer = event.getMultiBufferSource();
         int packedLight = event.getPackedLight();
 
-        boolean isWeaponAnim = active.branchId().startsWith("staff_")
-                || active.branchId().startsWith("scythe_");
-
         poseStack.pushPose();
         try {
-            // Move into view-space fist/palm anchor
-            poseStack.translate(handPose.tx() + jx, handPose.ty() + jy, handPose.tz());
-            poseStack.mulPose(Axis.YP.rotationDegrees(handPose.ry()));
-            poseStack.mulPose(Axis.XP.rotationDegrees(handPose.rx()));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(handPose.rz()));
+            if (isWeaponAnim && isMainHand && !pose.showBareHands() && !event.getItemStack().isEmpty()) {
+                // Anchor directly in vanilla ItemInHandRenderer space so t=0 and t=1 match idle 1:1 with zero pop/clip!
+                float sign = targetArm == HumanoidArm.RIGHT ? 1.0f : -1.0f;
+                HandPose neutral = mainIsRight ? HandPose.NEUTRAL_MAIN : HandPose.NEUTRAL_MAIN.mirrorX();
+                float dx = handPose.tx() - neutral.tx();
+                float dy = handPose.ty() - neutral.ty();
+                float dz = handPose.tz() - neutral.tz();
+                poseStack.translate(0.56f * sign + dx + jx, -0.52f + dy + jy, -0.72f + dz);
+                poseStack.mulPose(Axis.YP.rotationDegrees(handPose.ry()));
+                poseStack.mulPose(Axis.XP.rotationDegrees(handPose.rx()));
+                poseStack.mulPose(Axis.ZP.rotationDegrees(handPose.rz()));
+                renderWeaponInVanillaSpace(poseStack, buffer, packedLight, player, event.getItemStack(), targetArm);
+            } else {
+                // Move into view-space fist/palm anchor
+                poseStack.translate(handPose.tx() + jx, handPose.ty() + jy, handPose.tz());
+                poseStack.mulPose(Axis.YP.rotationDegrees(handPose.ry()));
+                poseStack.mulPose(Axis.XP.rotationDegrees(handPose.rx()));
+                poseStack.mulPose(Axis.ZP.rotationDegrees(handPose.rz()));
 
-            // 1. Render actual player skin arm (wide/slim automatically handled by PlayerRenderer)
-            renderArticulatedSkinArm(poseStack, buffer, packedLight, player, playerRenderer, targetArm);
+                // 1. Render actual player skin arm (wide/slim automatically handled by PlayerRenderer)
+                renderArticulatedSkinArm(poseStack, buffer, packedLight, player, playerRenderer, targetArm);
 
-            // 2. For weapon skills (!showBareHands), attach the held item directly to the moving main fist
-            if (isMainHand && !pose.showBareHands()) {
-                ItemStack stack = event.getItemStack();
-                if (!stack.isEmpty()) {
-                    renderAttachedWeapon(poseStack, buffer, packedLight, player, stack, targetArm);
+                // 2. For weapon skills (!showBareHands), attach the held item directly to the moving main fist
+                if (isMainHand && !pose.showBareHands()) {
+                    ItemStack stack = event.getItemStack();
+                    if (!stack.isEmpty()) {
+                        renderAttachedWeapon(poseStack, buffer, packedLight, player, stack, targetArm);
+                    }
                 }
-            }
 
-            // 3. Render 3D energy VFX physically locked to this fist/palm (skipped for staff_/scythe_ weapon anims)
-            if (!isWeaponAnim) {
-                AnimeHandVfxHelper.renderHandVfx(
-                        poseStack, buffer, active.branchId(), isMainHand,
-                        pose.vfxPhase(), scaledIntensity, ageTicks, handVfxScale, powerScale);
+                // 3. Render 3D energy VFX physically locked to this fist/palm (skipped for staff_/scythe_ weapon anims)
+                if (!isWeaponAnim) {
+                    AnimeHandVfxHelper.renderHandVfx(
+                            poseStack, buffer, active.branchId(), isMainHand,
+                            pose.vfxPhase(), scaledIntensity, ageTicks, handVfxScale, powerScale);
+                }
             }
         } finally {
             poseStack.popPose();
@@ -178,6 +202,23 @@ public final class AnimeFirstPersonHandRenderer {
         } finally {
             poseStack.popPose();
         }
+    }
+
+    /**
+     * Renders the held Staff-Scythe cleanly in vanilla first-person item space (zero clipping bare arm,
+     * zero scale/translation pop at t=0 and t=1).
+     */
+    private static void renderWeaponInVanillaSpace(PoseStack poseStack, MultiBufferSource buffer,
+                                                   int packedLight, LocalPlayer player,
+                                                   ItemStack stack, HumanoidArm arm) {
+        boolean isLeft = arm == HumanoidArm.LEFT;
+        ItemDisplayContext ctx = isLeft
+                ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+                player, stack, ctx, isLeft,
+                poseStack, buffer, player.level(),
+                packedLight, OverlayTexture.NO_OVERLAY, player.getId());
     }
 
     /**

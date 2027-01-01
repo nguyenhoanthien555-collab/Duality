@@ -1,5 +1,7 @@
 package com.ember.duality.entity.mob;
 
+import net.minecraft.world.entity.LivingEntity;
+
 /** Server ticks from the start of a cast. Travel times start at release instead. */
 public final class MobAttackTiming {
     private MobAttackTiming() {}
@@ -19,7 +21,25 @@ public final class MobAttackTiming {
     public static final int STARFALL = 20;
     public static final int PILLAR_SPACING = 6;
 
+    /** Minimum squared horizontal step (0.02 blocks/tick) to count as active locomotion on client. */
+    public static final double LOCOMOTION_SPEED_SQ = 0.0004;
+
     public static float progress(float age, int ticks) {
         return Math.min(1f, Math.max(0f, age / ticks));
+    }
+
+    /**
+     * Reliable client/server horizontal motion check covering both ground mobs (limbSwing)
+     * and flying/hovering mobs whose {@code walkAnimation.speed()} stays near zero.
+     */
+    public static boolean isHorizontallyMoving(LivingEntity entity, boolean geoMoving) {
+        if (geoMoving) {
+            return true;
+        }
+        double dx = entity.getX() - entity.xo;
+        double dz = entity.getZ() - entity.zo;
+        double stepSq = dx * dx + dz * dz;
+        double velSq = entity.getDeltaMovement().horizontalDistanceSqr();
+        return stepSq > LOCOMOTION_SPEED_SQ || velSq > LOCOMOTION_SPEED_SQ;
     }
 }

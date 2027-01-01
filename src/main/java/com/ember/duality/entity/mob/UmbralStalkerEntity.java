@@ -295,8 +295,17 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 0,
-                state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
+        AnimationController<UmbralStalkerEntity> controller = new AnimationController<>(this, "main", 4, state -> {
+            state.getController().transitionLength(4);
+            return state.setAndContinue(MobAttackTiming.isHorizontallyMoving(this, state.isMoving()) ? WALK : IDLE);
+        }) {
+            @Override
+            public boolean tryTriggerAnimation(String key) {
+                transitionLength(1);
+                return super.tryTriggerAnimation(key);
+            }
+        };
+        controllers.add(controller
                 .triggerableAnim("slash", SLASH)
                 .triggerableAnim("rend", REND)
                 .triggerableAnim("blink_strike", BLINK_STRIKE));

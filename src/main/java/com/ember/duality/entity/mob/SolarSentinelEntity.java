@@ -49,6 +49,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Boolean> SHIELDING =
             SynchedEntityData.defineId(SolarSentinelEntity.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
     private static final RawAnimation GUARD = RawAnimation.begin().thenLoop("guard");
     private static final RawAnimation SWEEP = RawAnimation.begin().thenPlay("sweep");
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlay("charge");
@@ -318,8 +319,20 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 0,
-                state -> state.setAndContinue(isShielding() ? GUARD : IDLE))
+        AnimationController<SolarSentinelEntity> controller = new AnimationController<>(this, "main", 4, state -> {
+            state.getController().transitionLength(4);
+            if (isShielding()) {
+                return state.setAndContinue(GUARD);
+            }
+            return state.setAndContinue(MobAttackTiming.isHorizontallyMoving(this, state.isMoving()) ? WALK : IDLE);
+        }) {
+            @Override
+            public boolean tryTriggerAnimation(String key) {
+                transitionLength(1);
+                return super.tryTriggerAnimation(key);
+            }
+        };
+        controllers.add(controller
                 .triggerableAnim("sweep", SWEEP)
                 .triggerableAnim("charge", CHARGE)
                 .triggerableAnim("bash", BASH));

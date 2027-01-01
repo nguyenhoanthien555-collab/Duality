@@ -166,6 +166,20 @@ public final class ClientAnimeAnimState {
             return;
         }
 
+        if (AnimeAnimationCatalog.SCYTHE_REAP_LMB.equals(choreography.branchId())) {
+            // Defer to Better Combat when installed so two-handed scythe combos never collide
+            if (net.minecraftforge.fml.ModList.get().isLoaded("bettercombat")) {
+                return;
+            }
+            // Prevent server echo from restarting an instant local LMB swing already < 4 ticks in
+            ActiveAnim existing = ACTIVE.get(entityId);
+            if (existing != null
+                    && existing.branchId().equals(choreography.branchId())
+                    && (now - existing.startGameTime()) < 4L) {
+                return;
+            }
+        }
+
         ACTIVE.put(entityId, new ActiveAnim(
                 entityId, choreography.branchId(), choreography,
                 now, effectiveDuration, effectiveClimax,

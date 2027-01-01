@@ -368,24 +368,24 @@ def refine_mesh_and_textures(textures_only: bool = False):
         glow[m, 2] = 202.0 * gm
         glow_a[m] = gm * 115.0
 
-    # MAT 1: Abyssal Sculk — deep indigo-teal carapace + smooth flowing bioluminescent cyan veins!
+    # MAT 1: Abyssal Sculk — deep indigo-teal carapace + sleek cohesive flowing cyan veins (zero noisy speckle!)
     def paint_sculk(m):
         x, y, z = wx[m], wy[m], wz[m]
-        macro = fbm_3d(x * 0.16, y * 0.16, z * 0.16, octaves=2)
-        vein = ridge_3d(x * 0.22 + macro * 0.65, y * 0.20 + macro * 0.45, z * 0.22 - macro * 0.55)
-        em = np.clip((vein - 0.925) / 0.068, 0.0, 1.0) ** 1.45
+        macro = fbm_3d(x * 0.11, y * 0.11, z * 0.11, octaves=2)
+        vein = ridge_3d(x * 0.15 + macro * 0.55, y * 0.14 + macro * 0.40, z * 0.15 - macro * 0.45)
+        em = np.clip((vein - 0.945) / 0.052, 0.0, 1.0) ** 1.55
         u, r = up_light[m], rim[m]
-        lum = (0.74 + 0.32 * u) * (0.82 + 0.18 * ao[m]) * (0.90 + 0.14 * macro)
+        lum = (0.76 + 0.30 * u) * (0.84 + 0.16 * ao[m]) * (0.92 + 0.10 * macro)
         rgb[m] = np.clip(np.stack([
-            24.0 * lum + 22.0 * (r ** 1.5) + 32.0 * em + 95.0 * (em ** 2.4),
-            48.0 * lum + 42.0 * (r ** 1.5) + 205.0 * em + 35.0 * (em ** 2.4),
-            60.0 * lum + 54.0 * (r ** 1.5) + 225.0 * em + 25.0 * (em ** 2.4),
+            22.0 * lum + 20.0 * (r ** 1.6) + 28.0 * em + 85.0 * (em ** 2.4),
+            44.0 * lum + 38.0 * (r ** 1.6) + 195.0 * em + 35.0 * (em ** 2.4),
+            56.0 * lum + 50.0 * (r ** 1.6) + 215.0 * em + 25.0 * (em ** 2.4),
         ], axis=-1), 0, 255)
-        gm = np.clip((em - 0.12) / 0.88, 0.0, 1.0)
-        glow[m, 0] = 36.0 * gm + 125.0 * (gm ** 2.5)
-        glow[m, 1] = 228.0 * gm
-        glow[m, 2] = 248.0 * gm
-        glow_a[m] = np.clip(gm * 230.0, 0, 255)
+        gm = np.clip((em - 0.15) / 0.85, 0.0, 1.0)
+        glow[m, 0] = 32.0 * gm + 115.0 * (gm ** 2.5)
+        glow[m, 1] = 224.0 * gm
+        glow[m, 2] = 246.0 * gm
+        glow_a[m] = np.clip(gm * 225.0, 0, 255)
 
     # MAT 2: Burnished Ancient Temple Gold (Crown, Cheeks, Horn Cuffs, Collar, Pauldrons)
     def paint_gold(m):
@@ -418,14 +418,16 @@ def refine_mesh_and_textures(textures_only: bool = False):
         glow[m, 2] = 255.0 * gm
         glow_a[m] = 255.0
 
-    # MAT 4: Horns & Fangs — Slate-Ash Root -> Warm-Cool Ivory Bone Tip w/ subtle cave rim separation
+    # MAT 4: Horns & Fangs — Dark Slate Root -> Organic Fluted Ivory Bone Tip w/ subtle cave rim separation
     def paint_horn(m):
-        grad = np.clip(0.24 + 0.66 * height_norm[m] + 0.14 * rim[m], 0.0, 1.0)
-        lum = (0.80 + 0.26 * up_light[m]) * (0.88 + 0.12 * ao[m])
+        grad = np.clip(0.18 + 0.72 * height_norm[m] + 0.12 * rim[m], 0.0, 1.0)
+        flute = 0.88 + 0.12 * np.sin((wx[m] * 0.85 + wz[m] * 0.85) * 2.2 + wy[m] * 0.35)
+        ring_band = 0.91 + 0.09 * np.sin(wy[m] * 1.15)
+        lum = (0.78 + 0.28 * up_light[m]) * (0.86 + 0.14 * ao[m]) * flute * ring_band
         rgb[m] = np.clip(np.stack([
-            (96.0 + 126.0 * grad) * lum,
-            (98.0 + 124.0 * grad) * lum,
-            (104.0 + 116.0 * grad) * lum,
+            (84.0 + 138.0 * grad) * lum,
+            (86.0 + 136.0 * grad) * lum,
+            (94.0 + 126.0 * grad) * lum,
         ], axis=-1), 0, 255)
         gm = np.clip(0.10 + 0.15 * grad + 0.12 * rim[m], 0.09, 0.32)
         glow[m, 0] = 198.0 * gm
