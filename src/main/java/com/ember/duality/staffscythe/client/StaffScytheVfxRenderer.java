@@ -128,8 +128,8 @@ public final class StaffScytheVfxRenderer {
         VISIBLE_SCRATCH.clear();
         EXPIRED_SCRATCH.clear();
         for (Vfx v : ACTIVE) {
-            float age = (now - v.startTick) + partial;
-            if (age < 0.0F || age >= v.lifeTicks) {
+            float rawAge = (now - v.startTick) + partial;
+            if (now + 2 < v.startTick || rawAge >= v.lifeTicks) {
                 EXPIRED_SCRATCH.add(v);
                 continue;
             }
@@ -155,6 +155,21 @@ public final class StaffScytheVfxRenderer {
             float ex = (float) (v.tx - cam.x), ey = (float) (v.ty - cam.y), ez = (float) (v.tz - cam.z);
 
             switch (v.kind) {
+                case StaffScytheVfxPacket.KIND_ASTRAL_BOLT -> {
+                    float dx = ex - ox, dy = ey - oy, dz = ez - oz;
+                    float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (len < 0.05F) break;
+                    float fx = dx / len, fy = dy / len, fz = dz / len;
+                    float baseR = Math.min(0.40F, 0.09F + EquinoxStaffScytheMechanics.computeStaffBeamWidth(v.power) * 0.20F);
+                    float w = baseR * (1.0F - t * 0.40F);
+                    float originDist = Mth.sqrt(ox * ox + oy * oy + oz * oz);
+                    float push = originDist < 1.35F ? Math.min(len * 0.45F, 1.35F - originDist) : 0.0F;
+                    float bx = ox + fx * push, by = oy + fy * push, bz = oz + fz * push;
+                    float closeFade = Mth.clamp((originDist + push) / 1.35F, 0.35F, 1.0F);
+                    // Solid dark backing spine starts past near-plane (prevents see-through beam against sky/walls)
+                    emitRibbonSegment(mat, darkVc, bx, by, bz, ex, ey, ez,
+                            w * 0.62F, w * 0.36F, INK_R, INK_G, INK_B, fade * 0.50F * closeFade, fade * 0.28F);
+                }
                 case StaffScytheVfxPacket.KIND_ECLIPSE_REAP -> {
                     float yaw = (float) Math.atan2(v.tz - v.z, v.tx - v.x);
                     float r = 2.05F + easeOut(t) * 1.15F;
@@ -234,29 +249,35 @@ public final class StaffScytheVfxRenderer {
                     float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
                     if (len < 0.05F) break;
                     float fx = dx / len, fy = dy / len, fz = dz / len;
-                    float baseR = Math.min(0.42F, 0.08F + EquinoxStaffScytheMechanics.computeStaffBeamWidth(v.power) * 0.22F);
+                    float baseR = Math.min(0.40F, 0.09F + EquinoxStaffScytheMechanics.computeStaffBeamWidth(v.power) * 0.20F);
                     float w = baseR * (1.05F - t * 0.45F);
+                    // Push visual start safely past camera near-plane even if packet arrived close to eye
+                    float originDist = Mth.sqrt(ox * ox + oy * oy + oz * oz);
+                    float push = originDist < 1.35F ? Math.min(len * 0.45F, 1.35F - originDist) : 0.0F;
+                    float bx = ox + fx * push, by = oy + fy * push, bz = oz + fz * push;
+                    float bLen = Math.max(0.1F, len - push);
+                    float closeFade = Mth.clamp((originDist + push) / 1.35F, 0.35F, 1.0F);
                     float cr = v.awakened ? CYAN_R : GOLD_R;
                     float cg = v.awakened ? CYAN_G : GOLD_G;
                     float cb = v.awakened ? CYAN_B : GOLD_B;
 
-                    // Crisp narrow laser core + subtle outer sheath (NO screen-filling slab!)
-                    emitRibbonSegment(mat, addVc, ox, oy, oz, ex, ey, ez, w * 1.15F, w * 0.45F,
-                            AMBER_R, AMBER_G, AMBER_B, fade * 0.46F, fade * 0.22F);
-                    emitRibbonSegment(mat, addVc, ox, oy, oz, ex, ey, ez, w * 0.36F, w * 0.24F,
-                            WHITE_R, WHITE_G, WHITE_B, fade * 0.96F, fade * 0.72F);
+                    // Crisp narrow laser core + subtle outer sheath (NO screen-filling slab or hollow clip!)
+                    emitRibbonSegment(mat, addVc, bx, by, bz, ex, ey, ez, w * 0.95F, w * 0.45F,
+                            AMBER_R, AMBER_G, AMBER_B, fade * 0.54F * closeFade, fade * 0.28F);
+                    emitRibbonSegment(mat, addVc, bx, by, bz, ex, ey, ez, w * 0.34F, w * 0.24F,
+                            WHITE_R, WHITE_G, WHITE_B, fade * 0.96F * closeFade, fade * 0.78F);
 
-                    // Dual true 3D corkscrew helical light-streaks wrapping around beam axis
-                    int segs = Math.min(48, Math.max(14, (int) (len * 2.4F)));
-                    float helixRad = w * 2.4F + 0.14F;
-                    emitHelixRibbon(mat, addVc, ox, oy, oz, fx, fy, fz, len, segs, helixRad,
-                            2.4F * (len / 12.0F), age * 0.55F, 0.042F, cr, cg, cb, fade * 0.85F);
-                    emitHelixRibbon(mat, addVc, ox, oy, oz, fx, fy, fz, len, segs, helixRad * 0.82F,
-                            2.4F * (len / 12.0F), age * 0.55F + Mth.PI, 0.032F, WHITE_R, WHITE_G, WHITE_B, fade * 0.70F);
+                    // Dual true 3D corkscrew helical light-streaks wrapping around beam axis (starts cleanly ahead!)
+                    int segs = Math.min(48, Math.max(14, (int) (bLen * 2.4F)));
+                    float helixRad = w * 2.0F + 0.12F;
+                    emitHelixRibbon(mat, addVc, bx, by, bz, fx, fy, fz, bLen, segs, helixRad,
+                            2.4F * (bLen / 12.0F), age * 0.55F, 0.040F, cr, cg, cb, fade * 0.85F * closeFade);
+                    emitHelixRibbon(mat, addVc, bx, by, bz, fx, fy, fz, bLen, segs, helixRad * 0.82F,
+                            2.4F * (bLen / 12.0F), age * 0.55F + Mth.PI, 0.030F, WHITE_R, WHITE_G, WHITE_B, fade * 0.70F * closeFade);
 
-                    // Compact geometric casting iris ring 1.45b forward (NEVER blocks the camera!)
-                    emitThinOrientedRing(mat, addVc, ox + fx * 1.45F, oy + fy * 1.45F, oz + fz * 1.45F,
-                            fx, fy, fz, 0.46F + easeOut(t) * 0.38F, 0.038F, 24, age * 0.18F, cr, cg, cb, fade * 0.88F);
+                    // Compact geometric casting iris ring right at the Staff crystal tip (safely clear of camera!)
+                    emitThinOrientedRing(mat, addVc, bx + fx * 0.25F, by + fy * 0.25F, bz + fz * 0.25F,
+                            fx, fy, fz, 0.38F + easeOut(t) * 0.34F, 0.034F, 24, age * 0.18F, cr, cg, cb, fade * 0.88F * closeFade);
                     // Crisp impact star streaks
                     emitStarBurst(mat, addVc, ex, ey, ez, 8, 0.65F + easeOut(t) * 1.45F, 0.045F, age * 0.12F,
                             WHITE_R, WHITE_G, WHITE_B, fade * 0.90F);

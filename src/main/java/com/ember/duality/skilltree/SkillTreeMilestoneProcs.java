@@ -343,16 +343,27 @@ public final class SkillTreeMilestoneProcs {
                 if (hasM3 && st.miniZoneStacks > 0 && now <= st.miniZoneUntilTick) {
                     event.setAmount(event.getAmount() * (1.0f + st.miniZoneStacks * 0.05f));
                 }
-                // Delayed blue cursed-energy pop: 15% -> 22% -> 28%
+                // Immediate crisp blue/crimson/black cursed spark proc (0t delay — locked to hit & SFX!)
                 double chance = hasM3 ? 0.28 : (hasM2 ? 0.22 : 0.15);
                 if (now >= st.nextOffenseProcTick && attacker.getRandom().nextDouble() < chance) {
                     st.nextOffenseProcTick = now + 18L;
                     int tier = hasM3 ? 3 : (hasM2 ? 2 : 1);
-                    float popDmg = (tier == 3 ? 3.2f : (tier == 2 ? 2.5f : 2.0f)) + ad * 0.12f;
-                    // Subtle instant charge spark on target before delayed snap detonation 8t later
-                    emitRing(sl, DUST_BLUE_CURSED, victim.getX(), victim.getY() + victim.getBbHeight() * 0.55, victim.getZ(), 0.50, 6);
-                    DELAYED_POPS.add(new DelayedPop(attacker.getUUID(), victim.getUUID(),
-                            now + 8L, popDmg, AnimeBranchId.BLACK_FLASH, tier));
+                    double tx = victim.getX();
+                    double ty = victim.getY() + victim.getBbHeight() * 0.55;
+                    double tz = victim.getZ();
+                    Vec3 look = attacker.getLookAngle().normalize();
+                    emitMilestoneVfx(sl, AnimeBranchId.BLACK_FLASH, attacker,
+                            tx, ty, tz, tx + look.x, ty + look.y, tz + look.z,
+                            1.2f + tier * 0.25f, 14, (float) tier);
+                    dealMilestoneTierDamage(attacker, victim, tier);
+                    if (tier >= 2) {
+                        restoreMana(attacker, 4.0);
+                        shaveUltimateCooldown(attacker, 8);
+                    }
+                    if (tier >= 3) {
+                        st.miniZoneStacks = Math.min(3, st.miniZoneStacks + 1);
+                        st.miniZoneUntilTick = now + 80L;
+                    }
                 }
             }
             case HEAVENLY_FLASH -> {
@@ -513,7 +524,7 @@ public final class SkillTreeMilestoneProcs {
                             victim.getX(), victim.getY() + 1.2, victim.getZ(), 1.35f, 15, 1.0f);
                     if (hasM2) {
                         DELAYED_POPS.add(new DelayedPop(attacker.getUUID(), victim.getUUID(),
-                                now + 20L, 1.5f, AnimeBranchId.EQUINOX_FURY_LOTUS, 2));
+                                now + 10L, 1.5f, AnimeBranchId.EQUINOX_FURY_LOTUS, 2));
                     }
                 } else {
                     sl.sendParticles(st.emberStacks == 1 ? DUST_AMBER : DUST_VIOLET,

@@ -494,6 +494,10 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
                 return InteractionResultHolder.fail(stack);
             }
             ACTIVE_CHARGES.put(sp.getUUID(), new ChargeState(isScythe(stack), isAwakened(stack)));
+            if (!isScythe(stack)) {
+                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
+                        S2CAnimeAnimPacket.MODE_CHARGE_HOLD, 1.0f);
+            }
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -513,13 +517,13 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
             double taken = Math.min(available, drain);
             state.setCurrentMana(available - taken);
             charge.manaSpent += taken;
-            if (charge.ticks % 4 == 0) {
+            if (charge.ticks % 2 == 0) {
                 PlayerSkillController.syncToClient(sp);
                 sendChargeActionBar(sp, charge);
             }
         }
-        // Staff RMB charge-hold animation (throttled: start immediately on tick 1, refresh every 16t)
-        if (!charge.scythe && (charge.ticks == 1 || charge.ticks % 16 == 0)) {
+        // Staff RMB charge-hold animation (throttled cleanly: already started on tick 0 in use())
+        if (!charge.scythe && charge.ticks % 16 == 0) {
             float powerScale = Math.max(1.0f, Math.min(2.4f, 1.0f + (float) (charge.manaSpent / 150.0)));
             S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
                     S2CAnimeAnimPacket.MODE_CHARGE_HOLD, powerScale);
@@ -590,7 +594,13 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         AimResult aim = resolveAimTarget(player, level, EquinoxStaffScytheMechanics.STAFF_AIM_RANGE);
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
-        Vec3 start = eye.add(look.scale(0.75)).add(0, -0.15, 0);
+        // Damage ray starts close to eye so point-blank targets always register reliably
+        Vec3 dmgStart = eye.add(look.scale(0.45));
+        // Visual beam starts cleanly out at the extended Staff crystal tip (prevents near-plane clipping / see-through!)
+        Vec3 horizRight = look.cross(new Vec3(0.0, 1.0, 0.0));
+        Vec3 right = horizRight.lengthSqr() > 1.0e-4 ? horizRight.normalize() : new Vec3(1.0, 0.0, 0.0);
+        Vec3 up = right.cross(look).normalize();
+        Vec3 start = eye.add(look.scale(1.90)).add(right.scale(0.32)).add(up.scale(-0.20));
         Vec3 end = aim.point();
 
         float dmg = EquinoxStaffScytheMechanics.computeStaffBeamDamage(manaSpent, awak);
@@ -598,12 +608,12 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         long now = level.getGameTime();
         boolean total = isTotalEquinox(player);
 
-        AABB search = new AABB(start, end).inflate(halfWidth + 1.0);
+        AABB search = new AABB(dmgStart, end).inflate(halfWidth + 1.0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, search,
                 cand -> EclipseBladeItem.isDetonatableTarget(player, cand))) {
             Vec3 mid = e.position().add(0, e.getBbHeight() * 0.5, 0);
             double d = EquinoxStaffScytheMechanics.distancePointToSegment(
-                    mid.x, mid.y, mid.z, start.x, start.y, start.z, end.x, end.y, end.z);
+                    mid.x, mid.y, mid.z, dmgStart.x, dmgStart.y, dmgStart.z, end.x, end.y, end.z);
             if (d <= halfWidth + e.getBbWidth() * 0.55) {
                 int brand = getBrandStacks(e, now);
                 float finalDmg = dmg * (1.0F + 0.05F * brand);

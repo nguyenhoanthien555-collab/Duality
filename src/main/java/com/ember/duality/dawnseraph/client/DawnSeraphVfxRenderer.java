@@ -102,8 +102,8 @@ public final class DawnSeraphVfxRenderer {
         VISIBLE_SCRATCH.clear();
         EXPIRED_SCRATCH.clear();
         for (Fx fx : ACTIVE) {
-            float age = (now - fx.startTick) + partial;
-            if (age < 0.0F || age >= fx.lifeTicks) {
+            float rawAge = (now - fx.startTick) + partial;
+            if (now + 2 < fx.startTick || rawAge >= fx.lifeTicks) {
                 EXPIRED_SCRATCH.add(fx);
                 continue;
             }

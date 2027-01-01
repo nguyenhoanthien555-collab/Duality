@@ -80,8 +80,8 @@ public final class AnimeCapstoneVfxRenderer {
         VISIBLE_SCRATCH.clear();
         EXPIRED_SCRATCH.clear();
         for (ClientCapstoneVfxState.ActiveVfx fx : active) {
-            float age = (now - fx.startTick()) + partial;
-            if (age < 0.0f || age >= fx.durationTicks()) {
+            float rawAge = (now - fx.startTick()) + partial;
+            if (now + 2 < fx.startTick() || rawAge >= fx.durationTicks()) {
                 EXPIRED_SCRATCH.add(fx);
                 continue;
             }
