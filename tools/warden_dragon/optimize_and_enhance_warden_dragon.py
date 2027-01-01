@@ -52,34 +52,41 @@ MANIFEST_PATH = REPO_ROOT / "docs" / "WardenDragon" / "phase_g1_conversion_manif
 
 TEX_SIZE = 2048
 
-# Target triangle ratio per material family (keeps focal anatomy & crystals super sharp
-# while slashing bloated sculk blobs & stone tail rings!)
+# Target triangle ratio per material family (clean focal armor/face silhouettes,
+# heavy decimation ONLY on bloated back/hip/tail sculk & stone tail rings!)
 MAT_KEEP_RATIO = {
-    0: 0.16,  # Stone armor (37,908 -> ~6,000)
+    0: 0.22,  # Stone armor (37,908 -> ~8,300)
     1: 0.11,  # Sculk (57,674 -> ~6,300)
-    2: 0.36,  # Gold trim (8,392 -> ~3,000)
+    2: 0.85,  # Platinum metal trim — keep razor-smooth! (8,392 -> ~7,100)
     3: 1.00,  # Crystal (1,532 -> 1,532)
-    4: 0.48,  # Horn / Fangs (2,964 -> ~1,400)
-    5: 0.42,  # Claws (4,832 -> ~2,000)
-    6: 0.42,  # Spikes / CoreCage (4,138 -> ~1,750)
-    7: 0.48,  # Body / Jaw (7,776 -> ~3,700)
+    4: 0.80,  # Horn / Fangs — keep super smooth! (2,964 -> ~2,370)
+    5: 0.60,  # Claws (4,832 -> ~2,900)
+    6: 0.55,  # Spikes / CoreCage (4,138 -> ~2,275)
+    7: 0.85,  # Body / Jaw — keep smooth snout & jaw! (7,776 -> ~6,600)
     8: 1.00,  # Core (220 -> 220)
 }
 
-# Extra protection for iconic head/jaw/crown silhouettes
+# Preserve iconic head/face/crown/jaw/horn cuffs crisp & un-crumpled
 OBJECT_RATIO_OVERRIDE = {
     "WD_Core": 1.0,
-    "WD_CoreRoot": 0.55,
-    "WD_CoreCage": 0.55,
-    "WD_Jaw": 0.85,
-    "WD_ArmorG_Crown": 0.55,
-    "WD_ArmorG_Cheek_L": 0.50,
-    "WD_ArmorG_JawBand_L": 0.60,
-    "WD_HornPrimary_L": 0.65,
-    "WD_Fangs_Upper_L": 0.55,
-    "WD_Fangs_Lower_L": 0.55,
-    "WD_Sculk_Skull": 0.18,
-    "WD_Sculk_Neck": 0.14,
+    "WD_CoreRoot": 0.75,
+    "WD_CoreCage": 0.75,
+    "WD_Body": 0.85,
+    "WD_Jaw": 1.0,
+    "WD_ArmorG_Crown": 1.0,
+    "WD_ArmorG_Cheek_L": 1.0,
+    "WD_ArmorG_JawBand_L": 1.0,
+    "WD_ArmorG_HornCuff_L": 0.90,
+    "WD_ArmorG_Collar": 0.85,
+    "WD_ArmorG_Pauldron_L": 0.80,
+    "WD_ArmorG_Back_L": 0.75,
+    "WD_HornPrimary_L": 0.95,
+    "WD_HornSecondary_L": 0.85,
+    "WD_Fangs_Upper_L": 0.90,
+    "WD_Fangs_Lower_L": 0.90,
+    "WD_JawSpikes_L": 1.0,
+    "WD_Sculk_Skull": 0.28,
+    "WD_Sculk_Neck": 0.18,
 }
 
 
@@ -335,213 +342,144 @@ def build_textures(mesh: dict) -> Tuple[bytes, bytes]:
         fn(m)
 
     # ------------------------------------------------------------------
-    # MAT 0: Stone — Authentic Deep-Dark Deepslate Armor (clean, dark, regal)
+    # OPTION 2: OBSIDIAN & AGED PLATINUM (Elden Ring / Dark Souls Boss)
+    # Strictly clean smooth gradients, crisp silver bevels, ZERO noise!
     # ------------------------------------------------------------------
+
+    # MAT 0: Stone — Clean Ash-Grey Carved Armor w/ Crisp Pale-Silver Bevels
     def paint_stone(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        n1 = fbm_3d(x * 0.55, y * 0.55, z * 0.55, octaves=3)
-        n2 = value_noise_3d(x * 1.8, y * 1.8, z * 1.8)
-        cracks = ridge_3d(x * 0.65 + n1 * 0.30, y * 0.65, z * 0.65 + n1 * 0.30)
-        crack_mask = np.clip((cracks - 0.935) / 0.055, 0.0, 1.0)
         b = bevel[m]
         r = rim[m]
         u = up_light[m]
-        lum = (0.72 + 0.30 * u) * (0.80 + 0.28 * n1) * (0.92 + 0.12 * n2)
-        lum = lum * (0.76 + 0.24 * ao[m]) + 0.16 * r
-        # Authentic Minecraft Deepslate (cool dark slate, crisp beveled edges, zero muddy noise)
+        # Very soft macro shading only — zero high-frequency cracks or noise!
+        soft = 0.88 + 0.12 * fbm_3d(wx[m] * 0.22, wy[m] * 0.22, wz[m] * 0.22, octaves=2)
+        lum = (0.74 + 0.30 * u) * (0.78 + 0.22 * ao[m]) * soft
         col = np.stack([
-            (28.0 + 28.0 * b) * lum,
-            (32.0 + 31.0 * b) * lum,
-            (40.0 + 36.0 * b) * lum,
+            (54.0 + 38.0 * b) * lum + 42.0 * (r ** 1.6),
+            (60.0 + 42.0 * b) * lum + 48.0 * (r ** 1.6),
+            (70.0 + 48.0 * b) * lum + 58.0 * (r ** 1.6),
         ], axis=-1)
-        col *= (1.0 - 0.50 * crack_mask[:, None])
-        teal_c = crack_mask * 0.55
-        col[:, 0] += teal_c * 14.0
-        col[:, 1] += teal_c * 155.0
-        col[:, 2] += teal_c * 150.0
         rgb[m] = np.clip(col, 0, 255)
-        gm = teal_c * 0.60
-        glow[m, 0] = 24.0 * gm
-        glow[m, 1] = 235.0 * gm
-        glow[m, 2] = 225.0 * gm
-        glow_a[m] = gm * 195.0
 
-    # ------------------------------------------------------------------
-    # MAT 1: Sculk — Deep Void Obsidian + Sparse Razor-Thin Soul Veins
-    # ------------------------------------------------------------------
+    # MAT 1: Sculk — Silky Matte Obsidian + Rare Clean Ice-Cyan Fissures
     def paint_sculk(m: np.ndarray) -> None:
         x, y, z = wx[m], wy[m], wz[m]
-        macro = fbm_3d(x * 0.28, y * 0.28, z * 0.28, octaves=3)
-        # Clean sparse winding cracks only — 88% sleek dark obsidian, 12% glowing soul fissures!
-        vein1 = ridge_3d(x * 0.42 + macro * 1.1, y * 0.36 + macro * 0.7, z * 0.42 - macro * 1.0)
-        veins_main = np.clip((vein1 - 0.915) / 0.075, 0.0, 1.0) ** 1.35
-        em = veins_main
+        macro = fbm_3d(x * 0.20, y * 0.20, z * 0.20, octaves=2)
+        # Only super sparse clean glowing energy seams (~4-5% area, zero static!)
+        vein = ridge_3d(x * 0.34 + macro * 0.85, y * 0.30 + macro * 0.55, z * 0.34 - macro * 0.75)
+        em = np.clip((vein - 0.945) / 0.048, 0.0, 1.0) ** 1.3
         u = up_light[m]
-        base_mul = (0.68 + 0.36 * u) * (0.72 + 0.38 * macro) * (0.78 + 0.22 * ao[m])
-        # Deep Warden abyssal navy-obsidian (cohesive with Minecraft's actual Warden!)
+        lum = (0.72 + 0.34 * u) * (0.80 + 0.20 * ao[m]) * (0.88 + 0.16 * macro)
         col = np.stack([
-            7.0 * base_mul + 20.0 * em + 110.0 * (em ** 3),
-            16.0 * base_mul + 210.0 * em + 40.0 * (em ** 3),
-            24.0 * base_mul + 215.0 * em + 35.0 * (em ** 3),
+            18.0 * lum + 32.0 * em + 135.0 * (em ** 2.6),
+            22.0 * lum + 225.0 * em + 30.0 * (em ** 2.6),
+            30.0 * lum + 235.0 * em + 20.0 * (em ** 2.6),
         ], axis=-1)
-        # Subtle sea-teal sheen along raised edges only
-        col[:, 1] += 10.0 * rim[m] * macro
-        col[:, 2] += 15.0 * rim[m] * macro
         rgb[m] = np.clip(col, 0, 255)
-        gm = np.clip((em - 0.16) / 0.84, 0.0, 1.0)
-        glow[m, 0] = 35.0 * gm + 165.0 * (gm ** 2.6)
-        glow[m, 1] = 245.0 * gm
-        glow[m, 2] = 235.0 * gm
+        gm = np.clip((em - 0.15) / 0.85, 0.0, 1.0)
+        glow[m, 0] = 55.0 * gm + 185.0 * (gm ** 2.4)
+        glow[m, 1] = 242.0 * gm
+        glow[m, 2] = 255.0 * gm
         glow_a[m] = gm * 235.0
 
-    # ------------------------------------------------------------------
-    # MAT 2: Gold — Blackened Ancient Sovereign Brass / Tarnished Bronze
-    # ------------------------------------------------------------------
+    # MAT 2: Gold slot -> Forged Cold Antique Silver / Aged Platinum!
+    # Zero brown, zero yellow, zero orange — razor-clean metallic silver-platinum!
     def paint_gold(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        brush = fbm_3d(x * 1.2, y * 3.0, z * 1.2, octaves=2)
-        patina = fbm_3d(x * 0.65, y * 0.65, z * 0.65, octaves=2)
         u = up_light[m]
         r = rim[m]
-        spec = np.clip(0.36 + 0.50 * u + 0.44 * r, 0.0, 1.25)
-        # Sleek dark tarnished antique brass/bronze (NO bright orange/yellow cheese!)
+        b = bevel[m]
+        # Subtle longitudinal metallic sheen only (no bumpy blotches)
+        sheen = 0.90 + 0.10 * fbm_3d(wx[m] * 0.38, wy[m] * 0.38, wz[m] * 0.38, octaves=2)
+        spec = np.clip(0.54 + 0.42 * u + 0.36 * (r ** 1.4), 0.0, 1.32) * sheen * (0.78 + 0.22 * ao[m])
         col = np.stack([
-            (62.0 + 44.0 * brush) * spec * (0.72 + 0.28 * ao[m]),
-            (54.0 + 38.0 * brush) * spec * (0.70 + 0.28 * ao[m]),
-            (38.0 + 24.0 * brush) * spec * (0.70 + 0.28 * ao[m]),
+            (116.0 + 46.0 * b) * spec + 48.0 * (r ** 1.8),
+            (124.0 + 48.0 * b) * spec + 52.0 * (r ** 1.8),
+            (138.0 + 52.0 * b) * spec + 58.0 * (r ** 1.8),
         ], axis=-1)
-        # Deep forged iron-bronze shadow patina
-        ox = np.clip((0.50 - patina) / 0.30, 0.0, 1.0) * 0.58
-        col[:, 0] = col[:, 0] * (1.0 - ox) + 26.0 * ox
-        col[:, 1] = col[:, 1] * (1.0 - ox) + 28.0 * ox
-        col[:, 2] = col[:, 2] * (1.0 - ox) + 32.0 * ox
-        # Fine pale champagne-silver bevel catch
-        hi = (r ** 2.0) * 0.85
-        col[:, 0] += 78.0 * hi
-        col[:, 1] += 72.0 * hi
-        col[:, 2] += 54.0 * hi
         rgb[m] = np.clip(col, 0, 255)
-        # Zero gaudy gold glow (only very faint rim catch)
-        gm = np.clip((r - 0.62) * 0.35, 0.0, 0.14)
-        glow[m, 0] = 220.0 * gm
-        glow[m, 1] = 205.0 * gm
-        glow[m, 2] = 175.0 * gm
-        glow_a[m] = gm * 80.0
+        # Very clean subtle cold-silver specular glint along sharp armor rims
+        gm = np.clip((r - 0.65) * 0.38, 0.0, 0.16)
+        glow[m, 0] = 210.0 * gm
+        glow[m, 1] = 225.0 * gm
+        glow[m, 2] = 245.0 * gm
+        glow_a[m] = gm * 95.0
 
-    # ------------------------------------------------------------------
-    # MAT 3: Crystal — Faceted Luminous Arcane Soul Crystal
-    # ------------------------------------------------------------------
+    # MAT 3: Crystal — Pure Radiant Ice-Cyan Focal Gems
     def paint_crystal(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        facet = ridge_3d(x * 1.9, y * 1.9, z * 1.9)
-        shimmer = fbm_3d(x * 2.8, y * 2.8, z * 2.8, octaves=2)
-        core = np.clip(0.32 + 0.68 * facet * 0.85 + 0.28 * rim[m] + 0.22 * shimmer, 0.0, 1.0)
+        core = np.clip(0.45 + 0.40 * up_light[m] + 0.30 * rim[m], 0.0, 1.0)
         col = np.stack([
-            16.0 + 175.0 * (core ** 2.2),
-            115.0 + 140.0 * core,
-            138.0 + 117.0 * core,
+            42.0 + 185.0 * (core ** 2.0),
+            205.0 + 50.0 * core,
+            225.0 + 30.0 * core,
         ], axis=-1)
         rgb[m] = np.clip(col, 0, 255)
-        gm = np.clip(0.55 + 0.45 * core, 0.0, 1.0)
-        glow[m, 0] = 85.0 * (gm ** 2)
-        glow[m, 1] = 250.0 * gm
-        glow[m, 2] = 248.0 * gm
-        glow_a[m] = np.clip(gm * 245.0, 0, 255)
+        gm = np.clip(0.70 + 0.30 * core, 0.0, 1.0)
+        glow[m, 0] = 95.0 * (gm ** 1.8)
+        glow[m, 1] = 245.0 * gm
+        glow[m, 2] = 255.0 * gm
+        glow_a[m] = 255.0
 
-    # ------------------------------------------------------------------
-    # MAT 4: Horn — Sculpted Obsidian Root -> Pale Bone-Ivory Tip
-    # ------------------------------------------------------------------
+    # MAT 4: Horn & Fangs — Clean Ash-Slate Root -> Cool Pale Bone-Ivory Tip
     def paint_horn(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        # Subtle growth rings + height gradient (lower/root darker, outer/tip pale ivory)
-        rings = 0.86 + 0.14 * np.sin((x * 1.4 + y * 2.2 + z * 1.4) * 3.2)
-        grain = fbm_3d(x * 1.6, y * 1.6, z * 1.6, octaves=2)
-        grad = np.clip(0.28 + 0.58 * height_norm[m] + 0.20 * rim[m] + 0.12 * grain, 0.0, 1.0)
-        lum = rings * (0.76 + 0.34 * up_light[m])
+        grad = np.clip(0.22 + 0.66 * height_norm[m] + 0.16 * rim[m], 0.0, 1.0)
+        lum = (0.78 + 0.28 * up_light[m]) * (0.86 + 0.14 * ao[m])
         col = np.stack([
-            (48.0 + 150.0 * grad) * lum,
-            (46.0 + 142.0 * grad) * lum,
-            (52.0 + 116.0 * grad) * lum,
+            (88.0 + 126.0 * grad) * lum,
+            (92.0 + 126.0 * grad) * lum,
+            (102.0 + 122.0 * grad) * lum,
         ], axis=-1)
         rgb[m] = np.clip(col, 0, 255)
 
-    # ------------------------------------------------------------------
-    # MAT 5: Claw — Tempered Obsidian Steel Claws
-    # ------------------------------------------------------------------
+    # MAT 5: Claw — Tempered Dark Gunmetal Steel w/ Crisp Silver Edge
     def paint_claw(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        grain = fbm_3d(x * 2.2, y * 2.2, z * 2.2, octaves=2)
         u = up_light[m]
         r = rim[m]
+        lum = (0.76 + 0.34 * u) * (0.82 + 0.18 * ao[m])
         col = np.stack([
-            (38.0 + 58.0 * r + 24.0 * grain) * (0.78 + 0.38 * u),
-            (44.0 + 62.0 * r + 24.0 * grain) * (0.78 + 0.38 * u),
-            (56.0 + 68.0 * r + 26.0 * grain) * (0.78 + 0.38 * u),
+            42.0 * lum + 82.0 * (r ** 1.6),
+            48.0 * lum + 88.0 * (r ** 1.6),
+            58.0 * lum + 100.0 * (r ** 1.6),
         ], axis=-1)
         rgb[m] = np.clip(col, 0, 255)
 
-    # ------------------------------------------------------------------
-    # MAT 6: Spike — Basalt Obsidian Spikes w/ Faint Soul Charge Edge
-    # ------------------------------------------------------------------
+    # MAT 6: Spike — Clean Obsidian Blades w/ Silver-Cyan Razor Edge
     def paint_spike(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        grain = fbm_3d(x * 1.4, y * 1.4, z * 1.4, octaves=2)
         u = up_light[m]
         r = rim[m]
-        charge = np.clip((r - 0.35) * 0.85, 0.0, 0.7) * (0.5 + 0.5 * grain)
+        lum = (0.74 + 0.34 * u) * (0.82 + 0.18 * ao[m])
         col = np.stack([
-            (30.0 + 36.0 * grain) * (0.76 + 0.38 * u) + 18.0 * charge,
-            (34.0 + 42.0 * grain) * (0.76 + 0.38 * u) + 135.0 * charge,
-            (46.0 + 48.0 * grain) * (0.76 + 0.38 * u) + 140.0 * charge,
+            28.0 * lum + 62.0 * (r ** 1.7),
+            33.0 * lum + 82.0 * (r ** 1.7),
+            42.0 * lum + 98.0 * (r ** 1.7),
         ], axis=-1)
         rgb[m] = np.clip(col, 0, 255)
-        gm = charge * 0.65
-        glow[m, 0] = 28.0 * gm
+        gm = np.clip((r - 0.58) * 0.55, 0.0, 0.32)
+        glow[m, 0] = 65.0 * gm
         glow[m, 1] = 235.0 * gm
-        glow[m, 2] = 225.0 * gm
-        glow_a[m] = gm * 175.0
+        glow[m, 2] = 255.0 * gm
+        glow_a[m] = gm * 145.0
 
-    # ------------------------------------------------------------------
-    # MAT 7: Body — Abyssal Midnight Indigo Dragon Scales
-    # ------------------------------------------------------------------
+    # MAT 7: Body & Jaw — Silky Smooth Matte Obsidian (ZERO diamond moire stripes!)
     def paint_body(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        macro = fbm_3d(x * 0.45, y * 0.45, z * 0.45, octaves=3)
-        # 3D overlapping reptilian diamond scale pattern!
-        sx = np.abs(np.sin((x + y * 0.55) * 2.6))
-        sz = np.abs(np.sin((z - y * 0.55) * 2.6))
-        scales = (sx * sz) ** 0.42
-        scale_rim = np.clip((scales - 0.58) / 0.38, 0.0, 1.0)
         u = up_light[m]
-        lum = (0.72 + 0.42 * u) * (0.76 + 0.36 * macro) * (0.74 + 0.34 * scales) * (0.76 + 0.24 * ao[m])
-        # Deep midnight indigo-slate with cool cyan-steel scale highlights (not flat muddy black!)
+        r = rim[m]
+        soft = 0.90 + 0.10 * fbm_3d(wx[m] * 0.18, wy[m] * 0.18, wz[m] * 0.18, octaves=2)
+        lum = (0.72 + 0.34 * u) * (0.78 + 0.22 * ao[m]) * soft
+        # Clean sleek matte obsidian charcoal (no stripes, no noise!)
         col = np.stack([
-            (24.0 + 18.0 * scale_rim) * lum,
-            (34.0 + 26.0 * scale_rim) * lum,
-            (52.0 + 36.0 * scale_rim) * lum,
+            20.0 * lum + 18.0 * (r ** 1.6),
+            24.0 * lum + 22.0 * (r ** 1.6),
+            32.0 * lum + 30.0 * (r ** 1.6),
         ], axis=-1)
-        # Subtle underbelly cool teal undertone
-        under = np.clip(-ny[m], 0.0, 1.0) * 0.55
-        col[:, 1] += under * 24.0
-        col[:, 2] += under * 34.0
         rgb[m] = np.clip(col, 0, 255)
 
-    # ------------------------------------------------------------------
-    # MAT 8: Core — Incandescent Soul Heart (White-Cyan-Aquamarine)
-    # ------------------------------------------------------------------
+    # MAT 8: Core — Incandescent Ice-White & Soul-Cyan Heart Centerpiece
     def paint_core(m: np.ndarray) -> None:
-        x, y, z = wx[m], wy[m], wz[m]
-        swirl = fbm_3d(x * 1.4, y * 1.4, z * 1.4, octaves=3)
-        pulse = np.clip(0.55 + 0.45 * swirl + 0.25 * rim[m], 0.0, 1.0)
-        col = np.stack([
-            95.0 + 160.0 * (pulse ** 1.6),
-            235.0 + 20.0 * pulse,
-            238.0 + 17.0 * pulse,
-        ], axis=-1)
-        rgb[m] = np.clip(col, 0, 255)
-        glow[m, 0] = 165.0 + 90.0 * pulse
-        glow[m, 1] = 255.0
-        glow[m, 2] = 252.0
+        col = np.full((np.count_nonzero(m), 3), [215.0, 252.0, 255.0], dtype=np.float32)
+        rgb[m] = col
+        glow[m, 0] = 215.0
+        glow[m, 1] = 252.0
+        glow[m, 2] = 255.0
         glow_a[m] = 255.0
 
     for mid, fn in [

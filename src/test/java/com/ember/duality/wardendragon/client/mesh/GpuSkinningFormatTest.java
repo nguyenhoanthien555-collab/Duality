@@ -45,15 +45,15 @@ class GpuSkinningFormatTest {
                 Files.readString(MESH), Files.readAllBytes(GEO),
                 Files.readAllBytes(ATLAS), 7);
         WeightedMeshData mesh = snapshot.mesh();
-        assertEquals(28_000, mesh.vertexCount());
-        assertEquals(84_762, mesh.indexCount());
+        assertEquals(39_960, mesh.vertexCount());
+        assertEquals(121_749, mesh.indexCount());
 
         RenderedBuffer rendered = build(mesh);
         BufferBuilder.DrawState state = rendered.drawState();
         assertEquals(GpuSkinningFormat.G1_GPU_SKINNED, state.format());
         assertEquals(VertexFormat.Mode.TRIANGLES, state.mode());
-        assertEquals(84_762, state.vertexCount());
-        assertEquals(84_762, state.indexCount());
+        assertEquals(121_749, state.vertexCount());
+        assertEquals(121_749, state.indexCount());
     }
 
     @Test

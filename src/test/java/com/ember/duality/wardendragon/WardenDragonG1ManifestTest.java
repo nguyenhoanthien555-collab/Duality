@@ -68,12 +68,12 @@ class WardenDragonG1ManifestTest {
         assertEquals(WardenDragonTimings.all().size(),
                 contract.get("animations").getAsInt());
         assertEquals(43, contract.get("animations").getAsInt());
-        assertEquals(28_000, contract.get("vertices").getAsInt());
-        assertEquals(28_000, contract.get("unique_vertices").getAsInt());
-        assertEquals(28_254, contract.get("triangles").getAsInt());
-        assertEquals(84_762,
+        assertEquals(39_960, contract.get("vertices").getAsInt());
+        assertEquals(39_960, contract.get("unique_vertices").getAsInt());
+        assertEquals(40_583, contract.get("triangles").getAsInt());
+        assertEquals(121_749,
                 contract.get("submitted_vertices").getAsInt());
-        assertEquals(2, contract.get("batches").getAsInt());
+        assertEquals(3, contract.get("batches").getAsInt());
 
         Path meshPath = Path.of(files.get(5).getAsJsonObject()
                 .get("path").getAsString());
@@ -89,9 +89,9 @@ class WardenDragonG1ManifestTest {
         assertEquals(80, snapshot.objectRanges().size());
         assertEquals(53, contract.get("included_objects").getAsInt());
         // The runtime mesh is the exact-vertex-deduplicated form of the decimated
-        // 28,000 packed vertices; triangles are relabeled, never removed.
-        assertEquals(28_000, snapshot.mesh().vertexCount());
-        assertEquals(28_254, snapshot.mesh().indexCount() / 3);
+        // 39,960 packed vertices; triangles are relabeled, never removed.
+        assertEquals(39_960, snapshot.mesh().vertexCount());
+        assertEquals(40_583, snapshot.mesh().indexCount() / 3);
         assertEquals(contract.get("packed_payload_bytes").getAsLong(),
                 snapshot.mesh().packedPayloadBytes());
         assertFalse(snapshot.objectRanges().keySet().stream()

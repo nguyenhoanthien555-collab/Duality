@@ -39,10 +39,10 @@ class WeightedMeshParserTest {
                 assertEquals(236_520, snapshot.mesh().indexCount());
             }
             case "full" -> {
-                // Decimated runtime companion: 28,000 unique vertices, 28,254 triangles.
-                assertEquals(28_000, snapshot.mesh().vertexCount());
-                assertEquals(84_762, snapshot.mesh().indexCount());
-                assertEquals(2_106_594L,
+                // Decimated runtime companion: 39,960 unique vertices, 40,583 triangles.
+                assertEquals(39_960, snapshot.mesh().vertexCount());
+                assertEquals(121_749, snapshot.mesh().indexCount());
+                assertEquals(2_903_390L,
                         snapshot.mesh().packedPayloadBytes());
             }
             default -> throw new AssertionError(

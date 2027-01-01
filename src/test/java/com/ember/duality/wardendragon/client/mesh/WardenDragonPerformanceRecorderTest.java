@@ -112,7 +112,7 @@ class WardenDragonPerformanceRecorderTest {
         // pass a window: it is mesh-count drift by definition. The vertex count is the raw
         // pre-deduplication count, off by one from the deduplicated 172,019.
         drift.add(new WardenDragonPerformanceRecorder.Sample(1, 8,
-                27_999, 28_254, 113_016, 2,
+                39_959, 40_583, 162_332, 3,
                 1, 2, 3, 4, 5, PAYLOAD_BYTES + 1));
         Map<Integer, Long> imbalanced = Map.of(1, 100L, 2, 30L);
         WardenDragonPerformanceRecorder.Window invalid =
@@ -189,7 +189,7 @@ class WardenDragonPerformanceRecorderTest {
     private static WardenDragonPerformanceRecorder.Sample weighted(
             int entity, long generation, long total) {
         return new WardenDragonPerformanceRecorder.Sample(entity, generation,
-                28_000, 28_254, 84_762, 2,
+                39_960, 40_583, 121_749, 3,
                 1, 2, 3, 4, total, PAYLOAD_BYTES);
     }
 
