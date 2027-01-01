@@ -106,7 +106,7 @@ public class TheCallOfGodItem extends Item implements ICurioItem {
 
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
-        return true;
+        return false;
     }
 
     @Override

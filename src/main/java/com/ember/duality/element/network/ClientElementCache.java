@@ -54,6 +54,8 @@ public final class ClientElementCache {
     private static final Map<Integer, List<AfflictionSnapshot>> LEGACY_ELEMENT_CACHE = new ConcurrentHashMap<>();
     private static final Map<Integer, ResistanceProfile> RESISTANCE_CACHE = new ConcurrentHashMap<>();
     private static final Map<java.util.UUID, ResistanceProfile> RESISTANCE_BY_UUID = new ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_REACTION_SOUND_MS = new ConcurrentHashMap<>();
+    private static final long REACTION_SOUND_COOLDOWN_MS = 120L;
 
     private ClientElementCache() {}
 
@@ -210,11 +212,17 @@ public final class ClientElementCache {
 
         SoundEvent sound = resolveReactionSound(reactionId);
         if (sound != null) {
-            // 2026-09-15 global tone-down: the flash and the sound both came down - a reaction is
-            // a cue, not an event.
-            float pitch = 0.93f + mc.level.random.nextFloat() * 0.14f;
-            mc.level.playLocalSound(originX, originY, originZ, sound,
-                    SoundSource.PLAYERS, 0.45f, pitch, false);
+            long nowMs = System.currentTimeMillis();
+            String soundKey = reactionId.getPath();
+            Long lastMs = LAST_REACTION_SOUND_MS.get(soundKey);
+            if (lastMs == null || nowMs - lastMs >= REACTION_SOUND_COOLDOWN_MS || nowMs < lastMs) {
+                LAST_REACTION_SOUND_MS.put(soundKey, nowMs);
+                // 2026-09-15 global tone-down: the flash and the sound both came down - a reaction is
+                // a cue, not an event.
+                float pitch = 0.93f + mc.level.random.nextFloat() * 0.14f;
+                mc.level.playLocalSound(originX, originY, originZ, sound,
+                        SoundSource.PLAYERS, 0.45f, pitch, false);
+            }
         }
     }
 
@@ -369,5 +377,6 @@ public final class ClientElementCache {
         LEGACY_ELEMENT_CACHE.clear();
         RESISTANCE_CACHE.clear();
         RESISTANCE_BY_UUID.clear();
+        LAST_REACTION_SOUND_MS.clear();
     }
 }

@@ -132,15 +132,16 @@ class CurioDeathRetentionTest {
     // ===== BLAST RADIUS =====
 
     @Test
-    @DisplayName("The Call of God is untouched, keeping its own separate binding behaviour")
+    @DisplayName("The Call of God is permanently bound, kept on death, and has no crafting recipe")
     void callOfGodUnchanged() throws IOException {
-        // It already kept itself on death and already refuses to come off. Both are deliberate and neither
-        // is in scope here; this pins that the shared change did not quietly alter the one item that wants
-        // the stricter rule.
+        // It keeps itself on death, refuses manual unequipping, and is loot-only (no crafting recipe).
         String source = read(CALL_OF_GOD);
         assertTrue(source.contains("return DropRule.ALWAYS_KEEP;"));
-        assertTrue(source.contains("public boolean canUnequip"),
-                "The Call of God keeps its permanent binding");
+        String canUnequipBody = between(source, "public boolean canUnequip", "}");
+        assertTrue(canUnequipBody.contains("return false;"),
+                "The Call of God must refuse manual unequipping once bound");
+        assertFalse(Files.exists(Path.of("src/main/resources/data/duality/recipes/the_call_of_god.json")),
+                "The Call of God must not have a crafting recipe");
     }
 
     @Test

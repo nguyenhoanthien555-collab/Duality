@@ -27,6 +27,12 @@ public final class SteamReaction implements ReactionExecutor {
 
     public static final float TRIGGER_MULTIPLIER = 1.65f;
     public static final float MAX_BONUS_CAP = 24.0f;
+    /** Local cap so stacked mobs triggering Fire + Water together do not flood VaporCloud ticks. */
+    public static final double LOCAL_CLOUD_RADIUS = 3.0;
+    public static final int MAX_LOCAL_CLOUDS = 2;
+    /** Broader area cap so massive mob farms stay smooth while keeping Steam's burst damage intact. */
+    public static final double AREA_CLOUD_RADIUS = 24.0;
+    public static final int MAX_AREA_CLOUDS = 12;
 
     private SteamReaction() {}
 
@@ -37,17 +43,17 @@ public final class SteamReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Exactly one cloud. ReactionManager calls the executor once per triggered match and
-            // breaks out of both loops after consumption, and PROCESSING_ENTITIES blocks
-            // re-entrancy, so a single spawn here is structurally guaranteed.
-            VaporCloud cloud = new VaporCloud(target.level());
-            cloud.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
-            // The author of the triggering element never gets scalded by their own steam.
-            cloud.setAuthorId(context.source() == null ? null : context.source().entityId());
-            target.level().addFreshEntity(cloud);
+            // Exactly one cloud, and bounded locally/regionally so AoE Fire + Water never spams entities.
+            if (canSpawnVaporCloud(target)) {
+                VaporCloud cloud = new VaporCloud(target.level());
+                cloud.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
+                // The author of the triggering element never gets scalded by their own steam.
+                cloud.setAuthorId(context.source() == null ? null : context.source().entityId());
+                target.level().addFreshEntity(cloud);
 
-            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=VAPOR_CLOUD_SPAWN target={} pos={},{},{} lifetime={}",
-                    target.getUUID(), cloud.getX(), cloud.getY(), cloud.getZ(), VaporCloud.LIFETIME_TICKS);
+                Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=VAPOR_CLOUD_SPAWN target={} pos={},{},{} lifetime={}",
+                        target.getUUID(), cloud.getX(), cloud.getY(), cloud.getZ(), VaporCloud.LIFETIME_TICKS);
+            }
         }
 
         float fallbackBurst = ElementConfig.steamDamage != null ? ElementConfig.steamDamage.get().floatValue() : 4.0f;
@@ -69,5 +75,12 @@ public final class SteamReaction implements ReactionExecutor {
                 tag,
                 effects
         );
+    }
+
+    private static boolean canSpawnVaporCloud(LivingEntity target) {
+        return ReactionSplash.hasRoomForHazard(
+                target, VaporCloud.class,
+                LOCAL_CLOUD_RADIUS, MAX_LOCAL_CLOUDS,
+                AREA_CLOUD_RADIUS, MAX_AREA_CLOUDS);
     }
 }

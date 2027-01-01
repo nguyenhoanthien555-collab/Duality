@@ -47,18 +47,19 @@ public final class ReactionManager {
 
     private static void processReactions(LivingEntity entity, AfflictionSnapshot incoming, AfflictionSource source) {
         UUID uuid = entity.getUUID();
+        ElementStorage storage = ElementStorageManager.get(uuid);
+        if (storage == null || storage.size() < 2) {
+            return;
+        }
         if (!PROCESSING_ENTITIES.add(uuid)) {
             return; // Prevent recursive re-entrant reaction evaluation on the same entity
         }
         try {
-            ElementStorage storage = ElementStorageManager.get(uuid);
-            if (storage == null || storage.isEmpty()) return;
-
             long currentGameTime = entity.level().getGameTime();
 
             // Evaluate incoming element against existing active afflictions.
-            // Iterate a snapshot copy to prevent ConcurrentModificationException when reactions mutate storage.
-            for (ElementAffliction existing : new ArrayList<>(storage.getAllAfflictions())) {
+            // getAllAfflictions() already returns a fresh ArrayList snapshot, preventing CME when reactions mutate storage.
+            for (ElementAffliction existing : storage.getAllAfflictions()) {
                 // If the incoming element was consumed or cancelled by a prior reaction, stop processing
                 if (!storage.hasAffliction(incoming.elementId())) {
                     break;
@@ -114,6 +115,10 @@ public final class ReactionManager {
                     continue; // Reaction skipped by executor
                 }
 
+                // Stamp cooldown immediately upon trigger — before effects, packets, removals, or chains run —
+                // matching ChainReactionManager so no re-entrant callback or exception can bypass it.
+                applyCooldown(uuid, reaction, currentGameTime);
+
                 executor.onTriggered(context, result);
                 MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionTriggeredEvent(entity, reaction, result));
 
@@ -144,7 +149,7 @@ public final class ReactionManager {
                 }
 
                 // Dispatch network notification to tracking clients (and self) for visuals/particles/HUD
-                if (com.ember.duality.element.ElementConfig.enableReactionPackets == null || com.ember.duality.element.ElementConfig.enableReactionPackets.get()) {
+                if (entity.isAlive() && (com.ember.duality.element.ElementConfig.enableReactionPackets == null || com.ember.duality.element.ElementConfig.enableReactionPackets.get())) {
                     com.ember.duality.element.network.ElementNetwork.sendTrackingAndSelf(
                             entity,
                             new com.ember.duality.element.network.ReactionTriggeredPacket(
@@ -182,11 +187,10 @@ public final class ReactionManager {
                 executor.onFinished(context, result);
                 MinecraftForge.EVENT_BUS.post(new ReactionEvents.ReactionFinishedEvent(entity, reaction, result));
 
-                // Notify Chain Reaction Engine
-                com.ember.duality.element.reaction.chain.ChainReactionManager.onReactionTriggered(entity, context, reaction, result);
-
-                // Set cooldown
-                applyCooldown(uuid, reaction, currentGameTime);
+                // Notify Chain Reaction Engine only while target is still alive
+                if (entity.isAlive()) {
+                    com.ember.duality.element.reaction.chain.ChainReactionManager.onReactionTriggered(entity, context, reaction, result);
+                }
 
                 // If either element was consumed or cancelled, break early to prevent invalid multi-reacts in one frame
                 if (shouldRemovePrimary || shouldRemoveSecondary || result.cancelIncoming()) {

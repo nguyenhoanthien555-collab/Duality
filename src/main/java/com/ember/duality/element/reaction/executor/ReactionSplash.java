@@ -291,6 +291,32 @@ public final class ReactionSplash {
     }
 
     /**
+     * Checks whether spawning another reaction hazard entity of {@code hazardClass} around {@code origin}
+     * stays within both local and broader area caps, keeping all reaction entity scans in this helper.
+     */
+    public static boolean hasRoomForHazard(@Nullable Entity origin,
+                                           Class<? extends Entity> hazardClass,
+                                           double localRadius, int maxLocal,
+                                           double areaRadius, int maxArea) {
+        if (origin == null || origin.level().isClientSide() || hazardClass == null) {
+            return false;
+        }
+        if (localRadius > 0.0 && maxLocal > 0) {
+            AABB localBox = origin.getBoundingBox().inflate(localRadius);
+            if (origin.level().getEntitiesOfClass(hazardClass, localBox).size() >= maxLocal) {
+                return false;
+            }
+        }
+        if (areaRadius > 0.0 && maxArea > 0) {
+            AABB areaBox = origin.getBoundingBox().inflate(areaRadius);
+            if (origin.level().getEntitiesOfClass(hazardClass, areaBox).size() >= maxArea) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Cadence floor shared with the periodic reaction states, re-exported so a caller reasoning about
      * splash pacing does not have to reach into {@link ReactionStateManager} for the number.
      */
