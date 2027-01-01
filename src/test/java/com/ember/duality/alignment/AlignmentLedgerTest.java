@@ -168,7 +168,8 @@ public class AlignmentLedgerTest {
         // Read through the gate, which is what a player actually meets: a LEGENDARY Light item wants 24 Light,
         // and 24 Balance must not pay for it.
         java.util.UUID pid = java.util.UUID.randomUUID();
-        AlignmentManager.enforceEquipLocks = true;
+        AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = true;
         try {
             AlignmentManager.setClientStance(pid, AlignmentStance.BALANCE);
             AlignmentManager.get(pid).setScores(0, 0, 24, 0);
@@ -185,7 +186,8 @@ public class AlignmentLedgerTest {
             assertEquals(24, light.required());
             assertEquals(0, light.current());
         } finally {
-            AlignmentManager.enforceEquipLocks = false;
+            AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = false;
         }
     }
 

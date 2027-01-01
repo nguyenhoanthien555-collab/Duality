@@ -142,11 +142,19 @@ public final class AlignmentManager {
      * the HUD figures — while staying exactly where its owner put it.
      */
     /**
-     * Free-equip mode is enabled by default so players can immediately equip and use any looted
-     * Artifact or Relic without crafting lower-tier filler gear. Set to {@code true} only to
-     * re-enable hardcore Alignment stance/score equip locks (exercised by legacy gating tests).
+     * Stance exclusivity lock (enabled by default): prevents equipping or activating opposing-pole
+     * gear — {@code LIGHT} stance allows only {@code LIGHT}/{@code BALANCE} (blocking {@code DARK}),
+     * and {@code DARK} stance allows only {@code DARK}/{@code BALANCE} (blocking {@code LIGHT}).
      */
-    public static volatile boolean enforceEquipLocks = false;
+    public static volatile boolean enforceStanceLocks = true;
+
+    /**
+     * Tier / rarity score ladder lock (disabled by default): when {@code false}, players can equip
+     * any Artifact or Relic tier ({@code COMMON}–{@code MYTHIC}) immediately without grinding
+     * {@link #requiredScore} on lower-tier gear. Set to {@code true} only in legacy ladder tests
+     * or if hardcore score gating is explicitly desired.
+     */
+    public static volatile boolean enforceTierScoreLocks = false;
 
     public static void onCuriosPoll(ServerPlayer player, Set<ResourceLocation> equipped) {
         UUID pid = player.getUUID();
@@ -172,7 +180,7 @@ public final class AlignmentManager {
         // removes both poles, driving both ledgers to zero — which is BALANCE, not CONTESTED, and is the one
         // case where the stance of the active set differs from the stance of the worn set. That is why the
         // stance is cached from the worn set above and never recomputed from `active` below.
-        Set<ResourceLocation> active = enforceEquipLocks ? suppress(equipped, stance) : Set.copyOf(equipped);
+        Set<ResourceLocation> active = enforceStanceLocks ? suppress(equipped, stance) : Set.copyOf(equipped);
         activeCache.put(pid, active);
 
         Tally counted = tally(active);
@@ -378,15 +386,17 @@ public final class AlignmentManager {
      */
     @javax.annotation.Nullable
     public static EquipRejection checkEquip(UUID pid, @javax.annotation.Nullable EquipmentProfile profile) {
-        if (profile == null || !enforceEquipLocks) return null;
+        if (profile == null || (!enforceStanceLocks && !enforceTierScoreLocks)) return null;
         if (!stanceCache.containsKey(pid) && !dominanceCache.containsKey(pid)) return null;
         Affinity affinity = profile.affinity();
         if (affinity == Affinity.NEUTRAL) return null;
 
         AlignmentStance stance = getStance(pid);
-        if (!affinity.isActiveUnder(stance)) {
+        if (enforceStanceLocks && !affinity.isActiveUnder(stance)) {
             return EquipRejection.stance(affinity, stance);
         }
+
+        if (!enforceTierScoreLocks) return null;
 
         int required = requiredScore(profile.rarity());
         if (required <= 0) return null;
@@ -486,7 +496,7 @@ public final class AlignmentManager {
      * chances for them to disagree.
      */
     public static boolean isBlockedByDominance(@Nonnull ResourceLocation itemId, @Nonnull UUID pid) {
-        return enforceEquipLocks && affinityOf(itemId).isBlockedBy(getStance(pid));
+        return enforceStanceLocks && affinityOf(itemId).isBlockedBy(getStance(pid));
     }
 
     /**

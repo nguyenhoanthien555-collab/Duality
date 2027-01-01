@@ -49,7 +49,8 @@ public class ThreeWayExclusionTest {
 
     @BeforeEach
     public void registerProfiles() {
-        AlignmentManager.enforceEquipLocks = true;
+        AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = true;
         ArtifactRegistry.clear();
         LIGHTS.clear();
         DARKS.clear();
@@ -63,7 +64,8 @@ public class ThreeWayExclusionTest {
 
     @AfterEach
     public void clearProfiles() {
-        AlignmentManager.enforceEquipLocks = false;
+        AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = false;
         ArtifactRegistry.clear();
     }
 

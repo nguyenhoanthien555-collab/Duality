@@ -139,7 +139,8 @@ class StarterArtifactLadderTest {
     void aPlayerAtZeroAlignmentCanClimbToTheFirstRareRung() throws IOException {
         Map<String, ArtifactProfileSource.Profile> profiles = ArtifactProfileSource.profiles();
 
-        AlignmentManager.enforceEquipLocks = true;
+        AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = true;
         try {
             // Nothing below RARE may ask for score. This is what makes the bottom of the ladder reachable
             // from an empty inventory, and it is the shipped gate answering, not a table copied into a test.
@@ -189,7 +190,8 @@ class StarterArtifactLadderTest {
                     + (twinCoin + compass) + " balance score and concord_seal asks a committed player for "
                     + balanceRequired + ", so the line cannot be climbed.");
         } finally {
-            AlignmentManager.enforceEquipLocks = false;
+            AlignmentManager.enforceStanceLocks = true;
+        AlignmentManager.enforceTierScoreLocks = false;
         }
     }
 

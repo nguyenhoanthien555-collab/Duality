@@ -138,20 +138,64 @@ class AllRelicsAndArtifactsEquippableTest {
     }
 
     @Test
-    @DisplayName("Free-equip mode is enabled by default, no hard dominance block, and tooltip warning respects enforceEquipLocks")
-    void freeEquipModeHasNoLeftoverLocks() throws IOException {
-        assertFalse(AlignmentManager.enforceEquipLocks, "enforceEquipLocks must default to false");
+    @DisplayName("Stance exclusivity is enforced by default while any rarity tier equips freely without score locks")
+    void stanceLocksEnforcedWithoutTierScoreLocks() throws IOException {
+        assertTrue(AlignmentManager.enforceStanceLocks, "enforceStanceLocks must default to true");
+        assertFalse(AlignmentManager.enforceTierScoreLocks, "enforceTierScoreLocks must default to false");
 
-        UUID pid = UUID.randomUUID();
-        AlignmentManager.setClientStance(pid, AlignmentStance.LIGHT);
-        assertFalse(AlignmentManager.isBlockedByDominance(new ResourceLocation("duality", "darkness_core"), pid),
-                "isBlockedByDominance must return false when enforceEquipLocks is false");
-        assertFalse(AlignmentManager.isBlockedByDominance(new ResourceLocation("duality", "covenant_of_two_skies"), pid),
-                "covenant_of_two_skies must never be blocked in free-equip mode");
+        com.ember.duality.equipment.EquipmentProfile mythicLight = com.ember.duality.artifact.ArtifactProfile.builder()
+                .artifactId(new ResourceLocation("duality", "test_any_tier_light"))
+                .displayName("Test Mythic Light")
+                .rarity("MYTHIC")
+                .elementAffinity("light")
+                .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.light(12))
+                .build();
+        com.ember.duality.equipment.EquipmentProfile mythicDark = com.ember.duality.artifact.ArtifactProfile.builder()
+                .artifactId(new ResourceLocation("duality", "test_any_tier_dark"))
+                .displayName("Test Mythic Dark")
+                .rarity("MYTHIC")
+                .elementAffinity("darkness")
+                .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.dark(12))
+                .build();
+        com.ember.duality.equipment.EquipmentProfile mythicBalance = com.ember.duality.artifact.ArtifactProfile.builder()
+                .artifactId(new ResourceLocation("duality", "test_any_tier_balance"))
+                .displayName("Test Mythic Balance")
+                .rarity("MYTHIC")
+                .elementAffinity("balanced")
+                .alignmentWeight(com.ember.duality.alignment.AlignmentWeight.balanced(8, 14))
+                .build();
+
+        // BALANCE with 0 score -> any tier of Light, Dark, or Balance can be equipped immediately
+        UUID balancedPid = UUID.randomUUID();
+        AlignmentManager.setClientStance(balancedPid, AlignmentStance.BALANCE);
+        AlignmentManager.get(balancedPid).setScores(0, 0, 0, 0);
+        assertNull(AlignmentManager.checkEquip(balancedPid, mythicLight));
+        assertNull(AlignmentManager.checkEquip(balancedPid, mythicDark));
+        assertNull(AlignmentManager.checkEquip(balancedPid, mythicBalance));
+
+        // LIGHT with 0 score -> Light & Balance allowed (any tier), Dark strictly blocked
+        UUID lightPid = UUID.randomUUID();
+        AlignmentManager.setClientStance(lightPid, AlignmentStance.LIGHT);
+        AlignmentManager.get(lightPid).setScores(0, 0, 0, 0);
+        assertNull(AlignmentManager.checkEquip(lightPid, mythicLight), "LIGHT stance must allow MYTHIC Light");
+        assertNull(AlignmentManager.checkEquip(lightPid, mythicBalance), "LIGHT stance must allow MYTHIC Balance");
+        var darkRej = AlignmentManager.checkEquip(lightPid, mythicDark);
+        assertNotNull(darkRej, "LIGHT stance must block Dark gear");
+        assertEquals(com.ember.duality.alignment.EquipRejection.Kind.STANCE, darkRej.kind());
+
+        // DARK with 0 score -> Dark & Balance allowed (any tier), Light strictly blocked
+        UUID darkPid = UUID.randomUUID();
+        AlignmentManager.setClientStance(darkPid, AlignmentStance.DARK);
+        AlignmentManager.get(darkPid).setScores(0, 0, 0, 0);
+        assertNull(AlignmentManager.checkEquip(darkPid, mythicDark), "DARK stance must allow MYTHIC Dark");
+        assertNull(AlignmentManager.checkEquip(darkPid, mythicBalance), "DARK stance must allow MYTHIC Balance");
+        var lightRej = AlignmentManager.checkEquip(darkPid, mythicLight);
+        assertNotNull(lightRej, "DARK stance must block Light gear");
+        assertEquals(com.ember.duality.alignment.EquipRejection.Kind.STANCE, lightRej.kind());
 
         String tooltips = code(MOD_TOOLTIPS);
-        assertTrue(tooltips.contains("AlignmentManager.enforceEquipLocks && profile.affinity().isSuppressedBy(stance)"),
-                "ModTooltips must only warn about alignment incompatibility when enforceEquipLocks is true");
+        assertTrue(tooltips.contains("AlignmentManager.enforceStanceLocks && profile.affinity().isSuppressedBy(stance)"),
+                "ModTooltips must warn about alignment incompatibility when enforceStanceLocks is true");
 
         String relicSrc = code(RELIC_ITEM);
         assertTrue(relicSrc.contains("public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack)"),

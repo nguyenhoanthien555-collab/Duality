@@ -146,7 +146,7 @@ public final class ModTooltips {
         // the stance is re-evaluated every poll, so an item that was perfectly equippable can be inert now.
         // Only shown when it actually is — which for a Balance item is never, and for a pole item includes
         // the contested case, where both poles are worn and neither pays.
-        if (AlignmentManager.enforceEquipLocks && profile.affinity().isSuppressedBy(stance)) {
+        if (AlignmentManager.enforceStanceLocks && profile.affinity().isSuppressedBy(stance)) {
             tip.add(Component.translatable("tooltip.duality.alignment.incompatible")
                     .withStyle(ChatFormatting.RED));
         }
