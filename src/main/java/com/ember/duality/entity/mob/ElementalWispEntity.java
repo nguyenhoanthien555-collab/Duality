@@ -73,6 +73,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("fly");
     private static final RawAnimation CAST = RawAnimation.begin().thenPlay("cast");
     private static final RawAnimation NOVA = RawAnimation.begin().thenPlay("nova");
+    private static final RawAnimation SIGNATURE = RawAnimation.begin().thenPlay("signature");
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_bolt");
     private static final ResourceLocation NOVA_ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_nova");
 
@@ -81,6 +82,31 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int globalSkillCooldown = 80;
     private int castCooldown = 100;
+    private int signatureCooldown = 130;
+    private int signatureCastTicks = 0;
+    @Nullable
+    private Vec3 signatureAimPos;
+    @Nullable
+    private Vec3 signatureDir;
+    // Active per-variant signature state
+    private int waterBubbleFlightTicks = 0;
+    @Nullable
+    private Vec3 waterBubblePos;
+    @Nullable
+    private LivingEntity waterBubbleTarget;
+    private int iceSpikesRemaining = 0;
+    private int iceSpikeTimer = 0;
+    private int iceSpikeIndex = 0;
+    @Nullable
+    private Vec3 iceLineOrigin;
+    @Nullable
+    private Vec3 iceLineDir;
+    private int earthShockTicks = 0;
+    private int earthStaggerTicks = 0;
+    private int natureBloomTicks = 0;
+    @Nullable
+    private Vec3 natureBloomOrigin;
+    private int windVeilTicks = 0;
     private int boltTelegraphTicks = 0;
     @Nullable
     private Vec3 boltAimPos;
@@ -218,6 +244,23 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         if (novaCooldown > 0) {
             novaCooldown--;
         }
+        if (signatureCooldown > 0) {
+            signatureCooldown--;
+        }
+        if (windVeilTicks > 0) {
+            windVeilTicks--;
+        }
+
+        int argb = colorForVariant(getVariant());
+        if (this.level() instanceof ServerLevel sl) {
+            tickActiveSignatureEffects(sl, argb);
+        }
+
+        if (earthStaggerTicks > 0) {
+            earthStaggerTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.6));
+            return;
+        }
 
         LivingEntity target = this.getTarget();
         if (target == null && this.level() instanceof ServerLevel sl) {
@@ -228,7 +271,19 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             }
         }
         enforceLowAltitudeCeiling(target);
-        int argb = colorForVariant(getVariant());
+
+        // Active Biome Signature cast (fluid 8t wing-flare release, zero ground warning clutter)
+        if (signatureCastTicks > 0) {
+            signatureCastTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().scale(0.62));
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 38.0F, 35.0F);
+            }
+            if (signatureCastTicks == 0 && this.level() instanceof ServerLevel sl) {
+                releaseBiomeSignature(sl, target, argb);
+            }
+            return;
+        }
 
         // Active Harmonic Nova telegraph -> detonation
         if (novaTelegraphTicks > 0) {
@@ -289,6 +344,25 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             double tz = (radZ * pushRadial + radX * 0.045 * strafeDir);
             double ty = Math.max(-0.08, Math.min(0.06, dy * 0.14));
             this.setDeltaMovement(this.getDeltaMovement().lerp(new Vec3(tx, ty, tz), 0.25));
+
+            // Biome-unique Signature Skill (3.0..12.5b, distinct per all 7 variants!)
+            if (distSq >= 6.25 && distSq <= 156.25 && signatureCooldown <= 0
+                    && globalSkillCooldown <= 0 && this.hasLineOfSight(target)) {
+                signatureCooldown = 175 + this.random.nextInt(45);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                signatureCastTicks = MobAttackTiming.WISP_SIGNATURE_CAST;
+                signatureAimPos = target.position();
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                signatureDir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
+                triggerAnim("main", "signature");
+                this.playSound(ElementalWispSignatureSkills.releaseSoundForVariant(getVariant()), 0.56F, 1.05F);
+                // Fire Wisp darts gracefully to flank as it casts Cinder Ring
+                if (getVariant() == VARIANT_FIRE) {
+                    Vec3 side = new Vec3(-signatureDir.z * strafeDir, 0.08, signatureDir.x * strafeDir);
+                    this.setDeltaMovement(side.scale(0.55));
+                }
+                return;
+            }
 
             // Harmonic Nova when target gets close (< 3.2b)
             if (distSq < 10.24 && novaCooldown <= 0 && globalSkillCooldown <= 0 && this.hasLineOfSight(target)) {
@@ -355,9 +429,23 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide() && windVeilTicks > 0
+                && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+            arrow.setDeltaMovement(arrow.getDeltaMovement().scale(-0.7).add(0.0, 0.25, 0.0));
+            arrow.hurtMarked = true;
+            this.playSound(ModSounds.ELEMENT_WIND_RELEASE.get(), 0.55F, 1.35F);
+            return false;
+        }
+        float absorptionBefore = this.getAbsorptionAmount();
         boolean hit = super.hurt(source, amount);
         if (hit && !this.level().isClientSide()) {
+            if (earthShockTicks > 0 && absorptionBefore > 0.0F && this.getAbsorptionAmount() <= 0.01F) {
+                earthShockTicks = 0;
+                earthStaggerTicks = 25;
+                this.playSound(ModSounds.ELEMENT_EARTH_IMPACT.get(), 0.65F, 0.72F);
+            }
             if (boltTelegraphTicks > 0) stopTriggeredAnimation("main", "cast");
+            if (signatureCastTicks > 0) stopTriggeredAnimation("main", "signature");
             if (novaTelegraphTicks > 0 && level() instanceof ServerLevel sl) {
                 stopTriggeredAnimation("main", "nova");
                 V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
@@ -365,11 +453,105 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             }
             this.boltTelegraphTicks = 0;
             this.boltAimPos = null;
+            this.signatureCastTicks = 0;
             this.novaTelegraphTicks = 0;
             Vec3 vel = this.getDeltaMovement();
             this.setDeltaMovement(vel.x, Math.min(vel.y, -0.08), vel.z);
         }
         return hit;
+    }
+
+    private void releaseBiomeSignature(ServerLevel sl, @Nullable LivingEntity target, int argb) {
+        Vec3 aim = target != null && target.isAlive() ? target.position() : (signatureAimPos != null ? signatureAimPos : this.position());
+        Vec3 dir = signatureDir != null ? signatureDir : this.getLookAngle().multiply(1, 0, 1).normalize();
+        switch (getVariant()) {
+            case VARIANT_FIRE -> ElementalWispSignatureSkills.executeFireRing(this, sl, aim, argb);
+            case VARIANT_WATER -> {
+                Vec3 start = new Vec3(this.getX(), this.getEyeY() - 0.1, this.getZ());
+                Vec3 dest = aim.add(0.0, 0.85, 0.0);
+                waterBubblePos = start;
+                waterBubbleTarget = target;
+                waterBubbleFlightTicks = MobAttackTiming.WISP_BUBBLE_FLIGHT;
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_WATER_BUBBLE,
+                        start.x, start.y, start.z, dest.x, dest.y, dest.z, argb);
+            }
+            case VARIANT_ICE -> {
+                iceLineOrigin = this.position();
+                iceLineDir = dir;
+                iceSpikesRemaining = 3;
+                iceSpikeIndex = 0;
+                iceSpikeTimer = 1;
+            }
+            case VARIANT_LIGHTNING -> {
+                if (target != null && target.isAlive() && this.distanceToSqr(target) <= 225.0) {
+                    ElementalWispSignatureSkills.executeLightningChain(this, sl, target, argb);
+                }
+            }
+            case VARIANT_EARTH -> {
+                this.setAbsorptionAmount(Math.max(this.getAbsorptionAmount(), 8.0F));
+                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.ABSORPTION, MobAttackTiming.WISP_EARTH_SHIELD_TICKS, 1, false, true));
+                earthShockTicks = MobAttackTiming.WISP_EARTH_SHOCK_DELAY;
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_EARTH_BULWARK,
+                        this.getX(), this.getY() + 0.65, this.getZ(), 1.6, 0.0, 0.0, argb);
+            }
+            case VARIANT_NATURE -> {
+                natureBloomOrigin = aim;
+                natureBloomTicks = MobAttackTiming.WISP_SPORE_DURATION;
+                this.playSound(ElementalWispSignatureSkills.impactSoundForVariant(VARIANT_NATURE), 0.62F, 1.08F);
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NATURE_BLOOM,
+                        aim.x, aim.y + 0.2, aim.z, ElementalWispSignatureSkills.NATURE_BLOOM_RADIUS, 0.0, 0.0, argb);
+                ElementalWispSignatureSkills.pulseNatureBloom(this, sl, aim, argb);
+            }
+            default -> {
+                windVeilTicks = MobAttackTiming.WISP_WIND_VEIL_TICKS;
+                ElementalWispSignatureSkills.executeWindUpdraft(this, sl, aim, argb);
+            }
+        }
+    }
+
+    private void tickActiveSignatureEffects(ServerLevel sl, int argb) {
+        // Water Bubble Snare tracking flight
+        if (waterBubbleFlightTicks > 0) {
+            waterBubbleFlightTicks--;
+            if (waterBubblePos != null && waterBubbleTarget != null && waterBubbleTarget.isAlive()) {
+                Vec3 goal = waterBubbleTarget.position().add(0.0, 0.85, 0.0);
+                waterBubblePos = waterBubblePos.lerp(goal, 1.0 / Math.max(1, waterBubbleFlightTicks + 1));
+            }
+            if (waterBubbleFlightTicks == 0) {
+                if (waterBubblePos != null) {
+                    ElementalWispSignatureSkills.resolveWaterBubble(this, sl, waterBubblePos, argb);
+                }
+                waterBubblePos = null;
+                waterBubbleTarget = null;
+            }
+        }
+        // Ice Glacial Spike Line (3 sequential spires)
+        if (iceSpikesRemaining > 0 && --iceSpikeTimer <= 0) {
+            iceSpikesRemaining--;
+            if (iceLineOrigin != null && iceLineDir != null) {
+                double dist = 2.3 * (iceSpikeIndex + 1);
+                Vec3 spikePos = iceLineOrigin.add(iceLineDir.scale(dist));
+                double yawRad = Math.atan2(iceLineDir.z, iceLineDir.x);
+                ElementalWispSignatureSkills.eruptIceSpike(this, sl, spikePos, yawRad, argb);
+                iceSpikeIndex++;
+            }
+            iceSpikeTimer = MobAttackTiming.WISP_ICE_SPIKE_STEP;
+        }
+        // Earth Bulwark delayed tremor release (cancelled if Absorption broken!)
+        if (earthShockTicks > 0 && --earthShockTicks == 0) {
+            ElementalWispSignatureSkills.executeEarthTremor(this, sl, argb);
+        }
+        // Nature Verdant Spore Bloom periodic heal/poison cloud
+        if (natureBloomTicks > 0) {
+            natureBloomTicks--;
+            if (natureBloomOrigin != null && natureBloomTicks > 0 && natureBloomTicks % 20 == 0) {
+                ElementalWispSignatureSkills.pulseNatureBloom(this, sl, natureBloomOrigin, argb);
+            }
+            if (natureBloomTicks == 0) {
+                natureBloomOrigin = null;
+            }
+        }
     }
 
     private void applyBiomeDebuff(LivingEntity target) {
@@ -493,7 +675,8 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         };
         controllers.add(controller
                 .triggerableAnim("cast", CAST)
-                .triggerableAnim("nova", NOVA));
+                .triggerableAnim("nova", NOVA)
+                .triggerableAnim("signature", SIGNATURE));
     }
 
     @Override

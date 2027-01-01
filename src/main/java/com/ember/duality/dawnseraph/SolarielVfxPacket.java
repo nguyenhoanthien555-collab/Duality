@@ -11,7 +11,7 @@ import net.minecraftforge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 
-/** S2C VFX packet for Dawn Seraph (Solariel) radiant attacks, pylons, and Radiant Aegis shatter. */
+/** S2C VFX packet for Dawn Seraph (Solariel) radiant attacks, active pylons, and Radiant Aegis shatter. */
 public final class SolarielVfxPacket {
 
     public static final byte KIND_THRUST = 0;
@@ -29,6 +29,14 @@ public final class SolarielVfxPacket {
 
     public static final byte KIND_CANCEL = 12;
     public static final byte KIND_RAIN_FOLLOWUP = 13;
+
+    // Expanded Solariel & Active Solar Pylon VFX kinds (14..18)
+    public static final byte KIND_FEATHER_STORM = 14;
+    public static final byte KIND_PRISM_BEAM = 15;
+    public static final byte KIND_DIVE_JUDGMENT = 16;
+    public static final byte KIND_PYLON_PULSE = 17;
+    public static final byte KIND_PYLON_BACKLASH = 18;
+
     public final int casterId;
     public final byte kind;
     public final double x, y, z;

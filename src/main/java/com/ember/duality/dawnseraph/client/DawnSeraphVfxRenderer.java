@@ -76,7 +76,9 @@ public final class DawnSeraphVfxRenderer {
                 case SolarielVfxPacket.KIND_SWEEP, SolarielVfxPacket.KIND_THRUST,
                         SolarielVfxPacket.KIND_HALO_BARRAGE, SolarielVfxPacket.KIND_ZENITH_RAIN,
                         SolarielVfxPacket.KIND_DAWN_JUDGMENT, SolarielVfxPacket.KIND_SKY_MANDALA,
-                        SolarielVfxPacket.KIND_PILLAR_RING, SolarielVfxPacket.KIND_CROSS_LANCE -> true;
+                        SolarielVfxPacket.KIND_PILLAR_RING, SolarielVfxPacket.KIND_CROSS_LANCE,
+                        SolarielVfxPacket.KIND_FEATHER_STORM, SolarielVfxPacket.KIND_PRISM_BEAM,
+                        SolarielVfxPacket.KIND_DIVE_JUDGMENT -> true;
                 default -> false;
             });
             return;
@@ -101,6 +103,11 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_AEGIS_SHATTER -> 24;
             case SolarielVfxPacket.KIND_PHASE_PUSH -> 26;
             case SolarielVfxPacket.KIND_AEGIS_DOME -> 24;
+            case SolarielVfxPacket.KIND_FEATHER_STORM -> SolarielTiming.FEATHER_TOTAL + 8;
+            case SolarielVfxPacket.KIND_PRISM_BEAM -> SolarielTiming.PRISM_TOTAL;
+            case SolarielVfxPacket.KIND_DIVE_JUDGMENT -> SolarielTiming.DIVE_TOTAL + 6;
+            case SolarielVfxPacket.KIND_PYLON_PULSE -> SolarielTiming.PYLON_PULSE_DURATION;
+            case SolarielVfxPacket.KIND_PYLON_BACKLASH -> 22;
             default -> 20;
         };
         ACTIVE.add(new Fx(casterId, kind, x, y, z, tx, ty, tz, param, now, life));
@@ -329,6 +336,33 @@ public final class DawnSeraphVfxRenderer {
                             goldShard ? GOLD_B : AMETHYST_B, 1.0F);
                 }
             }
+            case SolarielVfxPacket.KIND_FEATHER_STORM -> {
+                float dx = ex - ox, dy = ey - oy, dz = ez - oz;
+                float d = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d < 0.05F) return;
+                float baseYaw = (float) Math.atan2(dz, dx);
+                float pitchY = dy / d;
+                float horizScale = Mth.sqrt(Math.max(0.05F, 1.0F - pitchY * pitchY));
+                for (int wave = 0; wave < 2; wave++) {
+                    float fireAge = wave == 0 ? SolarielTiming.FEATHER_WAVE1 : SolarielTiming.FEATHER_WAVE2;
+                    float local = age - fireAge;
+                    if (local < -4.0F || local > 12.0F) continue;
+                    float flight = Mth.clamp(local / 10.0F, 0.0F, 1.0F);
+                    float dist = 1.6F + flight * 18.5F;
+                    float alpha = local < 0 ? Mth.clamp((local + 4.0F) / 4.0F, 0.0F, 1.0F) : (1.0F - flight * 0.65F);
+                    for (int i = 0; i < 7; i++) {
+                        float deg = (wave == 0 ? -39.0F : -33.0F) + i * 12.0F;
+                        float yaw = baseYaw + (float) Math.toRadians(deg);
+                        float rx = Mth.cos(yaw) * horizScale, ry = pitchY, rz = Mth.sin(yaw) * horizScale;
+                        float px = ox + rx * dist, py = oy + ry * dist, pz = oz + rz * dist;
+                        emitCrystalShard(mat, vc, px, py, pz, rx, ry, rz,
+                                1.15F, 0.16F,
+                                (i & 1) == 0 ? GOLD_R : PEARL_R,
+                                (i & 1) == 0 ? GOLD_G : PEARL_G,
+                                (i & 1) == 0 ? GOLD_B : PEARL_B, alpha);
+                    }
+                }
+            }
             default -> {}
         }
     }
@@ -496,6 +530,23 @@ public final class DawnSeraphVfxRenderer {
                 float f = 1.0F - t * t;
                 emitThinFlatRing(mat, vc, ox, oy + 0.45F, oz, 1.1F + easeOut(t) * 5.8F, 0.28F, 36,
                         INK_R, INK_G, INK_B, f * 0.42F);
+            }
+            case SolarielVfxPacket.KIND_DIVE_JUDGMENT -> {
+                if (age >= SolarielTiming.DIVE_IMPACT) {
+                    float s = Mth.clamp((age - SolarielTiming.DIVE_IMPACT) / 14.0F, 0.0F, 1.0F);
+                    float f = 1.0F - s * s;
+                    emitThinFlatRing(mat, vc, ex, ey + 0.06F, ez, 1.4F + easeOut(s) * fx.param, 0.42F, 44,
+                            INK_R, INK_G, INK_B, f * 0.48F);
+                } else {
+                    float p = Mth.clamp(age / SolarielTiming.DIVE_IMPACT, 0.0F, 1.0F);
+                    emitThinFlatRing(mat, vc, ex, ey + 0.04F, ez, 3.2F * (1.0F - p * 0.35F), 0.24F, 36,
+                            INK_R, INK_G, INK_B, 0.38F);
+                }
+            }
+            case SolarielVfxPacket.KIND_PYLON_PULSE -> {
+                float r = Mth.lerp(t, 1.4F, Math.max(4.0F, fx.param));
+                emitThinFlatRing(mat, vc, ox, oy + 0.02F, oz, r, 0.36F, 40,
+                        INK_R, INK_G, INK_B, (1.0F - t * 0.5F) * 0.45F);
             }
             default -> {}
         }
@@ -985,6 +1036,105 @@ public final class DawnSeraphVfxRenderer {
                 // Crown ring floating cleanly above her head
                 emitOrientedRing(mat, vc, ox, cy + r * 0.64F, oz, 0.0F, 1.0F, 0.0F,
                         r * 0.50F, 0.055F, 24, CYAN_R, CYAN_G, CYAN_B, f * 0.58F);
+            }
+            case SolarielVfxPacket.KIND_FEATHER_STORM -> {
+                float dx = ex - ox, dy = ey - oy, dz = ez - oz;
+                float d = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d < 0.05F) return;
+                float baseYaw = (float) Math.atan2(dz, dx);
+                float pitchY = dy / d;
+                float horizScale = Mth.sqrt(Math.max(0.05F, 1.0F - pitchY * pitchY));
+                for (int wave = 0; wave < 2; wave++) {
+                    float fireAge = wave == 0 ? SolarielTiming.FEATHER_WAVE1 : SolarielTiming.FEATHER_WAVE2;
+                    float local = age - fireAge;
+                    if (local < 0.0F || local > 11.0F) continue;
+                    float flight = Mth.clamp(local / 10.0F, 0.0F, 1.0F);
+                    float tail = Math.max(0.0F, flight - 0.35F);
+                    float fade = 1.0F - flight * flight;
+                    for (int i = 0; i < 7; i++) {
+                        float deg = (wave == 0 ? -39.0F : -33.0F) + i * 12.0F;
+                        float yaw = baseYaw + (float) Math.toRadians(deg);
+                        float rx = Mth.cos(yaw) * horizScale, ry = pitchY, rz = Mth.sin(yaw) * horizScale;
+                        emitRibbon(mat, vc,
+                                ox + rx * (1.2F + tail * 18.5F), oy + ry * (1.2F + tail * 18.5F), oz + rz * (1.2F + tail * 18.5F),
+                                ox + rx * (1.8F + flight * 18.5F), oy + ry * (1.8F + flight * 18.5F), oz + rz * (1.8F + flight * 18.5F),
+                                0.06F, 0.16F, GOLD_R, GOLD_G, GOLD_B, fade * 0.25F, fade * 0.88F);
+                    }
+                }
+            }
+            case SolarielVfxPacket.KIND_PRISM_BEAM -> {
+                double baseYaw = fx.tx;
+                double pitchY = fx.ty;
+                float len = (float) Math.max(12.0, fx.tz);
+                double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
+                if (age < SolarielTiming.PRISM_WINDUP) {
+                    float w = age / SolarielTiming.PRISM_WINDUP;
+                    double yaw = baseYaw + Math.toRadians(-55.0);
+                    float rx = (float) (Math.cos(yaw) * horizScale), ry = (float) pitchY, rz = (float) (Math.sin(yaw) * horizScale);
+                    emitOrientedCylinder(mat, vc, ox, oy, oz, ox + rx * len, oy + ry * len, oz + rz * len,
+                            0.08F, 0.08F, 8, AMBER_R, AMBER_G, AMBER_B, 0.28F + w * 0.45F, 0.12F);
+                    emitStarBurst(mat, vc, ox, oy, oz, 8, 1.8F * (1.2F - w * 0.5F), 0.12F, age * 0.18F,
+                            GOLD_R, GOLD_G, GOLD_B, 0.65F);
+                } else {
+                    float sweepFrac = Mth.clamp((age - SolarielTiming.PRISM_WINDUP) / (float) SolarielTiming.PRISM_SWEEP, 0.0F, 1.0F);
+                    float fade = age > (SolarielTiming.PRISM_WINDUP + SolarielTiming.PRISM_SWEEP - 4)
+                            ? Mth.clamp((fx.lifeTicks - age) / 4.0F, 0.0F, 1.0F) : 1.0F;
+                    double yaw = baseYaw + Math.toRadians(-55.0 + 110.0 * sweepFrac);
+                    float rx = (float) (Math.cos(yaw) * horizScale), ry = (float) pitchY, rz = (float) (Math.sin(yaw) * horizScale);
+                    float bx = ox + rx * len, by = oy + ry * len, bz = oz + rz * len;
+                    emitOrientedCylinder(mat, vc, ox, oy, oz, bx, by, bz, 0.56F, 0.42F, 10,
+                            GOLD_R, GOLD_G, GOLD_B, fade * 0.72F, fade * 0.42F);
+                    emitOrientedCylinder(mat, vc, ox, oy, oz, bx, by, bz, 0.24F, 0.18F, 8,
+                            WHITE_R, WHITE_G, WHITE_B, fade * 0.94F, fade * 0.72F);
+                    emitOrientedHelix(mat, vc, ox, oy, oz, rx, ry, rz, len, 0.72F, 3.5F, age * 0.35F, 0.09F,
+                            SANCTUARY_R, SANCTUARY_G, SANCTUARY_B, fade * 0.74F);
+                    emitOrientedHelix(mat, vc, ox, oy, oz, rx, ry, rz, len, 0.64F, 3.5F, -age * 0.35F + Mth.PI, 0.08F,
+                            AMETHYST_R, AMETHYST_G, AMETHYST_B, fade * 0.62F);
+                }
+            }
+            case SolarielVfxPacket.KIND_DIVE_JUDGMENT -> {
+                if (age < SolarielTiming.DIVE_IMPACT) {
+                    float p = Mth.clamp(age / (float) SolarielTiming.DIVE_IMPACT, 0.0F, 1.0F);
+                    emitThinFlatRing(mat, vc, ex, ey + 0.08F, ez, 3.2F * (1.0F - p * 0.30F), 0.22F, 36,
+                            GOLD_R, GOLD_G, GOLD_B, 0.72F);
+                    if (age >= SolarielTiming.DIVE_ASCENT) {
+                        float dp = (age - SolarielTiming.DIVE_ASCENT) / (float) (SolarielTiming.DIVE_IMPACT - SolarielTiming.DIVE_ASCENT);
+                        float px = Mth.lerp(dp, ox, ex), py = Mth.lerp(dp, oy, ey), pz = Mth.lerp(dp, oz, ez);
+                        emitOrientedCylinder(mat, vc, ox, oy, oz, px, py, pz, 0.32F, 0.14F, 8,
+                                WHITE_R, WHITE_G, WHITE_B, 0.20F, 0.90F);
+                    }
+                } else {
+                    float s = Mth.clamp((age - SolarielTiming.DIVE_IMPACT) / 14.0F, 0.0F, 1.0F);
+                    float f = 1.0F - s * s;
+                    float r = 1.4F + easeOut(s) * fx.param;
+                    emitThinFlatRing(mat, vc, ex, ey + 0.14F, ez, r, 0.52F, 44, GOLD_R, GOLD_G, GOLD_B, f * 0.90F);
+                    emitThinFlatRing(mat, vc, ex, ey + 0.38F, ez, r * 0.96F, 0.24F, 40, WHITE_R, WHITE_G, WHITE_B, f * 0.86F);
+                    emitVolumetricBeamCylinder(mat, vc, ex, ey, ez, ey + 14.0F, 1.6F * (1.0F - s * 0.5F), 0.45F, 8,
+                            GOLD_R, GOLD_G, GOLD_B, f * 0.78F, f * 0.12F);
+                    emitStarBurst(mat, vc, ex, ey + 0.6F, ez, 10, 4.2F * (0.4F + s * 0.8F), 0.18F, age * 0.15F,
+                            WHITE_R, WHITE_G, WHITE_B, f * 0.88F);
+                }
+            }
+            case SolarielVfxPacket.KIND_PYLON_PULSE -> {
+                float r = Mth.lerp(t, 1.4F, Math.max(4.0F, fx.param));
+                float fade = 1.0F - t * 0.45F;
+                emitThinFlatRing(mat, vc, ox, oy + 0.08F, oz, r, 0.42F, 40, GOLD_R, GOLD_G, GOLD_B, fade * 0.86F);
+                emitThinFlatRing(mat, vc, ox, oy + 0.26F, oz, r * 0.98F, 0.18F, 36, WHITE_R, WHITE_G, WHITE_B, fade * 0.80F);
+            }
+            case SolarielVfxPacket.KIND_PYLON_BACKLASH -> {
+                float fade = 1.0F - t * t;
+                float dx = ex - ox, dy = ey - oy, dz = ez - oz;
+                float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+                if (len > 0.1F) {
+                    emitOrientedCylinder(mat, vc, ox, oy, oz, ex, ey, ez, 0.34F * fade, 0.52F * fade, 8,
+                            AMETHYST_R, AMETHYST_G, AMETHYST_B, fade * 0.86F, fade * 0.92F);
+                    emitOrientedCylinder(mat, vc, ox, oy, oz, ex, ey, ez, 0.14F * fade, 0.22F * fade, 8,
+                            WHITE_R, WHITE_G, WHITE_B, fade * 0.95F, fade * 0.95F);
+                    emitOrientedHelix(mat, vc, ox, oy, oz, dx / len, dy / len, dz / len, len,
+                            0.55F, 3.0F, age * 0.32F, 0.10F, GOLD_R, GOLD_G, GOLD_B, fade * 0.82F);
+                    emitStarBurst(mat, vc, ex, ey, ez, 10, 2.8F * easeOut(t), 0.16F, age * 0.22F,
+                            AMETHYST_R, AMETHYST_G, AMETHYST_B, fade * 0.92F);
+                }
             }
             default -> {}
         }

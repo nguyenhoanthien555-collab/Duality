@@ -129,6 +129,21 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     private Vec3 barrageAim = new Vec3(0, 0, 1);
     private final Map<UUID, Integer> barrageHitCounts = new HashMap<>();
 
+    // Expanded Boss Skills: Seraphic Feather Storm, Solar Prism Beam, Gilded Dive-Judgment
+    private int featherTicks = 0;
+    private Vec3 featherOrigin = Vec3.ZERO;
+    private Vec3 featherAim = new Vec3(0, 0, 1);
+
+    private int prismTicks = 0;
+    private Vec3 prismOrigin = Vec3.ZERO;
+    private double prismBaseYaw = 0.0;
+    private double prismPitchY = 0.0;
+    private final Map<UUID, Integer> prismHitTick = new HashMap<>();
+
+    private int diveTicks = 0;
+    private Vec3 diveOrigin = Vec3.ZERO;
+    private Vec3 diveTarget = Vec3.ZERO;
+
     // Phase 2 telegraphs
     private int rainTelegraph = 0;
     private int rainCascadeTicks = 0;
@@ -247,7 +262,8 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         return sweepTelegraph > 0 || thrustTelegraph > 0 || barrageTelegraph > 0
                 || rainTelegraph > 0 || rainCascadeTicks > 0 || rainLeftTelegraph > 0
                 || rainRightTelegraph > 0 || rainFourthTelegraph > 0
-                || pillarRingTicks > 0 || crossTelegraph > 0 || judgmentTelegraph > 0;
+                || pillarRingTicks > 0 || crossTelegraph > 0 || judgmentTelegraph > 0
+                || featherTicks > 0 || prismTicks > 0 || diveTicks > 0;
     }
 
     private boolean isValidCombatTarget(LivingEntity cand) {
@@ -300,6 +316,37 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         pillarRingHit.clear();
         crossTelegraph = 0;
         judgmentTelegraph = 0;
+        featherTicks = 0;
+        prismTicks = 0;
+        prismHitTick.clear();
+        diveTicks = 0;
+    }
+
+    /**
+     * Called by {@link SolarPylonEntity#die} when a player shatters an active Solar Pylon:
+     * blasts radiant backlash back into Solariel and strips {@link SolarielTiming#PYLON_BACKLASH_POISE}
+     * from her Radiant Poise Aegis (shattering it if poise drops to zero).
+     */
+    public void applyPylonShatterBacklash(ServerLevel sl, SolarPylonEntity pylon) {
+        if (!this.isAlive()) return;
+        SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_PYLON_BACKLASH,
+                pylon.getX(), pylon.getY() + 1.2, pylon.getZ(),
+                this.getX(), this.getY() + 2.0, this.getZ(), 1.0F);
+        if (!isAegisShattered()) {
+            float nextPoise = Math.max(0.0F, getPoise() - SolarielTiming.PYLON_BACKLASH_POISE);
+            this.entityData.set(POISE, nextPoise);
+            if (nextPoise <= 0.0F) {
+                this.entityData.set(SHATTERED, true);
+                staggerTicks = SHATTER_STAGGER_TICKS;
+                triggerAnim("main", "break");
+                cancelAllTelegraphs();
+                this.removeEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+                sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_AEGIS_SHATTER.get(),
+                        SoundSource.HOSTILE, 0.72F, 1.0F);
+                SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_AEGIS_SHATTER,
+                        getX(), getY() + 2.0, getZ(), getX(), getY() + 2.0, getZ(), 5.0F);
+            }
+        }
     }
 
     @Override
@@ -567,6 +614,21 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 resolveDawnJudgmentPulse(sl, true);
             }
         }
+        if (featherTicks > 0) {
+            int elapsed = SolarielTiming.FEATHER_TOTAL - featherTicks;
+            if (elapsed == SolarielTiming.FEATHER_WAVE1) {
+                resolveFeatherStormWave(sl, false);
+            } else if (elapsed == SolarielTiming.FEATHER_WAVE2) {
+                resolveFeatherStormWave(sl, true);
+            }
+            featherTicks--;
+        }
+        if (prismTicks > 0) {
+            tickSolarPrismBeam(sl);
+        }
+        if (diveTicks > 0) {
+            tickGildedDiveJudgment(sl);
+        }
     }
 
     private void chooseAttack(ServerLevel sl, LivingEntity target, double dist) {
@@ -579,44 +641,29 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             return;
         }
 
-        // Phase 1: 0=Sweep, 1=Thrust, 2=Halo Barrage (+ 3=Zenith Rain if dist > 10.5)
-        // Phase 2: 0..4 full pool + rare Dawn Judgment (6)
-        // Phase 3: 0..6 full pool with prominent Dawn Judgment
-        int roll;
+        // Phase 1: 0=Sweep, 1=Thrust, 2=Halo Barrage, 7=Feather Storm (+ 3=Zenith Rain if dist > 10.5)
+        // Phase 2: 0..4 + 7=Feather Storm, 8=Prism Beam, 9=Dive-Judgment + rare Dawn Judgment (6)
+        // Phase 3: Full 10-skill repertoire with prominent Dawn Judgment
+        int[] candidates;
         if (phase == 1) {
-            int pool = dist > 10.5 ? 4 : 3;
-            roll = this.random.nextInt(pool);
-            if (roll == lastAttackRoll && pool > 1) {
-                roll = (roll + 1 + this.random.nextInt(pool - 1)) % pool;
-            }
-            if (dist > 10.5 && roll == 0) {
-                roll = this.random.nextBoolean() ? 3 : 2;
-            }
+            candidates = dist > 10.5 ? new int[]{1, 2, 3, 7} : new int[]{0, 1, 2, 7};
         } else if (phase == 2) {
-            if (lastAttackRoll != 6 && this.random.nextFloat() < 0.12F) {
-                roll = 6;
+            if (lastAttackRoll != 6 && this.random.nextFloat() < 0.11F) {
+                candidates = new int[]{6};
             } else {
-                int pool = 5;
-                roll = this.random.nextInt(pool);
-                if (roll == lastAttackRoll) {
-                    roll = (roll + 1 + this.random.nextInt(pool - 1)) % pool;
-                }
-                if (dist > 10.5 && roll == 0) {
-                    roll = this.random.nextBoolean() ? 3 : 2;
-                }
+                candidates = dist > 10.5 ? new int[]{1, 2, 3, 4, 7, 8, 9} : new int[]{0, 1, 2, 3, 4, 7, 8, 9};
             }
         } else {
-            if (lastAttackRoll != 6 && this.random.nextFloat() < 0.16F) {
-                roll = 6;
+            if (lastAttackRoll != 6 && this.random.nextFloat() < 0.15F) {
+                candidates = new int[]{6};
             } else {
-                int pool = 7;
-                roll = this.random.nextInt(pool);
-                if (roll == lastAttackRoll) {
-                    roll = (roll + 1 + this.random.nextInt(pool - 1)) % pool;
-                }
-                if (dist > 10.5 && roll == 0) {
-                    roll = this.random.nextBoolean() ? 5 : 3;
-                }
+                candidates = dist > 10.5 ? new int[]{1, 2, 3, 4, 5, 7, 8, 9} : new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+            }
+        }
+        int roll = candidates[this.random.nextInt(candidates.length)];
+        if (roll == lastAttackRoll && candidates.length > 1) {
+            for (int tries = 0; tries < 4 && roll == lastAttackRoll; tries++) {
+                roll = candidates[this.random.nextInt(candidates.length)];
             }
         }
         lastAttackRoll = roll;
@@ -628,7 +675,146 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             case 3 -> startZenithLanceRain(sl, target);
             case 4 -> startSanctuaryPillarRing(sl, target);
             case 5 -> startTwinCrossLance(sl, target);
+            case 7 -> startFeatherStorm(sl, target);
+            case 8 -> startSolarPrismBeam(sl, target);
+            case 9 -> startGildedDiveJudgment(sl, target);
             default -> startDawnJudgment(sl, target);
+        }
+    }
+
+    // ---- Expanded Boss Skills (Feather Storm, Solar Prism Beam, Gilded Dive-Judgment) ----
+
+    private void startFeatherStorm(ServerLevel sl, LivingEntity target) {
+        triggerAnim("main", "feather_storm");
+        featherOrigin = new Vec3(getX(), getY() + 2.2, getZ());
+        Vec3 aim = target.position().add(0, 1.0, 0).subtract(featherOrigin);
+        featherAim = aim.lengthSqr() > 1e-4 ? aim.normalize() : this.getLookAngle().normalize();
+        featherTicks = SolarielTiming.FEATHER_TOTAL;
+        Vec3 end = featherOrigin.add(featherAim.scale(20.0));
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.SOLARIEL_BARRAGE.get(), SoundSource.HOSTILE, 0.84F, 1.18F);
+        SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_FEATHER_STORM,
+                featherOrigin.x, featherOrigin.y, featherOrigin.z,
+                end.x, end.y, end.z, 7.0F);
+        attackCooldown = nextAttackCooldown();
+    }
+
+    private void resolveFeatherStormWave(ServerLevel sl, boolean secondWave) {
+        double[] angles = secondWave
+                ? new double[]{-33.0, -21.0, -9.0, 3.0, 15.0, 27.0, 39.0}
+                : new double[]{-39.0, -27.0, -15.0, -3.0, 9.0, 21.0, 33.0};
+        double baseYaw = Math.atan2(featherAim.z, featherAim.x);
+        double pitchY = featherAim.y;
+        double horizScale = Math.sqrt(Math.max(0.05, 1.0 - pitchY * pitchY));
+        Set<UUID> hitThisWave = new HashSet<>();
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.ELEMENT_WIND_RELEASE.get(), SoundSource.HOSTILE, 0.72F, secondWave ? 1.25F : 1.12F);
+        for (double deg : angles) {
+            double yaw = baseYaw + Math.toRadians(deg);
+            Vec3 rayDir = new Vec3(Math.cos(yaw) * horizScale, pitchY, Math.sin(yaw) * horizScale).normalize();
+            Vec3 rayEnd = featherOrigin.add(rayDir.scale(20.0));
+            AABB search = new AABB(featherOrigin, rayEnd).inflate(1.8);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, search, this::isValidCombatTarget)) {
+                if (hitThisWave.contains(e.getUUID())) continue;
+                Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
+                if (distanceToSegmentSq(c, featherOrigin, rayEnd) <= 1.05 * 1.05 && this.hasLineOfSight(e)) {
+                    hitThisWave.add(e.getUUID());
+                    applyMarkedDamage(e, e.damageSources().indirectMagic(this, this), 14.0F, 3.0F);
+                    applyBossLight(e, 75);
+                }
+            }
+        }
+    }
+
+    private void startSolarPrismBeam(ServerLevel sl, LivingEntity target) {
+        triggerAnim("main", "prism_beam");
+        prismOrigin = new Vec3(getX(), getY() + 2.3, getZ());
+        Vec3 toT = target.position().add(0, 1.0, 0).subtract(prismOrigin);
+        double len = Math.max(0.05, toT.length());
+        prismBaseYaw = Math.atan2(toT.z, toT.x);
+        prismPitchY = Math.max(-0.45, Math.min(0.45, toT.y / len));
+        prismHitTick.clear();
+        prismTicks = SolarielTiming.PRISM_TOTAL;
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.ANIME_SOLAR_CHARGE.get(), SoundSource.HOSTILE, 0.90F, 1.05F);
+        SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_PRISM_BEAM,
+                prismOrigin.x, prismOrigin.y, prismOrigin.z,
+                prismBaseYaw, prismPitchY, 22.0, (float) SolarielTiming.PRISM_TOTAL);
+        attackCooldown = nextAttackCooldown() + 4;
+    }
+
+    private void tickSolarPrismBeam(ServerLevel sl) {
+        int elapsed = SolarielTiming.PRISM_TOTAL - prismTicks;
+        prismTicks--;
+        if (elapsed == SolarielTiming.PRISM_WINDUP) {
+            sl.playSound(null, getX(), getY(), getZ(), ModSounds.ANIME_SOLAR_JUDGMENT.get(), SoundSource.HOSTILE, 0.85F, 1.12F);
+        }
+        if (elapsed >= SolarielTiming.PRISM_WINDUP && elapsed < SolarielTiming.PRISM_WINDUP + SolarielTiming.PRISM_SWEEP) {
+            double frac = (elapsed - SolarielTiming.PRISM_WINDUP) / (double) SolarielTiming.PRISM_SWEEP;
+            double sweepAngle = Math.toRadians(-55.0 + 110.0 * frac);
+            double yaw = prismBaseYaw + sweepAngle;
+            double horizScale = Math.sqrt(Math.max(0.05, 1.0 - prismPitchY * prismPitchY));
+            Vec3 dir = new Vec3(Math.cos(yaw) * horizScale, prismPitchY, Math.sin(yaw) * horizScale).normalize();
+            Vec3 end = prismOrigin.add(dir.scale(22.0));
+            AABB box = new AABB(prismOrigin, end).inflate(2.0);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
+                int lastHit = prismHitTick.getOrDefault(e.getUUID(), -999);
+                if (this.tickCount - lastHit < 8) continue;
+                Vec3 c = e.position().add(0, e.getBbHeight() * 0.5, 0);
+                if (distanceToSegmentSq(c, prismOrigin, end) <= 1.35 * 1.35 && this.hasLineOfSight(e)) {
+                    prismHitTick.put(e.getUUID(), this.tickCount);
+                    applyMarkedDamage(e, e.damageSources().indirectMagic(this, this), 12.0F, 3.0F);
+                    applyBossLight(e, 90);
+                    e.setSecondsOnFire(2);
+                }
+            }
+        }
+    }
+
+    private void startGildedDiveJudgment(ServerLevel sl, LivingEntity target) {
+        triggerAnim("main", "dive_judgment");
+        diveOrigin = this.position();
+        diveTarget = target.position();
+        diveTicks = SolarielTiming.DIVE_TOTAL;
+        sl.playSound(null, getX(), getY(), getZ(), ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(), SoundSource.HOSTILE, 0.88F, 1.08F);
+        SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_DIVE_JUDGMENT,
+                diveOrigin.x, diveOrigin.y + 4.5, diveOrigin.z,
+                diveTarget.x, diveTarget.y + 0.12, diveTarget.z, 7.5F);
+        attackCooldown = nextAttackCooldown() + 6;
+    }
+
+    private void tickGildedDiveJudgment(ServerLevel sl) {
+        int elapsed = SolarielTiming.DIVE_TOTAL - diveTicks;
+        diveTicks--;
+        if (elapsed < SolarielTiming.DIVE_ASCENT) {
+            // Soar gracefully upward before diving
+            this.setDeltaMovement(this.getDeltaMovement().x * 0.5, 0.42, this.getDeltaMovement().z * 0.5);
+            this.hurtMarked = true;
+        } else if (elapsed < SolarielTiming.DIVE_IMPACT) {
+            // High-speed diagonal meteor plunge toward locked diveTarget
+            Vec3 toSpot = diveTarget.add(0, 0.6, 0).subtract(this.position());
+            int rem = Math.max(1, SolarielTiming.DIVE_IMPACT - elapsed);
+            this.setDeltaMovement(toSpot.scale(1.0 / rem));
+            this.hurtMarked = true;
+        } else if (elapsed == SolarielTiming.DIVE_IMPACT) {
+            this.setDeltaMovement(0, 0, 0);
+            sl.playSound(null, diveTarget.x, diveTarget.y, diveTarget.z,
+                    ModSounds.SOLARIEL_ZENITH_IMPACT.get(), SoundSource.HOSTILE, 0.95F, 1.02F);
+            AABB box = new AABB(diveTarget, diveTarget).inflate(7.8, 4.0, 7.8);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
+                double hd = Math.hypot(e.getX() - diveTarget.x, e.getZ() - diveTarget.z);
+                if (hd <= 3.2) {
+                    applyMarkedDamage(e, e.damageSources().mobAttack(this), 32.0F, 8.0F);
+                    applyBossLight(e, 110);
+                } else if (hd <= 7.5 && e.getY() <= diveTarget.y + 1.35) {
+                    // Outer radiant shockwave ring (jumpable!)
+                    applyMarkedDamage(e, e.damageSources().indirectMagic(this, this), 20.0F, 4.0F);
+                    applyBossLight(e, 80);
+                    Vec3 away = e.position().subtract(diveTarget).multiply(1, 0, 1);
+                    if (away.lengthSqr() > 1e-4) {
+                        Vec3 n = away.normalize();
+                        e.push(n.x * 0.78, 0.30, n.z * 0.78);
+                        e.hurtMarked = true;
+                    }
+                }
+            }
         }
     }
 
@@ -1175,7 +1361,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 .triggerableAnim("rain_final", RawAnimation.begin().thenPlay("rain_final"))
                 .triggerableAnim("ring", RawAnimation.begin().thenPlay("ring"))
                 .triggerableAnim("cross", RawAnimation.begin().thenPlay("cross"))
-                .triggerableAnim("break", RawAnimation.begin().thenPlay("break")));
+                .triggerableAnim("break", RawAnimation.begin().thenPlay("break"))
+                .triggerableAnim("feather_storm", RawAnimation.begin().thenPlay("feather_storm"))
+                .triggerableAnim("prism_beam", RawAnimation.begin().thenPlay("prism_beam"))
+                .triggerableAnim("dive_judgment", RawAnimation.begin().thenPlay("dive_judgment")));
     }
 
     @Override

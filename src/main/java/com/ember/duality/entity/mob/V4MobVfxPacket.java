@@ -11,9 +11,13 @@ import net.minecraftforge.network.PacketDistributor;
 
 import java.util.function.Supplier;
 
-/** S2C VFX packet for the 4 v4.1.0 custom 3D mobs (Wisp, Stalker, Sentinel, Acolyte). */
+/**
+ * S2C VFX packet for the 4 v4 custom 3D mobs (Wisp, Stalker, Sentinel, Acolyte)
+ * and Warden Dragon phase-escalating arena hazards.
+ */
 public final class V4MobVfxPacket {
 
+    // Core baseline kinds (0..11)
     public static final byte KIND_WISP_BOLT = 0;
     public static final byte KIND_WISP_NOVA = 1;
     public static final byte KIND_STALKER_BLINK = 2;
@@ -26,6 +30,36 @@ public final class V4MobVfxPacket {
     public static final byte KIND_ACOLYTE_SIGIL = 9;
     public static final byte KIND_ACOLYTE_STARFALL = 10;
     public static final byte KIND_ACOLYTE_WARD_TETHER = 11;
+
+    // 7 Elemental Wisp biome-signature VFX kinds (12..18)
+    public static final byte KIND_WISP_FIRE_RING = 12;
+    public static final byte KIND_WISP_WATER_BUBBLE = 13;
+    public static final byte KIND_WISP_ICE_SPIKE = 14;
+    public static final byte KIND_WISP_LIGHTNING_ARC = 15;
+    public static final byte KIND_WISP_EARTH_BULWARK = 16;
+    public static final byte KIND_WISP_NATURE_BLOOM = 17;
+    public static final byte KIND_WISP_WIND_UPDRAFT = 18;
+
+    // Umbral Stalker fluid assassin VFX kinds (19..21)
+    public static final byte KIND_STALKER_CROSS_LUNGE = 19;
+    public static final byte KIND_STALKER_PHANTOM_DECOY = 20;
+    public static final byte KIND_STALKER_VOID_GUILLOTINE = 21;
+
+    // Solar Sentinel cathedral paladin VFX kinds (22..24)
+    public static final byte KIND_SENTINEL_CONSECRATED_SLAM = 22;
+    public static final byte KIND_SENTINEL_JAVELIN = 23;
+    public static final byte KIND_SENTINEL_PHALANX_AURA = 24;
+
+    // Astral Acolyte celestial VFX kinds (25..27)
+    public static final byte KIND_ACOLYTE_REPULSE = 25;
+    public static final byte KIND_ACOLYTE_STAR_ORB = 26;
+    public static final byte KIND_ACOLYTE_GRAVITY_WELL = 27;
+
+    // Warden Dragon phase-escalating hazard VFX kinds (28..31)
+    public static final byte KIND_WD_SCULK_MINE = 28;
+    public static final byte KIND_WD_AFTERSHOCK_RING = 29;
+    public static final byte KIND_WD_SONIC_RIFT = 30;
+    public static final byte KIND_WD_CRYSTAL_SHARD = 31;
 
     public final byte kind;
     public final double x, y, z;
@@ -42,9 +76,10 @@ public final class V4MobVfxPacket {
 
     public static void send(ServerLevel level, byte kind, double x, double y, double z,
                             double tx, double ty, double tz, int argb) {
+        double range = kind >= KIND_WD_SCULK_MINE ? 112.0 : 64.0;
         ModNetwork.CHANNEL.send(
                 PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
-                        x, y, z, 64.0, level.dimension())),
+                        x, y, z, range, level.dimension())),
                 new V4MobVfxPacket(kind, x, y, z, tx, ty, tz, argb));
     }
 

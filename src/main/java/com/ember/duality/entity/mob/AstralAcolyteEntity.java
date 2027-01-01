@@ -47,11 +47,19 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final RawAnimation MOVE = RawAnimation.begin().thenLoop("move");
     private static final RawAnimation CHANT = RawAnimation.begin().thenLoop("chant");
     private static final RawAnimation STARFALL = RawAnimation.begin().thenPlay("starfall");
+    private static final RawAnimation REPULSE = RawAnimation.begin().thenPlay("repulse");
+    private static final RawAnimation STAR_ORBS = RawAnimation.begin().thenPlay("star_orbs");
+    private static final RawAnimation GRAVITY_WELL = RawAnimation.begin().thenPlay("gravity_well");
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "astral_acolyte_beam");
+    private static final ResourceLocation ORB_ABILITY_ID = new ResourceLocation("duality", "astral_acolyte_star_orbs");
+    private static final ResourceLocation GRAVITY_ABILITY_ID = new ResourceLocation("duality", "astral_acolyte_gravity_well");
 
     private static final int COLOR_SIGIL_GOLD = 0xFFFFE484;
     private static final int COLOR_STARFALL = 0xFFFFE68C;
     private static final int COLOR_WARD_TETHER = 0xFF9BE8FF;
+    private static final int COLOR_REPULSE = 0xFFAEEBFF;
+    private static final int COLOR_STAR_ORB = 0xFFFFE999;
+    private static final int COLOR_GRAVITY_WELL = 0xFFB078FF;
     private static final int STARFALL_TELEGRAPH_TICKS = MobAttackTiming.STARFALL;
     private static final double STARFALL_RADIUS = 1.95;
 
@@ -62,6 +70,22 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private int castCooldown = 100;
     private int strafeDir = 1;
     private int strafeFlipTimer = 44;
+
+    // 3 New Celestial Ritualist Skills
+    private int repulseCooldown = 120;
+    private int repulseCastTicks = 0;
+
+    private int starOrbsCooldown = 130;
+    private int starOrbsRemaining = 0;
+    private int starOrbLaunchTimer = 0;
+    private final int[] orbFlightTicks = new int[3];
+    private final net.minecraft.world.phys.Vec3[] orbAimPos = new net.minecraft.world.phys.Vec3[3];
+    private final LivingEntity[] orbTargets = new LivingEntity[3];
+
+    private int gravityCooldown = 165;
+    private int gravityCastTicks = 0;
+    private int gravityActiveTicks = 0;
+    private double gravityX, gravityY, gravityZ;
 
     // Anchor captured at chant start for Constellation Starfall (3 staggered pillars)
     private double anchorX, anchorY, anchorZ;
@@ -110,12 +134,41 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         if (starfallActive) {
             tickStarfallPillars();
         }
+        if (repulseCooldown > 0) repulseCooldown--;
+        if (starOrbsCooldown > 0) starOrbsCooldown--;
+        if (gravityCooldown > 0) gravityCooldown--;
+
+        tickOrbitingStarOrbs();
+        tickGravityWell();
 
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive() || !isAlive()) {
             if (channelTicks > 0) cancelSigil();
             channelTicks = 0;
+            repulseCastTicks = 0;
+            gravityCastTicks = 0;
+            starOrbsRemaining = 0;
             this.entityData.set(CHANTING, false);
+            return;
+        }
+
+        // Active Singularity Step / Astral Repulse self-peel (6t)
+        if (repulseCastTicks > 0) {
+            repulseCastTicks--;
+            this.getLookControl().setLookAt(target, 40.0F, 30.0F);
+            if (repulseCastTicks == 0) {
+                executeAstralRepulse(target);
+            }
+            return;
+        }
+
+        // Active Astral Gravity Well cast (10t)
+        if (gravityCastTicks > 0) {
+            gravityCastTicks--;
+            this.getLookControl().setLookAt(target, 35.0F, 30.0F);
+            if (gravityCastTicks == 0) {
+                openGravityWell(target);
+            }
             return;
         }
 
@@ -166,6 +219,39 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             double tx = radX * pushRadial - radZ * 0.10 * strafeDir;
             double tz = radZ * pushRadial + radX * 0.10 * strafeDir;
             this.setDeltaMovement(this.getDeltaMovement().lerp(new net.minecraft.world.phys.Vec3(tx, this.getDeltaMovement().y, tz), 0.22));
+
+            // New Skill 1: Singularity Step / Astral Repulse self-peel when rushed (< 3.5b)
+            if (distSq < 12.25 && repulseCooldown <= 0 && starOrbsRemaining == 0) {
+                repulseCastTicks = MobAttackTiming.ACOLYTE_REPULSE_IMPACT;
+                repulseCooldown = 165 + this.random.nextInt(35);
+                triggerAnim("main", "repulse");
+                this.playSound(ModSounds.MILESTONE_GRAVITY_TUG.get(), 0.68F, 1.25F);
+                return;
+            }
+
+            // New Skill 2: Astral Gravity Well (5..15b pull-in vortex)
+            if (distSq >= 25.0 && distSq <= 225.0 && gravityCooldown <= 0 && gravityActiveTicks == 0
+                    && starOrbsRemaining == 0 && castCooldown > 35 && this.hasLineOfSight(target)) {
+                gravityCastTicks = MobAttackTiming.ACOLYTE_GRAVITY_CAST;
+                gravityCooldown = 210 + this.random.nextInt(45);
+                gravityX = target.getX();
+                gravityY = target.getY();
+                gravityZ = target.getZ();
+                triggerAnim("main", "gravity_well");
+                this.playSound(ModSounds.ELEMENT_RITUAL_UNDERTONE.get(), 0.65F, 1.15F);
+                return;
+            }
+
+            // New Skill 3: Orbiting Star-Orbs (3 staggered celestial bolts 6..17b)
+            if (distSq >= 36.0 && distSq <= 289.0 && starOrbsCooldown <= 0 && starOrbsRemaining == 0
+                    && castCooldown > 30 && this.hasLineOfSight(target)) {
+                starOrbsRemaining = 3;
+                starOrbLaunchTimer = 7;
+                starOrbsCooldown = 155 + this.random.nextInt(40);
+                triggerAnim("main", "star_orbs");
+                this.playSound(ModSounds.ELEMENT_SIGIL_CHIME.get(), 0.68F, 1.15F);
+                return;
+            }
 
             if (--castCooldown <= 0 && !starfallActive
                     && distSq < 324.0 && this.hasLineOfSight(target)) {
@@ -293,14 +379,129 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         }
     }
 
+    private void executeAstralRepulse(LivingEntity target) {
+        this.playSound(ModSounds.ELEMENT_LIGHT_IMPACT.get(), 0.72F, 1.22F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_REPULSE,
+                    this.getX(), this.getY() + 0.9, this.getZ(), 3.8, 0.0, 0.0, COLOR_REPULSE);
+        }
+        for (LivingEntity hit : this.level().getEntitiesOfClass(
+                LivingEntity.class, this.getBoundingBox().inflate(3.8))) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            if (this.distanceToSqr(hit) > 3.8 * 3.8) continue;
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 4.0F);
+            net.minecraft.world.phys.Vec3 away = hit.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+            if (away.lengthSqr() > 1e-4) {
+                net.minecraft.world.phys.Vec3 n = away.normalize();
+                hit.push(n.x * 0.72, 0.22, n.z * 0.72);
+                hit.hurtMarked = true;
+            }
+        }
+        // Graceful astral backward glide away from threat
+        net.minecraft.world.phys.Vec3 back = this.position().subtract(target.position()).multiply(1.0, 0.0, 1.0);
+        if (back.lengthSqr() > 1e-4) {
+            net.minecraft.world.phys.Vec3 n = back.normalize();
+            this.setDeltaMovement(n.x * 0.65, 0.22, n.z * 0.65);
+            this.hurtMarked = true;
+        }
+    }
+
+    private void tickOrbitingStarOrbs() {
+        // Launch staggered orbs
+        if (starOrbsRemaining > 0 && --starOrbLaunchTimer <= 0) {
+            int idx = 3 - starOrbsRemaining;
+            starOrbsRemaining--;
+            starOrbLaunchTimer = MobAttackTiming.ACOLYTE_ORB_INTERVAL;
+            LivingEntity target = this.getTarget();
+            if (target != null && target.isAlive() && this.distanceToSqr(target) <= 324.0) {
+                double ang = (idx - 1) * 0.85;
+                double sx = this.getX() + Math.cos(ang) * 0.85;
+                double sy = this.getEyeY() + 0.45;
+                double sz = this.getZ() + Math.sin(ang) * 0.85;
+                net.minecraft.world.phys.Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+                orbFlightTicks[idx] = MobAttackTiming.ACOLYTE_ORB_FLIGHT;
+                orbAimPos[idx] = aim;
+                orbTargets[idx] = target;
+                this.playSound(ModSounds.STAFF_SCYTHE_BOLT.get(), 0.62F, 1.25F + idx * 0.08F);
+                if (this.level() instanceof ServerLevel sl) {
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_STAR_ORB,
+                            sx, sy, sz, aim.x, aim.y, aim.z, COLOR_STAR_ORB);
+                }
+            }
+        }
+        // Resolve arriving orbs
+        for (int i = 0; i < 3; i++) {
+            if (orbFlightTicks[i] > 0 && --orbFlightTicks[i] == 0) {
+                LivingEntity t = orbTargets[i];
+                net.minecraft.world.phys.Vec3 aim = orbAimPos[i];
+                if (t != null && aim != null && t.isAlive()
+                        && !(t instanceof Player pl && (pl.isCreative() || pl.isSpectator()))) {
+                    net.minecraft.world.phys.Vec3 center = t.position().add(0.0, t.getBbHeight() * 0.55, 0.0);
+                    if (center.distanceToSqr(aim) <= 3.61 && this.hasLineOfSight(t)) {
+                        DualityDamageTypes.through(t, t.damageSources().indirectMagic(this, this), 7.0F);
+                        ElementAPI.apply(ElementApplication.fromAbility(t, ElementIds.LIGHT, 1, 70, this, ORB_ABILITY_ID));
+                    }
+                }
+                orbTargets[i] = null;
+                orbAimPos[i] = null;
+            }
+        }
+    }
+
+    private void openGravityWell(LivingEntity target) {
+        gravityX = target.getX();
+        gravityY = target.getY();
+        gravityZ = target.getZ();
+        gravityActiveTicks = MobAttackTiming.ACOLYTE_GRAVITY_DURATION;
+        this.playSound(ModSounds.MILESTONE_GRAVITY_TUG.get(), 0.78F, 0.85F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_GRAVITY_WELL,
+                    gravityX, gravityY + 0.12, gravityZ, 4.2, 0.0, 0.0, COLOR_GRAVITY_WELL);
+        }
+    }
+
+    private void tickGravityWell() {
+        if (gravityActiveTicks <= 0) return;
+        gravityActiveTicks--;
+        double r = 4.2;
+        AABB box = new AABB(gravityX - r, gravityY - 1.5, gravityZ - r,
+                gravityX + r, gravityY + 3.0, gravityZ + r);
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            double dx = gravityX - hit.getX();
+            double dz = gravityZ - hit.getZ();
+            double dist = Math.hypot(dx, dz);
+            if (dist > r) continue;
+            if (dist > 0.35) {
+                hit.setDeltaMovement(hit.getDeltaMovement().add((dx / dist) * 0.065, 0.0, (dz / dist) * 0.065));
+                hit.hurtMarked = true;
+            }
+            if (gravityActiveTicks == 0) {
+                DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 5.5F);
+                ElementAPI.apply(ElementApplication.fromAbility(hit, ElementIds.LIGHT, 1, 70, this, GRAVITY_ABILITY_ID));
+                hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
+            }
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide() && channelTicks > 0 && amount >= 6.0F
+        if (!this.level().isClientSide() && amount >= 6.0F
                 && source.getDirectEntity() instanceof LivingEntity) {
-            cancelSigil();
-            channelTicks = 0; // Interruptible by heavy melee hit (>= 6.0F)
-            this.entityData.set(CHANTING, false);
-            castCooldown = 160;
+            if (channelTicks > 0) {
+                cancelSigil();
+                channelTicks = 0; // Interruptible by heavy melee hit (>= 6.0F)
+                this.entityData.set(CHANTING, false);
+                castCooldown = 160;
+            }
+            if (starOrbsRemaining > 0) {
+                starOrbsRemaining = 0;
+                stopTriggeredAnimation("main", "star_orbs");
+            }
         }
         return super.hurt(source, amount);
     }
@@ -320,7 +521,11 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 return super.tryTriggerAnimation(key);
             }
         };
-        controllers.add(controller.triggerableAnim("starfall", STARFALL));
+        controllers.add(controller
+                .triggerableAnim("starfall", STARFALL)
+                .triggerableAnim("repulse", REPULSE)
+                .triggerableAnim("star_orbs", STAR_ORBS)
+                .triggerableAnim("gravity_well", GRAVITY_WELL));
     }
 
     @Override

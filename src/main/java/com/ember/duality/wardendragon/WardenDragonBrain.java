@@ -69,6 +69,13 @@ public final class WardenDragonBrain {
             buildChains();
 
     /**
+     * Apex Phase-4 chain combos unlocked strictly at {@link WardenDragonBossPhase#PHASE_4},
+     * preserving Phases 1–3 cadence &amp; chain behavior while making the final stand exhilarating.
+     */
+    private static final Map<WardenDragonAttack, WardenDragonAttack> APEX_PHASE4_CHAINS =
+            buildApexPhase4Chains();
+
+    /**
      * The rear answers, in the order the brain reaches for them when the target is behind the dragon.
      * A subset of the kit rather than a flag on every attack, because "answers a flank" is a selection
      * policy, not a property of the volume - the same tail sweep is a rotation attack when nothing is
@@ -424,6 +431,9 @@ public final class WardenDragonBrain {
             return null;
         }
         WardenDragonAttack partner = CHAIN_SUCCESSORS.get(this.lastUsed);
+        if (partner == null && phase != null && phase.atLeast(WardenDragonBossPhase.ENRAGED)) {
+            partner = APEX_PHASE4_CHAINS.get(this.lastUsed);
+        }
         return partner != null
                 && usable(partner, phase, targetDistanceSqr, targetBearingDegrees,
                         mouthDistanceSqr, mouthBearingDegrees, bbWidth, ready)
@@ -517,6 +527,14 @@ public final class WardenDragonBrain {
         chains.put(WardenDragonAttack.CLAW_R, WardenDragonAttack.BITE);
         chains.put(WardenDragonAttack.HIND_CLAW_L, WardenDragonAttack.HIND_CLAW_R);
         chains.put(WardenDragonAttack.TAIL_SWEEP_L, WardenDragonAttack.TAIL_SWEEP_R);
+        return java.util.Collections.unmodifiableMap(chains);
+    }
+
+    private static Map<WardenDragonAttack, WardenDragonAttack> buildApexPhase4Chains() {
+        Map<WardenDragonAttack, WardenDragonAttack> chains = new EnumMap<>(WardenDragonAttack.class);
+        chains.put(WardenDragonAttack.DASH, WardenDragonAttack.GROUND_POUND);
+        chains.put(WardenDragonAttack.TAIL_SWEEP_R, WardenDragonAttack.SONIC_ROAR);
+        chains.put(WardenDragonAttack.CRYSTAL_ERUPTION, WardenDragonAttack.DIVE_RISE);
         return java.util.Collections.unmodifiableMap(chains);
     }
 

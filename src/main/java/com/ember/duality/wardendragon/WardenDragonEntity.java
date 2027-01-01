@@ -326,6 +326,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * on the client would be a second source of truth for no gain.
      */
     private final WardenDragonCombat combat = new WardenDragonCombat();
+    private final WardenDragonHazardManager hazards = new WardenDragonHazardManager();
 
     /**
      * The boss's combat controller: which skill comes next, when one may come at all, and the armed
@@ -710,12 +711,14 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 WardenDragonImpact.apply(this, attack, marker);
                 WardenDragonPresentation.onMarker(this, attack, marker);
                 if (marker == WardenDragonMarker.IMPACT) {
+                    this.hazards.onImpactMarker(this, attack);
                     this.publishVfxEvent(VFX_ATTACK_IMPACT, attack);
                 } else if (marker == WardenDragonMarker.SECONDARY_IMPACT) {
                     this.publishVfxEvent(VFX_ATTACK_SECONDARY, attack);
                 }
             }
         }
+        this.hazards.tick(this);
         this.consumePendingFollowUp();
         this.tickDashMovement(this.combat.state().isAttacking()
                 ? WardenDragonAttack.byClip(this.combat.clipName())

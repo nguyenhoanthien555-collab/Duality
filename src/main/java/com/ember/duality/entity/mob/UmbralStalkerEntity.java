@@ -50,15 +50,25 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private static final RawAnimation REND = RawAnimation.begin().thenPlay("rend");
     private static final RawAnimation SLASH = RawAnimation.begin().thenPlay("slash");
     private static final RawAnimation BLINK_STRIKE = RawAnimation.begin().thenPlay("blink_strike");
+    private static final RawAnimation CROSS_LUNGE = RawAnimation.begin().thenPlay("cross_lunge");
+    private static final RawAnimation PHANTOM_DECOY = RawAnimation.begin().thenPlay("phantom_decoy");
+    private static final RawAnimation VOID_GUILLOTINE = RawAnimation.begin().thenPlay("void_guillotine");
 
     private static final ResourceLocation BACKSTAB_ABILITY_ID =
             new ResourceLocation("duality", "umbral_stalker_backstab");
     private static final ResourceLocation REND_ABILITY_ID =
             new ResourceLocation("duality", "umbral_stalker_rend_wave");
+    private static final ResourceLocation CROSS_LUNGE_ABILITY_ID =
+            new ResourceLocation("duality", "umbral_stalker_cross_lunge");
+    private static final ResourceLocation DECOY_ABILITY_ID =
+            new ResourceLocation("duality", "umbral_stalker_phantom_decoy");
+    private static final ResourceLocation GUILLOTINE_ABILITY_ID =
+            new ResourceLocation("duality", "umbral_stalker_void_guillotine");
 
     private static final int COLOR_BLINK_VIOLET = 0xFF9C4BFF;
     private static final int COLOR_X_SLASH = 0xFFC8A2FF;
     private static final int COLOR_REND_WAVE = 0xFF7B2CFF;
+    private static final int COLOR_GUILLOTINE = 0xFFE07AFF;
 
     public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
 
@@ -74,6 +84,24 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private final java.util.Set<Integer> rendHits = new java.util.HashSet<>();
     private double rendOriginX, rendOriginY, rendOriginZ;
     private double rendDirX, rendDirZ;
+
+    // Fluid predatory stalking movement + 3 new assassin skills (ZERO ground warning decals!)
+    private int prowlDir = 1;
+    private int prowlFlipTimer = 28;
+    private int crossLungeCooldown = 120;
+    private int crossLungeWindup = 0;
+    private int crossLungeDashTicks = 0;
+    private double lungeStartX, lungeStartY, lungeStartZ;
+    private double lungeDirX, lungeDirZ;
+    private final java.util.Set<Integer> lungeHits = new java.util.HashSet<>();
+
+    private int decoyCooldown = 140;
+    private int decoyBurstTicks = 0;
+    private double decoyX, decoyY, decoyZ;
+
+    private int guillotineCooldown = 170;
+    private int guillotineLeapTicks = 0;
+    private double guillotineDirX, guillotineDirZ;
 
     public UmbralStalkerEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -126,8 +154,16 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         if (globalSkillCooldown > 0) globalSkillCooldown--;
         if (blinkCooldown > 0) blinkCooldown--;
         if (rendCooldown > 0) rendCooldown--;
+        if (crossLungeCooldown > 0) crossLungeCooldown--;
+        if (decoyCooldown > 0) decoyCooldown--;
+        if (guillotineCooldown > 0) guillotineCooldown--;
 
-        // Resolve traveling Abyssal Rend Wave hit check (fair sidestep window)
+        // Resolve lingering Phantom Decoy burst independently of Stalker's current movement
+        if (decoyBurstTicks > 0 && --decoyBurstTicks == 0) {
+            detonatePhantomDecoy();
+        }
+
+        // Resolve traveling Abyssal Rend Wave hit check
         if (rendTravelTicks > 0) {
             rendTravelTicks--;
             resolveRendWaveHits();
@@ -135,7 +171,70 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
         LivingEntity target = this.getTarget();
 
-        // Active Abyssal Rend Wave telegraph
+        // Active Umbral Cross-Lunge coil (5t snappy coil, zero ground ring)
+        if (crossLungeWindup > 0) {
+            crossLungeWindup--;
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.35, 1.0, 0.35));
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 45.0F, 30.0F);
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (flat.lengthSqr() > 1e-4) {
+                    Vec3 d = flat.normalize();
+                    lungeDirX = d.x;
+                    lungeDirZ = d.z;
+                }
+            }
+            if (crossLungeWindup == 0) {
+                lungeStartX = this.getX();
+                lungeStartY = this.getY() + 1.0;
+                lungeStartZ = this.getZ();
+                crossLungeDashTicks = MobAttackTiming.STALKER_CROSS_LUNGE_DASH;
+                lungeHits.clear();
+                this.playSound(ModSounds.SOULREAPER_ARC.get(), 0.72F, 1.12F);
+                if (this.level() instanceof ServerLevel sl) {
+                    double len = MobAttackTiming.STALKER_CROSS_LUNGE_DASH * 0.95;
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_CROSS_LUNGE,
+                            lungeStartX, lungeStartY, lungeStartZ,
+                            lungeStartX + lungeDirX * len, lungeStartY, lungeStartZ + lungeDirZ * len,
+                            COLOR_X_SLASH);
+                }
+            }
+            return;
+        }
+
+        // Active Umbral Cross-Lunge high-speed scissor dash
+        if (crossLungeDashTicks > 0) {
+            crossLungeDashTicks--;
+            this.setDeltaMovement(lungeDirX * 0.96, Math.min(0.06, this.getDeltaMovement().y), lungeDirZ * 0.96);
+            this.hurtMarked = true;
+            resolveCrossLungeHits();
+            return;
+        }
+
+        // Active Void Guillotine acrobatic leap -> overhead cleave slam
+        if (guillotineLeapTicks > 0) {
+            guillotineLeapTicks--;
+            if (target != null && target.isAlive()) {
+                this.getLookControl().setLookAt(target, 45.0F, 35.0F);
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (flat.lengthSqr() > 1e-4) {
+                    Vec3 d = flat.normalize();
+                    guillotineDirX = d.x;
+                    guillotineDirZ = d.z;
+                }
+            }
+            if (guillotineLeapTicks == 3) {
+                // Plunge aggressively downward into the overhead guillotine cleave
+                this.setDeltaMovement(guillotineDirX * 0.55, -0.72, guillotineDirZ * 0.55);
+                this.hurtMarked = true;
+            }
+            if (guillotineLeapTicks == 0) {
+                executeVoidGuillotineImpact();
+            }
+            return;
+        }
+
+        // Active Abyssal Rend Wave cast
         if (rendTelegraphTicks > 0) {
             rendTelegraphTicks--;
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.4, 1.0, 0.4));
@@ -151,6 +250,60 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         if (tickCount < nextActionTick) return;
         if (target != null && target.isAlive()) {
             double distSq = this.distanceToSqr(target);
+
+            // Predatory sinuous side-weave while stalking mid-range prey (makes Stalker glide fluidly, never robotic!)
+            if (--prowlFlipTimer <= 0) {
+                prowlDir = -prowlDir;
+                prowlFlipTimer = 24 + this.random.nextInt(18);
+            }
+            if (distSq > 9.0 && distSq < 81.0 && this.onGround()) {
+                Vec3 toTarget = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (toTarget.lengthSqr() > 1e-4) {
+                    Vec3 f = toTarget.normalize();
+                    Vec3 strafe = new Vec3(-f.z * prowlDir, 0.0, f.x * prowlDir);
+                    Vec3 cur = this.getDeltaMovement();
+                    this.setDeltaMovement(cur.x + strafe.x * 0.045, cur.y, cur.z + strafe.z * 0.045);
+                }
+            }
+
+            // New Skill: Void Guillotine (acrobatic finisher on wounded < 55% HP or Darkness-afflicted prey)
+            boolean preyVulnerable = (target.getHealth() / Math.max(1.0F, target.getMaxHealth())) < 0.55F
+                    || target.hasEffect(MobEffects.DARKNESS)
+                    || ElementAPI.hasElement(target, ElementIds.DARKNESS);
+            if (preyVulnerable && guillotineCooldown <= 0 && globalSkillCooldown <= 0
+                    && distSq >= 10.24 && distSq <= 64.0 && this.hasLineOfSight(target)) {
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                Vec3 dir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
+                guillotineDirX = dir.x;
+                guillotineDirZ = dir.z;
+                guillotineLeapTicks = MobAttackTiming.STALKER_GUILLOTINE_LEAP;
+                nextActionTick = tickCount + guillotineLeapTicks + 12;
+                guillotineCooldown = 210 + this.random.nextInt(45);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                triggerAnim("main", "void_guillotine");
+                this.setDeltaMovement(dir.x * 0.48, 0.62, dir.z * 0.48);
+                this.hurtMarked = true;
+                this.playSound(ModSounds.ABYSSAL_SUNDER.get(), 0.68F, 1.15F);
+                return;
+            }
+
+            // New Skill: Umbral Cross-Lunge (fluid mid-range scissor dash 4.5..9.5b)
+            if (crossLungeCooldown <= 0 && globalSkillCooldown <= 0
+                    && distSq >= 20.25 && distSq <= 90.25 && this.hasLineOfSight(target)) {
+                Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (flat.lengthSqr() > 1e-4) {
+                    Vec3 dir = flat.normalize();
+                    lungeDirX = dir.x;
+                    lungeDirZ = dir.z;
+                    crossLungeWindup = MobAttackTiming.STALKER_CROSS_LUNGE_WINDUP;
+                    nextActionTick = tickCount + crossLungeWindup + MobAttackTiming.STALKER_CROSS_LUNGE_DASH + 10;
+                    crossLungeCooldown = 145 + this.random.nextInt(35);
+                    globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                    triggerAnim("main", "cross_lunge");
+                    this.playSound(ModSounds.ANIME_FLASH_DASH.get(), 0.65F, 1.18F);
+                    return;
+                }
+            }
 
             // Skill 1: Shadowstep Blink-Ambush (5..14b)
             if (blinkCooldown <= 0 && globalSkillCooldown <= 0 && distSq > 25.0 && distSq < 196.0 && this.hasLineOfSight(target)) {
@@ -285,10 +438,113 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         return hit;
     }
 
+    private void resolveCrossLungeHits() {
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.05F;
+        for (LivingEntity hit : this.level().getEntitiesOfClass(
+                LivingEntity.class, this.getBoundingBox().inflate(1.5))) {
+            if (hit == this || !hit.isAlive() || lungeHits.contains(hit.getId())) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            lungeHits.add(hit.getId());
+            DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    hit, ElementIds.DARKNESS, 1, 75, this, CROSS_LUNGE_ABILITY_ID));
+            if (this.level() instanceof ServerLevel sl) {
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_X_SLASH,
+                        hit.getX(), hit.getY() + hit.getBbHeight() * 0.55, hit.getZ(),
+                        lungeDirX, 0.0, lungeDirZ, COLOR_X_SLASH);
+            }
+        }
+    }
+
+    private void executeVoidGuillotineImpact() {
+        this.playSound(ModSounds.SOULREAPER_EXECUTE.get(), 0.78F, 1.02F);
+        double fxX = this.getX() + guillotineDirX * 1.4;
+        double fxY = this.getY() + 0.15;
+        double fxZ = this.getZ() + guillotineDirZ * 1.4;
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_VOID_GUILLOTINE,
+                    fxX, fxY, fxZ, guillotineDirX, 0.0, guillotineDirZ, COLOR_GUILLOTINE);
+        }
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.35F;
+        AABB cleaveBox = new AABB(fxX - 2.3, fxY - 1.2, fxZ - 2.3, fxX + 2.3, fxY + 2.8, fxZ + 2.3);
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, cleaveBox)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
+            DualityDamageTypes.strike(hit, this, 3.0F);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    hit, ElementIds.DARKNESS, 2, 90, this, GUILLOTINE_ABILITY_ID));
+            hit.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 55, 0));
+        }
+    }
+
+    private void detonatePhantomDecoy() {
+        this.playSound(ModSounds.UMBRAL_BLINK.get(), 0.65F, 0.85F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_PHANTOM_DECOY,
+                    decoyX, decoyY, decoyZ, 1.0, Math.toRadians(this.yBodyRot), 0.0, COLOR_BLINK_VIOLET);
+        }
+        AABB box = new AABB(decoyX - 2.6, decoyY - 1.0, decoyZ - 2.6, decoyX + 2.6, decoyY + 2.6, decoyZ + 2.6);
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 6.5F);
+            ElementAPI.apply(ElementApplication.fromAbility(
+                    hit, ElementIds.DARKNESS, 1, 70, this, DECOY_ABILITY_ID));
+            hit.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0));
+        }
+    }
+
+    private boolean tryTriggerPhantomDecoy(Entity attacker) {
+        if (decoyCooldown > 0 || crossLungeDashTicks > 0 || guillotineLeapTicks > 0 || decoyBurstTicks > 0) {
+            return false;
+        }
+        Vec3 away = this.position().subtract(attacker.position()).multiply(1.0, 0.0, 1.0);
+        Vec3 base = away.lengthSqr() > 1e-4 ? away.normalize() : this.getLookAngle().multiply(-1, 0, -1).normalize();
+        // Agile feline lateral + backward evade angle
+        double sign = this.random.nextBoolean() ? 1.0 : -1.0;
+        Vec3 evadeDir = new Vec3(base.x * 0.65 - base.z * 0.76 * sign, 0.0, base.z * 0.65 + base.x * 0.76 * sign).normalize();
+        Vec3 destPos = this.position().add(evadeDir.scale(4.2));
+        BlockPos destBlock = BlockPos.containing(destPos.x, this.getY(), destPos.z);
+        boolean safe = this.level().getWorldBorder().isWithinBounds(destBlock)
+                && this.level().getFluidState(destBlock).isEmpty()
+                && (!this.level().getBlockState(destBlock.below()).isAir()
+                    || !this.level().getBlockState(destBlock.below(2)).isAir())
+                && this.level().noCollision(this.getBoundingBox().move(destPos.subtract(this.position())));
+        if (!safe) return false;
+
+        decoyX = this.getX();
+        decoyY = this.getY();
+        decoyZ = this.getZ();
+        decoyBurstTicks = MobAttackTiming.STALKER_DECOY_BURST;
+        decoyCooldown = 200 + this.random.nextInt(40);
+        nextActionTick = tickCount + 10;
+        triggerAnim("main", "phantom_decoy");
+        this.playSound(ModSounds.UMBRAL_VANISH.get(), 0.72F, 1.15F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_PHANTOM_DECOY,
+                    decoyX, decoyY, decoyZ, 0.0, Math.toRadians(this.yBodyRot), 0.0, COLOR_BLINK_VIOLET);
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_BLINK,
+                    decoyX, decoyY + 1.0, decoyZ, destPos.x, this.getY() + 1.0, destPos.z, COLOR_BLINK_VIOLET);
+        }
+        this.teleportTo(destPos.x, this.getY(), destPos.z);
+        this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 45, 1, false, false));
+        return true;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide() && ElementAPI.hasElement(this, ElementIds.LIGHT)) {
-            amount *= 1.25F;
+        if (!this.level().isClientSide()) {
+            if (ElementAPI.hasElement(this, ElementIds.LIGHT)) {
+                amount *= 1.25F;
+            }
+            Entity direct = source.getDirectEntity();
+            if (direct instanceof LivingEntity && this.distanceToSqr(direct) <= 20.25 && tryTriggerPhantomDecoy(direct)) {
+                amount *= 0.65F;
+            }
         }
         return super.hurt(source, amount);
     }
@@ -308,7 +564,10 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         controllers.add(controller
                 .triggerableAnim("slash", SLASH)
                 .triggerableAnim("rend", REND)
-                .triggerableAnim("blink_strike", BLINK_STRIKE));
+                .triggerableAnim("blink_strike", BLINK_STRIKE)
+                .triggerableAnim("cross_lunge", CROSS_LUNGE)
+                .triggerableAnim("phantom_decoy", PHANTOM_DECOY)
+                .triggerableAnim("void_guillotine", VOID_GUILLOTINE));
     }
 
     @Override

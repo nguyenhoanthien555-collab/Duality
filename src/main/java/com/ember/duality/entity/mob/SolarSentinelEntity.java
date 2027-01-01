@@ -54,14 +54,23 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     private static final RawAnimation SWEEP = RawAnimation.begin().thenPlay("sweep");
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlay("charge");
     private static final RawAnimation BASH = RawAnimation.begin().thenPlay("bash");
+    private static final RawAnimation SLAM = RawAnimation.begin().thenPlay("slam");
+    private static final RawAnimation JAVELIN = RawAnimation.begin().thenPlay("javelin");
+    private static final RawAnimation PHALANX = RawAnimation.begin().thenPlay("phalanx");
 
     private static final ResourceLocation JOUST_ABILITY_ID =
             new ResourceLocation("duality", "solar_sentinel_joust");
+    private static final ResourceLocation SLAM_ABILITY_ID =
+            new ResourceLocation("duality", "solar_sentinel_consecrated_slam");
+    private static final ResourceLocation JAVELIN_ABILITY_ID =
+            new ResourceLocation("duality", "solar_sentinel_sun_javelin");
 
     private static final int COLOR_WARD_GOLD = 0xFFFFDF7A;
     private static final int COLOR_SHATTER_GOLD = 0xFFFFC44D;
     private static final int COLOR_JOUST_GOLD = 0xFFFFD45A;
     private static final int COLOR_BASH_SUN = 0xFFFFE27A;
+    private static final int COLOR_CONSECRATED = 0xFFFFD058;
+    private static final int COLOR_PHALANX = 0xFFFFEE9C;
 
     public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
 
@@ -79,6 +88,22 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     private int bashCooldown = 90;
     private int bashTelegraphTicks = 0;
     private double bashDirX, bashDirZ;
+
+    // 3 New Cathedral Paladin Skills (body-language animation + active 3D VFX, zero ground warning clutter)
+    private int slamCooldown = 130;
+    private int slamCastTicks = 0;
+    private int consecrationTicks = 0;
+    private double consecrationX, consecrationY, consecrationZ;
+
+    private int javelinCooldown = 120;
+    private int javelinCastTicks = 0;
+    private int javelinFlightTicks = 0;
+    private Vec3 javelinAimPos;
+    private LivingEntity javelinTarget;
+
+    private int phalanxCooldown = 180;
+    private int phalanxActiveTicks = 0;
+    private int phalanxCounterCooldown = 0;
 
     public SolarSentinelEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -147,6 +172,57 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         if (globalSkillCooldown > 0) globalSkillCooldown--;
         if (joustCooldown > 0) joustCooldown--;
         if (bashCooldown > 0) bashCooldown--;
+        if (slamCooldown > 0) slamCooldown--;
+        if (javelinCooldown > 0) javelinCooldown--;
+        if (phalanxCooldown > 0) phalanxCooldown--;
+        if (phalanxCounterCooldown > 0) phalanxCounterCooldown--;
+
+        // Tick active Consecrated Ground zone (pulses radiant damage every 20t)
+        if (consecrationTicks > 0) {
+            consecrationTicks--;
+            if (consecrationTicks % 20 == 0) {
+                pulseConsecratedGround();
+            }
+        }
+
+        // Tick active Phalanx Bulwark Aura (buffs nearby allied mobs every 20t)
+        if (phalanxActiveTicks > 0) {
+            phalanxActiveTicks--;
+            if (phalanxActiveTicks % 20 == 0) {
+                buffPhalanxAllies();
+            }
+        }
+
+        // Tick thrown Sun-Lance Javelin flight
+        if (javelinFlightTicks > 0 && --javelinFlightTicks == 0) {
+            resolveSunJavelinHit();
+        }
+
+        // Active Consecrated Ground Slam raise -> impact at tick 10
+        if (slamCastTicks > 0) {
+            slamCastTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.3, 1.0, 0.3));
+            if (slamCastTicks == 0) {
+                executeConsecratedSlam();
+            }
+            return;
+        }
+
+        // Active Sun-Lance Javelin hurl coil -> release at tick 9
+        if (javelinCastTicks > 0) {
+            javelinCastTicks--;
+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.35, 1.0, 0.35));
+            LivingEntity curTarget = this.getTarget();
+            if (curTarget != null && curTarget.isAlive()) {
+                this.getLookControl().setLookAt(curTarget, 40.0F, 30.0F);
+                javelinAimPos = curTarget.position().add(0.0, curTarget.getBbHeight() * 0.55, 0.0);
+                javelinTarget = curTarget;
+            }
+            if (javelinCastTicks == 0) {
+                launchSunJavelin();
+            }
+            return;
+        }
 
         // Active Radiant Joust Charge telegraph (16t dodgeable lane!)
         if (joustTelegraphTicks > 0) {
@@ -206,6 +282,50 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         LivingEntity target = this.getTarget();
         if (target != null && target.isAlive() && this.hasLineOfSight(target)) {
             double distSq = this.distanceToSqr(target);
+
+            // New Skill: Phalanx Bulwark Aura (when protecting nearby allies or wounded < 70% HP while shielding)
+            if (isShielding() && phalanxCooldown <= 0 && globalSkillCooldown <= 0 && phalanxActiveTicks == 0) {
+                boolean hasAlly = !this.level().getEntitiesOfClass(Monster.class,
+                        this.getBoundingBox().inflate(9.0), m -> m != this && m.isAlive()).isEmpty();
+                if (hasAlly || this.getHealth() < this.getMaxHealth() * 0.70F) {
+                    phalanxActiveTicks = MobAttackTiming.SENTINEL_PHALANX_TICKS;
+                    phalanxCooldown = 240 + this.random.nextInt(45);
+                    globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                    nextActionTick = tickCount + 22;
+                    triggerAnim("main", "phalanx");
+                    this.playSound(ModSounds.EVERGUARD_RALLY.get(), 0.72F, 1.05F);
+                    if (this.level() instanceof ServerLevel sl) {
+                        V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_PHALANX_AURA,
+                                this.getX(), this.getY() + 1.0, this.getZ(), 5.5, 0.0, 0.0, COLOR_PHALANX);
+                    }
+                    buffPhalanxAllies();
+                    return;
+                }
+            }
+
+            // New Skill: Consecrated Ground Slam (close-mid < 4.8b)
+            if (distSq < 23.04 && slamCooldown <= 0 && globalSkillCooldown <= 0) {
+                slamCastTicks = MobAttackTiming.SENTINEL_SLAM_IMPACT;
+                nextActionTick = tickCount + slamCastTicks + 10;
+                slamCooldown = 165 + this.random.nextInt(40);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                triggerAnim("main", "slam");
+                this.playSound(ModSounds.ELEMENT_LIGHT_CHARGE.get(), 0.62F, 0.95F);
+                return;
+            }
+
+            // New Skill: Sun-Lance Javelin (anti-kite ranged throw 8.5..18b)
+            if (distSq >= 72.25 && distSq <= 324.0 && javelinCooldown <= 0 && globalSkillCooldown <= 0) {
+                javelinCastTicks = MobAttackTiming.SENTINEL_JAVELIN_RELEASE;
+                javelinTarget = target;
+                javelinAimPos = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+                nextActionTick = tickCount + javelinCastTicks + 10;
+                javelinCooldown = 135 + this.random.nextInt(35);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
+                triggerAnim("main", "javelin");
+                this.playSound(ModSounds.SOLARIEL_LANCE.get(), 0.58F, 1.12F);
+                return;
+            }
 
             // Skill 3: Sunburst Shield Bash (< 3.8b)
             if (distSq < 14.44 && bashCooldown <= 0 && globalSkillCooldown <= 0) {
@@ -274,12 +394,90 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         }
     }
 
+    private void executeConsecratedSlam() {
+        consecrationX = this.getX();
+        consecrationY = this.getY();
+        consecrationZ = this.getZ();
+        consecrationTicks = MobAttackTiming.SENTINEL_CONSECRATION_TICKS;
+        this.playSound(ModSounds.AEGIS_SLAM.get(), 0.80F, 1.0F);
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_CONSECRATED_SLAM,
+                    consecrationX, consecrationY + 0.08, consecrationZ, 3.8, 0.0, 0.0, COLOR_CONSECRATED);
+        }
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95F;
+        for (LivingEntity hit : this.level().getEntitiesOfClass(
+                LivingEntity.class, this.getBoundingBox().inflate(4.2))) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            if (this.distanceToSqr(hit) > 4.2 * 4.2) continue;
+            DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
+            ElementAPI.apply(ElementApplication.fromAbility(hit, ElementIds.LIGHT, 1, 80, this, SLAM_ABILITY_ID));
+            Vec3 away = hit.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+            if (away.lengthSqr() > 1e-4) {
+                Vec3 n = away.normalize();
+                hit.push(n.x * 0.65, 0.28, n.z * 0.65);
+                hit.hurtMarked = true;
+            }
+        }
+    }
+
+    private void pulseConsecratedGround() {
+        double r = 3.8;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
+                consecrationX - r, consecrationY - 1.0, consecrationZ - r,
+                consecrationX + r, consecrationY + 2.5, consecrationZ + r);
+        for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (hit == this || !hit.isAlive()) continue;
+            if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            if (!(hit instanceof Player) && hit != this.getTarget()) continue;
+            if (Math.hypot(hit.getX() - consecrationX, hit.getZ() - consecrationZ) > r) continue;
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 3.0F);
+            ElementAPI.apply(ElementApplication.fromAbility(hit, ElementIds.LIGHT, 1, 60, this, SLAM_ABILITY_ID));
+        }
+    }
+
+    private void launchSunJavelin() {
+        if (javelinAimPos == null) return;
+        this.playSound(ModSounds.TRIDENT_THROW.get(), 0.72F, 1.15F);
+        javelinFlightTicks = MobAttackTiming.SENTINEL_JAVELIN_FLIGHT;
+        if (this.level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_JAVELIN,
+                    this.getX(), this.getEyeY() - 0.1, this.getZ(),
+                    javelinAimPos.x, javelinAimPos.y, javelinAimPos.z, COLOR_JOUST_GOLD);
+        }
+    }
+
+    private void resolveSunJavelinHit() {
+        if (javelinTarget != null && javelinAimPos != null && javelinTarget.isAlive()
+                && !(javelinTarget instanceof Player pl && (pl.isCreative() || pl.isSpectator()))) {
+            Vec3 center = javelinTarget.position().add(0.0, javelinTarget.getBbHeight() * 0.55, 0.0);
+            if (center.distanceToSqr(javelinAimPos) <= 4.41 && this.hasLineOfSight(javelinTarget)) {
+                float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.90F;
+                DualityDamageTypes.through(javelinTarget, javelinTarget.damageSources().indirectMagic(this, this), dmg);
+                ElementAPI.apply(ElementApplication.fromAbility(javelinTarget, ElementIds.LIGHT, 1, 80, this, JAVELIN_ABILITY_ID));
+                this.playSound(ModSounds.TRIDENT_IMPALE.get(), 0.72F, 1.12F);
+            }
+        }
+        javelinTarget = null;
+        javelinAimPos = null;
+    }
+
+    private void buffPhalanxAllies() {
+        this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 35, 0, true, true));
+        for (Monster ally : this.level().getEntitiesOfClass(Monster.class, this.getBoundingBox().inflate(6.0))) {
+            if (ally == this || !ally.isAlive()) continue;
+            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 35, 0, true, true));
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide()) {
             boolean dark = ElementAPI.hasElement(this, ElementIds.DARKNESS);
-            if (dark && isShielding()) {
+            if (dark && (isShielding() || phalanxActiveTicks > 0)) {
                 shieldBreakTicks = 120;
+                phalanxActiveTicks = 0;
                 this.entityData.set(SHIELDING, false);
                 this.removeEffect(MobEffects.DAMAGE_RESISTANCE);
                 this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.56F, 0.68F);
@@ -288,6 +486,22 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                             this.getX(), this.getY() + 1.1, this.getZ(),
                             2.6, 0.0, 0.0, COLOR_SHATTER_GOLD);
                 }
+            } else if (phalanxActiveTicks > 0 && phalanxCounterCooldown <= 0
+                    && source.getDirectEntity() instanceof LivingEntity attacker && isFromFront(attacker)) {
+                phalanxCounterCooldown = 24;
+                this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.75F, 1.18F);
+                if (this.level() instanceof ServerLevel sl) {
+                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_PHALANX_AURA,
+                            this.getX(), this.getY() + 1.0, this.getZ(), 3.6, 1.0, 0.0, COLOR_PHALANX);
+                }
+                Vec3 away = attacker.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+                if (away.lengthSqr() > 1e-4) {
+                    Vec3 n = away.normalize();
+                    attacker.push(n.x * 0.72, 0.22, n.z * 0.72);
+                    attacker.hurtMarked = true;
+                }
+                DualityDamageTypes.through(attacker, this.damageSources().mobAttack(this), 5.0F);
+                amount *= 0.65F;
             } else if (isShielding() && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
                 if (isFromFront(arrow)) {
                     // Aegis Bulwark self-buff on frontal guard reflect
@@ -321,10 +535,11 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         AnimationController<SolarSentinelEntity> controller = new AnimationController<>(this, "main", 4, state -> {
             state.getController().transitionLength(4);
-            if (isShielding()) {
-                return state.setAndContinue(GUARD);
+            // Smooth marching animation always plays while moving so Sentinel never glides stiffly in guard!
+            if (MobAttackTiming.isHorizontallyMoving(this, state.isMoving())) {
+                return state.setAndContinue(WALK);
             }
-            return state.setAndContinue(MobAttackTiming.isHorizontallyMoving(this, state.isMoving()) ? WALK : IDLE);
+            return state.setAndContinue(isShielding() ? GUARD : IDLE);
         }) {
             @Override
             public boolean tryTriggerAnimation(String key) {
@@ -335,7 +550,10 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
         controllers.add(controller
                 .triggerableAnim("sweep", SWEEP)
                 .triggerableAnim("charge", CHARGE)
-                .triggerableAnim("bash", BASH));
+                .triggerableAnim("bash", BASH)
+                .triggerableAnim("slam", SLAM)
+                .triggerableAnim("javelin", JAVELIN)
+                .triggerableAnim("phalanx", PHALANX));
     }
 
     @Override
