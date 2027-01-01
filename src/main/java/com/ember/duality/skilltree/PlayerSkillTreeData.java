@@ -33,10 +33,10 @@ public final class PlayerSkillTreeData {
     public static final int MAX_TOTAL_POINTS = 70;
 
     /** Base Soul XP required for the next Skill Point. */
-    public static final int BASE_XP_PER_POINT = 140;
+    public static final int BASE_XP_PER_POINT = 120;
 
-    /** Linear scaling added per already-earned Skill Point ({@code 140 + totalPointsEarned * 45}). */
-    public static final int XP_SCALING_PER_POINT = 45;
+    /** Linear scaling added per already-earned Skill Point ({@code 120 + totalPointsEarned * 30}). */
+    public static final int XP_SCALING_PER_POINT = 30;
 
     private String chosenBranchId;
     private int unlockedNodeCount;
@@ -261,7 +261,7 @@ public final class PlayerSkillTreeData {
 
     /**
      * Adds Soul XP and converts overflow into Skill Points along the
-     * {@code 140 + totalPointsEarned * 45} curve up to {@value #MAX_TOTAL_POINTS} total SP.
+     * {@code 120 + totalPointsEarned * 30} curve up to {@value #MAX_TOTAL_POINTS} total SP.
      *
      * @return {@code true} if at least one new Skill Point was earned from this XP grant
      */

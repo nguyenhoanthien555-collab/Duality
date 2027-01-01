@@ -129,6 +129,20 @@ public final class DebugCommands {
         testCmd.then(testCapstone);
         duality.then(testCmd);
 
+        // /duality skilltree max [branchId] | sp <amount> | reset
+        var skillTreeCmd = Commands.literal("skilltree")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.literal("max")
+                        .executes(ctx -> skillTreeMax(ctx.getSource(), null))
+                        .then(Commands.argument("branchId", StringArgumentType.word())
+                                .executes(ctx -> skillTreeMax(ctx.getSource(), StringArgumentType.getString(ctx, "branchId")))))
+                .then(Commands.literal("sp")
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 70))
+                                .executes(ctx -> skillTreeAddSp(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "amount")))))
+                .then(Commands.literal("reset")
+                        .executes(ctx -> skillTreeReset(ctx.getSource())));
+        duality.then(skillTreeCmd);
+
         d.register(duality);
     }
 
@@ -468,6 +482,65 @@ public final class DebugCommands {
             return 0;
         }
         src.sendSuccess(() -> Component.literal("Cast capstone: " + branch.displayName() + " (" + branch.id() + ")"), false);
+        return 1;
+    }
+
+    private static int skillTreeMax(CommandSourceStack src, @javax.annotation.Nullable String branchId) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+        var data = com.ember.duality.skilltree.SkillTreeManager.get(player);
+        com.ember.duality.skilltree.AnimeBranchId target;
+        if (branchId != null && !branchId.isBlank()) {
+            target = com.ember.duality.skilltree.AnimeBranchId.byId(branchId);
+            if (target == null) {
+                src.sendFailure(Component.literal("Unknown branch: " + branchId));
+                return 0;
+            }
+            if (data.hasCommittedBranch() && data.getChosenBranch() != target) {
+                com.ember.duality.skilltree.SkillTreeManager.resetPlayerTree(player);
+            }
+        } else {
+            target = data.getChosenBranch();
+            if (target == null) {
+                target = com.ember.duality.skilltree.AnimeBranchId.BLACK_FLASH;
+            }
+        }
+        // Grant enough bonus SP to max the full 20-node ladder cleanly
+        com.ember.duality.skilltree.SkillTreeManager.grantBonusPointsAndSync(
+                player, 50, "debug_max_" + System.nanoTime());
+        while (data.getUnlockedNodeCount() < com.ember.duality.skilltree.SkillTreeCatalog.NODES_PER_BRANCH) {
+            if (!com.ember.duality.skilltree.SkillTreeManager.tryUnlockNode(player, target, data.getUnlockedNodeCount())) {
+                break;
+            }
+        }
+        com.ember.duality.skilltree.SkillTreeManager.syncToClient(player);
+        final String doneName = target.displayName();
+        final int unlocked = data.getUnlockedNodeCount();
+        src.sendSuccess(() -> Component.literal("Skill Tree maxed: " + doneName + " (" + unlocked + "/20)"), true);
+        return 1;
+    }
+
+    private static int skillTreeAddSp(CommandSourceStack src, int amount) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+        com.ember.duality.skilltree.SkillTreeManager.grantBonusPointsAndSync(
+                player, amount, "debug_sp_" + System.nanoTime());
+        final int avail = com.ember.duality.skilltree.SkillTreeManager.get(player).getAvailablePoints();
+        src.sendSuccess(() -> Component.literal("Granted +" + amount + " SP (" + avail + " available)"), true);
+        return 1;
+    }
+
+    private static int skillTreeReset(CommandSourceStack src) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
+            src.sendFailure(Component.literal("Player-only command."));
+            return 0;
+        }
+        int refunded = com.ember.duality.skilltree.SkillTreeManager.resetPlayerTree(player);
+        src.sendSuccess(() -> Component.literal("Skill Tree reset! Refunded " + refunded + " SP."), true);
         return 1;
     }
 }

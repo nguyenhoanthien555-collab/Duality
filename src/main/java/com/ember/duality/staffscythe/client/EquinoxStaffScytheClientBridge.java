@@ -15,6 +15,10 @@ public final class EquinoxStaffScytheClientBridge {
         return net.minecraft.client.gui.screens.Screen.hasShiftDown();
     }
 
+    public static double getClientCurrentMana() {
+        return com.ember.duality.element.skill.client.ClientSkillData.getCurrentMana();
+    }
+
     public static void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private EquinoxStaffScytheRenderer renderer;

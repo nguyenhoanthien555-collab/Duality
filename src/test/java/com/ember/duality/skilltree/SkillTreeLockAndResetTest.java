@@ -221,11 +221,11 @@ class SkillTreeLockAndResetTest {
     }
 
     @Test
-    @DisplayName("Soul XP curve scales cleanly (140 + total * 45) and caps at MAX_TOTAL_POINTS (70)")
+    @DisplayName("Soul XP curve scales cleanly (120 + total * 30) and caps at MAX_TOTAL_POINTS (70)")
     void soulXpCurveAndCap() {
         PlayerSkillTreeData data = new PlayerSkillTreeData();
-        // Starts at 1 total SP -> needs 140 + 1*45 = 185 XP
-        assertEquals(185, data.getSoulXpToNextPoint());
+        // Starts at 1 total SP -> needs 120 + 1*30 = 150 XP
+        assertEquals(150, data.getSoulXpToNextPoint());
 
         assertFalse(data.addSoulXp(0));
         assertFalse(data.addSoulXp(-50));
@@ -233,12 +233,12 @@ class SkillTreeLockAndResetTest {
         assertEquals(100, data.getSoulXp());
         assertEquals(1, data.getTotalPointsEarned());
 
-        // Add 100 XP -> total 200 >= 185 -> +1 SP, 15 XP remainder
-        assertTrue(data.addSoulXp(100));
+        // Add 65 XP -> total 165 >= 150 -> +1 SP, 15 XP remainder
+        assertTrue(data.addSoulXp(65));
         assertEquals(2, data.getTotalPointsEarned());
         assertEquals(2, data.getAvailablePoints());
         assertEquals(15, data.getSoulXp());
-        assertEquals(140 + 2 * 45, data.getSoulXpToNextPoint());
+        assertEquals(120 + 2 * 30, data.getSoulXpToNextPoint());
 
         // Huge XP burst rolls over multiple SP and stops cleanly at MAX_TOTAL_POINTS (70)
         assertTrue(data.addSoulXp(500_000));

@@ -350,6 +350,17 @@ public final class SkillTreeManager {
         S2CSyncSkillTreePacket.send(player, data);
     }
 
+    /** Grants bonus Skill Points, persists to player NBT, and syncs to the client. */
+    public static void grantBonusPointsAndSync(@Nullable ServerPlayer player, int amount, String onceKey) {
+        if (player == null || amount <= 0) {
+            return;
+        }
+        PlayerSkillTreeData data = get(player);
+        data.grantBonusPoints(amount, onceKey);
+        saveToPersistentData(player, data);
+        syncToClient(player);
+    }
+
     // ===== PROGRESSION & SOUL XP HOOKS =====
 
     @SubscribeEvent
@@ -395,20 +406,20 @@ public final class SkillTreeManager {
 
     private static int computeKillSoulXp(LivingEntity living, boolean isMajorBoss) {
         if (isMajorBoss) {
-            return 180;
+            return 750;
         }
         if (MobRarityManager.hasRarity(living)) {
             MobRarity rarity = MobRarityManager.getRarity(living);
             return switch (rarity) {
-                case COMMON -> 6;
-                case UNCOMMON -> 14;
-                case RARE -> 32;
-                case EPIC -> 70;
-                case LEGENDARY -> 140;
-                case GODLIKE -> 250;
+                case COMMON -> 18;
+                case UNCOMMON -> 45;
+                case RARE -> 115;
+                case EPIC -> 260;
+                case LEGENDARY -> 550;
+                case GODLIKE -> 1100;
             };
         }
-        return 6;
+        return 18;
     }
 
     private static void grantFirstRarityKillBonus(PlayerSkillTreeData data, MobRarity rarity) {

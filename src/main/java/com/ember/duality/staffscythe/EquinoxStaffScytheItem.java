@@ -489,8 +489,9 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
 
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
             var state = PlayerSkillController.getState(sp);
-            if (state.getCurrentMana() < EquinoxStaffScytheMechanics.CHARGE_MANA_PER_TICK) {
-                sp.displayClientMessage(Component.literal("§cNot enough mana to channel!"), true);
+            if (state.getCurrentMana() < 10.0) {
+                sp.getCooldowns().addCooldown(this, 12);
+                sp.displayClientMessage(Component.literal("§cNot enough mana to channel! (10+ required)"), true);
                 return InteractionResultHolder.fail(stack);
             }
             ACTIVE_CHARGES.put(sp.getUUID(), new ChargeState(isScythe(stack), isAwakened(stack)));
@@ -498,6 +499,14 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
                 S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
                         S2CAnimeAnimPacket.MODE_CHARGE_HOLD, 1.0f);
             }
+        }
+        // Prevent client-side empty-mana hold spam while keeping normal charge hold when mana is sufficient
+        if (level.isClientSide()) {
+            if (EquinoxStaffScytheClientBridge.getClientCurrentMana() < 10.0) {
+                return InteractionResultHolder.fail(stack);
+            }
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -545,14 +554,19 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
 
     private static void releaseChargeNow(ServerPlayer sp, ServerLevel level, ChargeState charge, boolean interrupted) {
         ACTIVE_CHARGES.remove(sp.getUUID());
-        sp.getCooldowns().addCooldown(ModItems.EQUINOX_STAFF_SCYTHE.get(), 8);
         if (charge.manaSpent < 0.5) {
+            sp.getCooldowns().addCooldown(ModItems.EQUINOX_STAFF_SCYTHE.get(), 16);
             if (!charge.scythe) {
                 S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
                         S2CAnimeAnimPacket.MODE_CANCEL, 1.0f);
             }
             return; // Zero-mana instant cancel cannot fire a free beam/slash
         }
+        // Balanced mana-scaled cooldown on both Staff Beam (1.4s-3.5s) and Scythe 360 (1.6s-4.0s)
+        int cdTicks = charge.scythe
+                ? Math.min(80, 32 + (int) Math.round(charge.manaSpent * 0.22))
+                : Math.min(70, 28 + (int) Math.round(charge.manaSpent * 0.20));
+        sp.getCooldowns().addCooldown(ModItems.EQUINOX_STAFF_SCYTHE.get(), cdTicks);
         PlayerSkillController.syncToClient(sp);
         if (charge.scythe) {
             fireScytheCircleSlash(sp, level, charge.manaSpent, charge.awakened, interrupted);
