@@ -486,7 +486,7 @@ public final class AlignmentManager {
      * chances for them to disagree.
      */
     public static boolean isBlockedByDominance(@Nonnull ResourceLocation itemId, @Nonnull UUID pid) {
-        return affinityOf(itemId).isBlockedBy(getStance(pid));
+        return enforceEquipLocks && affinityOf(itemId).isBlockedBy(getStance(pid));
     }
 
     /**

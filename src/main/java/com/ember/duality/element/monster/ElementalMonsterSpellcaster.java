@@ -207,17 +207,20 @@ public final class ElementalMonsterSpellcaster {
         ElementSkillCooldownManager.setCooldown(caster, skill, scaled);
     }
 
+    /** Hard minimum cooldown enforced for any elemental monster spell cast (8.0s). */
+    public static final int MIN_MONSTER_COOLDOWN_TICKS = 160;
+
     /**
      * The monster cooldown for a spell whose player cooldown is {@code baseTicks}.
      *
-     * <p>Rounds up and floors at the base, so the monster's cooldown can only ever be longer than or equal
-     * to the player's — a configured multiplier below 1.0 cannot make a monster cast faster than a player,
-     * and a fractional result cannot round down into a shorter one.
+     * <p>Rounds up, floors at the base, and enforces {@link #MIN_MONSTER_COOLDOWN_TICKS} so no monster
+     * tier or low-cooldown spell can ever spam faster than 8 seconds between casts.
      */
     public static int monsterCooldownTicks(int baseTicks, float multiplier) {
         if (baseTicks <= 0) return 0;
         float effective = Math.max(1.0f, multiplier);
-        return Math.max(baseTicks, (int) Math.ceil(baseTicks * (double) effective));
+        int scaled = Math.max(baseTicks, (int) Math.ceil(baseTicks * (double) effective));
+        return Math.max(MIN_MONSTER_COOLDOWN_TICKS, scaled);
     }
 
     /** The configured monster cooldown multiplier, or the capability default when config is unavailable. */

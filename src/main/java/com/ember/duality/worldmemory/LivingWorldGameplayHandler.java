@@ -236,8 +236,8 @@ public final class LivingWorldGameplayHandler {
                 } else if (id.contains("frozen")) {
                     target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
                 } else if (id.contains("storm")) {
-                    if (com.ember.duality.elite.EliteManager.isAbilityReady(attacker, "storm_lightning", 100)) {
-                        com.ember.duality.elite.EliteManager.useAbility(attacker, "storm_lightning", 100);
+                    if (com.ember.duality.elite.EliteManager.isAbilityReady(attacker, "storm_lightning", 220)) {
+                        com.ember.duality.elite.EliteManager.useAbility(attacker, "storm_lightning", 220);
                         if (target.level() instanceof ServerLevel sl) {
                             net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.spawn(sl, target.blockPosition(), net.minecraft.world.entity.MobSpawnType.TRIGGERED);
                         }
@@ -257,9 +257,12 @@ public final class LivingWorldGameplayHandler {
             if (profile != null) {
                 String id = profile.getEliteId().getPath();
                 if (id.contains("guardian")) {
-                    defender.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100, 1, false, false));
+                    if (com.ember.duality.elite.EliteManager.isAbilityReady(defender, "guardian_ward", 240)) {
+                        com.ember.duality.elite.EliteManager.useAbility(defender, "guardian_ward", 240);
+                        defender.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 80, 1, false, false));
+                    }
                 } else if (id.contains("void_enderman")) {
-                    if (com.ember.duality.elite.EliteManager.isAbilityReady(defender, "void_blink", 60)) {
+                    if (com.ember.duality.elite.EliteManager.isAbilityReady(defender, "void_blink", 200)) {
                         double bx = defender.getX() + (defender.getRandom().nextDouble() - 0.5) * 8.0;
                         double by = defender.getY();
                         double bz = defender.getZ() + (defender.getRandom().nextDouble() - 0.5) * 8.0;
@@ -269,9 +272,9 @@ public final class LivingWorldGameplayHandler {
                         // chorus fruit use — it walks down to a supporting block and refuses a blocked
                         // destination. Particles stay authored below rather than broadcast by the call, and
                         // the cooldown is only spent when the blink actually happened, so a refusal retries
-                        // on the next hit instead of granting free immunity for three seconds.
+                        // on the next hit instead of granting free immunity.
                         if (defender.randomTeleport(bx, by, bz, false)) {
-                            com.ember.duality.elite.EliteManager.useAbility(defender, "void_blink", 60);
+                            com.ember.duality.elite.EliteManager.useAbility(defender, "void_blink", 200);
                             if (defender.level() instanceof ServerLevel sl) {
                                 sl.sendParticles(ParticleTypes.PORTAL, defender.getX(), defender.getY() + 1.0, defender.getZ(), 20, 0.5, 0.5, 0.5, 0.1);
                             }

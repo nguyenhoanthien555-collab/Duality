@@ -63,16 +63,19 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     private static final int COLOR_JOUST_GOLD = 0xFFFFD45A;
     private static final int COLOR_BASH_SUN = 0xFFFFE27A;
 
+    public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int shieldBreakTicks = 0;
+    private int globalSkillCooldown = 80;
 
-    private int joustCooldown = 20;
+    private int joustCooldown = 110;
     private int joustTelegraphTicks = 0;
     private int joustDashTicks = 0;
     private double joustDirX, joustDirZ;
     private boolean joustHitDone = false;
 
-    private int bashCooldown = 16;
+    private int bashCooldown = 90;
     private int bashTelegraphTicks = 0;
     private double bashDirX, bashDirZ;
 
@@ -135,6 +138,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             this.entityData.set(SHIELDING, true);
         }
 
+        if (globalSkillCooldown > 0) globalSkillCooldown--;
         if (joustCooldown > 0) joustCooldown--;
         if (bashCooldown > 0) bashCooldown--;
 
@@ -193,19 +197,20 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             double distSq = this.distanceToSqr(target);
 
             // Skill 3: Sunburst Shield Bash (< 3.8b)
-            if (distSq < 14.44 && bashCooldown <= 0) {
+            if (distSq < 14.44 && bashCooldown <= 0 && globalSkillCooldown <= 0) {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 Vec3 dir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
                 bashDirX = dir.x;
                 bashDirZ = dir.z;
                 bashTelegraphTicks = 10;
-                bashCooldown = 70 + this.random.nextInt(18);
+                bashCooldown = 160 + this.random.nextInt(40);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 triggerAnim("main", "bash");
                 return;
             }
 
             // Skill 2: Radiant Joust Charge (5..15b)
-            if (distSq >= 25.0 && distSq <= 225.0 && joustCooldown <= 0) {
+            if (distSq >= 25.0 && distSq <= 225.0 && joustCooldown <= 0 && globalSkillCooldown <= 0) {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 if (flat.lengthSqr() > 1e-4) {
                     Vec3 dir = flat.normalize();
@@ -213,7 +218,8 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                     joustDirX = dir.x;
                     joustDirZ = dir.z;
                     joustTelegraphTicks = 16;
-                    joustCooldown = 86 + this.random.nextInt(20);
+                    joustCooldown = 190 + this.random.nextInt(40);
+                    globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                     triggerAnim("main", "charge");
                     if (this.level() instanceof ServerLevel sl) {
                         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_SENTINEL_JOUST,

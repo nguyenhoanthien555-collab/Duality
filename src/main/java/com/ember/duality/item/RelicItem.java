@@ -44,6 +44,11 @@ public class RelicItem extends Item implements ICurioItem {
         return true;
     }
 
+    @Override
+    public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
+        return canEquip(slotContext, stack);
+    }
+
     /**
      * Relics survive death in their Curios slot: they are not dropped, and they are still equipped after
      * respawn.

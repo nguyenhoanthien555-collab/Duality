@@ -14,7 +14,7 @@
     {"attribute": "generic.armor", "operation": "add", "value": 4.0}
   ],
   "abilities": [
-    {"id": "duality:sand_burst", "cooldownTicks": 150, "magnitude": 0.8}
+    {"id": "duality:sand_burst", "cooldownTicks": 220, "magnitude": 0.8}
   ],
   "lootTags": ["elite", "husk", "blight"],
   "codexEntryId": "elite_blight_husk",

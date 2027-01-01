@@ -11,6 +11,9 @@ import javax.annotation.Nonnull;
  */
 public final class ElementCooldownStrategy {
 
+    /** Minimum global cooldown between AI elemental behaviors (8.0s). */
+    public static final int MIN_GLOBAL_COOLDOWN_TICKS = 160;
+
     private ElementCooldownStrategy() {}
 
     public static boolean isElementReady(@Nonnull ElementAiMemory memory, @Nonnull ResourceLocation elementId, long currentGameTime) {
@@ -21,8 +24,9 @@ public final class ElementCooldownStrategy {
             return false;
         }
 
-        // Check global behavior cooldown
-        int globalCd = ElementConfig.behaviorCooldown != null ? ElementConfig.behaviorCooldown.get() : 20;
+        // Check global behavior cooldown (enforces anti-spam floor even if config is lowered)
+        int configuredCd = ElementConfig.behaviorCooldown != null ? ElementConfig.behaviorCooldown.get() : MIN_GLOBAL_COOLDOWN_TICKS;
+        int globalCd = Math.max(MIN_GLOBAL_COOLDOWN_TICKS, configuredCd);
         if (currentGameTime - memory.getLastDecisionTime() < globalCd) {
             return false;
         }

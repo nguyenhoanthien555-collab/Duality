@@ -106,12 +106,13 @@ class SoundRegistryIntegrityTest {
             "element_ritual_earth_cataclysm", "element_ritual_wind_cataclysm",
             "element_ritual_nature_cataclysm", "element_ritual_light_cataclysm",
             "element_ritual_darkness_cataclysm",
-            // v4.0.0 Dawn & Equinox Expansion SFX (18 events).
+            // v4.0.0 + Wave 16 Dawn & Equinox Expansion SFX (21 events).
             "equinox_forge_start", "equinox_forge_complete",
             "imbue_apply", "imbue_purify",
             "staff_scythe_transform", "staff_scythe_bolt", "staff_scythe_reap", "staff_scythe_surge",
             "wisp_ambient", "wisp_cast", "stalker_blink", "sentinel_shield", "acolyte_chant",
             "solariel_phase", "solariel_lance", "solariel_barrage", "solariel_judgment", "solariel_aegis_shatter",
+            "solariel_sweep", "solariel_zenith_impact", "solariel_cross_lance",
             // Wave 5B / Wave 14 Authentic Anime Custom DSP SFX (30 events).
             "anime.flash_dash", "anime.perfect_flash",
             "anime.black_flash_charge", "anime.black_flash_impact",

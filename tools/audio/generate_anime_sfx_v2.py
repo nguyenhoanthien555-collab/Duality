@@ -727,50 +727,114 @@ def sfx_conqueror_wrath(rng: np.random.Generator, irs: Dict[str, np.ndarray]) ->
 
 
 def sfx_azure_lotus_open(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
-    t = t_axis(2.30)
-    # Pure jade singing-bowl CLANG + pentatonic celestial chimes + 12 jade swords unsheathing
+    """Calm Xianxia domain opening (1.90s): warm 392 Hz jade singing bowl + 4 pentatonic plucks + soft pink mist breeze."""
+    t = t_axis(1.90)
+    # Warm 392 Hz (G4) jade singing bowl with subtle organic acoustic beating (zero harsh clang)
     bowl = modal_ring(
         t,
-        ((1.0, 0.60, 1.85), (2.76, 0.28, 1.25), (5.40, 0.14, 0.78)),
-        523.25,
-        attack_s=0.003,
-    ) * 0.62
-    notes = (523.25, 587.33, 659.25, 783.99, 1046.5, 1174.66, 1567.98)
-    chimes = np.zeros_like(t)
-    for i, f in enumerate(notes):
-        off = 0.08 + i * 0.095
+        (
+            (1.000, 0.48, 1.65),
+            (1.0032, 0.22, 1.60),
+            (2.000, 0.14, 1.05),
+            (2.756, 0.08, 0.68),
+            (4.010, 0.03, 0.36),
+        ),
+        392.0,
+        attack_s=0.022,
+    ) * 0.58
+    # 4 gentle guzheng/jade pentatonic plucks (G4, A4, C5, E5) with soft warm wooden decay
+    pluck_notes = (392.0, 440.0, 523.25, 659.25)
+    plucks = np.zeros_like(t)
+    for i, f in enumerate(pluck_notes):
+        off = 0.12 + i * 0.165
         tt = np.maximum(0.0, t - off)
-        m = t >= off
-        chimes += modal_ring(tt, ((1.0, 0.35, 0.75), (2.01, 0.18, 0.48), (3.04, 0.09, 0.30)), f, 0.002) * m * 0.24
-    # Misty wind + crisp metallic flying-sword hum
-    mist = wind_whoosh(t, rng, 280, 1450, 420, peak_frac=0.28, q=1.5, noise_slope=-0.62) * env_ad(t, 0.08, 1.55)
-    sub = sub_drop(t, 128, 42, 0.72, drive=1.5) * 0.48
-    sig = bowl + chimes + mist * 0.62 + sub
-    return normalize_peak(convolve_reverb(sig, irs["temple"], 0.44) * env_window(t, 0.006, 0.25))
+        m = (t >= off).astype(np.float64)
+        p_tone = modal_ring(
+            tt,
+            (
+                (1.000, 0.44, 0.72),
+                (2.000, 0.18, 0.38),
+                (3.002, 0.07, 0.20),
+                (4.005, 0.025, 0.11),
+            ),
+            f,
+            attack_s=0.0045,
+        )
+        # Delicate silk-string finger transient
+        finger = fft_bandpass(colored_noise(len(t), rng, -0.5), f * 1.4, min(4200.0, f * 3.8), 0.45)
+        finger *= env_ad(tt, 0.0015, 0.018, curve=1.5) * 0.06
+        plucks += (p_tone + finger) * m * (0.28 - i * 0.015)
+    # Soft pink mist breeze drifting calmly across the lotus sanctuary
+    mist = wind_whoosh(t, rng, 210, 940, 310, peak_frac=0.34, q=1.15, noise_slope=-0.84)
+    mist *= env_ad(t, 0.20, 1.35, curve=1.35) * 0.42
+    # Gentle warm foundation (non-distorted sine breath)
+    warmth = np.sin(TWO_PI * 196.0 * t) * env_ad(t, 0.08, 1.25, curve=1.3) * 0.16
+    sig = bowl + plucks + mist + warmth
+    return normalize_peak(convolve_reverb(sig, irs["temple"], 0.44) * env_window(t, 0.015, 0.30), target=0.78)
 
 
 def sfx_azure_lotus_strike(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
-    t = t_axis(0.88)
-    # Crisp flying jade sword zing-slice + delicate chime ping
-    blade = katana_draw_slice(t, rng, base_hz=1760.0) * 0.56
-    ping = modal_ring(t, ((1.0, 0.42, 0.34), (2.02, 0.22, 0.22)), 1567.98, 0.0015) * 0.36
-    zip_w = wind_whoosh(t, rng, 850, 3600, 720, peak_frac=0.14, q=2.4) * env_ad(t, 0.004, 0.26)
-    sig = blade + ping + zip_w * 0.52
-    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.26) * env_window(t, 0.003, 0.10))
+    """Clean aerodynamic jade-spear thrust (0.56s): smooth 280->1480->360 Hz air cut + 659.25 Hz whisper ping + light taut thud."""
+    t = t_axis(0.56)
+    # Smooth aerodynamic spear-thrust air cut (zero katana_draw_slice metallic scrape!)
+    air_cut = wind_whoosh(t, rng, 280, 1480, 360, peak_frac=0.22, q=1.65, noise_slope=-0.70)
+    air_cut *= env_ad(t, 0.010, 0.26, curve=1.45) * 0.68
+    # Subtle 659.25 Hz (E5) jade whisper ping
+    ping = modal_ring(
+        t,
+        (
+            (1.000, 0.36, 0.28),
+            (1.003, 0.12, 0.26),
+            (2.002, 0.10, 0.14),
+            (3.010, 0.03, 0.07),
+        ),
+        659.25,
+        attack_s=0.005,
+    ) * 0.30
+    # Light taut kinetic thud (warm, clean, non-distorted)
+    thud = sub_drop(t, 148, 56, 0.15, drive=1.05) * 0.34
+    sig = air_cut + ping + thud
+    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.26) * env_window(t, 0.005, 0.11), target=0.74)
 
 
 def sfx_azure_lotus_plunge(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
-    t = t_axis(2.40)
-    # Colossal falling sky-sword whistling dive -> ground-splitting jade gong slam!
-    dive = wind_whoosh(t, rng, 1800, 3600, 280, peak_frac=0.16, q=2.2) * (t < 0.34) * env_ad(t, 0.04, 0.28)
-    th = np.maximum(0.0, t - 0.24)
-    hm = (t >= 0.24).astype(np.float64)
-    slam = sub_drop(th, 220, 29, 1.30, drive=3.4) * hm * 1.00
-    gong = modal_ring(th, ((1.0, 0.55, 1.65), (1.51, 0.30, 1.25), (2.74, 0.18, 0.85)), 196.0, 0.004) * hm * 0.56
-    steel = katana_draw_slice(th, rng, base_hz=1240.0) * hm * 0.48
-    wave_w = wind_whoosh(th, rng, 190, 1450, 210, peak_frac=0.10, q=1.5, noise_slope=-0.70) * env_ad(th, 0.015, 1.55) * hm
-    sig = dive * 0.72 + slam + gong + steel + wave_w * 0.82
-    return normalize_peak(convolve_reverb(sig, irs["temple"], 0.42) * env_window(t, 0.006, 0.26))
+    """Serene celestial jade sky-sword plunge (1.95s): smooth 920->260 Hz dive whistle -> warm bronze-jade impact + calm 196 Hz temple bell + airy sweep."""
+    t = t_axis(1.95)
+    n = len(t)
+    # Smooth descending dive whistle (920 -> 260 Hz over 0..0.34s, airy & organic)
+    dive_dur = 0.34
+    u_dive = np.clip(t / dive_dur, 0.0, 1.0)
+    dive_f = 920.0 * ((260.0 / 920.0) ** (u_dive ** 0.85))
+    dive_env = env_ad(t, 0.05, 0.24, curve=1.5) * np.clip((0.36 - t) / 0.08, 0.0, 1.0)
+    dive_air = svf_sweep(colored_noise(n, rng, -0.72), dive_f, q=2.6, mode="bp") * dive_env * 0.56
+    dive_breath = np.sin(phase_osc(dive_f)) * dive_env * 0.14
+    dive = dive_air + dive_breath
+
+    # Impact onset at 0.28s (zero katana_draw_slice!)
+    th = np.maximum(0.0, t - 0.28)
+    hm = (t >= 0.28).astype(np.float64)
+
+    # Warm bronze-jade impact (135 -> 36 Hz, round and authoritative without clipping)
+    impact = sub_drop(th, 135, 36, 0.92, drive=1.55) * hm * 0.68
+    # Calm 196 Hz (G3) temple bell resonance with gentle acoustic beating
+    bell = modal_ring(
+        th,
+        (
+            (1.000, 0.52, 1.48),
+            (1.0038, 0.24, 1.42),
+            (1.500, 0.18, 0.98),
+            (2.000, 0.15, 0.76),
+            (2.742, 0.08, 0.44),
+        ),
+        196.0,
+        attack_s=0.010,
+        glide=0.008,
+    ) * hm * 0.60
+    # Soft airy lotus wake sweeping outward
+    airy = wind_whoosh(th, rng, 190, 980, 240, peak_frac=0.14, q=1.25, noise_slope=-0.80)
+    airy *= env_ad(th, 0.025, 1.25, curve=1.3) * hm * 0.52
+    sig = dive + impact + bell + airy
+    return normalize_peak(convolve_reverb(sig, irs["temple"], 0.42) * env_window(t, 0.010, 0.28), target=0.82)
 
 
 def sfx_fury_lotus_charge(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
@@ -865,9 +929,15 @@ RECIPES: Dict[str, Callable[[np.random.Generator, Dict[str, np.ndarray]], np.nda
 
 
 GENTLE_RECIPES = {"senbonzakura_open", "senbonzakura_loop", "senbonzakura_close"}
+CALM_XIANXIA_RECIPES = {"azure_lotus_open", "azure_lotus_strike", "azure_lotus_plunge"}
 
 
-def encode_mastered_ogg(samples: np.ndarray, out_ogg: Path, gentle: bool = False) -> None:
+def encode_mastered_ogg(
+    samples: np.ndarray,
+    out_ogg: Path,
+    gentle: bool = False,
+    calm_xianxia: bool = False,
+) -> None:
     """Write temp float/PCM16 WAV then master via FFmpeg -> mono 44.1kHz Ogg Vorbis (-q:a 6)."""
     pcm = np.clip(samples * 32767.0, -32767.0, 32767.0).astype("<i2")
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
@@ -878,7 +948,15 @@ def encode_mastered_ogg(samples: np.ndarray, out_ogg: Path, gentle: bool = False
             wf.setsampwidth(2)
             wf.setframerate(SR)
             wf.writeframes(pcm.tobytes())
-        if gentle:
+        if calm_xianxia:
+            # Calm Xianxia mastering chain (zero aggressive acompressor)
+            af = (
+                "highpass=f=65,"
+                "lowpass=f=6400,"
+                "volume=0.52,"
+                "alimiter=limit=0.56:level=false:attack=5:release=60"
+            )
+        elif gentle:
             # Soft silky ambient chain (no aggressive compression/bass boost) for delicate petal wind
             af = (
                 "highpass=f=85,"
@@ -920,7 +998,12 @@ def main() -> int:
         rng = np.random.default_rng(14100 + idx * 97)
         samples = fn(rng, irs)
         out_path = OUT_DIR / f"{name}.ogg"
-        encode_mastered_ogg(samples, out_path, gentle=(name in GENTLE_RECIPES))
+        encode_mastered_ogg(
+            samples,
+            out_path,
+            gentle=(name in GENTLE_RECIPES),
+            calm_xianxia=(name in CALM_XIANXIA_RECIPES),
+        )
         size = out_path.stat().st_size
         dur = len(samples) / SR
         print(f"  [{idx + 1:02d}/30] {name}.ogg  dur={dur:.2f}s  size={size:,} B")

@@ -75,12 +75,15 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private static final ResourceLocation ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_bolt");
     private static final ResourceLocation NOVA_ABILITY_ID = new ResourceLocation("duality", "elemental_wisp_nova");
 
+    public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int castCooldown = 45;
+    private int globalSkillCooldown = 80;
+    private int castCooldown = 100;
     private int boltTelegraphTicks = 0;
     @Nullable
     private Vec3 boltAimPos;
-    private int novaCooldown = 100;
+    private int novaCooldown = 160;
     private int novaTelegraphTicks = 0;
     private int strafeDir = 1;
     private int strafeFlipTimer = 40;
@@ -193,6 +196,9 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         super.tick();
         if (this.level().isClientSide()) return;
 
+        if (globalSkillCooldown > 0) {
+            globalSkillCooldown--;
+        }
         if (novaCooldown > 0) {
             novaCooldown--;
         }
@@ -269,9 +275,10 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             this.setDeltaMovement(this.getDeltaMovement().lerp(new Vec3(tx, ty, tz), 0.25));
 
             // Harmonic Nova when target gets close (< 3.2b)
-            if (distSq < 10.24 && novaCooldown <= 0 && this.hasLineOfSight(target)) {
+            if (distSq < 10.24 && novaCooldown <= 0 && globalSkillCooldown <= 0 && this.hasLineOfSight(target)) {
                 novaTelegraphTicks = 22;
-                novaCooldown = 180 + this.random.nextInt(40);
+                novaCooldown = 220 + this.random.nextInt(50);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 triggerAnim("main", "nova");
                 this.playSound(ModSounds.WISP_CAST.get(), 0.45F, 1.15F);
                 if (this.level() instanceof ServerLevel sl) {
@@ -283,8 +290,9 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             }
 
             // Single telegraphed Resonance Bolt (16t windup, dodgeable by sidestepping locked aim)
-            if (--castCooldown <= 0 && this.distanceToSqr(target) < 169.0 && this.hasLineOfSight(target)) {
-                castCooldown = 95 + this.random.nextInt(35);
+            if (globalSkillCooldown <= 0 && --castCooldown <= 0 && this.distanceToSqr(target) < 169.0 && this.hasLineOfSight(target)) {
+                castCooldown = 155 + this.random.nextInt(45);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 boltTelegraphTicks = 16;
                 boltAimPos = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ());
                 triggerAnim("main", "cast");
@@ -294,7 +302,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
                             this.getX(), this.getEyeY(), this.getZ(), 3, 0.25, 0.2, 0.25, 0.02);
                 }
             }
-        } else if (castCooldown > 45) {
+        } else if (castCooldown > 100) {
             castCooldown--;
         }
     }

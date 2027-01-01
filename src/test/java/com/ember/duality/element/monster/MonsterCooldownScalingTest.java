@@ -19,23 +19,25 @@ class MonsterCooldownScalingTest {
     private static final int[] SHIPPED_COOLDOWNS = {40, 30, 35, 80, 30, 60, 40, 45, 80};
 
     @Test
-    @DisplayName("The default multiplier is 1.5, as specified")
+    @DisplayName("The default multiplier is 2.5 to prevent high-tier mob spell spam")
     void defaultMultiplierIsOnePointFive() {
-        assertEquals(1.5f, ElementalMonsterCapability.DEFAULT_COOLDOWN_MULTIPLIER);
+        assertEquals(2.5f, ElementalMonsterCapability.DEFAULT_COOLDOWN_MULTIPLIER);
     }
 
     @Test
-    @DisplayName("Each shipped cooldown scales to ceil(base x 1.5)")
+    @DisplayName("Each shipped cooldown respects ceil(base x multiplier) and the 160-tick non-spam floor")
     void shippedCooldownsScaleByOnePointFive() {
         for (int base : SHIPPED_COOLDOWNS) {
-            int expected = (int) Math.ceil(base * 1.5);
+            int expected = Math.max(ElementalMonsterSpellcaster.MIN_MONSTER_COOLDOWN_TICKS,
+                    (int) Math.ceil(base * 1.5));
             assertEquals(expected, ElementalMonsterSpellcaster.monsterCooldownTicks(base, 1.5f),
                     "base=" + base);
         }
-        // Spot-checks against the actual shipped values.
-        assertEquals(60, ElementalMonsterSpellcaster.monsterCooldownTicks(40, 1.5f));   // fireball
-        assertEquals(45, ElementalMonsterSpellcaster.monsterCooldownTicks(30, 1.5f));   // water_blade
-        assertEquals(120, ElementalMonsterSpellcaster.monsterCooldownTicks(80, 1.5f));  // lightning_strike
+        // Spot-checks against the actual shipped values under the strict 160-tick non-spam floor.
+        assertEquals(160, ElementalMonsterSpellcaster.monsterCooldownTicks(40, 1.5f));   // fireball
+        assertEquals(160, ElementalMonsterSpellcaster.monsterCooldownTicks(30, 1.5f));   // water_blade
+        assertEquals(160, ElementalMonsterSpellcaster.monsterCooldownTicks(80, 1.5f));   // lightning_strike
+        assertEquals(200, ElementalMonsterSpellcaster.monsterCooldownTicks(80, 2.5f));   // above floor
     }
 
     @Test
@@ -52,23 +54,25 @@ class MonsterCooldownScalingTest {
     }
 
     @Test
-    @DisplayName("A multiplier at or below 1.0 leaves the cooldown exactly at the player's")
+    @DisplayName("A multiplier at or below 1.0 still enforces the strict non-spam floor")
     void unitMultiplierIsIdentity() {
         for (int base : SHIPPED_COOLDOWNS) {
-            assertEquals(base, ElementalMonsterSpellcaster.monsterCooldownTicks(base, 1.0f));
-            assertEquals(base, ElementalMonsterSpellcaster.monsterCooldownTicks(base, 0.0f));
-            assertEquals(base, ElementalMonsterSpellcaster.monsterCooldownTicks(base, -4.0f));
+            int expected = Math.max(base, ElementalMonsterSpellcaster.MIN_MONSTER_COOLDOWN_TICKS);
+            assertEquals(expected, ElementalMonsterSpellcaster.monsterCooldownTicks(base, 1.0f));
+            assertEquals(expected, ElementalMonsterSpellcaster.monsterCooldownTicks(base, 0.0f));
+            assertEquals(expected, ElementalMonsterSpellcaster.monsterCooldownTicks(base, -4.0f));
         }
     }
 
     @Test
-    @DisplayName("A fractional result rounds up, so it can never land below the base")
+    @DisplayName("A fractional result rounds up above the floor, so it can never land below the base")
     void roundsUpNeverDown() {
-        // 1 x 1.5 = 1.5. Truncating would give 1, which is the base and not a penalty at all; rounding up
-        // gives 2. 3 x 1.1 = 3.3 truncates to 3 and must become 4.
-        assertEquals(2, ElementalMonsterSpellcaster.monsterCooldownTicks(1, 1.5f));
-        assertEquals(4, ElementalMonsterSpellcaster.monsterCooldownTicks(3, 1.1f));
-        assertEquals(11, ElementalMonsterSpellcaster.monsterCooldownTicks(10, 1.01f));
+        // Below the floor, small bases clamp to MIN_MONSTER_COOLDOWN_TICKS.
+        assertEquals(ElementalMonsterSpellcaster.MIN_MONSTER_COOLDOWN_TICKS,
+                ElementalMonsterSpellcaster.monsterCooldownTicks(1, 1.5f));
+        // Above the floor, fractional results still round up (200 * 1.01 = 202.0 -> test 300 * 1.001 = 300.3 -> 301).
+        assertEquals(301, ElementalMonsterSpellcaster.monsterCooldownTicks(300, 1.001f));
+        assertEquals(221, ElementalMonsterSpellcaster.monsterCooldownTicks(200, 1.101f));
     }
 
     @Test

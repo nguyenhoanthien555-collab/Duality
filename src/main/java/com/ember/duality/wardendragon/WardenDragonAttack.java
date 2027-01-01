@@ -133,7 +133,7 @@ public enum WardenDragonAttack {
      */
     ELEMENTAL_BREATH("WD_ELEMENTAL_BREATH", ReachBasis.ENTITY_CENTRE, 18.0, Arc.LINE, 0.0f, 0.45, 5.0,
             DamageKind.SONIC, Gap.BREATH,
-            Kit.sustained(WardenDragonBossPhase.WRATH, 6, 2.5F, ElementIds.DARKNESS)),
+            Kit.sustained(WardenDragonBossPhase.WRATH, 6, 4.5F, ElementIds.DARKNESS)),
 
     /**
      * The charge: a committed gap-closer. The target's position is captured at cast, the dragon dashes
@@ -309,10 +309,10 @@ public enum WardenDragonAttack {
     // paths is not the same hit, and 30 unarmoured-equivalent damage is three times the melee value
     // against anything wearing armour.
 
-    /** Tuned sonic boom damage (primary marker) — punishes fleeing/pillar-cheese fairly. */
-    public static final float SONIC_DAMAGE = 8.0F;
-    /** Reduced secondary shockwave damage to break the Phase I sonic knockback treadmill. */
-    public static final float SONIC_SECONDARY_DAMAGE = 3.5F;
+    /** Tuned sonic boom damage (primary marker) — punishes fleeing/pillar-cheese cleanly. */
+    public static final float SONIC_DAMAGE = 11.0F;
+    /** Secondary sonic shockwave damage following the opening roar blast. */
+    public static final float SONIC_SECONDARY_DAMAGE = 5.0F;
     /** Primary sonic boom horizontal push, tuned down from vanilla 2.5 so players can close distance. */
     public static final double SONIC_PUSH_HORIZONTAL = 1.2;
     /** Secondary sonic shockwave horizontal push. */

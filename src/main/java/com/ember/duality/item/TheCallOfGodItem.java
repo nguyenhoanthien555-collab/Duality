@@ -94,6 +94,9 @@ public class TheCallOfGodItem extends Item implements ICurioItem {
 
         entity.getCapability(DualityCapability.PLAYER_DUALITY_DATA).ifPresent(data -> {
             data.setRelicEquipped(false);
+            if (entity instanceof ServerPlayer player) {
+                DualityCapability.clearStateModifiers(player, data);
+            }
         });
 
         if (entity instanceof ServerPlayer player) {

@@ -215,7 +215,7 @@ class HiddenHunterRegistrationTest {
         assertTrue(lucen.contains(".targetMobType(HiddenHunterRules.LUCEN_TYPE)"),
                 "the vindicator body — the string hand-off from the rules class");
         // The duel's two abilities: the volley punishes fleeing, the shield mirrors the parry.
-        assertTrue(lucen.contains(".addAbility(\"arrow_volley\", 160, 1.0)"));
+        assertTrue(lucen.contains(".addAbility(\"arrow_volley\", 240, 1.0)"));
         assertTrue(lucen.contains(".addAbility(\"bone_shield\", 600, 1.0)"));
         assertTrue(lucen.contains("addTag(\"hidden_hunter\")"));
         assertTrue(lucen.contains("addTag(\"light\")"));
@@ -245,9 +245,9 @@ class HiddenHunterRegistrationTest {
         assertTrue(vesper.contains(".threatTier(ThreatTier.EPIC)"), "the EPIC band");
         assertTrue(vesper.contains(".targetMobType(HiddenHunterRules.VESPER_TYPE)"),
                 "the pillager body — a crossbow carrier that does not burn in daylight");
-        assertTrue(vesper.contains(".addAbility(\"arrow_volley\", 100, 1.1)"),
+        assertTrue(vesper.contains(".addAbility(\"arrow_volley\", 200, 1.1)"),
                 "the volley on a shorter cooldown than Lucen's — it finds a stationary target");
-        assertTrue(vesper.contains(".addAbility(\"plague_aura\", 160, 1.0)"),
+        assertTrue(vesper.contains(".addAbility(\"plague_aura\", 260, 1.0)"),
                 "the rot aura poisons a melee camper");
         assertTrue(vesper.contains("addTag(\"dark\")"));
         assertTrue(vesper.contains("\"generic.max_health\", \"multiply\", 2.0"));

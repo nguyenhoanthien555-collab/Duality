@@ -111,7 +111,7 @@ final class WardenDragonBrainPredatorAiTest {
     void balancedBuffValuesMatchV310Contract() {
         assertEquals(0.30F, WardenDragonPoise.DEFAULT_DAMAGE_MULTIPLIER, 1e-4f);
         assertEquals(0.62F, WardenDragonPoise.SHATTER_DAMAGE_MULTIPLIER, 1e-4f);
-        assertEquals(8.0F, WardenDragonAttack.SONIC_DAMAGE, 1e-4f);
+        assertEquals(11.0F, WardenDragonAttack.SONIC_DAMAGE, 1e-4f);
         assertEquals(1.08D, WardenDragonBossPhase.AWAKENED.approachSpeed(), 1e-4);
         assertEquals(1.32D, WardenDragonBossPhase.ENRAGED.approachSpeed(), 1e-4);
     }

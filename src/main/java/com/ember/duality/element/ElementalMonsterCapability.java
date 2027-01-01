@@ -52,7 +52,7 @@ public class ElementalMonsterCapability implements INBTSerializable<CompoundTag>
     public static final String TAG_SPELLCASTER = "duality:monster_spellcaster";
 
     /** Default monster cooldown multiplier. Never below 1.0 — see {@link #setCooldownMultiplier(float)}. */
-    public static final float DEFAULT_COOLDOWN_MULTIPLIER = 1.5f;
+    public static final float DEFAULT_COOLDOWN_MULTIPLIER = 2.5f;
 
     private ResourceLocation elementId;
     private int intensity = 1;

@@ -139,7 +139,10 @@ class ElementalMonsterSpellMatchTest {
             int monsterTicks = ElementalMonsterSpellcaster.monsterCooldownTicks(playerTicks, 1.5f);
             assertTrue(monsterTicks > playerTicks,
                     skillId + ": monster " + monsterTicks + " must exceed player " + playerTicks);
-            assertEquals((int) Math.ceil(playerTicks * 1.5), monsterTicks, skillId.toString());
+            assertEquals(
+                    Math.max(ElementalMonsterSpellcaster.MIN_MONSTER_COOLDOWN_TICKS,
+                            (int) Math.ceil(playerTicks * 1.5)),
+                    monsterTicks, skillId.toString());
         }
     }
 

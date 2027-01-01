@@ -33,8 +33,8 @@ public final class ElementAiSkillCaster {
 
         if (mob.getTarget() == null || !mob.getTarget().isAlive()) return;
 
-        // Evaluate every 15 ticks for living mobs with a target
-        if (mob.tickCount % 15 != 0) return;
+        // Evaluate at most every 160 ticks (8s) for living mobs with a target
+        if (mob.tickCount % 160 != 0) return;
 
         try (var scope = ElementProfiler.profile(ElementProfiler.Operation.SKILL_AI)) {
             ResourceLocation mobId = ForgeRegistries.ENTITY_TYPES.getKey(mob.getType());

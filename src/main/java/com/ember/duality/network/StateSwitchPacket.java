@@ -30,6 +30,7 @@ public class StateSwitchPacket {
 
                 data.cycleState();
                 BalanceManager.onStateSwitch(player);
+                DualityCapability.onStateSwitched(player, data);
                 data.setLastCombatTime(player.level().getGameTime());
 
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(),

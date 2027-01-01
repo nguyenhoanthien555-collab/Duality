@@ -226,6 +226,9 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> SOLARIEL_BARRAGE = register("solariel_barrage");
     public static final RegistryObject<SoundEvent> SOLARIEL_JUDGMENT = register("solariel_judgment");
     public static final RegistryObject<SoundEvent> SOLARIEL_AEGIS_SHATTER = register("solariel_aegis_shatter");
+    public static final RegistryObject<SoundEvent> SOLARIEL_SWEEP = register("solariel_sweep");
+    public static final RegistryObject<SoundEvent> SOLARIEL_ZENITH_IMPACT = register("solariel_zenith_impact");
+    public static final RegistryObject<SoundEvent> SOLARIEL_CROSS_LANCE = register("solariel_cross_lance");
 
     // Wave 5B / Wave 14 — Authentic Anime Custom DSP SFX (30 mono 44.1 kHz Ogg Vorbis events)
     public static final RegistryObject<SoundEvent> ANIME_FLASH_DASH = register("anime.flash_dash");

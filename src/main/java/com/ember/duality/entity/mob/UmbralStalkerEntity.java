@@ -60,11 +60,14 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private static final int COLOR_X_SLASH = 0xFFC8A2FF;
     private static final int COLOR_REND_WAVE = 0xFF7B2CFF;
 
+    public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int blinkCooldown = 18;
+    private int globalSkillCooldown = 80;
+    private int blinkCooldown = 90;
     private int ambushBonusTicks = 0;
 
-    private int rendCooldown = 26;
+    private int rendCooldown = 110;
     private int rendTelegraphTicks = 0;
     private int rendTravelTicks = 0;
     private double rendOriginX, rendOriginY, rendOriginZ;
@@ -113,6 +116,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         if (this.level().isClientSide()) return;
 
         if (ambushBonusTicks > 0) ambushBonusTicks--;
+        if (globalSkillCooldown > 0) globalSkillCooldown--;
         if (blinkCooldown > 0) blinkCooldown--;
         if (rendCooldown > 0) rendCooldown--;
 
@@ -143,8 +147,9 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             double distSq = this.distanceToSqr(target);
 
             // Skill 1: Shadowstep Blink-Ambush (5..14b)
-            if (blinkCooldown <= 0 && distSq > 25.0 && distSq < 196.0 && this.hasLineOfSight(target)) {
-                blinkCooldown = 60 + this.random.nextInt(17);
+            if (blinkCooldown <= 0 && globalSkillCooldown <= 0 && distSq > 25.0 && distSq < 196.0 && this.hasLineOfSight(target)) {
+                blinkCooldown = 160 + this.random.nextInt(40);
+                globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 Vec3 flatLook = target.getLookAngle().multiply(1, 0, 1);
                 if (flatLook.lengthSqr() < 1e-4) flatLook = new Vec3(0, 0, 1);
                 Vec3 back = target.position().subtract(flatLook.normalize().scale(2.2));
@@ -180,14 +185,15 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             }
 
             // Skill 3: Abyssal Rend Wave (mid-range 6..12b, 12t dodgeable telegraph)
-            if (rendTravelTicks == 0 && rendCooldown <= 0 && distSq >= 36.0 && distSq <= 144.0 && this.hasLineOfSight(target)) {
+            if (rendTravelTicks == 0 && rendCooldown <= 0 && globalSkillCooldown <= 0 && distSq >= 36.0 && distSq <= 144.0 && this.hasLineOfSight(target)) {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 if (flat.lengthSqr() > 1e-4) {
                     Vec3 dir = flat.normalize();
                     this.rendDirX = dir.x;
                     this.rendDirZ = dir.z;
                     this.rendTelegraphTicks = 12;
-                    this.rendCooldown = 68 + this.random.nextInt(17);
+                    this.rendCooldown = 180 + this.random.nextInt(40);
+                    this.globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                     triggerAnim("main", "slash");
                     this.playSound(ModSounds.STALKER_BLINK.get(), 0.48F, 0.82F);
                     if (this.level() instanceof ServerLevel sl) {

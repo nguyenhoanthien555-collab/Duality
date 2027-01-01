@@ -90,4 +90,38 @@ class DawnSeraphAndSpireTest {
         assertFalse(wisp.contains("DualityDamageTypes.through"), "Wisp must respect armor and i-frames");
         assertTrue(wisp.contains("public boolean hurt(DamageSource source, float amount)"), "Wisp telegraphs must be interruptible on hit");
     }
+
+    @Test
+    @DisplayName("Wave 16 Dawn Seraph AI, heavenly SFX registrations/assets, and volumetric 3D VFX contracts")
+    void wave16SolarielAiSfxAndVfxContract() throws IOException {
+        String boss = Files.readString(Path.of("src/main/java/com/ember/duality/dawnseraph/DawnSeraphEntity.java"), StandardCharsets.UTF_8);
+        assertTrue(boss.contains("MAX_RADIANT_POISE = 260.0F"), "Poise must be upgraded to 260.0F");
+        assertTrue(boss.contains("SHATTER_STAGGER_TICKS = 70"), "Stagger duration must be 70 ticks");
+        assertTrue(boss.contains("HEAL_FLOAT_DURATION_TICKS = 36"), "Heal float must be 36 ticks");
+        assertTrue(boss.contains("!(source.getEntity() instanceof Player)"), "Non-player poise damage must be capped");
+        assertTrue(boss.contains("DualityDamageTypes.strike"), "Solariel skills must deal Divine True Smite damage");
+        assertTrue(boss.contains("ModSounds.SOLARIEL_SWEEP"), "Solaris Sweep must use SOLARIEL_SWEEP SFX");
+        assertTrue(boss.contains("ModSounds.SOLARIEL_ZENITH_IMPACT"), "Zenith Lance Rain must use SOLARIEL_ZENITH_IMPACT SFX");
+        assertTrue(boss.contains("ModSounds.SOLARIEL_CROSS_LANCE"), "Twin Cross-Lance must use SOLARIEL_CROSS_LANCE SFX");
+
+        String modSounds = Files.readString(Path.of("src/main/java/com/ember/duality/registry/ModSounds.java"), StandardCharsets.UTF_8);
+        assertTrue(modSounds.contains("SOLARIEL_SWEEP"), "ModSounds must register SOLARIEL_SWEEP");
+        assertTrue(modSounds.contains("SOLARIEL_ZENITH_IMPACT"), "ModSounds must register SOLARIEL_ZENITH_IMPACT");
+        assertTrue(modSounds.contains("SOLARIEL_CROSS_LANCE"), "ModSounds must register SOLARIEL_CROSS_LANCE");
+
+        String soundsJson = Files.readString(Path.of("src/main/resources/assets/duality/sounds.json"), StandardCharsets.UTF_8);
+        assertTrue(soundsJson.contains("\"solariel_sweep\""), "sounds.json must declare solariel_sweep");
+        assertTrue(soundsJson.contains("\"solariel_zenith_impact\""), "sounds.json must declare solariel_zenith_impact");
+        assertTrue(soundsJson.contains("\"solariel_cross_lance\""), "sounds.json must declare solariel_cross_lance");
+
+        Path soundDir = Path.of("src/main/resources/assets/duality/sounds/v4");
+        assertTrue(Files.exists(soundDir.resolve("solariel_sweep.ogg")), "solariel_sweep.ogg must exist");
+        assertTrue(Files.exists(soundDir.resolve("solariel_zenith_impact.ogg")), "solariel_zenith_impact.ogg must exist");
+        assertTrue(Files.exists(soundDir.resolve("solariel_cross_lance.ogg")), "solariel_cross_lance.ogg must exist");
+
+        String vfx = Files.readString(Path.of("src/main/java/com/ember/duality/dawnseraph/client/DawnSeraphVfxRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(vfx.contains("SOLID_STREAK"), "DawnSeraphVfxRenderer must use SOLID_STREAK for 3D lances");
+        assertTrue(vfx.contains("emitVolumetricBeamCylinder"), "DawnSeraphVfxRenderer must define/use emitVolumetricBeamCylinder");
+        assertTrue(vfx.contains("emitSculptedSeraphLance"), "DawnSeraphVfxRenderer must define/use emitSculptedSeraphLance");
+    }
 }

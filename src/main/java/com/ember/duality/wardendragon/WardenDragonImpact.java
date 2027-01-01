@@ -109,12 +109,16 @@ public final class WardenDragonImpact {
             }
             spend(dragon, attack, victim, origin, secondary);
             effect(attack, marker, dragon, victim, origin);
+            applySkillDebuffs(attack, marker, dragon, victim, origin);
             // The authored elemental moment of a marker attack is its second marker - "AoE @I,
             // elemental @S" - so the element rides the ring, never the blast that preceded it.
             if (secondary) {
                 afflict(dragon, attack, victim);
             }
             hit++;
+        }
+        if (!secondary && isShockSlashAttack(attack)) {
+            hit += applyShockSlashExtension(level, dragon, attack, origin, axis, bbWidth, victims);
         }
         return hit;
     }
@@ -157,6 +161,12 @@ public final class WardenDragonImpact {
             victim.invulnerableTime = 0;
             victim.hurt(dragon.level().damageSources().sonicBoom(dragon), attack.sustainDamage());
             victim.invulnerableTime = saved;
+            if (attack == WardenDragonAttack.ELEMENTAL_BREATH) {
+                victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0), dragon);
+                victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0), dragon);
+            } else if (attack == WardenDragonAttack.CORE_VENT) {
+                victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0), dragon);
+            }
             // The stream's element rides every pulse, which is the authored semantics of the breath:
             // standing in the lane is what builds the aura, and stepping out is what ends it.
             afflict(dragon, attack, victim);
@@ -263,21 +273,135 @@ public final class WardenDragonImpact {
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.45D));
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 6.0F);
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), secondary ? 6.0F : 8.0F);
+                    victim.invulnerableTime = savedI;
+                } else if (attack == WardenDragonAttack.DIVE_IMPACT) {
+                    if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
+                        p.disableShield(false);
+                    }
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.25D));
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.invulnerableTime = savedI;
+                } else if (attack == WardenDragonAttack.CRYSTAL_ERUPTION) {
+                    if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
+                        p.disableShield(false);
+                    }
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.20D));
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 5.0F);
+                    victim.invulnerableTime = savedI;
+                } else if (attack == WardenDragonAttack.STONE_GRAB && secondary) {
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.25D));
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.GROUND_POUND
                         || attack == WardenDragonAttack.ELEMENTAL_POUND
-                        || attack == WardenDragonAttack.CRYSTAL_ERUPTION) {
+                        || attack == WardenDragonAttack.SCULK_BURST
+                        || attack == WardenDragonAttack.DASH) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
+                    if (attack == WardenDragonAttack.SCULK_BURST) {
+                        int savedI = victim.invulnerableTime;
+                        victim.invulnerableTime = 0;
+                        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                        victim.invulnerableTime = savedI;
+                    }
+                } else if (attack == WardenDragonAttack.SCULK_TENDRIL_CAST) {
+                    dragon.doHurtTarget(victim);
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.invulnerableTime = savedI;
                 } else {
                     dragon.doHurtTarget(victim);
                 }
             }
             case SONIC -> sonic(dragon, victim, origin, secondary);
         }
+    }
+
+    /**
+     * Secondary skill-signature status effects and vertical knock-ups that give each phase's
+     * skills distinct tactical identity beyond raw damage numbers.
+     */
+    private static void applySkillDebuffs(WardenDragonAttack attack, WardenDragonMarker marker,
+                                          WardenDragonEntity dragon, LivingEntity victim, Vec3 origin) {
+        switch (attack) {
+            case BITE -> victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0), dragon);
+            case CLAW_L, CLAW_R, TAIL_SWEEP_L, TAIL_SWEEP_R ->
+                    victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0), dragon);
+            case GROUND_POUND -> {
+                victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0), dragon);
+                victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0), dragon);
+            }
+            case SONIC_ROAR -> victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0), dragon);
+            case DIVE_IMPACT -> victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0), dragon);
+            case SCULK_BURST -> victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0), dragon);
+            case SCULK_TENDRIL_CAST -> victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0), dragon);
+            case CRYSTAL_ERUPTION -> {
+                double resisted = 1.0D - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+                push(victim, victim.getX() - origin.x, victim.getZ() - origin.z,
+                        0.45D, 0.72D, resisted);
+                victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0), dragon);
+            }
+            case STONE_GRAB -> {
+                if (marker == WardenDragonMarker.IMPACT) {
+                    victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), dragon);
+                }
+            }
+            case WORLD_BREAK -> victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0), dragon);
+            default -> { }
+        }
+    }
+
+    private static boolean isShockSlashAttack(WardenDragonAttack attack) {
+        return attack == WardenDragonAttack.CLAW_L
+                || attack == WardenDragonAttack.CLAW_R
+                || attack == WardenDragonAttack.TAIL_SWEEP_L
+                || attack == WardenDragonAttack.TAIL_SWEEP_R;
+    }
+
+    /**
+     * Projects a +1.2m outer sculk-sonic shock-slash crescent beyond physical claw and tail
+     * sweeps so micro-spacing just outside the limb tip still meets the sonic blade wave.
+     */
+    private static int applyShockSlashExtension(Level level, WardenDragonEntity dragon,
+                                                WardenDragonAttack attack, Vec3 origin, Vec3 axis,
+                                                double bbWidth, List<LivingEntity> alreadyHit) {
+        double baseReach = attack.horizontalReach(bbWidth);
+        double extendedScale = (baseReach + 1.2D) / Math.max(0.1D, baseReach);
+        List<LivingEntity> outerCandidates = level.getEntitiesOfClass(LivingEntity.class,
+                WardenDragonHitVolume.gatheringBox(attack, origin, bbWidth, extendedScale));
+        Set<LivingEntity> excluded = Collections.newSetFromMap(new IdentityHashMap<>());
+        excluded.addAll(alreadyHit);
+        List<LivingEntity> waveVictims = victims(attack, origin, axis, bbWidth, dragon,
+                outerCandidates,
+                candidate -> !excluded.contains(candidate) && candidate.isAlive()
+                        && !candidate.isSpectator() && !candidate.isAlliedTo(dragon),
+                LivingEntity::getBoundingBox, extendedScale, baseReach);
+        int extraHits = 0;
+        for (LivingEntity victim : waveVictims) {
+            int saved = victim.invulnerableTime;
+            victim.invulnerableTime = 0;
+            victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.5F);
+            victim.invulnerableTime = saved;
+            victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0), dragon);
+            extraHits++;
+        }
+        return extraHits;
     }
 
     /**

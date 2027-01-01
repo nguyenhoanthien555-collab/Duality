@@ -234,6 +234,7 @@ public final class BalanceManager {
             int delta = DualityConfig.balanceSwitchDelta.get();
             if (data.getActiveState() == DualityState.HOLY) data.addBalance(delta);
             else data.addBalance(-delta);
+            applyBalanceModifiers(player, data.getBalanceZone());
             long now = player.level().getGameTime();
             ModNetwork.syncBalance(player, data, (now - data.getLastCombatTime()) < 100);
         });

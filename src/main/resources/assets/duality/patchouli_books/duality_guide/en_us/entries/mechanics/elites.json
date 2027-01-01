@@ -26,17 +26,17 @@
     {
       "type": "patchouli:text",
       "title": "Signature Effects",
-      "text": "Four variants carry an effect that rides along with their attacks:$(br2)$(li)$(4)Infernal$() — sets you alight for $(o)4s$()$(li)$(9)Frozen$() — Slowness II for $(o)4s$()$(li)$(d)Storm$() — calls a lightning bolt down on you, at most once every $(o)5s$()$(li)$(2)Ancient Spider$() — Slowness III for $(o)3s$()$(br2)None of these are on a timer you can wait out. They arrive with the hit."
+      "text": "Four variants carry an effect that rides along with their attacks:$(br2)$(li)$(4)Infernal$() — sets you alight for $(o)4s$()$(li)$(9)Frozen$() — Slowness II for $(o)4s$()$(li)$(d)Storm$() — calls a lightning bolt down on you, at most once every $(o)11s$()$(li)$(2)Ancient Spider$() — Slowness III for $(o)3s$()$(br2)None of these are on a timer you can wait out. They arrive with the hit."
     },
     {
       "type": "patchouli:text",
       "title": "When You Strike Back",
-      "text": "Two variants answer $(o)your$() hit rather than landing one:$(br2)$(li)$(9)Guardian Champion$() — gains Resistance II for $(o)5s$() the moment it is damaged, so a burst opener is wasted on it$(li)$(5)Void Enderman$() — blinks away in a puff of portal particles, up to $(o)4$() blocks along each axis, no more than once every $(o)3s$()$(br2)Against the Guardian, sustained pressure beats one big swing. Against the Enderman, close the gap before it reopens it."
+      "text": "Two variants answer $(o)your$() hit rather than landing one:$(br2)$(li)$(9)Guardian Champion$() — gains Resistance II for $(o)4s$() once every $(o)12s$() when damaged, so a burst opener is wasted on it$(li)$(5)Void Enderman$() — blinks away in a puff of portal particles, up to $(o)4$() blocks along each axis, no more than once every $(o)10s$()$(br2)Against the Guardian, sustained pressure beats one big swing. Against the Enderman, close the gap before it reopens it."
     },
     {
       "type": "patchouli:text",
       "title": "Declared Abilities",
-      "text": "Three variants go further and run real abilities on cooldown. The check runs once a second, against whatever the elite is already hunting — or, if it is hunting nothing yet, the nearest player within $(o)16 blocks$():$(br2)$(li)$(l)Ancient Revenant$() — Necrotic Strike every $(o)5s$(), Plague Aura every $(o)10s$()$(li)$(l)Blight Husk$() — Sand Burst every $(o)7.5s$()$(li)$(l)Skeletal Lord$() — Arrow Volley every $(o)6s$(), Bone Shield every $(o)12.5s$()"
+      "text": "Three variants go further and run real abilities on cooldown. The check runs once every $(o)2s$() against a visible target within $(o)14 blocks$(), firing at most one ability per check with a shared lockout:$(br2)$(li)$(l)Ancient Revenant$() — Necrotic Strike every $(o)10s$(), Plague Aura every $(o)14s$()$(li)$(l)Blight Husk$() — Sand Burst every $(o)11s$()$(li)$(l)Skeletal Lord$() — Arrow Volley every $(o)10s$(), Bone Shield every $(o)16s$()"
     },
     {
       "type": "patchouli:text",

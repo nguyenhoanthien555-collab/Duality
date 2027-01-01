@@ -14,8 +14,8 @@
     {"attribute": "generic.movement_speed", "operation": "multiply", "value": 0.2}
   ],
   "abilities": [
-    {"id": "duality:necrotic_strike", "cooldownTicks": 100, "magnitude": 1.0},
-    {"id": "duality:plague_aura", "cooldownTicks": 200, "magnitude": 0.5}
+    {"id": "duality:necrotic_strike", "cooldownTicks": 200, "magnitude": 1.0},
+    {"id": "duality:plague_aura", "cooldownTicks": 280, "magnitude": 0.5}
   ],
   "lootTags": ["elite", "undead", "revenant"],
   "codexEntryId": "elite_ancient_revenant",

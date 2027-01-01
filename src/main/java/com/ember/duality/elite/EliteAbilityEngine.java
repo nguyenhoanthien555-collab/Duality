@@ -23,7 +23,9 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID)
 public final class EliteAbilityEngine {
 
-    private static final int CHECK_INTERVAL = 20;
+    public static final int CHECK_INTERVAL = 40;
+    public static final double TARGET_RANGE = 14.0;
+    public static final float MAX_CAST_CHANCE = 0.65F;
 
     /** Ability ids already reported as unimplemented, so the warning is issued once and not every tick. */
     private static final java.util.Set<String> warnedUnknownAbilities =
@@ -43,23 +45,27 @@ public final class EliteAbilityEngine {
             if (profile == null) continue;
             LivingEntity target = getTarget(elite);
             if (target == null || !target.isAlive()) continue;
+            if (elite.distanceToSqr(target) > TARGET_RANGE * TARGET_RANGE || !elite.hasLineOfSight(target)) continue;
             for (EliteProfile.AbilityRef ability : profile.getAbilities()) {
-                tryExecute(elite, target, ability, level);
+                if (tryExecute(elite, target, ability, level)) {
+                    break; // At most one ability per check — prevents multi-skill burst chaining.
+                }
             }
         }
     }
 
     private static LivingEntity getTarget(LivingEntity elite) {
         if (elite instanceof Mob mob && mob.getTarget() != null) return mob.getTarget();
-        return elite.level().getNearestPlayer(elite, 16);
+        return elite.level().getNearestPlayer(elite, TARGET_RANGE);
     }
 
-    private static void tryExecute(LivingEntity elite, LivingEntity target,
-                                    EliteProfile.AbilityRef ability, ServerLevel level) {
+    private static boolean tryExecute(LivingEntity elite, LivingEntity target,
+                                      EliteProfile.AbilityRef ability, ServerLevel level) {
         String abilityId = ability.abilityId();
-        int cd = ability.cooldownTicks();
+        int cd = EliteManager.effectiveCooldownTicks(ability.cooldownTicks());
         double mag = ability.magnitude();
-        if (!EliteManager.isAbilityReady(elite, abilityId, cd)) return;
+        if (!EliteManager.isAbilityReady(elite, abilityId, cd)) return false;
+        if (elite.getRandom().nextFloat() >= MAX_CAST_CHANCE) return false;
         EliteManager.useAbility(elite, abilityId, cd);
         String shortId = abilityId.contains(":") ? abilityId.substring(abilityId.lastIndexOf(':') + 1) : abilityId;
 
@@ -73,7 +79,7 @@ public final class EliteAbilityEngine {
             // be anything an author typed. Without this branch a misspelt id was indistinguishable from
             // a working one: the cooldown was spent, no ability ran, and nothing was logged — an elite
             // that simply never used the ability its own JSON declared. Warned once per id rather than
-            // per attempt, because this runs every second for every elite that owns the ability.
+            // per attempt, because this runs every check for every elite that owns the ability.
             default -> {
                 if (warnedUnknownAbilities.add(shortId)) {
                     Duality.LOGGER.warn("EliteAbilityEngine: elite ability '{}' has no implementation; "
@@ -81,6 +87,7 @@ public final class EliteAbilityEngine {
                 }
             }
         }
+        return true;
     }
 
     // ═══════════════════════════════════════════

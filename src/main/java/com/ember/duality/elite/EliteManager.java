@@ -42,8 +42,16 @@ public final class EliteManager {
     /** NBT key for whether this entity has been elite-rolled. */
     static final String TAG_ELITE_ROLLED = "duality_elite_rolled";
 
+    /** Hard minimum cooldown enforced for any elite ability (8.0s). */
+    public static final int MIN_ABILITY_COOLDOWN_TICKS = 160;
+    /** Global lockout between any two abilities on the same elite (8.0s) — prevents multi-skill chaining. */
+    public static final int GLOBAL_ABILITY_COOLDOWN_TICKS = 160;
+
     /** Runtime ability cooldowns: entity UUID → (ability ID → game tick when cooldown ends). */
     private static final Map<UUID, Map<String, Long>> abilityCooldowns = new HashMap<>();
+
+    /** Runtime global cooldowns: entity UUID → game tick when the elite may use any ability again. */
+    private static final Map<UUID, Long> globalAbilityCooldowns = new HashMap<>();
 
     /** EliteProfile lookup cache: profile ID string → profile. */
     private static final Map<String, EliteProfile> profileCache = new HashMap<>();
@@ -76,6 +84,7 @@ public final class EliteManager {
         entity.getPersistentData().remove(TAG_ELITE_ID);
         entity.getPersistentData().remove(TAG_ELITE_ROLLED);
         abilityCooldowns.remove(entity.getUUID());
+        globalAbilityCooldowns.remove(entity.getUUID());
         CombatManager.shutdownEntity(entity.getUUID());
     }
 
@@ -210,29 +219,34 @@ public final class EliteManager {
 
     // ===== ABILITY COOLDOWNS =====
 
-    /** Check if an ability is off cooldown for this entity — uses game ticks. */
-    public static boolean isAbilityReady(LivingEntity entity, String abilityId, int cooldownTicks) {
-        Map<String, Long> cd = abilityCooldowns.get(entity.getUUID());
-        if (cd == null) return true;
-        Long readyAtTick = cd.get(abilityId);
-        return readyAtTick == null || entity.level().getGameTime() >= readyAtTick;
+    /** Returns the enforced cooldown in ticks, clamped to {@link #MIN_ABILITY_COOLDOWN_TICKS}. */
+    public static int effectiveCooldownTicks(int authoredCooldownTicks) {
+        return Math.max(MIN_ABILITY_COOLDOWN_TICKS, authoredCooldownTicks);
     }
 
-    /** Mark ability used — cooldown in game ticks. */
+    /** Check if an ability is off cooldown (both per-ability and global) for this entity — uses game ticks. */
+    public static boolean isAbilityReady(LivingEntity entity, String abilityId, int cooldownTicks) {
+        return isAbilityReady(entity.getUUID(), abilityId, entity.level().getGameTime());
+    }
+
+    /** Mark ability used — enforces both the per-ability floor and the global anti-spam lockout. */
     public static void useAbility(LivingEntity entity, String abilityId, int cooldownTicks) {
-        abilityCooldowns.computeIfAbsent(entity.getUUID(), k -> new HashMap<>())
-                .put(abilityId, entity.level().getGameTime() + cooldownTicks);
+        useAbility(entity.getUUID(), abilityId, entity.level().getGameTime(), cooldownTicks);
     }
     /** UUID variant — caller must provide game time. */
     public static boolean isAbilityReady(UUID entityId, String abilityId, long gameTime) {
+        Long globalReadyAt = globalAbilityCooldowns.get(entityId);
+        if (globalReadyAt != null && gameTime < globalReadyAt) return false;
         Map<String, Long> cd = abilityCooldowns.get(entityId);
         if (cd == null) return true;
         Long readyAtTick = cd.get(abilityId);
         return readyAtTick == null || gameTime >= readyAtTick;
     }
     public static void useAbility(UUID entityId, String abilityId, long gameTime, int cooldownTicks) {
+        int effective = effectiveCooldownTicks(cooldownTicks);
         abilityCooldowns.computeIfAbsent(entityId, k -> new HashMap<>())
-                .put(abilityId, gameTime + cooldownTicks);
+                .put(abilityId, gameTime + effective);
+        globalAbilityCooldowns.put(entityId, gameTime + GLOBAL_ABILITY_COOLDOWN_TICKS);
     }
 
     /**
@@ -312,6 +326,7 @@ public final class EliteManager {
         if (!isElite(entity)) return;
 
         abilityCooldowns.remove(entity.getUUID());
+        globalAbilityCooldowns.remove(entity.getUUID());
         CombatManager.shutdownEntity(entity.getUUID());
     }
 }

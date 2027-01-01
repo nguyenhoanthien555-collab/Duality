@@ -132,7 +132,7 @@ class ElementalMonsterRarityGateTest {
         // ForgeConfigSpec fields are null in a unit-test JVM; the accessors must still answer.
         assertSame(MobRarity.UNCOMMON, ElementalMonsterEvents.minimumRarity());
         assertEquals(0.25, ElementalMonsterEvents.spawnChance(), 1.0e-9);
-        assertEquals(20, ElementalMonsterEvents.castIntervalTicks());
+        assertEquals(180, ElementalMonsterEvents.castIntervalTicks());
     }
 
     @Test

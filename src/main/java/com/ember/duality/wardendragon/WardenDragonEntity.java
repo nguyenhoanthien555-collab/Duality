@@ -49,8 +49,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.entity.PartEntity;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -293,6 +295,10 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> VFX_EVENT_START_TICK =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> VFX_EVENT_ANCHOR =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> CORE_VENT_ACTIVE =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SONIC_POISE =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> RESONANCE_SHATTER_TICKS =
@@ -326,6 +332,10 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     /** Server-side Sonic Poise and Resonance Shatter tracker, synced via entityData. */
     private final WardenDragonPoise poise = new WardenDragonPoise();
 
+    /** Eight Forge multi-part sub-hitboxes covering the entire sculpted dragon anatomy. */
+    private final WardenDragonPart[] subParts;
+    private boolean partsInitialized;
+
     /**
      * The position the current skill captured at cast, or null. A dashing skill steers at it and an
      * anchored volume is measured on it; it is written once per cast and never re-acquired, which is
@@ -337,6 +347,12 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
 
     public WardenDragonEntity(EntityType<? extends WardenDragonEntity> type, Level level) {
         super(type, level);
+        WardenDragonPartZone[] zones = WardenDragonPartZone.values();
+        this.subParts = new WardenDragonPart[zones.length];
+        for (int i = 0; i < zones.length; i++) {
+            this.subParts[i] = new WardenDragonPart(this, zones[i]);
+        }
+        this.setId(this.getId());
         // A boss does not wander off to be re-simulated somewhere else. This also matters for the
         // known persistence issue tracked as B3: an entity that never despawns cannot lose its own
         // progression state by despawning.
@@ -421,6 +437,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.define(VFX_EVENT_TYPE, VFX_NONE);
         this.entityData.define(VFX_EVENT_ATTACK, 0);
         this.entityData.define(VFX_EVENT_START_TICK, 0);
+        this.entityData.define(VFX_EVENT_ANCHOR, NO_ANCHOR);
+        this.entityData.define(CORE_VENT_ACTIVE, false);
         this.entityData.define(SONIC_POISE, 0.0F);
         this.entityData.define(RESONANCE_SHATTER_TICKS, 0);
     }
@@ -618,6 +636,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        this.updatePartPositions();
         if (this.level().isClientSide) {
             return;
         }
@@ -631,7 +650,9 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         WardenDragonAttack attack = this.combat.state().isAttacking()
                 ? WardenDragonAttack.byClip(this.combat.clipName())
                 : null;
+        this.entityData.set(CORE_VENT_ACTIVE, this.isCoreVentWindowOpen());
         this.publishTelegraph(attack);
+        this.tickWorldBreakImplosion(attack);
         this.tickSustainedAttack(attack);
         for (WardenDragonMarker marker : this.combat.tick()) {
             if (attack != null) {
@@ -648,6 +669,130 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.tickDashMovement(this.combat.state().isAttacking()
                 ? WardenDragonAttack.byClip(this.combat.clipName())
                 : null);
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (this.subParts != null) {
+            for (int i = 0; i < this.subParts.length; i++) {
+                this.subParts[i].setId(id + i + 1);
+            }
+        }
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return this.subParts;
+    }
+
+    /** Inflated culling bounds covering the full 15.4m length and 13.8m wingspan. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return this.getBoundingBox().inflate(9.0D, 4.0D, 9.0D);
+    }
+
+    /**
+     * Synchronizes all 8 anatomical {@link WardenDragonPart} sub-hitboxes from {@code yBodyRot}
+     * on both client and server so F3+B overlays, client raycasts, and server damage align 1:1.
+     */
+    private void updatePartPositions() {
+        if (this.subParts == null) {
+            return;
+        }
+        double baseX = this.getX();
+        double baseY = this.getY();
+        double baseZ = this.getZ();
+        float bodyYaw = this.yBodyRot;
+        for (WardenDragonPart part : this.subParts) {
+            WardenDragonPartZone zone = part.zone();
+            double tx = zone.worldX(baseX, bodyYaw);
+            double ty = zone.worldY(baseY);
+            double tz = zone.worldZ(baseZ, bodyYaw);
+            if (!this.partsInitialized) {
+                part.xo = tx;
+                part.yo = ty;
+                part.zo = tz;
+                part.xOld = tx;
+                part.yOld = ty;
+                part.zOld = tz;
+            } else {
+                double prevX = part.getX();
+                double prevY = part.getY();
+                double prevZ = part.getZ();
+                part.xo = prevX;
+                part.yo = prevY;
+                part.zo = prevZ;
+                part.xOld = prevX;
+                part.yOld = prevY;
+                part.zOld = prevZ;
+            }
+            part.setPos(tx, ty, tz);
+        }
+        this.partsInitialized = true;
+    }
+
+    /**
+     * Routes incoming damage from one of the 8 anatomical {@link WardenDragonPart} hitboxes:
+     * applies the zone's scale/weakpoint multiplier, delegates through {@link #hurt}, awards
+     * zone-scaled Sonic Poise on direct hits, and plays weakpoint or heavy-scale feedback.
+     */
+    public boolean hurtPart(WardenDragonPart part, DamageSource source, float amount) {
+        if (part == null || amount <= 0.0F || !this.isAlive()) {
+            return false;
+        }
+        WardenDragonPartZone zone = part.zone();
+        float scaled = amount * zone.damageMultiplier();
+        boolean landed = this.hurt(source, scaled);
+        if (landed && !this.level().isClientSide && this.isAlive()) {
+            if (isDirectCombatDamage(source)) {
+                float basePoise = zone.isWeakpoint()
+                        ? Mth.clamp(amount * 0.28F, 4.5F, 18.0F)
+                        : (zone.isArmored()
+                                ? Mth.clamp(amount * 0.07F, 1.0F, 5.0F)
+                                : Mth.clamp(amount * 0.14F, 2.5F, 10.0F));
+                this.applySonicPoiseDamage(basePoise * zone.poiseMultiplier(), source.getEntity());
+            }
+            WardenDragonPresentation.onPartHit(this, part);
+        }
+        return landed;
+    }
+
+    /**
+     * Gentle cataclysmic gravity implosion during {@code WORLD_BREAK}'s telegraph &amp; charge
+     * window, pulling nearby targets inward so players feel the abyssal singularity building
+     * before the 45m sky pillar erupts (still escapable by sprinting out).
+     */
+    private void tickWorldBreakImplosion(@Nullable WardenDragonAttack attack) {
+        if (attack != WardenDragonAttack.WORLD_BREAK || !this.combat.state().isAttacking()) {
+            return;
+        }
+        Clip clip = attack.clip();
+        int position = this.combat.elapsed();
+        if (position < clip.telegraph() || position >= clip.impact() || position % 3 != 0) {
+            return;
+        }
+        double radius = attack.horizontalReach(this.getBbWidth()) * attack.secondaryReachScale();
+        for (LivingEntity target : this.level().getEntitiesOfClass(LivingEntity.class,
+                this.getBoundingBox().inflate(radius),
+                other -> other != this && other.isAlive() && !other.isSpectator()
+                        && !other.isAlliedTo(this))) {
+            double dx = this.getX() - target.getX();
+            double dz = this.getZ() - target.getZ();
+            double dist = Math.hypot(dx, dz);
+            if (dist < 3.0D || dist > radius) {
+                continue;
+            }
+            double resist = 1.0D - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+            double pull = 0.11D * resist;
+            target.push(dx / dist * pull, 0.02D * resist, dz / dist * pull);
+            target.hurtMarked = true;
+        }
     }
 
     /**
@@ -713,6 +858,15 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.set(VFX_EVENT_TYPE, type);
         this.entityData.set(VFX_EVENT_ATTACK, attack == null ? 0 : attack.ordinal() + 1);
         this.entityData.set(VFX_EVENT_START_TICK, this.tickCount);
+        if (attack != null && (attack.isAnchoredVolume() || attack == WardenDragonAttack.DIVE_IMPACT)
+                && this.impactAnchor != null) {
+            this.entityData.set(VFX_EVENT_ANCHOR, new Vector3f(
+                    (float) this.impactAnchor.x,
+                    (float) this.impactAnchor.y,
+                    (float) this.impactAnchor.z));
+        } else {
+            this.entityData.set(VFX_EVENT_ANCHOR, NO_ANCHOR);
+        }
     }
 
     /** Whether the machine's pre-tick position sits inside the attack's authored warning window. */
@@ -1355,6 +1509,20 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
 
     public int vfxEventStartTick() {
         return this.entityData.get(VFX_EVENT_START_TICK);
+    }
+
+    @Nullable
+    public Vec3 vfxEventAnchor() {
+        Vector3f anchor = this.entityData.get(VFX_EVENT_ANCHOR);
+        if (Float.isInfinite(anchor.x) || Float.isNaN(anchor.x)) {
+            return null;
+        }
+        return new Vec3(anchor.x, anchor.y, anchor.z);
+    }
+
+    /** True on both client and server while Core Vent's exposed ribcage heart window is active. */
+    public boolean isCoreVentActive() {
+        return this.entityData.get(CORE_VENT_ACTIVE);
     }
 
     @Nullable

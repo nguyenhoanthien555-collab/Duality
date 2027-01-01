@@ -2,6 +2,7 @@ package com.ember.duality.skilltree.skill.client;
 
 import com.ember.duality.Duality;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.skilltree.skill.AnimeCapstoneExecutor;
 import com.ember.duality.skilltree.skill.AnimeCapstoneVfxPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
@@ -62,14 +63,26 @@ public final class ClientCapstoneVfxState {
         }
     }
 
+    private record ScheduledClientCue(
+            long fireTick,
+            double x, double y, double z,
+            @Nullable SoundEvent sound,
+            float volume,
+            float pitch,
+            float shakeIntensity,
+            int shakeDurationTicks) {}
+
     private static final int WINDUP_SFX_MIN_INTERVAL_TICKS = 22;
     private static final long DOMAIN_OPEN_MIN_INTERVAL_TICKS = 55L;
     private static final long SENBON_LOOP_MIN_INTERVAL_TICKS = 44L;
+    private static final long AZURE_STRIKE_MIN_INTERVAL_TICKS = 14L;
     private static final List<ActiveVfx> ACTIVE = new CopyOnWriteArrayList<>();
+    private static final List<ScheduledClientCue> SCHEDULED_CUES = new CopyOnWriteArrayList<>();
     private static final Map<Integer, EntityAura> AURAS = new ConcurrentHashMap<>();
     private static final Map<Integer, Long> LAST_WINDUP_SFX_TICK = new ConcurrentHashMap<>();
     private static final Map<String, Long> LAST_DOMAIN_OPEN_TICK = new ConcurrentHashMap<>();
     private static final Map<Integer, Long> LAST_SENBON_LOOP_TICK = new ConcurrentHashMap<>();
+    private static final Map<Integer, Long> LAST_AZURE_STRIKE_TICK = new ConcurrentHashMap<>();
     @Nullable
     private static ResourceKey<Level> lastDimension = null;
 
@@ -103,6 +116,9 @@ public final class ClientCapstoneVfxState {
             return;
         }
 
+        // Clean up superseded projectiles/domains on early impact or finale so visuals never ghost
+        cleanupSupersededVfx(msg, now);
+
         // Bound active count while preserving active domains and vortex domes
         while (ACTIVE.size() >= MAX_ACTIVE) {
             int dropIdx = 0;
@@ -127,16 +143,61 @@ public final class ClientCapstoneVfxState {
                 now));
 
         maybeTriggerImpactOverlay(mc, msg);
+        maybeTriggerCameraShake(mc, msg);
         playLayeredSfx(mc, msg);
+    }
+
+    private static void cleanupSupersededVfx(AnimeCapstoneVfxPacket msg, long now) {
+        if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+            switch (msg.branchId) {
+                case "hollow_collapse", "rasenshuriken_spiral", "equinox_fury_lotus" ->
+                        ACTIVE.removeIf(fx -> fx.casterEntityId() == msg.casterEntityId
+                                && fx.branchId().equals(msg.branchId)
+                                && fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX);
+                case "senbonzakura_bloom" ->
+                        ACTIVE.removeIf(fx -> fx.casterEntityId() == msg.casterEntityId
+                                && "senbonzakura_bloom".equals(fx.branchId())
+                                && (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX
+                                || fx.stage() == AnimeCapstoneVfxPacket.STAGE_TICK));
+                case "azure_lotus_domain" -> {
+                    // Trim active domain ring lifetime so it dissolves smoothly right after the sky-spear lands
+                    int maxRemaining = AnimeCapstoneExecutor.AZURE_FINALE_IMPACT_DELAY_TICKS + 10;
+                    for (int i = 0; i < ACTIVE.size(); i++) {
+                        ActiveVfx fx = ACTIVE.get(i);
+                        if (fx.casterEntityId() == msg.casterEntityId
+                                && "azure_lotus_domain".equals(fx.branchId())
+                                && fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                            int elapsed = (int) Math.max(0L, now - fx.startTick());
+                            int cappedDur = Math.min(fx.durationTicks(), elapsed + maxRemaining);
+                            if (cappedDur < fx.durationTicks()) {
+                                ACTIVE.set(i, new ActiveVfx(
+                                        fx.branchId(), fx.stage(), fx.casterEntityId(),
+                                        fx.x(), fx.y(), fx.z(),
+                                        fx.tx(), fx.ty(), fx.tz(),
+                                        fx.radius(), cappedDur, fx.intensity(), fx.startTick()));
+                            }
+                        }
+                    }
+                }
+                default -> {}
+            }
+        } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK && "equinox_fury_lotus".equals(msg.branchId)) {
+            ACTIVE.removeIf(fx -> fx.casterEntityId() == msg.casterEntityId
+                    && "equinox_fury_lotus".equals(fx.branchId())
+                    && fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX);
+        }
     }
 
     public static void clear() {
         ACTIVE.clear();
+        SCHEDULED_CUES.clear();
         AURAS.clear();
         LAST_WINDUP_SFX_TICK.clear();
         LAST_DOMAIN_OPEN_TICK.clear();
         LAST_SENBON_LOOP_TICK.clear();
+        LAST_AZURE_STRIKE_TICK.clear();
         AnimeImpactOverlay.clear();
+        AnimeCameraShake.clear();
     }
 
     @SubscribeEvent
@@ -169,8 +230,95 @@ public final class ClientCapstoneVfxState {
         lastDimension = currentDim;
 
         long now = mc.level.getGameTime();
+        if (!SCHEDULED_CUES.isEmpty()) {
+            for (ScheduledClientCue cue : SCHEDULED_CUES) {
+                if (now >= cue.fireTick()) {
+                    SCHEDULED_CUES.remove(cue);
+                    if (cue.sound() != null) {
+                        play(mc, cue.x(), cue.y(), cue.z(), cue.sound(), cue.volume(), cue.pitch());
+                    }
+                    if (cue.shakeIntensity() > 0.0f && cue.shakeDurationTicks() > 0) {
+                        AnimeCameraShake.triggerAt(cue.x(), cue.y(), cue.z(),
+                                cue.shakeIntensity(), cue.shakeDurationTicks());
+                    }
+                }
+            }
+        }
         if ((now & 15L) == 0L && !AURAS.isEmpty()) {
             AURAS.entrySet().removeIf(e -> e.getValue().isEmpty(now));
+        }
+    }
+
+    /**
+     * Triggers restrained, distance-attenuated earthquake/impact camera tremors via
+     * {@link AnimeCameraShake} synced to each Capstone's exact visual impact tick.
+     * Note: {@code azure_lotus_domain STAGE_FINALE} schedules its tremor + plunge thud at +6 ticks
+     * inside {@link #playLayeredSfx(Minecraft, AnimeCapstoneVfxPacket)}.
+     */
+    private static void maybeTriggerCameraShake(Minecraft mc, AnimeCapstoneVfxPacket msg) {
+        if (mc.level == null || msg.stage == AnimeCapstoneVfxPacket.STAGE_WINDUP
+                || msg.stage == AnimeCapstoneVfxPacket.STAGE_AURA_SYNC
+                || msg.stage == AnimeCapstoneVfxPacket.STAGE_MILESTONE) {
+            return;
+        }
+        switch (msg.branchId) {
+            case "black_flash" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.42f, 8);
+                }
+            }
+            case "heavenly_flash" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.tx, msg.ty, msg.tz, 0.25f, 6);
+                }
+            }
+            case "hollow_collapse" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.28f, 8);
+                } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.58f, 14);
+                }
+            }
+            case "senbonzakura_bloom" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.24f, 8);
+                }
+            }
+            case "rasenshuriken_spiral" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.50f, 14);
+                }
+            }
+            case "chidori_raikiri" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.tx, msg.ty, msg.tz, 0.36f, 8);
+                }
+            }
+            case "solar_judgment" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.48f, 12);
+                }
+            }
+            case "conqueror_wrath" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.52f, 14);
+                }
+            }
+            case "equinox_fury_lotus" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.22f, 6);
+                } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.58f, 15);
+                }
+            }
+            case "sovereign_astral_avatar" -> {
+                if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.28f, 8);
+                } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    AnimeCameraShake.triggerAt(msg.x, msg.y, msg.z, 0.48f, 12);
+                }
+            }
+            default -> {}
         }
     }
 
@@ -346,13 +494,31 @@ public final class ClientCapstoneVfxState {
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
                     Long prev = LAST_DOMAIN_OPEN_TICK.put(key, now);
                     if (prev == null || now < prev || (now - prev) > DOMAIN_OPEN_MIN_INTERVAL_TICKS) {
-                        play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.46f * volScale, 1.00f * pitchScale);
+                        play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.40f * volScale, 1.00f * pitchScale);
                     }
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.28f * volScale, 1.04f * pitchScale);
+                    Long prevStrike = LAST_AZURE_STRIKE_TICK.get(msg.casterEntityId);
+                    if (prevStrike == null || now < prevStrike || (now - prevStrike) >= AZURE_STRIKE_MIN_INTERVAL_TICKS) {
+                        LAST_AZURE_STRIKE_TICK.put(msg.casterEntityId, now);
+                        float organicPitch = 0.96f + ((now % 5) * 0.022f);
+                        // Sync spear pierce audio to exact +6t impact tick at target coordinates (tx, ty, tz)
+                        SCHEDULED_CUES.add(new ScheduledClientCue(
+                                now + AnimeCapstoneExecutor.AZURE_SPEAR_IMPACT_DELAY_TICKS,
+                                msg.tx, msg.ty, msg.tz,
+                                ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(),
+                                0.28f, organicPitch,
+                                0.0f, 0));
+                    }
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
                     LAST_DOMAIN_OPEN_TICK.remove(key);
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(), 0.58f * volScale, 0.96f * pitchScale);
+                    LAST_AZURE_STRIKE_TICK.remove(msg.casterEntityId);
+                    // Sync sky-spear impact thud + light earthquake tremor (0.55f, 14t, 24m) to exact +6t ground slam!
+                    SCHEDULED_CUES.add(new ScheduledClientCue(
+                            now + AnimeCapstoneExecutor.AZURE_FINALE_IMPACT_DELAY_TICKS,
+                            msg.tx, msg.ty, msg.tz,
+                            ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(),
+                            0.72f * volScale, 0.96f * pitchScale,
+                            0.55f, 14));
                 }
             }
             case "equinox_fury_lotus" -> {

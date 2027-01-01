@@ -63,12 +63,55 @@ final class WardenDragonPresentation {
         double reach = attack.horizontalReach(dragon.getBbWidth());
         if (attack.isRadial()) {
             ring(level, ParticleTypes.SCULK_SOUL, origin, reach * 0.5, RING_POINTS / 2);
+            if (attack == WardenDragonAttack.CORE_VENT) {
+                Vec3 belly = WardenDragonPartZone.BELLY.worldPosition(dragon.position(), dragon.yBodyRot);
+                level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, belly.x, belly.y + 1.2, belly.z,
+                        PULSE_COUNT, 0.9, 0.6, 0.9, 0.06);
+            }
             return;
         }
         Vec3 axis = WardenDragonHitVolume.axis(attack, dragon.yBodyRot);
         for (int i = 1; i <= PULSE_COUNT; i++) {
             Vec3 at = origin.add(axis.scale(reach * i / (double) PULSE_COUNT));
             level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.35, at.z, 1, 0, 0, 0, 0);
+            if (attack == WardenDragonAttack.ELEMENTAL_BREATH && (i & 1) == 0) {
+                level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, at.x, at.y + 0.2, at.z,
+                        1, 0.35, 0.25, 0.35, 0.02);
+                level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y + 0.15, at.z,
+                        1, 0.45, 0.2, 0.45, 0.01);
+            }
+        }
+    }
+
+    /** Crisp server-side hit feedback distinguishing weakpoints from thick armored sculk scales. */
+    static void onPartHit(WardenDragonEntity dragon, WardenDragonPart part) {
+        ServerLevel level = serverLevel(dragon);
+        if (level == null || part == null) {
+            return;
+        }
+        Vec3 center = part.getBoundingBox().getCenter();
+        WardenDragonPartZone zone = part.zone();
+        if (zone.isWeakpoint()) {
+            level.sendParticles(ParticleTypes.SCULK_SOUL, center.x, center.y, center.z,
+                    PULSE_COUNT, 0.55, 0.45, 0.55, 0.06);
+            level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z,
+                    PULSE_COUNT, 0.45, 0.40, 0.45, 0.12);
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.8F, 1.45F);
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 1.4F, 1.25F);
+        } else if (zone.isArmored()) {
+            level.sendParticles(ParticleTypes.SMOKE, center.x, center.y, center.z,
+                    FAN_POINTS, 0.45, 0.35, 0.45, 0.04);
+            level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, center.x, center.y, center.z,
+                    FAN_POINTS, 0.40, 0.35, 0.40, 0.05);
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.6F, 0.68F);
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 0.65F, 0.55F);
+        } else {
+            level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, center.x, center.y, center.z,
+                    FAN_POINTS, 0.35, 0.30, 0.35, 0.04);
         }
     }
 
@@ -165,6 +208,8 @@ final class WardenDragonPresentation {
                     1, 0, 0, 0, 0);
             play(level, origin.x, origin.y, origin.z,
                     ModSounds.WD_WORLD_BREAK_IMPACT.get(), secondary ? 0.7F : 0.9F);
+            play(level, origin.x, origin.y, origin.z,
+                    SoundEvents.WARDEN_SONIC_BOOM, secondary ? 0.55F : 0.65F);
             return;
         }
 
@@ -184,6 +229,14 @@ final class WardenDragonPresentation {
 
         if (attack.isRadial()) {
             ring(level, ParticleTypes.SCULK_SOUL, origin, reach, RING_POINTS);
+            if (attack == WardenDragonAttack.CRYSTAL_ERUPTION
+                    || attack == WardenDragonAttack.SCULK_TENDRIL_CAST
+                    || attack == WardenDragonAttack.ELEMENTAL_POUND
+                    || attack == WardenDragonAttack.SCULK_BURST) {
+                ring(level, ParticleTypes.SCULK_CHARGE_POP, origin, reach * 0.75, RING_POINTS / 2);
+                play(level, origin.x, origin.y, origin.z,
+                        SoundEvents.AMETHYST_CLUSTER_BREAK, secondary ? 0.75F : 0.90F);
+            }
             play(level, origin.x, origin.y, origin.z,
                     ModSounds.WD_HEAVY_SLAM.get(), secondary ? 0.85F : 1.0F);
             return;
@@ -194,6 +247,12 @@ final class WardenDragonPresentation {
                 origin.x + axis.x * reach * 0.5, origin.y + 0.3,
                 origin.z + axis.z * reach * 0.5, PULSE_COUNT,
                 reach * 0.2, 0.35, reach * 0.2, 0.03);
+        if (attack == WardenDragonAttack.BITE) {
+            level.sendParticles(ParticleTypes.SCULK_CHARGE_POP,
+                    origin.x + axis.x * reach * 0.55, origin.y + 0.4,
+                    origin.z + axis.z * reach * 0.55, PULSE_COUNT, 0.45, 0.35, 0.45, 0.06);
+            play(level, origin.x, origin.y, origin.z, SoundEvents.EVOKER_FANGS_ATTACK, 0.65F);
+        }
         play(level, origin.x, origin.y, origin.z,
                 isClawOrBite(attack) ? ModSounds.WD_CLAW_SWIPE.get() : ModSounds.WD_HEAVY_SLAM.get(),
                 secondary ? 0.85F : 1.0F);

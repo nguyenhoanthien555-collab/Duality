@@ -104,6 +104,20 @@ public final class AnimeCapstoneExecutor {
     public static final double TOGGLE_MIN_START_MANA = 20.0;
     public static final double TOGGLE_INITIAL_MANA = 10.0;
     public static final int TOGGLE_CANCEL_COOLDOWN_TICKS = 120;
+    public static final int TOGGLE_FINALE_MIN_ACTIVE_TICKS = 12;
+
+    // ===== Shared Skill Timing & Visual-Sync Contract Constants =====
+    public static final int AZURE_SPEAR_IMPACT_DELAY_TICKS = 6;
+    public static final int AZURE_SPEAR_VFX_DURATION_TICKS = 18;
+    public static final int AZURE_FINALE_IMPACT_DELAY_TICKS = 6;
+    public static final int AZURE_FINALE_VFX_DURATION_TICKS = 28;
+    public static final double AZURE_FINALE_SKY_DROP_HEIGHT = 18.0;
+    public static final int HOLLOW_FLIGHT_TICKS = 38;
+    public static final int RASENSHURIKEN_FLIGHT_TICKS = 16;
+    public static final int RASENSHURIKEN_VORTEX_TICKS = 48;
+    public static final int EQUINOX_FLIGHT_TICKS = 15;
+    public static final int EQUINOX_STAGE2_DELAY_TICKS = 8;
+    public static final int CONQUEROR_WAVE_PROPAGATION_TICKS = 6;
 
     // Fast snappy timing for Black Flash instant cast (34 -> 24 ticks duration, 19 -> 13 climax)
     private record SkillTiming(int durationTicks, int climaxTick) {}
@@ -136,12 +150,48 @@ public final class AnimeCapstoneExecutor {
         Vec3 anchorPos;
         int ageTicks;
         int swordIndex;
+        double totalManaSpent = TOGGLE_INITIAL_MANA;
         ActiveToggleState(UUID playerId, String branchId, ResourceLocation dim, double drainPerTick, Vec3 anchorPos) {
             this.playerId = playerId;
             this.branchId = branchId;
             this.dim = dim;
             this.drainPerTick = drainPerTick;
             this.anchorPos = anchorPos;
+        }
+    }
+
+    private record PendingAzureSpearImpact(UUID casterId, UUID primaryTargetId, List<UUID> secondaryTargetIds,
+                                           ResourceLocation dim, long fireTick,
+                                           double dotMult, double bossScale, int dotAmp, int dotDebuffDur,
+                                           Vec3 fallbackPos,
+                                           double primaryAdMult, double primaryMinFloor,
+                                           double secondaryAdMult, double secondaryMinFloor) {}
+
+    private record PendingAzureFinaleImpact(UUID casterId, @Nullable UUID focalTargetId,
+                                            ResourceLocation dim, long fireTick,
+                                            Vec3 impactPos, double blastRad,
+                                            double finaleMult, double bossScale,
+                                            int debuffAmp, int debuffDur) {}
+
+    private static final class ActiveConquerorWave {
+        final UUID casterId;
+        final ResourceLocation dim;
+        final Vec3 center;
+        final double maxRad;
+        final float powerScale;
+        final double spentMana;
+        final double maxMana;
+        int step;
+        final Set<Integer> hitIds = new HashSet<>();
+        ActiveConquerorWave(UUID casterId, ResourceLocation dim, Vec3 center, double maxRad,
+                            float powerScale, double spentMana, double maxMana) {
+            this.casterId = casterId;
+            this.dim = dim;
+            this.center = center;
+            this.maxRad = maxRad;
+            this.powerScale = powerScale;
+            this.spentMana = spentMana;
+            this.maxMana = maxMana;
         }
     }
 
@@ -171,6 +221,7 @@ public final class AnimeCapstoneExecutor {
         final ResourceLocation dim;
         Vec3 pos;
         final Vec3 dir;
+        final double stepPerTick;
         final float powerScale;
         final double spentMana;
         final double maxMana;
@@ -178,16 +229,17 @@ public final class AnimeCapstoneExecutor {
         int ageTicks;
         int solidBlockHits;
         final Set<Integer> carriedIds = new HashSet<>();
-        ActiveHollowCollapse(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir,
+        ActiveHollowCollapse(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir, double stepPerTick,
                              float powerScale, double spentMana, double maxMana) {
             this.casterId = casterId;
             this.dim = dim;
             this.pos = start;
             this.dir = dir;
+            this.stepPerTick = stepPerTick;
             this.powerScale = powerScale;
             this.spentMana = spentMana;
             this.maxMana = maxMana;
-            this.ticksRemaining = 38;
+            this.ticksRemaining = HOLLOW_FLIGHT_TICKS;
         }
     }
 
@@ -235,6 +287,7 @@ public final class AnimeCapstoneExecutor {
         final ResourceLocation dim;
         Vec3 pos;
         final Vec3 dir;
+        final double stepPerTick;
         final float powerScale;
         final double spentMana;
         final double maxMana;
@@ -242,17 +295,18 @@ public final class AnimeCapstoneExecutor {
         int flightTicksRemaining;
         int vortexTicksRemaining;
         int vortexAge;
-        ActiveRasenshuriken(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir,
+        ActiveRasenshuriken(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir, double stepPerTick,
                             float powerScale, double spentMana, double maxMana) {
             this.casterId = casterId;
             this.dim = dim;
             this.pos = start;
             this.dir = dir;
+            this.stepPerTick = stepPerTick;
             this.powerScale = powerScale;
             this.spentMana = spentMana;
             this.maxMana = maxMana;
-            this.flightTicksRemaining = 18;
-            this.vortexTicksRemaining = 64;
+            this.flightTicksRemaining = RASENSHURIKEN_FLIGHT_TICKS;
+            this.vortexTicksRemaining = RASENSHURIKEN_VORTEX_TICKS;
         }
     }
 
@@ -297,23 +351,25 @@ public final class AnimeCapstoneExecutor {
         final ResourceLocation dim;
         Vec3 pos;
         final Vec3 dir;
+        final double stepPerTick;
         final float powerScale;
         final double spentMana;
         final double maxMana;
         boolean stage1Detonated;
         int flightTicksRemaining;
         int stage2Countdown;
-        ActiveEquinoxLotus(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir,
+        ActiveEquinoxLotus(UUID casterId, ResourceLocation dim, Vec3 start, Vec3 dir, double stepPerTick,
                            float powerScale, double spentMana, double maxMana) {
             this.casterId = casterId;
             this.dim = dim;
             this.pos = start;
             this.dir = dir;
+            this.stepPerTick = stepPerTick;
             this.powerScale = powerScale;
             this.spentMana = spentMana;
             this.maxMana = maxMana;
-            this.flightTicksRemaining = 15;
-            this.stage2Countdown = 8;
+            this.flightTicksRemaining = EQUINOX_FLIGHT_TICKS;
+            this.stage2Countdown = EQUINOX_STAGE2_DELAY_TICKS;
         }
     }
 
@@ -322,6 +378,9 @@ public final class AnimeCapstoneExecutor {
     private static final Map<UUID, ZoneState> ZONE_120_STATES = new ConcurrentHashMap<>();
     private static final Map<UUID, SovereignState> SOVEREIGN_STATES = new ConcurrentHashMap<>();
     private static final List<DelayedCut> DELAYED_CUTS = new CopyOnWriteArrayList<>();
+    private static final List<PendingAzureSpearImpact> PENDING_AZURE_SPEARS = new CopyOnWriteArrayList<>();
+    private static final List<PendingAzureFinaleImpact> PENDING_AZURE_FINALES = new CopyOnWriteArrayList<>();
+    private static final List<ActiveConquerorWave> CONQUEROR_WAVES = new CopyOnWriteArrayList<>();
     private static final List<ActiveHollowCollapse> HOLLOW_COLLAPSES = new CopyOnWriteArrayList<>();
     private static final List<ActiveGetsugaWave> GETSUGA_WAVES = new CopyOnWriteArrayList<>();
     private static final List<ActiveSenbonzakura> SENBONZAKURAS = new CopyOnWriteArrayList<>();
@@ -384,6 +443,21 @@ public final class AnimeCapstoneExecutor {
         return (0.60 + 0.40 * r) * (0.75 + 0.25 * cap);
     }
 
+    /**
+     * Computes a fair finale damage multiplier for {@code TOGGLE_DRAIN} Capstones so natural
+     * expiry at 0 mana scales with total channeled mana rather than dropping to the low-mana floor.
+     */
+    private static double computeToggleFinaleMult(double liveCur, double totalSpent, double liveMax) {
+        double dotMult = ManaScalingFormula.computeDotPowerMult(liveCur, liveMax);
+        double spentMult = ManaScalingFormula.computeInstantPowerMult(totalSpent, liveMax)
+                / ManaScalingFormula.INSTANT_REFERENCE_FULL_MULT;
+        return Math.max(dotMult, spentMult);
+    }
+
+    private static double computeToggleFinaleBossScale(double liveCur, double totalSpent, double liveMax) {
+        return Math.max(dotBossScale(liveCur, liveMax), instantBossScale(totalSpent, liveMax));
+    }
+
     // ===== EXACT SHARED PUBLIC API =====
 
     /**
@@ -409,7 +483,7 @@ public final class AnimeCapstoneExecutor {
         }
         UUID id = player.getUUID();
         if (ACTIVE_TOGGLES.containsKey(id)) {
-            deactivateToggle(player, true);
+            deactivateToggle(player, true, false);
             return true;
         }
 
@@ -469,6 +543,7 @@ public final class AnimeCapstoneExecutor {
                                 player.getX(), player.getY(), player.getZ(),
                                 player.getX(), player.getY(), player.getZ(),
                                 5.5f, 20, 1.15f));
+                triggerSovereignActivationPulse(player, 5.5);
                 AnimeCapstoneVfxPacket.sendTrackingAndSelf(player, new AnimeCapstoneVfxPacket(
                         ID_SOVEREIGN_ASTRAL_AVATAR, AnimeCapstoneVfxPacket.STAGE_AURA_SYNC, player.getId(),
                         player.getX(), player.getY(), player.getZ(),
@@ -482,13 +557,16 @@ public final class AnimeCapstoneExecutor {
         return true;
     }
 
-    private static void deactivateToggle(ServerPlayer player, boolean triggerFinaleAndCooldown) {
+    private static void deactivateToggle(ServerPlayer player, boolean triggerFinaleAndCooldown, boolean naturalExpiry) {
         UUID id = player.getUUID();
         ActiveToggleState toggle = ACTIVE_TOGGLES.remove(id);
         if (toggle == null) {
             return;
         }
         ServerLevel level = player.serverLevel();
+        boolean canFireFinale = triggerFinaleAndCooldown
+                && (naturalExpiry || toggle.ageTicks >= TOGGLE_FINALE_MIN_ACTIVE_TICKS);
+
         if (ID_SOVEREIGN_ASTRAL_AVATAR.equals(toggle.branchId)) {
             SovereignState sov = SOVEREIGN_STATES.remove(id);
             clearSovereignModifier(player);
@@ -499,29 +577,31 @@ public final class AnimeCapstoneExecutor {
                         player.getX(), player.getY(), player.getZ(),
                         1.0f, 1, 0.0f));
             }
-            if (triggerFinaleAndCooldown && player.isAlive() && !player.isSpectator()) {
+            if (canFireFinale && player.isAlive() && !player.isSpectator()) {
                 float stored = sov != null ? sov.storedMitigatedDamage : 0.0f;
-                unleashSovereignExpiryBurst(player, stored);
+                unleashSovereignExpiryBurst(player, stored, toggle.totalManaSpent);
             }
-        } else if (triggerFinaleAndCooldown && player.isAlive() && !player.isSpectator()
+        } else if (canFireFinale && player.isAlive() && !player.isSpectator()
                 && level.dimension().location().equals(toggle.dim)) {
             PlayerSkillState skillState = PlayerSkillController.getState(player);
             double liveCur = skillState != null ? skillState.getCurrentMana() : 0.0;
             double liveMax = skillState != null ? skillState.getMaxMana() : ManaScalingFormula.BASE_MANA_ANCHOR;
-            double dotMult = ManaScalingFormula.computeDotPowerMult(liveCur, liveMax);
-            int dotAmp = ManaScalingFormula.computeDotDebuffAmplifier(liveCur, liveMax);
-            double dBossScale = dotBossScale(liveCur, liveMax);
-            int finaleDur = dotAmp > 0 ? 90 : 60;
+            double finaleMult = computeToggleFinaleMult(liveCur, toggle.totalManaSpent, liveMax);
+            double fBossScale = computeToggleFinaleBossScale(liveCur, toggle.totalManaSpent, liveMax);
+            int finaleAmp = Math.max(
+                    ManaScalingFormula.computeDotDebuffAmplifier(liveCur, liveMax),
+                    ManaScalingFormula.computeDotDebuffAmplifier(toggle.totalManaSpent, liveMax));
+            int finaleDur = finaleAmp > 0 ? 90 : 60;
             if (ID_SENBONZAKURA_BLOOM.equals(toggle.branchId)) {
                 Vec3 center = toggle.anchorPos;
                 double rad = 10.5;
                 AABB box = new AABB(center, center).inflate(rad, 5.5, rad);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad)) {
-                    dealCapstoneDamageWithFloor(player, target, 3.8 * dotMult, 34.0 * dotMult, 0.45f, false, true,
-                            24.0 * dBossScale, 0.16, (float) (110.0 * dBossScale));
-                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, finaleDur, dotAmp));
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, finaleDur, dotAmp));
+                    dealCapstoneDamageWithFloor(player, target, 3.8 * finaleMult, 34.0 * finaleMult, 0.45f, false, true,
+                            24.0 * fBossScale, 0.16, (float) (110.0 * fBossScale));
+                    target.addEffect(new MobEffectInstance(MobEffects.WITHER, finaleDur, finaleAmp));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, finaleDur, finaleAmp));
                     Vec3 out = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
                     double len = Math.max(0.25, out.length());
                     double kb = isBoss(target) ? 0.36 : 1.05;
@@ -533,28 +613,8 @@ public final class AnimeCapstoneExecutor {
                                 center.x, center.y, center.z, center.x, center.y, center.z,
                                 10.5f, 20, 1.35f));
             } else if (ID_AZURE_LOTUS_DOMAIN.equals(toggle.branchId)) {
-                Vec3 center = toggle.anchorPos;
-                double domainRad = 11.0;
-                AABB domainBox = new AABB(center, center).inflate(domainRad, 6.5, domainRad);
-                List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, domainBox,
-                        e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= domainRad * domainRad);
-                LivingEntity focal = pickStrongestTarget(inside);
-                Vec3 plungePos = focal != null ? focal.position() : center;
-                double blastRad = 8.5;
-                AABB plungeBox = new AABB(plungePos, plungePos).inflate(blastRad, 6.5, blastRad);
-                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, plungeBox,
-                        e -> isValidTarget(player, e) && horizontalDistSq(e.position(), plungePos) <= blastRad * blastRad)) {
-                    dealCapstoneDamageWithFloor(player, target, 5.4 * dotMult, 48.0 * dotMult, 0.55f, false, true,
-                            30.0 * dBossScale, 0.22, (float) (185.0 * dBossScale));
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, finaleDur, dotAmp));
-                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, finaleDur + 10, dotAmp));
-                    target.push(0.0, isBoss(target) ? 0.22 : 0.52, 0.0);
-                    target.hurtMarked = true;
-                }
-                AnimeCapstoneVfxPacket.sendNear(level, plungePos.x, plungePos.y, plungePos.z,
-                        new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_FINALE, player.getId(),
-                                plungePos.x, plungePos.y, plungePos.z, plungePos.x, plungePos.y, plungePos.z,
-                                8.5f, 26, 1.40f));
+                scheduleAzureLotusFinale(player, toggle.anchorPos, 11.5, 8.5,
+                        finaleMult, fBossScale, finaleAmp, finaleDur, 1.45f);
             }
         }
 
@@ -687,20 +747,23 @@ public final class AnimeCapstoneExecutor {
         MinecraftServer server = event.getServer();
         long now = server.overworld().getGameTime();
 
-        tickActiveToggles(server);
+        tickActiveToggles(server, now);
         tickPendingCasts(server, now);
         tickDelayedCuts(server, now);
+        tickPendingAzureSpears(server, now);
+        tickPendingAzureFinales(server, now);
+        tickConquerorWaves(server);
         tickHollowCollapses(server);
         tickGetsugaWaves(server);
         tickSenbonzakuras(server);
         tickRasenshurikens(server);
         tickSolarJudgments(server);
-        tickAzureLotuses(server);
+        tickAzureLotuses(server, now);
         tickEquinoxLotuses(server);
         tickBuffExpiries(server, now);
     }
 
-    private static void tickActiveToggles(MinecraftServer server) {
+    private static void tickActiveToggles(MinecraftServer server, long now) {
         if (ACTIVE_TOGGLES.isEmpty()) return;
         List<ServerPlayer> toAutoCancel = null;
         Iterator<Map.Entry<UUID, ActiveToggleState>> it = ACTIVE_TOGGLES.entrySet().iterator();
@@ -730,8 +793,10 @@ public final class AnimeCapstoneExecutor {
             }
 
             PlayerSkillState skillState = PlayerSkillController.getState(player);
-            double nextMana = skillState.getCurrentMana() - toggle.drainPerTick;
+            double curBefore = skillState.getCurrentMana();
+            double nextMana = curBefore - toggle.drainPerTick;
             if (nextMana <= 0.0) {
+                toggle.totalManaSpent += Math.max(0.0, curBefore);
                 skillState.setCurrentMana(0.0);
                 PlayerSkillController.syncToClient(player);
                 if (toAutoCancel == null) toAutoCancel = new ArrayList<>(2);
@@ -739,6 +804,7 @@ public final class AnimeCapstoneExecutor {
                 continue;
             }
 
+            toggle.totalManaSpent += toggle.drainPerTick;
             skillState.setCurrentMana(nextMana);
             toggle.ageTicks++;
             if (toggle.ageTicks % 5 == 0) {
@@ -806,33 +872,33 @@ public final class AnimeCapstoneExecutor {
                             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, dotDebuffDur + 5, dotAmp));
                         }
                     }
-                    // Calmer 18-tick cadence launching a dramatic 3-sword flying volley stabbing into target!
+                    // Calmer 18-tick cadence launching a dramatic 3-spear flying volley; damage fires at exact impact tick (+6t)!
                     if (toggle.ageTicks % 18 == 6 && !inside.isEmpty()) {
-                        LivingEntity priorityTarget = pickStrongestTarget(inside);
+                        LivingEntity priorityTarget = pickStrongestTarget(inside, toggle.anchorPos);
                         if (priorityTarget != null) {
-                            dealCapstoneDamageWithFloor(player, priorityTarget, 1.85 * dotMult, 18.0 * dotMult, 0.50f, false, true,
-                                    12.0 * dBossScale, 0.068, (float) (42.0 * dBossScale));
-                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dotDebuffDur + 10, dotAmp));
-                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, dotDebuffDur + 20, dotAmp));
-                            priorityTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0));
-                            // Secondary targets hit by spare swords in the 3-sword volley!
-                            int extraHits = 0;
+                            List<UUID> secondaryIds = new ArrayList<>(2);
                             for (LivingEntity other : inside) {
-                                if (other == priorityTarget || extraHits >= 2) continue;
-                                dealCapstoneDamageWithFloor(player, other, 1.25 * dotMult, 12.0 * dotMult, 0.45f, false, true,
-                                        8.0 * dBossScale, 0.045, (float) (28.0 * dBossScale));
-                                other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dotDebuffDur + 5, dotAmp));
-                                extraHits++;
+                                if (other == priorityTarget || secondaryIds.size() >= 2) continue;
+                                secondaryIds.add(other.getUUID());
                             }
                             float ang = (toggle.swordIndex++ % 12) * (Mth.TWO_PI / 12.0f);
                             double sx = toggle.anchorPos.x + Mth.cos(ang) * (rad * 0.88);
                             double sy = toggle.anchorPos.y + 3.2;
                             double sz = toggle.anchorPos.z + Mth.sin(ang) * (rad * 0.88);
-                            AnimeCapstoneVfxPacket.sendNear(level, priorityTarget.getX(), priorityTarget.getY() + 1.0, priorityTarget.getZ(),
+                            double targetHitY = priorityTarget.getY() + priorityTarget.getBbHeight() * 0.55;
+                            AnimeCapstoneVfxPacket.sendNear(level, priorityTarget.getX(), targetHitY, priorityTarget.getZ(),
                                     new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_TICK, player.getId(),
                                             sx, sy, sz,
-                                            priorityTarget.getX(), priorityTarget.getY() + priorityTarget.getBbHeight() * 0.55, priorityTarget.getZ(),
-                                            (float) rad, 18, lowManaVfx ? 0.90f : 1.30f));
+                                            priorityTarget.getX(), targetHitY, priorityTarget.getZ(),
+                                            (float) rad, AZURE_SPEAR_VFX_DURATION_TICKS, lowManaVfx ? 0.90f : 1.30f));
+                            if (PENDING_AZURE_SPEARS.size() < 128) {
+                                PENDING_AZURE_SPEARS.add(new PendingAzureSpearImpact(
+                                        player.getUUID(), priorityTarget.getUUID(), secondaryIds,
+                                        level.dimension().location(), now + AZURE_SPEAR_IMPACT_DELAY_TICKS,
+                                        dotMult, dBossScale, dotAmp, dotDebuffDur,
+                                        new Vec3(priorityTarget.getX(), targetHitY, priorityTarget.getZ()),
+                                        1.85, 18.0, 1.25, 12.0));
+                            }
                         }
                     }
                     if (toggle.ageTicks % 32 == 0) {
@@ -858,7 +924,7 @@ public final class AnimeCapstoneExecutor {
 
         if (toAutoCancel != null) {
             for (ServerPlayer player : toAutoCancel) {
-                deactivateToggle(player, true);
+                deactivateToggle(player, true, true);
             }
         }
     }
@@ -1098,18 +1164,19 @@ public final class AnimeCapstoneExecutor {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
         Vec3 dir = player.getLookAngle().normalize();
+        double stepPerTick = lerpD(0.95, 1.15, t);
         // Spawn well ahead of caster eyes so Hollow Purple NEVER blinds/blocks first-person view!
         Vec3 start = player.getEyePosition().add(dir.scale(3.4));
-        Vec3 end = start.add(dir.scale(lerpD(32.0, 44.0, t)));
+        Vec3 end = start.add(dir.scale(stepPerTick * HOLLOW_FLIGHT_TICKS));
         float coreRad = lerpF(4.2f, 6.2f, t);
 
         HOLLOW_COLLAPSES.add(new ActiveHollowCollapse(
-                player.getUUID(), level.dimension().location(), start, dir, powerScale, spentMana, maxMana));
+                player.getUUID(), level.dimension().location(), start, dir, stepPerTick, powerScale, spentMana, maxMana));
 
         AnimeCapstoneVfxPacket.sendNear(level, start.x, start.y, start.z,
                 new AnimeCapstoneVfxPacket(ID_HOLLOW_COLLAPSE, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                         start.x, start.y, start.z, end.x, end.y, end.z,
-                        coreRad, 38, powerScale));
+                        coreRad, HOLLOW_FLIGHT_TICKS, powerScale));
     }
 
     private static void tickHollowCollapses(MinecraftServer server) {
@@ -1124,7 +1191,7 @@ public final class AnimeCapstoneExecutor {
             double t = chargeT(hc.powerScale);
             double coreRad = lerpD(4.2, 6.2, t);
             double pullRad = coreRad + 4.8;
-            hc.pos = hc.pos.add(hc.dir.scale(lerpD(0.95, 1.15, t)));
+            hc.pos = hc.pos.add(hc.dir.scale(hc.stepPerTick));
             hc.ageTicks++;
             hc.ticksRemaining--;
 
@@ -1368,16 +1435,17 @@ public final class AnimeCapstoneExecutor {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
         Vec3 dir = player.getLookAngle().normalize();
+        double stepPerTick = lerpD(1.50, 1.95, t);
         Vec3 start = player.getEyePosition().add(dir.scale(1.2));
-        Vec3 end = start.add(dir.scale(lerpD(24.0, 32.0, t)));
+        Vec3 end = start.add(dir.scale(stepPerTick * RASENSHURIKEN_FLIGHT_TICKS));
 
         RASENSHURIKENS.add(new ActiveRasenshuriken(
-                player.getUUID(), level.dimension().location(), start, dir, powerScale, spentMana, maxMana));
+                player.getUUID(), level.dimension().location(), start, dir, stepPerTick, powerScale, spentMana, maxMana));
 
         AnimeCapstoneVfxPacket.sendNear(level, start.x, start.y, start.z,
                 new AnimeCapstoneVfxPacket(ID_RASENSHURIKEN_SPIRAL, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                         start.x, start.y, start.z, end.x, end.y, end.z,
-                        lerpF(2.0f, 3.4f, t), 16, powerScale));
+                        lerpF(2.0f, 3.4f, t), RASENSHURIKEN_FLIGHT_TICKS, powerScale));
     }
 
     private static void tickRasenshurikens(MinecraftServer server) {
@@ -1393,7 +1461,7 @@ public final class AnimeCapstoneExecutor {
             double domeRad = lerpD(8.5, 12.5, t);
 
             if (!rs.vortexActive) {
-                Vec3 next = rs.pos.add(rs.dir.scale(lerpD(1.5, 1.85, t)));
+                Vec3 next = rs.pos.add(rs.dir.scale(rs.stepPerTick));
                 HitResult hit = level.clip(new ClipContext(rs.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
                 boolean hitBlock = hit.getType() != HitResult.Type.MISS;
                 if (hitBlock) {
@@ -1412,12 +1480,29 @@ public final class AnimeCapstoneExecutor {
                     // Anchor vortex slightly above ground
                     double groundY = Math.max(level.getMinBuildHeight() + 1, rs.pos.y - 1.0);
                     rs.pos = new Vec3(rs.pos.x, groundY, rs.pos.z);
+
+                    // Immediate detonation shockwave damage synced 1:1 with STAGE_FINALE boom & tremor!
+                    double dmgScale = instantDamageScale(rs.spentMana, rs.maxMana);
+                    double bScale = instantBossScale(rs.spentMana, rs.maxMana);
+                    float pierce = instantPierce(0.38, rs.spentMana, rs.maxMana);
+                    int debuffTier = instantDebuffTier(rs.spentMana, rs.maxMana);
+                    AABB detBox = new AABB(rs.pos, rs.pos).inflate(domeRad, 5.5, domeRad);
+                    for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, detBox,
+                            e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), rs.pos) <= domeRad * domeRad)) {
+                        dealCapstoneDamageWithFloor(caster, target, 2.8 * dmgScale, 28.0 * dmgScale, pierce, false, true,
+                                20.0 * bScale, 0.10, (float) (62.0 * bScale));
+                        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
+                                instantDebuffDur(70, rs.spentMana, rs.maxMana), debuffTier));
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                                instantDebuffDur(65, rs.spentMana, rs.maxMana), debuffTier));
+                    }
+
                     spawnGroundDebris(level, rs.pos.x, rs.pos.y + 0.3, rs.pos.z, 28, 2.8, 0.36);
                     level.sendParticles(ParticleTypes.CLOUD, rs.pos.x, rs.pos.y + 1.2, rs.pos.z, 18, 2.6, 1.4, 2.6, 0.22);
                     AnimeCapstoneVfxPacket.sendNear(level, rs.pos.x, rs.pos.y, rs.pos.z,
                             new AnimeCapstoneVfxPacket(ID_RASENSHURIKEN_SPIRAL, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
                                     rs.pos.x, rs.pos.y, rs.pos.z, rs.pos.x, rs.pos.y, rs.pos.z,
-                                    (float) domeRad, 40, rs.powerScale));
+                                    (float) domeRad, RASENSHURIKEN_VORTEX_TICKS, rs.powerScale));
                 }
             } else {
                 rs.vortexAge++;
@@ -1429,7 +1514,7 @@ public final class AnimeCapstoneExecutor {
                 AABB box = new AABB(rs.pos, rs.pos).inflate(domeRad, 5.5, domeRad);
                 List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), rs.pos) <= domeRad * domeRad);
-                boolean cutTick = (rs.vortexAge % 5 == 1);
+                boolean cutTick = (rs.vortexAge % 5 == 0);
                 for (LivingEntity target : targets) {
                     Vec3 toCenter = new Vec3(rs.pos.x - target.getX(), 0.0, rs.pos.z - target.getZ());
                     double d = toCenter.length();
@@ -1443,8 +1528,8 @@ public final class AnimeCapstoneExecutor {
                         double bScale = instantBossScale(rs.spentMana, rs.maxMana);
                         float pierce = instantPierce(0.35, rs.spentMana, rs.maxMana);
                         int debuffTier = instantDebuffTier(rs.spentMana, rs.maxMana);
-                        dealCapstoneDamageWithFloor(caster, target, 1.65 * dmgScale, 17.0 * dmgScale, pierce, false, true,
-                                15.0 * bScale, 0.072, (float) (42.0 * bScale));
+                        dealCapstoneDamageWithFloor(caster, target, 1.85 * dmgScale, 19.0 * dmgScale, pierce, false, true,
+                                16.0 * bScale, 0.076, (float) (46.0 * bScale));
                         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
                                 instantDebuffDur(65, rs.spentMana, rs.maxMana), debuffTier));
                         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
@@ -1509,7 +1594,7 @@ public final class AnimeCapstoneExecutor {
                                              double spentMana, double maxMana) {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
-        float rad = lerpF(7.0f, 11.5f, t);
+        float rad = lerpF(9.5f, 13.5f, t);
         SOLAR_JUDGMENTS.add(new ActiveSolarJudgment(
                 player.getUUID(), level.dimension().location(), powerScale, spentMana, maxMana));
 
@@ -1581,7 +1666,7 @@ public final class AnimeCapstoneExecutor {
                 level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1.0, center.z, 26, 3.2, 1.2, 3.2, 0.18);
                 spawnGroundDebris(level, center.x, center.y, center.z, 22, 2.8, 0.28);
                 SOLAR_JUDGMENTS.remove(sj);
-            } else if (sj.pulsesRemaining % 2 == 0) {
+            } else if (sj.pulsesRemaining < 8 && sj.pulsesRemaining % 2 == 0) {
                 level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1.0, center.z, 12, 2.4, 0.9, 2.4, 0.14);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y + 1.1, center.z, 3, 2.0, 0.6, 2.0, 0.0);
                 AnimeCapstoneVfxPacket.sendNear(level, center.x, center.y, center.z,
@@ -1592,52 +1677,14 @@ public final class AnimeCapstoneExecutor {
         }
     }
 
-    // 9. CONQUEROR'S WRATH (Luffy/Shanks)
+    // 9. CONQUEROR'S WRATH (Luffy/Shanks) — Expanding Haki shockwave synced radially with VFX ring!
     private static void executeConquerorWrath(ServerPlayer player, float powerScale,
                                               double spentMana, double maxMana) {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
-        double dmgScale = instantDamageScale(spentMana, maxMana);
-        double bScale = instantBossScale(spentMana, maxMana);
-        float pierce = instantPierce(0.34, spentMana, maxMana);
-        int debuffTier = instantDebuffTier(spentMana, maxMana);
-
         Vec3 hDir = horizontalLook(player);
         Vec3 center = player.position().add(hDir.scale(1.5));
         double rad = lerpD(10.0, 16.5, t);
-        double kbScale = 1.2 + t * 0.60;
-
-        AABB box = new AABB(center, center).inflate(rad, 5.5, rad);
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad);
-        for (LivingEntity target : targets) {
-            dealCapstoneDamageWithFloor(player, target, 7.6 * dmgScale, 72.0 * dmgScale, pierce, true, true,
-                    42.0 * bScale, 0.28, (float) (215.0 * bScale));
-            boolean boss = isBoss(target);
-            Vec3 away = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
-            double len = Math.max(0.25, away.length());
-            double hKb = (boss ? 0.55 : 1.45) * kbScale;
-            double vKb = (boss ? 0.28 : 0.78);
-            target.push(away.x / len * hKb, vKb, away.z / len * hKb);
-            target.hurtMarked = true;
-            if (!boss) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                        instantDebuffDur(100, spentMana, maxMana), debuffTier));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
-                        instantDebuffDur(110, spentMana, maxMana), debuffTier));
-                target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN,
-                        instantDebuffDur(100, spentMana, maxMana), debuffTier));
-                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
-                        instantDebuffDur(65, spentMana, maxMana), 0));
-                target.addEffect(new MobEffectInstance(MobEffects.CONFUSION,
-                        instantDebuffDur(80, spentMana, maxMana), 0));
-            } else {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                        instantDebuffDur(55, spentMana, maxMana), Math.max(0, debuffTier - 1)));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
-                        instantDebuffDur(90, spentMana, maxMana), debuffTier));
-            }
-        }
 
         spawnGroundDebris(level, center.x, player.getY(), center.z, 32, 3.4, 0.38);
         level.sendParticles(DUST_CRIMSON, center.x, center.y + 1.0, center.z, 24, 3.0, 0.8, 3.0, 0.20);
@@ -1645,9 +1692,82 @@ public final class AnimeCapstoneExecutor {
                 new AnimeCapstoneVfxPacket(ID_CONQUEROR_WRATH, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                         center.x, center.y, center.z, center.x, center.y, center.z,
                         (float) rad, 24, powerScale));
+
+        ActiveConquerorWave wave = new ActiveConquerorWave(
+                player.getUUID(), level.dimension().location(), center, rad, powerScale, spentMana, maxMana);
+        // Apply immediate point-blank wave front on tick 0 so close targets feel zero latency
+        applyConquerorWaveRing(player, level, wave, Math.min(rad, 3.8));
+        wave.step = 1;
+        CONQUEROR_WAVES.add(wave);
     }
 
-    // 10. AZURE LOTUS DOMAIN (Han Li/Wang Lin)
+    private static void tickConquerorWaves(MinecraftServer server) {
+        if (CONQUEROR_WAVES.isEmpty()) return;
+        for (ActiveConquerorWave wave : CONQUEROR_WAVES) {
+            ServerPlayer caster = server.getPlayerList().getPlayer(wave.casterId);
+            if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(wave.dim)) {
+                CONQUEROR_WAVES.remove(wave);
+                continue;
+            }
+            ServerLevel level = caster.serverLevel();
+            double frac = Mth.clamp(wave.step / (double) CONQUEROR_WAVE_PROPAGATION_TICKS, 0.0, 1.0);
+            double ease = 1.0 - Math.pow(1.0 - frac, 2.0);
+            double curRad = lerpD(3.8, wave.maxRad, ease);
+            applyConquerorWaveRing(caster, level, wave, curRad);
+            wave.step++;
+            if (wave.step > CONQUEROR_WAVE_PROPAGATION_TICKS) {
+                CONQUEROR_WAVES.remove(wave);
+            }
+        }
+    }
+
+    private static void applyConquerorWaveRing(ServerPlayer player, ServerLevel level,
+                                               ActiveConquerorWave wave, double curRad) {
+        double t = chargeT(wave.powerScale);
+        double dmgScale = instantDamageScale(wave.spentMana, wave.maxMana);
+        double bScale = instantBossScale(wave.spentMana, wave.maxMana);
+        float pierce = instantPierce(0.34, wave.spentMana, wave.maxMana);
+        int debuffTier = instantDebuffTier(wave.spentMana, wave.maxMana);
+        double kbScale = 1.2 + t * 0.60;
+        double radSq = curRad * curRad;
+
+        AABB box = new AABB(wave.center, wave.center).inflate(curRad, 5.5, curRad);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> isValidTarget(player, e)
+                        && !wave.hitIds.contains(e.getId())
+                        && horizontalDistSq(e.position(), wave.center) <= radSq);
+        for (LivingEntity target : targets) {
+            wave.hitIds.add(target.getId());
+            dealCapstoneDamageWithFloor(player, target, 7.6 * dmgScale, 72.0 * dmgScale, pierce, true, true,
+                    42.0 * bScale, 0.28, (float) (215.0 * bScale));
+            boolean boss = isBoss(target);
+            Vec3 away = new Vec3(target.getX() - wave.center.x, 0.0, target.getZ() - wave.center.z);
+            double len = Math.max(0.25, away.length());
+            double hKb = (boss ? 0.55 : 1.45) * kbScale;
+            double vKb = (boss ? 0.28 : 0.78);
+            target.push(away.x / len * hKb, vKb, away.z / len * hKb);
+            target.hurtMarked = true;
+            if (!boss) {
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        instantDebuffDur(100, wave.spentMana, wave.maxMana), debuffTier));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
+                        instantDebuffDur(110, wave.spentMana, wave.maxMana), debuffTier));
+                target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN,
+                        instantDebuffDur(100, wave.spentMana, wave.maxMana), debuffTier));
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS,
+                        instantDebuffDur(65, wave.spentMana, wave.maxMana), 0));
+                target.addEffect(new MobEffectInstance(MobEffects.CONFUSION,
+                        instantDebuffDur(80, wave.spentMana, wave.maxMana), 0));
+            } else {
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                        instantDebuffDur(55, wave.spentMana, wave.maxMana), Math.max(0, debuffTier - 1)));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS,
+                        instantDebuffDur(90, wave.spentMana, wave.maxMana), debuffTier));
+            }
+        }
+    }
+
+    // 10. AZURE LOTUS DOMAIN (Han Li/Wang Lin) — Synced +6t spear pierce & +6t blazing sky-spear plunge!
     private static void executeAzureLotusDomain(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 center = player.position();
@@ -1660,7 +1780,162 @@ public final class AnimeCapstoneExecutor {
                         8.0f, 140, 1.0f));
     }
 
-    private static void tickAzureLotuses(MinecraftServer server) {
+    private static void scheduleAzureLotusFinale(ServerPlayer caster, Vec3 domainCenter,
+                                                 double domainRad, double blastRad,
+                                                 double finaleMult, double bossScale,
+                                                 int debuffAmp, int debuffDur, float vfxIntensity) {
+        ServerLevel level = caster.serverLevel();
+        long now = level.getServer().overworld().getGameTime();
+        AABB domainBox = new AABB(domainCenter, domainCenter).inflate(domainRad, 7.0, domainRad);
+        List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, domainBox,
+                e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), domainCenter) <= domainRad * domainRad);
+        LivingEntity focal = pickStrongestTarget(inside, domainCenter);
+        Vec3 groundPos = focal != null ? focal.position() : domainCenter;
+        Vec3 skyOrigin = new Vec3(groundPos.x, groundPos.y + AZURE_FINALE_SKY_DROP_HEIGHT, groundPos.z);
+
+        // Coordinate contract: (x, y, z) = sky drop origin above target, (tx, ty, tz) = target feet impact point
+        AnimeCapstoneVfxPacket.sendNear(level, groundPos.x, groundPos.y, groundPos.z,
+                new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
+                        skyOrigin.x, skyOrigin.y, skyOrigin.z,
+                        groundPos.x, groundPos.y, groundPos.z,
+                        (float) blastRad, AZURE_FINALE_VFX_DURATION_TICKS, vfxIntensity));
+
+        PENDING_AZURE_FINALES.add(new PendingAzureFinaleImpact(
+                caster.getUUID(),
+                focal != null ? focal.getUUID() : null,
+                level.dimension().location(),
+                now + AZURE_FINALE_IMPACT_DELAY_TICKS,
+                groundPos,
+                blastRad,
+                finaleMult,
+                bossScale,
+                debuffAmp,
+                debuffDur));
+    }
+
+    private static void tickPendingAzureSpears(MinecraftServer server, long now) {
+        if (PENDING_AZURE_SPEARS.isEmpty()) return;
+        List<PendingAzureSpearImpact> ready = null;
+        for (PendingAzureSpearImpact spear : PENDING_AZURE_SPEARS) {
+            if (now >= spear.fireTick()) {
+                PENDING_AZURE_SPEARS.remove(spear);
+                if (ready == null) ready = new ArrayList<>(4);
+                ready.add(spear);
+            }
+        }
+        if (ready == null) return;
+        for (PendingAzureSpearImpact spear : ready) {
+            ServerPlayer caster = server.getPlayerList().getPlayer(spear.casterId());
+            if (caster == null || !caster.isAlive()) continue;
+            ServerLevel level = caster.serverLevel();
+            if (!level.dimension().location().equals(spear.dim())) continue;
+
+            var primaryEnt = level.getEntity(spear.primaryTargetId());
+            if (primaryEnt instanceof LivingEntity primary && isValidTarget(caster, primary)) {
+                dealCapstoneDamageWithFloor(caster, primary,
+                        spear.primaryAdMult() * spear.dotMult(), spear.primaryMinFloor() * spear.dotMult(),
+                        0.50f, false, true,
+                        12.0 * spear.bossScale(), 0.068, (float) (42.0 * spear.bossScale()));
+                primary.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, spear.dotDebuffDur() + 10, spear.dotAmp()));
+                primary.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, spear.dotDebuffDur() + 20, spear.dotAmp()));
+                primary.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0));
+                double hitY = primary.getY() + primary.getBbHeight() * 0.55;
+                level.sendParticles(DUST_CYAN, primary.getX(), hitY, primary.getZ(), 10, 0.45, 0.45, 0.45, 0.14);
+                level.sendParticles(ParticleTypes.END_ROD, primary.getX(), hitY, primary.getZ(), 6, 0.35, 0.35, 0.35, 0.16);
+            }
+
+            for (UUID secId : spear.secondaryTargetIds()) {
+                var secEnt = level.getEntity(secId);
+                if (secEnt instanceof LivingEntity other && isValidTarget(caster, other)) {
+                    dealCapstoneDamageWithFloor(caster, other,
+                            spear.secondaryAdMult() * spear.dotMult(), spear.secondaryMinFloor() * spear.dotMult(),
+                            0.45f, false, true,
+                            8.0 * spear.bossScale(), 0.045, (float) (28.0 * spear.bossScale()));
+                    other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, spear.dotDebuffDur() + 5, spear.dotAmp()));
+                    double hitY = other.getY() + other.getBbHeight() * 0.55;
+                    level.sendParticles(DUST_CYAN, other.getX(), hitY, other.getZ(), 6, 0.35, 0.35, 0.35, 0.12);
+                }
+            }
+        }
+    }
+
+    private static void tickPendingAzureFinales(MinecraftServer server, long now) {
+        if (PENDING_AZURE_FINALES.isEmpty()) return;
+        List<PendingAzureFinaleImpact> ready = null;
+        for (PendingAzureFinaleImpact finale : PENDING_AZURE_FINALES) {
+            if (now >= finale.fireTick()) {
+                PENDING_AZURE_FINALES.remove(finale);
+                if (ready == null) ready = new ArrayList<>(2);
+                ready.add(finale);
+            }
+        }
+        if (ready == null) return;
+        for (PendingAzureFinaleImpact finale : ready) {
+            ServerPlayer caster = server.getPlayerList().getPlayer(finale.casterId());
+            if (caster == null || !caster.isAlive()) continue;
+            ServerLevel level = caster.serverLevel();
+            if (!level.dimension().location().equals(finale.dim())) continue;
+
+            Vec3 impactPos = finale.impactPos();
+            double blastRad = finale.blastRad();
+            double blastRadSq = blastRad * blastRad;
+            AABB plungeBox = new AABB(impactPos, impactPos).inflate(blastRad, 7.0, blastRad);
+            List<LivingEntity> victims = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, plungeBox,
+                    e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), impactPos) <= blastRadSq));
+
+            LivingEntity primary = null;
+            if (finale.focalTargetId() != null) {
+                var ent = level.getEntity(finale.focalTargetId());
+                if (ent instanceof LivingEntity living && isValidTarget(caster, living)
+                        && horizontalDistSq(living.position(), impactPos) <= (blastRad + 2.0) * (blastRad + 2.0)) {
+                    primary = living;
+                    if (!victims.contains(living)) {
+                        victims.add(living);
+                    }
+                }
+            }
+
+            int slowAmp = Math.min(2, finale.debuffAmp() + 1);
+            for (LivingEntity target : victims) {
+                boolean isImpaledPrimary = (target == primary);
+                if (isImpaledPrimary) {
+                    // Direct sky-spear impale + execution damage bonus scaling with missing HP!
+                    double missingRatio = Mth.clamp(
+                            1.0 - (target.getHealth() / Math.max(1.0, target.getMaxHealth())), 0.0, 1.0);
+                    double execBonus = 1.0 + 0.35 * missingRatio;
+                    dealCapstoneDamageWithFloor(caster, target,
+                            6.8 * finale.finaleMult() * execBonus, 64.0 * finale.finaleMult() * execBonus,
+                            0.62f, true, true,
+                            38.0 * finale.bossScale(), 0.28, (float) (235.0 * finale.bossScale()));
+                } else {
+                    dealCapstoneDamageWithFloor(caster, target,
+                            5.4 * finale.finaleMult(), 48.0 * finale.finaleMult(),
+                            0.55f, false, true,
+                            30.0 * finale.bossScale(), 0.22, (float) (185.0 * finale.bossScale()));
+                }
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, finale.debuffDur(), slowAmp));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, finale.debuffDur() + 15, slowAmp));
+                target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, finale.debuffDur(), finale.debuffAmp()));
+                target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0));
+
+                Vec3 out = new Vec3(target.getX() - impactPos.x, 0.0, target.getZ() - impactPos.z);
+                double len = out.length();
+                double hPush = (len > 0.25 && !isImpaledPrimary) ? (isBoss(target) ? 0.22 : 0.48) : 0.0;
+                double vx = len > 0.25 ? (out.x / len) * hPush : 0.0;
+                double vz = len > 0.25 ? (out.z / len) * hPush : 0.0;
+                target.push(vx, isBoss(target) ? 0.26 : 0.62, vz);
+                target.hurtMarked = true;
+            }
+
+            // Ground fissure shockwave debris & jade-cyan eruption particles at exact tick 6!
+            spawnGroundDebris(level, impactPos.x, impactPos.y, impactPos.z, 36, 3.6, 0.42);
+            level.sendParticles(DUST_CYAN, impactPos.x, impactPos.y + 0.6, impactPos.z, 28, 3.2, 0.5, 3.2, 0.18);
+            level.sendParticles(ParticleTypes.CRIT, impactPos.x, impactPos.y + 0.8, impactPos.z, 20, 2.2, 0.8, 2.2, 0.28);
+            level.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, impactPos.y + 0.5, impactPos.z, 3, 1.4, 0.3, 1.4, 0.0);
+        }
+    }
+
+    private static void tickAzureLotuses(MinecraftServer server, long now) {
         if (AZURE_LOTUSES.isEmpty()) return;
         for (ActiveAzureLotus domain : AZURE_LOTUSES) {
             ServerPlayer caster = server.getPlayerList().getPlayer(domain.casterId);
@@ -1691,41 +1966,35 @@ public final class AnimeCapstoneExecutor {
                 }
             }
 
-            // Periodic sword-light strikes prioritizing bosses, then highest max HP
-            if (domain.ageTicks % 14 == 6 && !inside.isEmpty() && domain.ticksRemaining > 8) {
-                LivingEntity priorityTarget = pickStrongestTarget(inside);
+            // Periodic spear-light strikes synced with exact +6t pierce impact!
+            if (domain.ageTicks % 18 == 6 && !inside.isEmpty() && domain.ticksRemaining > AZURE_SPEAR_IMPACT_DELAY_TICKS) {
+                LivingEntity priorityTarget = pickStrongestTarget(inside, domain.center);
                 if (priorityTarget != null) {
-                    dealCapstoneDamage(caster, priorityTarget, 0.85 * domainDotMult, 0.40f, false, true,
-                            5.0 * domainBossScale, 0.028, (float) (14.0 * domainBossScale));
                     float ang = (domain.swordIndex++ % 12) * (Mth.TWO_PI / 12.0f);
                     double sx = domain.center.x + Mth.cos(ang) * (rad * 0.86);
                     double sy = domain.center.y + 3.0;
                     double sz = domain.center.z + Mth.sin(ang) * (rad * 0.86);
-                    AnimeCapstoneVfxPacket.sendNear(level, priorityTarget.getX(), priorityTarget.getY() + 1.0, priorityTarget.getZ(),
+                    double targetHitY = priorityTarget.getY() + priorityTarget.getBbHeight() * 0.55;
+                    AnimeCapstoneVfxPacket.sendNear(level, priorityTarget.getX(), targetHitY, priorityTarget.getZ(),
                             new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_TICK, caster.getId(),
                                     sx, sy, sz,
-                                    priorityTarget.getX(), priorityTarget.getY() + priorityTarget.getBbHeight() * 0.55, priorityTarget.getZ(),
-                                    1.8f, 10, 1.0f));
+                                    priorityTarget.getX(), targetHitY, priorityTarget.getZ(),
+                                    (float) rad, AZURE_SPEAR_VFX_DURATION_TICKS, 1.0f));
+                    if (PENDING_AZURE_SPEARS.size() < 128) {
+                        PENDING_AZURE_SPEARS.add(new PendingAzureSpearImpact(
+                                caster.getUUID(), priorityTarget.getUUID(), List.of(),
+                                level.dimension().location(), now + AZURE_SPEAR_IMPACT_DELAY_TICKS,
+                                domainDotMult, domainBossScale, domainDotAmp, domainDotAmp > 0 ? 45 : 30,
+                                new Vec3(priorityTarget.getX(), targetHitY, priorityTarget.getZ()),
+                                1.20, 12.0, 0.85, 8.0));
+                    }
                 }
             }
 
-            // Grand Finale: Giant Sky-Sword Plunge!
+            // Grand Finale: Blazing Sky-Spear Plunge synced at +6t!
             if (domain.ticksRemaining <= 0) {
-                LivingEntity focal = pickStrongestTarget(inside);
-                Vec3 plungePos = focal != null ? focal.position() : domain.center;
-                double blastRad = 5.5;
-                AABB plungeBox = new AABB(plungePos, plungePos).inflate(blastRad, 6.0, blastRad);
-                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, plungeBox,
-                        e -> isValidTarget(caster, e) && horizontalDistSq(e.position(), plungePos) <= blastRad * blastRad)) {
-                    dealCapstoneDamage(caster, target, 2.2 * domainDotMult, 0.50f, false, true,
-                            14.0 * domainBossScale, 0.085, (float) (42.0 * domainBossScale));
-                    target.push(0.0, isBoss(target) ? 0.15 : 0.42, 0.0);
-                    target.hurtMarked = true;
-                }
-                AnimeCapstoneVfxPacket.sendNear(level, plungePos.x, plungePos.y, plungePos.z,
-                        new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
-                                plungePos.x, plungePos.y, plungePos.z, plungePos.x, plungePos.y, plungePos.z,
-                                5.5f, 24, 1.0f));
+                scheduleAzureLotusFinale(caster, domain.center, rad, 6.5,
+                        domainDotMult, domainBossScale, domainDotAmp, domainDotAmp > 0 ? 80 : 55, 1.15f);
                 AZURE_LOTUSES.remove(domain);
             }
         }
@@ -1737,16 +2006,17 @@ public final class AnimeCapstoneExecutor {
         ServerLevel level = player.serverLevel();
         double t = chargeT(powerScale);
         Vec3 dir = player.getLookAngle().normalize();
+        double stepPerTick = lerpD(1.20, 1.70, t);
         Vec3 start = player.getEyePosition().add(dir.scale(1.2));
-        Vec3 end = start.add(dir.scale(lerpD(18.0, 26.0, t)));
+        Vec3 end = start.add(dir.scale(stepPerTick * EQUINOX_FLIGHT_TICKS));
 
         EQUINOX_LOTUSES.add(new ActiveEquinoxLotus(
-                player.getUUID(), level.dimension().location(), start, dir, powerScale, spentMana, maxMana));
+                player.getUUID(), level.dimension().location(), start, dir, stepPerTick, powerScale, spentMana, maxMana));
 
         AnimeCapstoneVfxPacket.sendNear(level, start.x, start.y, start.z,
                 new AnimeCapstoneVfxPacket(ID_EQUINOX_FURY_LOTUS, AnimeCapstoneVfxPacket.STAGE_CLIMAX, player.getId(),
                         start.x, start.y, start.z, end.x, end.y, end.z,
-                        lerpF(2.0f, 3.4f, t), 15, powerScale));
+                        lerpF(2.0f, 3.4f, t), EQUINOX_FLIGHT_TICKS, powerScale));
     }
 
     private static void tickEquinoxLotuses(MinecraftServer server) {
@@ -1761,7 +2031,7 @@ public final class AnimeCapstoneExecutor {
             double t = chargeT(lotus.powerScale);
 
             if (!lotus.stage1Detonated) {
-                Vec3 next = lotus.pos.add(lotus.dir.scale(lerpD(1.2, 1.65, t)));
+                Vec3 next = lotus.pos.add(lotus.dir.scale(lotus.stepPerTick));
                 HitResult hit = level.clip(new ClipContext(lotus.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
                 boolean hitBlock = hit.getType() != HitResult.Type.MISS;
                 if (hitBlock) {
@@ -1855,11 +2125,37 @@ public final class AnimeCapstoneExecutor {
                         player.getX(), player.getY(), player.getZ(),
                         player.getX(), player.getY(), player.getZ(),
                         5.0f, 20, 1.0f));
+        triggerSovereignActivationPulse(player, 5.0);
         AnimeCapstoneVfxPacket.sendTrackingAndSelf(player, new AnimeCapstoneVfxPacket(
                 ID_SOVEREIGN_ASTRAL_AVATAR, AnimeCapstoneVfxPacket.STAGE_AURA_SYNC, player.getId(),
                 player.getX(), player.getY(), player.getZ(),
                 player.getX(), player.getY(), player.getZ(),
                 1.2f, SOVEREIGN_AVATAR_DURATION_TICKS, 1.0f));
+    }
+
+    /** Synced golden bell-manifest shockwave pulse pushing nearby hostiles back on activation. */
+    private static void triggerSovereignActivationPulse(ServerPlayer player, double rad) {
+        ServerLevel level = player.serverLevel();
+        PlayerSkillState skillState = PlayerSkillController.getState(player);
+        double liveCur = skillState != null ? skillState.getCurrentMana() : 0.0;
+        double liveMax = skillState != null ? skillState.getMaxMana() : ManaScalingFormula.BASE_MANA_ANCHOR;
+        double dotMult = ManaScalingFormula.computeDotPowerMult(liveCur, liveMax);
+        int dotAmp = ManaScalingFormula.computeDotDebuffAmplifier(liveCur, liveMax);
+        double dBossScale = dotBossScale(liveCur, liveMax);
+
+        Vec3 center = player.position();
+        AABB box = new AABB(center, center).inflate(rad, 4.0, rad);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad)) {
+            dealCapstoneDamageWithFloor(player, target, 1.50 * dotMult, 15.0 * dotMult, 0.35f, false, true,
+                    10.0 * dBossScale, 0.045, (float) (26.0 * dBossScale));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, dotAmp));
+            Vec3 away = new Vec3(target.getX() - center.x, 0.0, target.getZ() - center.z);
+            double len = Math.max(0.25, away.length());
+            double kb = isBoss(target) ? 0.25 : 0.78;
+            target.push(away.x / len * kb, 0.20, away.z / len * kb);
+            target.hurtMarked = true;
+        }
     }
 
     private static void tickBuffExpiries(MinecraftServer server, long now) {
@@ -1905,24 +2201,34 @@ public final class AnimeCapstoneExecutor {
     }
 
     private static void unleashSovereignExpiryBurst(ServerPlayer player, float storedDamage) {
+        unleashSovereignExpiryBurst(player, storedDamage, 0.0);
+    }
+
+    private static void unleashSovereignExpiryBurst(ServerPlayer player, float storedDamage, double totalManaSpent) {
         ServerLevel level = player.serverLevel();
         PlayerSkillState skillState = PlayerSkillController.getState(player);
         double liveCur = skillState != null ? skillState.getCurrentMana() : 0.0;
         double liveMax = skillState != null ? skillState.getMaxMana() : ManaScalingFormula.BASE_MANA_ANCHOR;
-        double dotMult = ManaScalingFormula.computeDotPowerMult(liveCur, liveMax);
-        int dotAmp = ManaScalingFormula.computeDotDebuffAmplifier(liveCur, liveMax);
-        double dBossScale = dotBossScale(liveCur, liveMax);
+        double finaleMult = totalManaSpent > 0.0
+                ? computeToggleFinaleMult(liveCur, totalManaSpent, liveMax)
+                : ManaScalingFormula.computeDotPowerMult(liveCur, liveMax);
+        int dotAmp = Math.max(
+                ManaScalingFormula.computeDotDebuffAmplifier(liveCur, liveMax),
+                ManaScalingFormula.computeDotDebuffAmplifier(totalManaSpent, liveMax));
+        double dBossScale = totalManaSpent > 0.0
+                ? computeToggleFinaleBossScale(liveCur, totalManaSpent, liveMax)
+                : dotBossScale(liveCur, liveMax);
         int finaleDur = dotAmp > 0 ? 90 : 60;
 
         Vec3 center = player.position();
         double rad = 10.5;
         double baseAd = Mth.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE), 9.0, 40.0);
-        double effectiveMult = (3.2 + (storedDamage / Math.max(4.0, baseAd))) * dotMult;
+        double effectiveMult = (3.2 + (storedDamage / Math.max(4.0, baseAd))) * finaleMult;
 
         AABB box = new AABB(center, center).inflate(rad, 5.0, rad);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> isValidTarget(player, e) && horizontalDistSq(e.position(), center) <= rad * rad)) {
-            dealCapstoneDamageWithFloor(player, target, effectiveMult, (36.0 + storedDamage * 0.75) * dotMult, 0.48f, false, true,
+            dealCapstoneDamageWithFloor(player, target, effectiveMult, (36.0 + storedDamage * 0.75) * finaleMult, 0.48f, false, true,
                     24.0 * dBossScale, 0.24, (float) (145.0 * dBossScale));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, finaleDur, dotAmp));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, finaleDur + 15, dotAmp));
@@ -2066,7 +2372,7 @@ public final class AnimeCapstoneExecutor {
             UUID id = player.getUUID();
             PENDING_CASTS.remove(id);
             if (ACTIVE_TOGGLES.containsKey(id)) {
-                deactivateToggle(player, false);
+                deactivateToggle(player, false, false);
             }
         }
     }
@@ -2092,6 +2398,9 @@ public final class AnimeCapstoneExecutor {
         ZONE_120_STATES.clear();
         SOVEREIGN_STATES.clear();
         DELAYED_CUTS.clear();
+        PENDING_AZURE_SPEARS.clear();
+        PENDING_AZURE_FINALES.clear();
+        CONQUEROR_WAVES.clear();
         HOLLOW_COLLAPSES.clear();
         GETSUGA_WAVES.clear();
         SENBONZAKURAS.clear();
@@ -2111,6 +2420,9 @@ public final class AnimeCapstoneExecutor {
         ZONE_120_STATES.remove(id);
         SOVEREIGN_STATES.remove(id);
         DELAYED_CUTS.removeIf(cut -> id.equals(cut.casterId()) || id.equals(cut.victimId()));
+        PENDING_AZURE_SPEARS.removeIf(s -> id.equals(s.casterId()));
+        PENDING_AZURE_FINALES.removeIf(f -> id.equals(f.casterId()));
+        CONQUEROR_WAVES.removeIf(w -> id.equals(w.casterId));
         clearZoneModifier(player);
         clearSovereignModifier(player);
         if (player.connection != null) {
@@ -2164,13 +2476,20 @@ public final class AnimeCapstoneExecutor {
 
     @Nullable
     private static LivingEntity pickStrongestTarget(List<LivingEntity> candidates) {
+        return pickStrongestTarget(candidates, null);
+    }
+
+    @Nullable
+    private static LivingEntity pickStrongestTarget(List<LivingEntity> candidates, @Nullable Vec3 referencePos) {
         if (candidates.isEmpty()) return null;
-        return candidates.stream()
-                .max(Comparator
-                        .comparingInt((LivingEntity e) -> isBoss(e) ? 1 : 0)
-                        .thenComparingDouble(LivingEntity::getMaxHealth)
-                        .thenComparingDouble(LivingEntity::getHealth))
-                .orElse(null);
+        Comparator<LivingEntity> cmp = Comparator
+                .comparingInt((LivingEntity e) -> isBoss(e) ? 1 : 0)
+                .thenComparingDouble(LivingEntity::getMaxHealth)
+                .thenComparingDouble(LivingEntity::getHealth);
+        if (referencePos != null) {
+            cmp = cmp.thenComparingDouble(e -> -horizontalDistSq(e.position(), referencePos));
+        }
+        return candidates.stream().max(cmp).orElse(null);
     }
 
     /**

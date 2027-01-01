@@ -54,10 +54,14 @@ public final class DualityCapability {
 
     private static final UUID SPEED_MOD_ID = UUID.fromString("c5d7668f-1a2b-4e3c-8d9e-0f1a2b3c4d5e");
     private static final UUID DAMAGE_MOD_ID = UUID.fromString("d6e8779f-2b3c-5f4d-9e0f-1a2b3c4d5e6f");
+    private static final UUID HOLY_DAMAGE_MOD_ID = UUID.fromString("a7f9880f-3c4d-4e5a-9b1c-2d3e4f5a6b7c");
+    private static final UUID DARK_FRAGILITY_MOD_ID = UUID.fromString("e1a2b3c4-5001-4000-8000-000000000010");
     private static final double BASE_SPEED_BOOST = 0.20;  // 20% speed always
     private static final double DARK_SPEED_BOOST = 0.10;  // +10% extra in darkness = 30% total
     private static final double BASE_DMG_BOOST = 0.10;    // 10% base damage, before any dark items
     private static final double DMG_BOOST_PER_DARK_ITEM = 0.06;  // +6% ceiling per dark item
+    private static final int DIVINE_REGEN_DURATION = 80;
+    private static final int DIVINE_REGEN_REFRESH_THRESHOLD = 40;
 
     @SubscribeEvent
     public static void attachToPlayer(AttachCapabilitiesEvent<Entity> event) {
@@ -78,10 +82,14 @@ public final class DualityCapability {
             // copies. This is also a per-player, every-tick handler, which is the wrong place to test a
             // once-per-life condition.
 
-            if (!data.hasRelicEquipped()) return;
+            if (!data.hasRelicEquipped() || data.getActiveState() == null) {
+                if (event.player instanceof ServerPlayer sp) {
+                    clearStateModifiers(sp, data);
+                }
+                return;
+            }
 
             DualityState state = data.getActiveState();
-            if (state == null) return;
 
             long now = event.player.level().getGameTime();
 
@@ -135,28 +143,14 @@ public final class DualityCapability {
                     }
                 }
 
-                // Divine Presence: self + allies nearby get Regen
-                if (event.player.tickCount % 30 == 0) {
-                    // Self & Allies (scanned once per second)
-                    if (sp.tickCount % 20 == 0) {
-                        if (sp.getEffect(MobEffects.REGENERATION) == null ||
-                                sp.getEffect(MobEffects.REGENERATION).getDuration() < 40) {
-                            sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
-                        }
-                        AABB allyArea = sp.getBoundingBox().inflate(8.0);
-                        for (LivingEntity ally : sp.level().getEntitiesOfClass(LivingEntity.class, allyArea,
-                                e -> e instanceof Player && e != sp && e.isAlive())) {
-                            if (ally.getEffect(MobEffects.REGENERATION) == null ||
-                                    ally.getEffect(MobEffects.REGENERATION).getDuration() < 40) {
-                                ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
-                            }
-                        }
-                    }
+                // Divine Presence: self + allies nearby get Regen (checked once per second, 4s duration so it never flickers)
+                if (sp.tickCount % 20 == 0) {
+                    refreshDivinePresenceRegen(sp);
                 }
 
-                // Apply damage boost for holy
-                double holyDmgBoost = 0.10 + (lightItems * 0.05);
-                applyModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID, "Holy power", holyDmgBoost, AttributeModifier.Operation.MULTIPLY_BASE);
+                // Apply Holy modifiers and clear Unholy ones (distinct UUIDs so cleanup never strips Holy power)
+                removeUnholyModifiers(sp, data);
+                applyHolyModifiers(sp, lightItems);
             }
 
             // === Unholy Passives (GLASS CANNON — high damage, low defense) ===
@@ -170,19 +164,9 @@ public final class DualityCapability {
                     data.setSoulCorruption(data.getSoulCorruption() - 1); // slow decay outside combat
                 }
 
-                // DAMAGE: scales with corruption. Each dark item raises the ceiling.
-                // The ceiling is reached at 100 corruption and half of it is granted at zero, so the
-                // range is 5%-10% bare and 17%-34% with four dark items. MAX_DMG_BOOST used to sit
-                // beside BASE_DMG_BOOST claiming a 25% cap; nothing read it and the real cap is 34%.
-                double maxDmg = BASE_DMG_BOOST + (darkItems * DMG_BOOST_PER_DARK_ITEM);
-                double corruptionScale = data.getSoulCorruption() / 100.0;
-                double dmgBoost = maxDmg * (0.5 + 0.5 * corruptionScale);
-                applyModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID, "Corrupted power", dmgBoost, AttributeModifier.Operation.MULTIPLY_BASE);
-
-                // TRADEOFF: Each dark item reduces max health
-                double hpPenalty = darkItems * 2.0; // -2 HP (1 heart) per dark item
-                applyModifier(sp, Attributes.MAX_HEALTH, UUID.fromString("e1a2b3c4-5001-4000-8000-000000000010"),
-                        "Dark fragility", -hpPenalty, AttributeModifier.Operation.ADDITION);
+                // Apply Unholy modifiers and clear Holy ones
+                removeModifier(sp, Attributes.ATTACK_DAMAGE, HOLY_DAMAGE_MOD_ID);
+                applyUnholyModifiers(sp, data, darkItems);
 
                 // LIFE STEAL: at 50+ corruption, attacks heal you
                 data.setLifeStealEnabled(data.getSoulCorruption() >= 50);
@@ -191,11 +175,6 @@ public final class DualityCapability {
                 if (data.getSoulCorruption() >= 100) {
                     data.setBurstReady(true);
                 }
-
-                // Shadow Veil speed
-                int light = sp.level().getMaxLocalRawBrightness(sp.blockPosition());
-                double speedBoost = BASE_SPEED_BOOST + (light <= 7 ? DARK_SPEED_BOOST : 0.0);
-                applyModifier(sp, Attributes.MOVEMENT_SPEED, SPEED_MOD_ID, "Shadow veil", speedBoost, AttributeModifier.Operation.MULTIPLY_BASE);
 
                 // Soul Sand Trail — capped delta check to prevent pause/teleport particle explosion
                 double mdx = Math.abs(event.player.getX() - event.player.xOld);
@@ -253,15 +232,6 @@ public final class DualityCapability {
                 data.setStandStillTicks(0);
             }
 
-            // Clean up modifiers when switching away from Unholy
-            if (state != DualityState.UNHOLY && event.player instanceof ServerPlayer sp) {
-                removeModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID);
-                removeModifier(sp, Attributes.MOVEMENT_SPEED, SPEED_MOD_ID);
-                removeModifier(sp, Attributes.MAX_HEALTH, UUID.fromString("e1a2b3c4-5001-4000-8000-000000000010"));
-                data.setLifeStealEnabled(false);
-                data.setBurstReady(false);
-            }
-
             // Periodic sync
             if (event.player instanceof ServerPlayer sp && event.player.tickCount % 40 == 0) {
                 ModNetwork.syncState(sp, data);
@@ -284,10 +254,12 @@ public final class DualityCapability {
 
         player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
             data.setLastCombatTime(player.level().getGameTime());
-            if (!data.hasRelicEquipped()) return;
+            if (!data.hasRelicEquipped() || data.getActiveState() == null) {
+                clearStateModifiers(player, data);
+                return;
+            }
 
             DualityState state = data.getActiveState();
-            if (state == null) return;
 
             ServerLevel sLevel = player.serverLevel();
 
@@ -568,11 +540,10 @@ public final class DualityCapability {
 
         if (event.getEntity() instanceof ServerPlayer player) {
             player.getCapability(PLAYER_DUALITY_DATA).ifPresent(data -> {
+                clearStateModifiers(player, data);
                 ModNetwork.syncDualityData(player);
                 ModNetwork.syncState(player, data);
             });
-            removeModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID);
-            removeModifier(player, Attributes.MOVEMENT_SPEED, SPEED_MOD_ID);
         }
     }
 
@@ -702,9 +673,89 @@ public final class DualityCapability {
         instance.addTransientModifier(new AttributeModifier(id, name, value, op));
     }
 
+    /**
+     * Immediately reconciles The Call of God's state modifiers and passive buffs after a state switch.
+     * Never strips unrelated player potion effects.
+     */
+    public static void onStateSwitched(ServerPlayer sp, PlayerDualityData data) {
+        if (!data.hasRelicEquipped() || data.getActiveState() == null) {
+            clearStateModifiers(sp, data);
+            return;
+        }
+        int[] counts = com.ember.duality.alignment.AlignmentManager.getItemCounts(sp.getUUID());
+        int lightItems = counts[0];
+        int darkItems = counts[1];
+
+        if (data.getActiveState() == DualityState.HOLY) {
+            removeUnholyModifiers(sp, data);
+            applyHolyModifiers(sp, lightItems);
+            refreshDivinePresenceRegen(sp);
+        } else if (data.getActiveState() == DualityState.UNHOLY) {
+            removeModifier(sp, Attributes.ATTACK_DAMAGE, HOLY_DAMAGE_MOD_ID);
+            applyUnholyModifiers(sp, data, darkItems);
+            data.setLifeStealEnabled(data.getSoulCorruption() >= 50);
+            if (data.getSoulCorruption() >= 100) {
+                data.setBurstReady(true);
+            }
+            data.setStandStillTicks(0);
+        }
+    }
+
+    /** Removes all attribute modifiers owned by The Call of God's Holy/Unholy states. */
+    public static void clearStateModifiers(ServerPlayer sp, PlayerDualityData data) {
+        removeModifier(sp, Attributes.ATTACK_DAMAGE, HOLY_DAMAGE_MOD_ID);
+        removeUnholyModifiers(sp, data);
+    }
+
+    private static void applyHolyModifiers(ServerPlayer sp, int lightItems) {
+        double holyDmgBoost = BASE_DMG_BOOST + (lightItems * 0.05);
+        applyModifier(sp, Attributes.ATTACK_DAMAGE, HOLY_DAMAGE_MOD_ID, "Holy power",
+                holyDmgBoost, AttributeModifier.Operation.MULTIPLY_BASE);
+    }
+
+    private static void applyUnholyModifiers(ServerPlayer sp, PlayerDualityData data, int darkItems) {
+        double maxDmg = BASE_DMG_BOOST + (darkItems * DMG_BOOST_PER_DARK_ITEM);
+        double corruptionScale = data.getSoulCorruption() / 100.0;
+        double dmgBoost = maxDmg * (0.5 + 0.5 * corruptionScale);
+        applyModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID, "Corrupted power",
+                dmgBoost, AttributeModifier.Operation.MULTIPLY_BASE);
+
+        double hpPenalty = darkItems * 2.0; // -2 HP (1 heart) per dark item
+        applyModifier(sp, Attributes.MAX_HEALTH, DARK_FRAGILITY_MOD_ID, "Dark fragility",
+                -hpPenalty, AttributeModifier.Operation.ADDITION);
+
+        int light = sp.level().getMaxLocalRawBrightness(sp.blockPosition());
+        double speedBoost = BASE_SPEED_BOOST + (light <= 7 ? DARK_SPEED_BOOST : 0.0);
+        applyModifier(sp, Attributes.MOVEMENT_SPEED, SPEED_MOD_ID, "Shadow veil",
+                speedBoost, AttributeModifier.Operation.MULTIPLY_BASE);
+    }
+
+    private static void removeUnholyModifiers(ServerPlayer sp, PlayerDualityData data) {
+        removeModifier(sp, Attributes.ATTACK_DAMAGE, DAMAGE_MOD_ID);
+        removeModifier(sp, Attributes.MOVEMENT_SPEED, SPEED_MOD_ID);
+        removeModifier(sp, Attributes.MAX_HEALTH, DARK_FRAGILITY_MOD_ID);
+        data.setLifeStealEnabled(false);
+        data.setBurstReady(false);
+    }
+
+    private static void refreshDivinePresenceRegen(ServerPlayer sp) {
+        MobEffectInstance current = sp.getEffect(MobEffects.REGENERATION);
+        if (current == null || current.getDuration() < DIVINE_REGEN_REFRESH_THRESHOLD) {
+            sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, DIVINE_REGEN_DURATION, 0, true, false));
+        }
+        AABB allyArea = sp.getBoundingBox().inflate(8.0);
+        for (LivingEntity ally : sp.level().getEntitiesOfClass(LivingEntity.class, allyArea,
+                e -> e instanceof Player && e != sp && e.isAlive())) {
+            MobEffectInstance allyRegen = ally.getEffect(MobEffects.REGENERATION);
+            if (allyRegen == null || allyRegen.getDuration() < DIVINE_REGEN_REFRESH_THRESHOLD) {
+                ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, DIVINE_REGEN_DURATION, 0, true, false));
+            }
+        }
+    }
+
     private static void removeModifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attr, UUID id) {
         var instance = player.getAttribute(attr);
-        if (instance != null) instance.removeModifier(id);
+        if (instance != null && instance.getModifier(id) != null) instance.removeModifier(id);
     }
 
     private static void spawnParticleCircle(ServerPlayer player, net.minecraft.core.particles.ParticleOptions particle,

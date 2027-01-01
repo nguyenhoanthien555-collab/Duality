@@ -148,7 +148,7 @@ public final class ElementConfig {
 
         builder.push("element_ai");
         enableElementAI = builder.define("enable_element_ai", true);
-        decisionInterval = builder.defineInRange("decision_interval", 10, 1, 100);
+        decisionInterval = builder.defineInRange("decision_interval", 60, 1, 200);
         maxDecisionHistory = builder.defineInRange("max_decision_history", 16, 1, 64);
         reactionBias = builder.defineInRange("reaction_bias", 2.0, 0.0, 10.0);
         resistanceBias = builder.defineInRange("resistance_bias", 1.5, 0.0, 10.0);
@@ -156,7 +156,7 @@ public final class ElementConfig {
 
         enableBehaviorProfiles = builder.define("enable_behavior_profiles", true);
         enableLearning = builder.define("enable_learning", true);
-        behaviorCooldown = builder.defineInRange("behavior_cooldown", 20, 1, 200);
+        behaviorCooldown = builder.defineInRange("behavior_cooldown", 160, 1, 600);
         maxFailureStreak = builder.defineInRange("max_failure_streak", 3, 1, 10);
         comboBias = builder.defineInRange("combo_bias", 1.5, 0.0, 5.0);
         fallbackBias = builder.defineInRange("fallback_bias", 0.5, 0.0, 5.0);
@@ -183,10 +183,10 @@ public final class ElementConfig {
         monsterCooldownMultiplier = builder
                 .comment("Monster spell cooldown as a multiple of the player cooldown for the same spell.",
                         "Clamped to at least 1.0 in code, so this can never make a monster faster than a player.")
-                .defineInRange("spell_cooldown_multiplier", 1.5, 1.0, 10.0);
+                .defineInRange("spell_cooldown_multiplier", 2.5, 1.0, 10.0);
         monsterCastIntervalTicks = builder
                 .comment("Minimum ticks between cast attempts, independent of the spell's own cooldown.")
-                .defineInRange("spell_cast_interval_ticks", 20, 1, 600);
+                .defineInRange("spell_cast_interval_ticks", 180, 1, 600);
 
         builder.push("distance_scaling");
         enableMonsterDistanceScaling = builder

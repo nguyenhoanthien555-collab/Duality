@@ -4,6 +4,7 @@ import com.ember.duality.alignment.AlignmentManager;
 import com.ember.duality.equipment.EquipmentProfile;
 import com.ember.duality.equipment.EquipmentProfileLookup;
 import com.ember.duality.equipment.EquipmentTooltip;
+import com.ember.duality.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,6 +44,15 @@ public class ArtifactItem extends Item implements ICurioItem {
             }
         }
         return true;
+    }
+
+    @Override
+    public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
+        // Equinox Compass uses right-click in the Overworld to locate the nearest Warden Depths.
+        if (ModItems.EQUINOX_COMPASS.isPresent() && stack.is(ModItems.EQUINOX_COMPASS.get())) {
+            return false;
+        }
+        return canEquip(slotContext, stack);
     }
 
     /**

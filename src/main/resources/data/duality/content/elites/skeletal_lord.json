@@ -14,8 +14,8 @@
     {"attribute": "generic.movement_speed", "operation": "multiply", "value": 0.3}
   ],
   "abilities": [
-    {"id": "duality:arrow_volley", "cooldownTicks": 120, "magnitude": 1.0},
-    {"id": "duality:bone_shield", "cooldownTicks": 250, "magnitude": 0.5}
+    {"id": "duality:arrow_volley", "cooldownTicks": 200, "magnitude": 1.0},
+    {"id": "duality:bone_shield", "cooldownTicks": 320, "magnitude": 0.5}
   ],
   "lootTags": ["elite", "skeletal", "marksman"],
   "codexEntryId": "elite_skeletal_lord",

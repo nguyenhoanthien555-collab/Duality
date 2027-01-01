@@ -1898,8 +1898,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_phase",
-        "volume": 0.92,
-        "attenuation_distance": 48
+        "volume": 0.90,
+        "attenuation_distance": 50
       }
     ]
   },
@@ -1908,8 +1908,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_lance",
-        "volume": 0.85,
-        "attenuation_distance": 40
+        "volume": 0.82,
+        "attenuation_distance": 44
       }
     ]
   },
@@ -1918,8 +1918,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_barrage",
-        "volume": 0.85,
-        "attenuation_distance": 40
+        "volume": 0.84,
+        "attenuation_distance": 44
       }
     ]
   },
@@ -1928,8 +1928,8 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_judgment",
-        "volume": 0.96,
-        "attenuation_distance": 48
+        "volume": 0.92,
+        "attenuation_distance": 52
       }
     ]
   },
@@ -1938,8 +1938,38 @@
     "sounds": [
       {
         "name": "duality:v4/solariel_aegis_shatter",
+        "volume": 0.86,
+        "attenuation_distance": 46
+      }
+    ]
+  },
+  "solariel_sweep": {
+    "subtitle": "subtitles.duality.solariel_sweep",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_sweep",
+        "volume": 0.82,
+        "attenuation_distance": 44
+      }
+    ]
+  },
+  "solariel_zenith_impact": {
+    "subtitle": "subtitles.duality.solariel_zenith_impact",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_zenith_impact",
+        "volume": 0.90,
+        "attenuation_distance": 50
+      }
+    ]
+  },
+  "solariel_cross_lance": {
+    "subtitle": "subtitles.duality.solariel_cross_lance",
+    "sounds": [
+      {
+        "name": "duality:v4/solariel_cross_lance",
         "volume": 0.88,
-        "attenuation_distance": 40
+        "attenuation_distance": 48
       }
     ]
   },
@@ -2178,7 +2208,7 @@
     "sounds": [
       {
         "name": "duality:anime/azure_lotus_open",
-        "volume": 0.92,
+        "volume": 0.58,
         "attenuation_distance": 38
       }
     ]
@@ -2188,7 +2218,7 @@
     "sounds": [
       {
         "name": "duality:anime/azure_lotus_strike",
-        "volume": 0.88,
+        "volume": 0.44,
         "attenuation_distance": 34
       }
     ]
@@ -2198,7 +2228,7 @@
     "sounds": [
       {
         "name": "duality:anime/azure_lotus_plunge",
-        "volume": 1.0,
+        "volume": 0.66,
         "attenuation_distance": 50
       }
     ]

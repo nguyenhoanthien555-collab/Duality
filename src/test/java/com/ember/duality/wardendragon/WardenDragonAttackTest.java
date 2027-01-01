@@ -172,7 +172,7 @@ class WardenDragonAttackTest {
             }
         }
         assertEquals(6, WardenDragonAttack.ELEMENTAL_BREATH.sustainIntervalTicks());
-        assertEquals(2.5F, WardenDragonAttack.ELEMENTAL_BREATH.sustainDamage());
+        assertEquals(4.5F, WardenDragonAttack.ELEMENTAL_BREATH.sustainDamage());
         assertEquals(10, WardenDragonAttack.CORE_VENT.sustainIntervalTicks());
         assertEquals(6.0F, WardenDragonAttack.CORE_VENT.sustainDamage());
     }
@@ -241,8 +241,8 @@ class WardenDragonAttackTest {
 
     @Test
     void sonicAndDisplacementNumbersStayVanillaOrNamed() {
-        assertEquals(8.0F, WardenDragonAttack.SONIC_DAMAGE);
-        assertEquals(3.5F, WardenDragonAttack.SONIC_SECONDARY_DAMAGE);
+        assertEquals(11.0F, WardenDragonAttack.SONIC_DAMAGE);
+        assertEquals(5.0F, WardenDragonAttack.SONIC_SECONDARY_DAMAGE);
         assertEquals(1.2, WardenDragonAttack.SONIC_PUSH_HORIZONTAL);
         assertEquals(0.4, WardenDragonAttack.SONIC_SECONDARY_PUSH_HORIZONTAL);
         assertEquals(0.5, WardenDragonAttack.SONIC_PUSH_VERTICAL);

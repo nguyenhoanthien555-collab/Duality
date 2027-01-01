@@ -63,7 +63,7 @@ public final class ElementalMonsterEvents {
     /** Fallbacks mirroring the values declared in {@link ElementConfig}, used when config is unregistered. */
     private static final MobRarity DEFAULT_MINIMUM_RARITY = MobRarity.UNCOMMON;
     private static final double DEFAULT_SPAWN_CHANCE = 0.25;
-    private static final int DEFAULT_CAST_INTERVAL_TICKS = 20;
+    private static final int DEFAULT_CAST_INTERVAL_TICKS = 180;
 
     /** Assignment order for the built-in elements, indexed by the spawn roll. */
     private static final List<ResourceLocation> ASSIGNABLE_ELEMENTS = List.copyOf(ElementIds.getBuiltInElements());
@@ -124,11 +124,7 @@ public final class ElementalMonsterEvents {
         boolean spellcaster = ElementalMonsterApi.hasSpellcastingRarity(mob);
 
         ElementalMonsterApi.declareElement(mob, elementId, intensityFor(rarity), spellcaster);
-        float tierMult = switch (rarity) {
-            case EPIC -> 2.5f;
-            case LEGENDARY -> 2.0f;
-            default -> 1.0f;
-        };
+        float tierMult = tierCooldownMultiplier(rarity);
         float baseMult = ElementalMonsterSpellcaster.configuredCooldownMultiplier();
         cap.setCooldownMultiplier(Math.max(baseMult, tierMult));
         mob.getPersistentData().putString(ELEMENT_NBT_KEY, elementId.toString());
@@ -238,6 +234,20 @@ public final class ElementalMonsterEvents {
         return ElementConfig.elementalMonsterChance == null
                 ? DEFAULT_SPAWN_CHANCE
                 : ElementConfig.elementalMonsterChance.get();
+    }
+
+    /**
+     * Monotonic cooldown multiplier by rarity so higher-tier mobs NEVER cast faster than lower-tier mobs.
+     *
+     * <p>Replaces the old inverted switch where Legendary had 2.0x while Epic had 2.5x.
+     */
+    public static float tierCooldownMultiplier(@Nonnull MobRarity rarity) {
+        return switch (rarity) {
+            case GODLIKE -> 3.5f;
+            case LEGENDARY -> 3.0f;
+            case EPIC -> 2.5f;
+            default -> 2.5f;
+        };
     }
 
     /** Configured cast interval in ticks, or the spec default when config is unavailable. */

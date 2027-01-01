@@ -54,9 +54,11 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final int STARFALL_TELEGRAPH_TICKS = 20;
     private static final double STARFALL_RADIUS = 1.95;
 
+    public static final int MIN_CAST_COOLDOWN_TICKS = 180;
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int channelTicks = 0;
-    private int castCooldown = 16;
+    private int castCooldown = 100;
     private int strafeDir = 1;
     private int strafeFlipTimer = 44;
 
@@ -141,13 +143,13 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             if (channelTicks >= 24) {
                 channelTicks = 0;
                 this.entityData.set(CHANTING, false);
-                castCooldown = 58 + this.random.nextInt(16);
+                castCooldown = MIN_CAST_COOLDOWN_TICKS + this.random.nextInt(40);
                 // Lock Starfall onto target's CURRENT position at chant completion!
                 anchorX = target.getX();
                 anchorY = target.getY();
                 anchorZ = target.getZ();
                 wardNearbySentinels();
-                if (this.distanceToSqr(target) <= 676.0) {
+                if (this.distanceToSqr(target) <= 400.0) {
                     summonConstellationStarfall();
                 }
             }
@@ -170,7 +172,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             this.setDeltaMovement(this.getDeltaMovement().lerp(new net.minecraft.world.phys.Vec3(tx, this.getDeltaMovement().y, tz), 0.22));
 
             if (--castCooldown <= 0 && !starfallActive
-                    && distSq < 576.0 && this.hasLineOfSight(target)) {
+                    && distSq < 324.0 && this.hasLineOfSight(target)) {
                 channelTicks = 1;
                 anchorX = target.getX();
                 anchorY = target.getY();
@@ -294,7 +296,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 && source.getDirectEntity() instanceof LivingEntity) {
             channelTicks = 0; // Interruptible by heavy melee hit (>= 6.0F)
             this.entityData.set(CHANTING, false);
-            castCooldown = 70;
+            castCooldown = 160;
         }
         return super.hurt(source, amount);
     }
