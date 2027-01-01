@@ -99,6 +99,9 @@ public final class AnimeFirstPersonHandRenderer {
         MultiBufferSource buffer = event.getMultiBufferSource();
         int packedLight = event.getPackedLight();
 
+        boolean isWeaponAnim = active.branchId().startsWith("staff_")
+                || active.branchId().startsWith("scythe_");
+
         poseStack.pushPose();
         try {
             // Move into view-space fist/palm anchor
@@ -118,16 +121,18 @@ public final class AnimeFirstPersonHandRenderer {
                 }
             }
 
-            // 3. Render 3D energy VFX physically locked to this fist/palm (scaled by Hold-V powerScale)
-            AnimeHandVfxHelper.renderHandVfx(
-                    poseStack, buffer, active.branchId(), isMainHand,
-                    pose.vfxPhase(), scaledIntensity, ageTicks, handVfxScale, powerScale);
+            // 3. Render 3D energy VFX physically locked to this fist/palm (skipped for staff_/scythe_ weapon anims)
+            if (!isWeaponAnim) {
+                AnimeHandVfxHelper.renderHandVfx(
+                        poseStack, buffer, active.branchId(), isMainHand,
+                        pose.vfxPhase(), scaledIntensity, ageTicks, handVfxScale, powerScale);
+            }
         } finally {
             poseStack.popPose();
         }
 
         // 4. Render shared center/between-hands VFX once per frame during MAIN_HAND pass
-        if (isMainHand) {
+        if (isMainHand && !isWeaponAnim) {
             HandPose mainP = mainIsRight ? pose.mainHand() : pose.mainHand().mirrorX();
             HandPose offP = mainIsRight ? pose.offHand() : pose.offHand().mirrorX();
             float cx = (mainP.tx() + offP.tx()) * 0.5f;

@@ -10,6 +10,7 @@ import com.ember.duality.mob.rarity.MobRarity;
 import com.ember.duality.mob.rarity.MobRarityManager;
 import com.ember.duality.progression.ProgressionEvents;
 import com.ember.duality.skilltree.skill.AnimeCapstoneExecutor;
+import com.ember.duality.skilltree.skill.ManaScalingFormula;
 import com.ember.duality.wardendragon.WardenDragonEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -211,9 +212,11 @@ public final class SkillTreeManager {
     }
 
     /**
-     * Attempts to cast the player's unlocked Capstone Ultimate (Node 5).
-     * Verifies Capstone unlock, cooldown, frozen state, and mana cost before delegating to
-     * {@code AnimeCapstoneExecutor.scheduleCast(player, branch.id())}.
+     * Attempts to cast the player's unlocked Capstone Ultimate (Node 20).
+     * Verifies Capstone unlock, cooldown, frozen state, and minimum mana threshold
+     * ({@code max(30, 0.35 * maxMana)}), burns {@code 85%} of current mana ({@code 100%} for
+     * {@code hollow_collapse} and {@code equinox_fury_lotus}), and delegates to
+     * {@code AnimeCapstoneExecutor.scheduleCast(player, branch.id(), spentMana, maxMana)}.
      */
     public static boolean tryCastCapstone(@Nullable ServerPlayer player) {
         if (player == null || !player.isAlive() || player.isSpectator()) {
@@ -243,21 +246,25 @@ public final class SkillTreeManager {
         }
 
         PlayerSkillState skillState = PlayerSkillController.getState(player);
-        double manaCost = branch.manaCost();
-        if (skillState.getCurrentMana() < manaCost) {
+        double maxMana = skillState.getMaxMana();
+        double currentMana = skillState.getCurrentMana();
+        double minRequired = ManaScalingFormula.instantMinRequired(maxMana);
+        if (currentMana < minRequired) {
             player.displayClientMessage(
-                    Component.literal("Insufficient Mana! (" + (int) skillState.getCurrentMana()
-                            + "/" + (int) Math.ceil(manaCost) + ")"), true);
+                    Component.literal("Insufficient Mana! (" + (int) currentMana
+                            + "/" + (int) Math.ceil(minRequired) + ")"), true);
             return false;
         }
 
-        boolean scheduled = AnimeCapstoneExecutor.scheduleCast(player, branch.id());
+        double drainRatio = ManaScalingFormula.instantDrainRatio(branch.id());
+        double spentMana = ManaScalingFormula.computeInstantBurn(currentMana, maxMana, minRequired, drainRatio);
+        boolean scheduled = AnimeCapstoneExecutor.scheduleCast(player, branch.id(), spentMana, maxMana);
         if (!scheduled) {
             return false;
         }
 
-        skillState.setCurrentMana(skillState.getCurrentMana() - manaCost);
-        SkillTreeMilestoneProcs.onManaSpent(player, manaCost);
+        skillState.setCurrentMana(Math.max(0.0, currentMana - spentMana));
+        SkillTreeMilestoneProcs.onManaSpent(player, spentMana);
         PlayerSkillController.syncToClient(player);
         applyCapstoneCooldown(player, branch.cooldownTicks());
         return true;

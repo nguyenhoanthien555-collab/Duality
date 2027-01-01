@@ -35,6 +35,13 @@ public final class AnimeAnimationCatalog {
     public static final String EQUINOX_FURY_LOTUS = "equinox_fury_lotus";
     public static final String SOVEREIGN_ASTRAL_AVATAR = "sovereign_astral_avatar";
 
+    // Equinox Staff-Scythe bespoke weapon choreographies (kept separate from the 12 skill-tree branches)
+    public static final String SCYTHE_CIRCLE_SLASH = "scythe_circle_slash";
+    public static final String SCYTHE_REAP_LMB = "scythe_reap_lmb";
+    public static final String STAFF_BEAM_CHARGE = "staff_beam_charge";
+    public static final String STAFF_BEAM_FIRE = "staff_beam_fire";
+    public static final String STAFF_SCYTHE_SHIFT = "staff_scythe_shift";
+
     public static final List<String> ALL_BRANCH_IDS = List.of(
             BLACK_FLASH,
             HEAVENLY_FLASH,
@@ -49,7 +56,15 @@ public final class AnimeAnimationCatalog {
             EQUINOX_FURY_LOTUS,
             SOVEREIGN_ASTRAL_AVATAR);
 
+    public static final List<String> WEAPON_CHOREOGRAPHY_IDS = List.of(
+            SCYTHE_CIRCLE_SLASH,
+            SCYTHE_REAP_LMB,
+            STAFF_BEAM_CHARGE,
+            STAFF_BEAM_FIRE,
+            STAFF_SCYTHE_SHIFT);
+
     private static final Map<String, BranchChoreography> CATALOG;
+    private static final Map<String, BranchChoreography> WEAPON_CATALOG;
 
     static {
         Map<String, BranchChoreography> map = new LinkedHashMap<>();
@@ -66,6 +81,14 @@ public final class AnimeAnimationCatalog {
         register(map, buildEquinoxFuryLotus());
         register(map, buildSovereignAstralAvatar());
         CATALOG = Collections.unmodifiableMap(map);
+
+        Map<String, BranchChoreography> weaponMap = new LinkedHashMap<>();
+        register(weaponMap, buildScytheCircleSlash());
+        register(weaponMap, buildScytheReapLmb());
+        register(weaponMap, buildStaffBeamCharge());
+        register(weaponMap, buildStaffBeamFire());
+        register(weaponMap, buildStaffScytheShift());
+        WEAPON_CATALOG = Collections.unmodifiableMap(weaponMap);
     }
 
     private AnimeAnimationCatalog() {}
@@ -75,11 +98,15 @@ public final class AnimeAnimationCatalog {
     }
 
     public static BranchChoreography get(String branchId) {
-        return branchId == null ? null : CATALOG.get(branchId);
+        if (branchId == null) {
+            return null;
+        }
+        BranchChoreography found = CATALOG.get(branchId);
+        return found != null ? found : WEAPON_CATALOG.get(branchId);
     }
 
     public static boolean contains(String branchId) {
-        return branchId != null && CATALOG.containsKey(branchId);
+        return branchId != null && (CATALOG.containsKey(branchId) || WEAPON_CATALOG.containsKey(branchId));
     }
 
     public static Collection<BranchChoreography> all() {
@@ -1085,5 +1112,386 @@ public final class AnimeAnimationCatalog {
                         true, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
 
         return new BranchChoreography(SOVEREIGN_ASTRAL_AVATAR, 32, 16, 0xFFD740, 0xFFF8E1, true, tp, fp);
+    }
+
+    // =========================================================================
+    // EQUINOX STAFF-SCYTHE BESPOKE CHOREOGRAPHIES
+    // Rule: ONLY Scythe spins 360 degrees. Staff aims straight forward and
+    //       recoils cleanly (ZERO 360-degree rotation on Staff).
+    // =========================================================================
+
+    // -------------------------------------------------------------------------
+    // W1. SCYTHE CIRCLE SLASH — 18t, climax 9t
+    // 3P: coil body & pull scythe arm far back -> full smooth 360-degree hip/torso
+    //     yaw spin with scythe arm extended wide horizontally carving a true circular
+    //     reap -> decisive damped stop & follow-through.
+    // 1P: draw scythe back off-right -> sweeping horizontal slash across full viewport
+    //     + gentle camera roll (+/- 3.8 deg) -> settle back cleanly.
+    // -------------------------------------------------------------------------
+    private static BranchChoreography buildScytheCircleSlash() {
+        List<ThirdPersonKeyframe> tp = List.of(
+                new ThirdPersonKeyframe(0.00f, Easing.LINEAR,
+                        6.0f, -12.0f, 2.0f, -0.04f, -2.0f, 10.0f,
+                        bp(-48.0f, 18.0f, 22.0f), bp(-22.0f, 10.0f, -10.0f),
+                        bp(8.0f, 0.0f, 4.0f), bp(-8.0f, 0.0f, -4.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.18f, Easing.EASE_IN_CUBIC,
+                        14.0f, -42.0f, 8.0f, -0.14f, -8.0f, 36.0f,
+                        bp(-62.0f, 58.0f, 72.0f, 0.4f, 0.0f, -0.8f),
+                        bp(-46.0f, -24.0f, -18.0f),
+                        bp(24.0f, 8.0f, 10.0f), bp(-24.0f, -8.0f, -10.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.34f, Easing.EASE_IN_OUT_CUBIC,
+                        16.0f, 90.0f, -8.0f, -0.16f, -8.0f, -18.0f,
+                        bp(-88.0f, 22.0f, 82.0f, 0.0f, -0.2f, -1.6f),
+                        bp(26.0f, -18.0f, -32.0f),
+                        bp(-20.0f, 0.0f, 9.0f), bp(20.0f, 0.0f, -9.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        14.0f, 180.0f, -10.0f, -0.14f, -6.0f, 0.0f,
+                        bp(-90.0f, 28.0f, 86.0f, 0.0f, -0.3f, -1.8f),
+                        bp(34.0f, -22.0f, -38.0f),
+                        bp(-24.0f, 0.0f, 11.0f), bp(24.0f, 0.0f, -11.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.66f, Easing.EASE_OUT_CUBIC,
+                        16.0f, 290.0f, -8.0f, -0.14f, -8.0f, 14.0f,
+                        bp(-86.0f, 20.0f, 78.0f, 0.0f, -0.2f, -1.4f),
+                        bp(20.0f, -14.0f, -26.0f),
+                        bp(-16.0f, 0.0f, 8.0f), bp(16.0f, 0.0f, -8.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.80f, Easing.HIT_STOP,
+                        18.0f, 360.0f, -4.0f, -0.16f, -10.0f, 0.0f,
+                        bp(-78.0f, 12.0f, 62.0f, 0.0f, 0.0f, -1.0f),
+                        bp(-24.0f, 14.0f, -10.0f),
+                        bp(20.0f, 6.0f, 8.0f), bp(-20.0f, -6.0f, -8.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.90f, Easing.EASE_OUT_CUBIC,
+                        8.0f, 360.0f, -1.0f, -0.05f, -4.0f, 0.0f,
+                        bp(-32.0f, 4.0f, 24.0f), bp(-10.0f, 6.0f, -4.0f),
+                        bp(8.0f, 2.0f, 3.0f), bp(-8.0f, -2.0f, -3.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        0.0f, 360.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                        BonePose.ZERO, BonePose.ZERO, BonePose.ZERO, BonePose.ZERO,
+                        0.0f, 0.0f));
+
+        List<FirstPersonKeyframe> fp = List.of(
+                new FirstPersonKeyframe(0.00f, Easing.LINEAR,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.18f, Easing.EASE_IN_CUBIC,
+                        hp(0.84f, -0.34f, -0.44f, -12.0f, -56.0f, -42.0f),
+                        hp(-0.62f, -0.58f, -0.58f, 4.0f, 16.0f, -10.0f),
+                        false, -3.8f, 1.2f, -2.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.38f, Easing.SNAP_STRIKE,
+                        hp(0.18f, -0.26f, -0.94f, 4.0f, 22.0f, 34.0f),
+                        hp(-0.78f, -0.62f, -0.44f, -12.0f, -10.0f, 12.0f),
+                        false, 2.4f, -0.6f, 4.5f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        hp(-0.68f, -0.24f, -0.82f, 8.0f, 68.0f, 58.0f),
+                        hp(-0.84f, -0.66f, -0.36f, -18.0f, -16.0f, 18.0f),
+                        false, 3.8f, -1.0f, 5.5f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.66f, Easing.HIT_STOP,
+                        hp(-0.74f, -0.28f, -0.76f, 6.0f, 72.0f, 60.0f),
+                        hp(-0.82f, -0.64f, -0.38f, -16.0f, -14.0f, 16.0f),
+                        false, 3.2f, -0.8f, 3.5f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.84f, Easing.EASE_OUT_CUBIC,
+                        hp(0.14f, -0.40f, -0.78f, 2.0f, 10.0f, 12.0f),
+                        hp(-0.62f, -0.58f, -0.56f, 0.0f, 4.0f, -2.0f),
+                        false, 0.8f, -0.2f, 0.8f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
+
+        return new BranchChoreography(SCYTHE_CIRCLE_SLASH, 18, 9, 0xB074FF, 0x5E2CA5, false, tp, fp);
+    }
+
+    // -------------------------------------------------------------------------
+    // W2. SCYTHE REAP LMB — 10t, climax 5t
+    // Crisp fast diagonal crescent reap replacing stiff vanilla chop.
+    // -------------------------------------------------------------------------
+    private static BranchChoreography buildScytheReapLmb() {
+        List<ThirdPersonKeyframe> tp = List.of(
+                new ThirdPersonKeyframe(0.00f, Easing.LINEAR,
+                        3.0f, -8.0f, 1.0f, -0.02f, -1.0f, 6.0f,
+                        bp(-34.0f, 8.0f, 10.0f), bp(-14.0f, 6.0f, -6.0f),
+                        bp(4.0f, 0.0f, 2.0f), bp(-4.0f, 0.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.22f, Easing.EASE_IN_CUBIC,
+                        8.0f, -28.0f, 5.0f, -0.06f, -4.0f, 22.0f,
+                        bp(-124.0f, 28.0f, 34.0f, 0.2f, -0.6f, 0.4f),
+                        bp(-30.0f, 12.0f, -12.0f),
+                        bp(12.0f, 4.0f, 5.0f), bp(-12.0f, -4.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        16.0f, 34.0f, -6.0f, -0.10f, -10.0f, -26.0f,
+                        bp(-32.0f, -48.0f, -32.0f, -0.6f, 0.6f, -1.6f),
+                        bp(16.0f, -12.0f, -18.0f),
+                        bp(-18.0f, -4.0f, 6.0f), bp(18.0f, 4.0f, -6.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.68f, Easing.HIT_STOP,
+                        16.0f, 38.0f, -6.0f, -0.10f, -10.0f, -28.0f,
+                        bp(-24.0f, -52.0f, -36.0f, -0.6f, 0.7f, -1.4f),
+                        bp(20.0f, -14.0f, -20.0f),
+                        bp(-18.0f, -4.0f, 6.0f), bp(18.0f, 4.0f, -6.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.86f, Easing.EASE_OUT_CUBIC,
+                        6.0f, 12.0f, -2.0f, -0.03f, -4.0f, -8.0f,
+                        bp(-22.0f, -16.0f, -10.0f), bp(4.0f, -4.0f, -6.0f),
+                        bp(-6.0f, 0.0f, 2.0f), bp(6.0f, 0.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                        BonePose.ZERO, BonePose.ZERO, BonePose.ZERO, BonePose.ZERO,
+                        0.0f, 0.0f));
+
+        List<FirstPersonKeyframe> fp = List.of(
+                new FirstPersonKeyframe(0.00f, Easing.LINEAR,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.22f, Easing.EASE_IN_CUBIC,
+                        hp(0.72f, -0.08f, -0.52f, 28.0f, -32.0f, -34.0f),
+                        hp(-0.58f, -0.56f, -0.60f, 4.0f, 14.0f, -8.0f),
+                        false, -2.0f, -1.2f, -0.8f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        hp(-0.34f, -0.56f, -0.88f, -38.0f, 46.0f, 54.0f),
+                        hp(-0.76f, -0.62f, -0.46f, -12.0f, -8.0f, 10.0f),
+                        false, 2.6f, 1.8f, 2.4f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.68f, Easing.HIT_STOP,
+                        hp(-0.38f, -0.60f, -0.84f, -40.0f, 50.0f, 56.0f),
+                        hp(-0.74f, -0.60f, -0.48f, -10.0f, -6.0f, 8.0f),
+                        false, 2.0f, 1.2f, 1.4f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.86f, Easing.EASE_OUT_CUBIC,
+                        hp(0.18f, -0.50f, -0.74f, -12.0f, 12.0f, 14.0f),
+                        hp(-0.60f, -0.56f, -0.58f, 2.0f, 6.0f, -4.0f),
+                        false, 0.5f, 0.3f, 0.3f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
+
+        return new BranchChoreography(SCYTHE_REAP_LMB, 10, 5, 0x9F6BFF, 0x3E1B6E, false, tp, fp);
+    }
+
+    // -------------------------------------------------------------------------
+    // W3. STAFF BEAM CHARGE — 24t (charge-hold feel), climax 16t — ZERO 360° yaw!
+    // 3P: extend main hand holding staff forward angled cleanly toward crosshair,
+    //     offhand cupped near chest/shaft channeling light, subtle forward lean.
+    // 1P: hold staff cleanly right-of-center (NOT blocking crosshair!), gentle tension.
+    // -------------------------------------------------------------------------
+    private static BranchChoreography buildStaffBeamCharge() {
+        List<ThirdPersonKeyframe> tp = List.of(
+                new ThirdPersonKeyframe(0.00f, Easing.LINEAR,
+                        3.0f, -2.0f, 0.0f, -0.01f, -2.0f, 2.0f,
+                        bp(-48.0f, -4.0f, 4.0f), bp(-32.0f, 18.0f, -10.0f),
+                        bp(4.0f, 0.0f, 2.0f), bp(-4.0f, 0.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.18f, Easing.EASE_OUT_CUBIC,
+                        8.0f, -5.0f, 1.0f, -0.04f, -6.0f, 5.0f,
+                        bp(-84.0f, -6.0f, 2.0f, 0.0f, -0.1f, -0.7f),
+                        bp(-62.0f, 34.0f, -18.0f, -0.5f, 0.1f, -0.6f),
+                        bp(10.0f, 2.0f, 4.0f), bp(-10.0f, -2.0f, -4.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.32f, Easing.EASE_IN_OUT_CUBIC,
+                        10.0f, -6.0f, 1.0f, -0.06f, -8.0f, 6.0f,
+                        bp(-90.0f, -4.0f, 0.0f, 0.0f, -0.2f, -1.0f),
+                        bp(-68.0f, 38.0f, -22.0f, -0.6f, 0.2f, -0.8f),
+                        bp(12.0f, 2.0f, 5.0f), bp(-12.0f, -2.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.50f, Easing.EASE_IN_OUT_CUBIC,
+                        11.0f, -6.0f, 1.0f, -0.07f, -9.0f, 6.0f,
+                        bp(-91.0f, -4.0f, 0.0f, 0.0f, -0.2f, -1.1f),
+                        bp(-70.0f, 40.0f, -24.0f, -0.7f, 0.2f, -0.9f),
+                        bp(14.0f, 2.0f, 5.0f), bp(-14.0f, -2.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.68f, Easing.EASE_IN_OUT_CUBIC,
+                        12.0f, -5.0f, 1.0f, -0.07f, -10.0f, 5.0f,
+                        bp(-92.0f, -3.0f, 0.0f, 0.0f, -0.2f, -1.2f),
+                        bp(-72.0f, 42.0f, -24.0f, -0.8f, 0.2f, -1.0f),
+                        bp(14.0f, 2.0f, 5.0f), bp(-14.0f, -2.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.85f, Easing.EASE_OUT_CUBIC,
+                        10.0f, -4.0f, 0.0f, -0.05f, -8.0f, 4.0f,
+                        bp(-88.0f, -4.0f, 0.0f, 0.0f, -0.1f, -0.8f),
+                        bp(-66.0f, 36.0f, -20.0f),
+                        bp(10.0f, 2.0f, 4.0f), bp(-10.0f, -2.0f, -4.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                        BonePose.ZERO, BonePose.ZERO, BonePose.ZERO, BonePose.ZERO,
+                        0.0f, 0.0f));
+
+        List<FirstPersonKeyframe> fp = List.of(
+                new FirstPersonKeyframe(0.00f, Easing.LINEAR,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.18f, Easing.EASE_OUT_CUBIC,
+                        hp(0.46f, -0.34f, -0.78f, 8.0f, -4.0f, 2.0f),
+                        hp(-0.34f, -0.44f, -0.70f, 14.0f, 28.0f, -18.0f),
+                        false, 0.0f, -0.4f, -1.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.32f, Easing.EASE_IN_OUT_CUBIC,
+                        hp(0.44f, -0.30f, -0.84f, 12.0f, -5.0f, 3.0f),
+                        hp(-0.28f, -0.40f, -0.74f, 16.0f, 32.0f, -20.0f),
+                        false, 0.0f, -0.6f, -2.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.50f, Easing.EASE_IN_OUT_CUBIC,
+                        hp(0.43f, -0.29f, -0.86f, 13.0f, -5.0f, 3.0f),
+                        hp(-0.26f, -0.39f, -0.75f, 17.0f, 34.0f, -22.0f),
+                        false, 0.0f, -0.8f, -2.6f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.68f, Easing.EASE_IN_OUT_CUBIC,
+                        hp(0.43f, -0.28f, -0.87f, 14.0f, -4.0f, 2.0f),
+                        hp(-0.25f, -0.38f, -0.76f, 18.0f, 35.0f, -22.0f),
+                        false, 0.0f, -0.8f, -3.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.85f, Easing.EASE_OUT_CUBIC,
+                        hp(0.44f, -0.30f, -0.84f, 12.0f, -4.0f, 2.0f),
+                        hp(-0.28f, -0.40f, -0.74f, 16.0f, 32.0f, -20.0f),
+                        false, 0.0f, -0.5f, -2.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
+
+        return new BranchChoreography(STAFF_BEAM_CHARGE, 24, 16, 0xF4CB73, 0xFFE8A3, false, tp, fp);
+    }
+
+    // -------------------------------------------------------------------------
+    // W4. STAFF BEAM FIRE — 14t, climax 3t — ZERO 360° yaw!
+    // 3P: thrust staff straight toward target -> strong shoulder recoil backward
+    //     & slight torso lean back as beam fires from the tip.
+    // 1P: forward thrust -> snappy recoil kick + subtle FOV kick (+4.2 deg) -> settle.
+    // -------------------------------------------------------------------------
+    private static BranchChoreography buildStaffBeamFire() {
+        List<ThirdPersonKeyframe> tp = List.of(
+                new ThirdPersonKeyframe(0.00f, Easing.LINEAR,
+                        10.0f, -5.0f, 0.0f, -0.05f, -8.0f, 5.0f,
+                        bp(-90.0f, -4.0f, 0.0f, 0.0f, -0.2f, -1.0f),
+                        bp(-68.0f, 38.0f, -22.0f),
+                        bp(12.0f, 2.0f, 5.0f), bp(-12.0f, -2.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.12f, Easing.SNAP_STRIKE,
+                        16.0f, 4.0f, 0.0f, -0.08f, -12.0f, -4.0f,
+                        bp(-96.0f, -2.0f, 0.0f, 0.0f, -0.4f, -2.6f),
+                        bp(-56.0f, 30.0f, -18.0f),
+                        bp(-12.0f, -2.0f, 5.0f), bp(14.0f, 2.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.21f, Easing.SNAP_STRIKE,
+                        -14.0f, -8.0f, 2.0f, -0.04f, 10.0f, 8.0f,
+                        bp(-106.0f, -6.0f, 4.0f, 0.0f, 0.2f, 2.0f),
+                        bp(-42.0f, 24.0f, -14.0f),
+                        bp(14.0f, 4.0f, 6.0f), bp(-10.0f, -4.0f, -6.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.38f, Easing.HIT_STOP,
+                        -12.0f, -7.0f, 2.0f, -0.05f, 8.0f, 7.0f,
+                        bp(-102.0f, -5.0f, 3.0f, 0.0f, 0.1f, 1.6f),
+                        bp(-40.0f, 22.0f, -12.0f),
+                        bp(12.0f, 3.0f, 5.0f), bp(-8.0f, -3.0f, -5.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.62f, Easing.EASE_OUT_CUBIC,
+                        -3.0f, -2.0f, 0.0f, -0.02f, 2.0f, 2.0f,
+                        bp(-62.0f, -2.0f, 2.0f), bp(-24.0f, 12.0f, -6.0f),
+                        bp(4.0f, 1.0f, 2.0f), bp(-4.0f, -1.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.82f, Easing.EASE_OUT_CUBIC,
+                        2.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f,
+                        bp(-22.0f, 0.0f, 0.0f), bp(-8.0f, 4.0f, -2.0f),
+                        bp(2.0f, 0.0f, 1.0f), bp(-2.0f, 0.0f, -1.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                        BonePose.ZERO, BonePose.ZERO, BonePose.ZERO, BonePose.ZERO,
+                        0.0f, 0.0f));
+
+        List<FirstPersonKeyframe> fp = List.of(
+                new FirstPersonKeyframe(0.00f, Easing.LINEAR,
+                        hp(0.44f, -0.30f, -0.84f, 12.0f, -4.0f, 2.0f),
+                        hp(-0.28f, -0.40f, -0.74f, 16.0f, 32.0f, -20.0f),
+                        false, 0.0f, -0.5f, -1.8f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.12f, Easing.SNAP_STRIKE,
+                        hp(0.40f, -0.26f, -1.04f, 8.0f, -4.0f, 2.0f),
+                        hp(-0.36f, -0.46f, -0.68f, 10.0f, 24.0f, -14.0f),
+                        false, 0.0f, 0.6f, 1.6f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.21f, Easing.SNAP_STRIKE,
+                        hp(0.48f, -0.30f, -0.58f, 22.0f, -6.0f, 6.0f),
+                        hp(-0.46f, -0.52f, -0.58f, -4.0f, 14.0f, -8.0f),
+                        false, 0.0f, -2.8f, 4.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.38f, Easing.HIT_STOP,
+                        hp(0.48f, -0.32f, -0.62f, 18.0f, -5.0f, 4.0f),
+                        hp(-0.48f, -0.54f, -0.60f, -2.0f, 12.0f, -8.0f),
+                        false, 0.0f, -2.0f, 3.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.62f, Easing.EASE_OUT_CUBIC,
+                        hp(0.48f, -0.40f, -0.70f, 6.0f, -2.0f, 1.0f),
+                        hp(-0.52f, -0.56f, -0.62f, 2.0f, 10.0f, -8.0f),
+                        false, 0.0f, -0.6f, 1.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.82f, Easing.EASE_OUT_CUBIC,
+                        hp(0.50f, -0.44f, -0.69f, 2.0f, -1.0f, 0.0f),
+                        hp(-0.55f, -0.56f, -0.63f, 4.0f, 10.0f, -8.0f),
+                        false, 0.0f, -0.1f, 0.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
+
+        return new BranchChoreography(STAFF_BEAM_FIRE, 14, 3, 0xFFE8A3, 0xF4CB73, false, tp, fp);
+    }
+
+    // -------------------------------------------------------------------------
+    // W5. STAFF SCYTHE SHIFT — 12t, climax 6t
+    // Crisp wrist flip / diagonal shaft spin transforming Staff <-> Scythe cleanly.
+    // -------------------------------------------------------------------------
+    private static BranchChoreography buildStaffScytheShift() {
+        List<ThirdPersonKeyframe> tp = List.of(
+                new ThirdPersonKeyframe(0.00f, Easing.LINEAR,
+                        2.0f, -6.0f, 0.0f, -0.02f, -1.0f, 4.0f,
+                        bp(-32.0f, -6.0f, 6.0f), bp(-14.0f, 8.0f, -4.0f),
+                        bp(4.0f, 0.0f, 2.0f), bp(-4.0f, 0.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.25f, Easing.EASE_IN_CUBIC,
+                        4.0f, -18.0f, -4.0f, -0.05f, -2.0f, 14.0f,
+                        bp(-76.0f, -34.0f, -24.0f, -0.4f, 0.0f, -0.8f),
+                        bp(-42.0f, 20.0f, -14.0f),
+                        bp(8.0f, 2.0f, 4.0f), bp(-8.0f, -2.0f, -4.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        -4.0f, 18.0f, 4.0f, -0.03f, 2.0f, -14.0f,
+                        bp(-102.0f, 42.0f, 36.0f, 0.4f, -0.2f, -1.0f),
+                        bp(-52.0f, 26.0f, -18.0f),
+                        bp(-10.0f, -2.0f, 4.0f), bp(10.0f, 2.0f, -4.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.72f, Easing.EASE_OUT_CUBIC,
+                        4.0f, 10.0f, 2.0f, -0.02f, -2.0f, -8.0f,
+                        bp(-58.0f, 18.0f, 18.0f), bp(-28.0f, 12.0f, -8.0f),
+                        bp(-4.0f, 0.0f, 2.0f), bp(4.0f, 0.0f, -2.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(0.88f, Easing.EASE_OUT_CUBIC,
+                        2.0f, 3.0f, 0.0f, -0.01f, 0.0f, -2.0f,
+                        bp(-20.0f, 4.0f, 4.0f), bp(-10.0f, 4.0f, -2.0f),
+                        bp(0.0f, 0.0f, 0.0f), bp(0.0f, 0.0f, 0.0f),
+                        0.0f, 0.0f),
+                new ThirdPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                        BonePose.ZERO, BonePose.ZERO, BonePose.ZERO, BonePose.ZERO,
+                        0.0f, 0.0f));
+
+        List<FirstPersonKeyframe> fp = List.of(
+                new FirstPersonKeyframe(0.00f, Easing.LINEAR,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.25f, Easing.EASE_IN_CUBIC,
+                        hp(0.32f, -0.34f, -0.74f, -28.0f, 36.0f, 48.0f),
+                        hp(-0.36f, -0.46f, -0.70f, 12.0f, 26.0f, -16.0f),
+                        false, -1.6f, 0.8f, -1.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.50f, Easing.SNAP_STRIKE,
+                        hp(0.38f, -0.26f, -0.78f, 52.0f, -48.0f, -110.0f),
+                        hp(-0.42f, -0.48f, -0.68f, 8.0f, 20.0f, -14.0f),
+                        false, 2.0f, -1.0f, 2.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.72f, Easing.EASE_OUT_CUBIC,
+                        hp(0.56f, -0.38f, -0.72f, 16.0f, -14.0f, -18.0f),
+                        hp(-0.52f, -0.54f, -0.64f, 6.0f, 12.0f, -10.0f),
+                        false, 0.8f, -0.3f, 0.8f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(0.88f, Easing.EASE_OUT_CUBIC,
+                        hp(0.54f, -0.44f, -0.69f, 4.0f, -4.0f, -4.0f),
+                        hp(-0.55f, -0.56f, -0.64f, 6.0f, 10.0f, -8.0f),
+                        false, 0.2f, 0.0f, 0.2f, 0.0f, 0.0f),
+                new FirstPersonKeyframe(1.00f, Easing.EASE_IN_OUT_CUBIC,
+                        HandPose.NEUTRAL_MAIN, HandPose.NEUTRAL_OFF,
+                        false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f));
+
+        return new BranchChoreography(STAFF_SCYTHE_SHIFT, 12, 6, 0xF4CB73, 0xB074FF, false, tp, fp);
     }
 }

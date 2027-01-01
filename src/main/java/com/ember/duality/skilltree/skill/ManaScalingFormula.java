@@ -1,0 +1,178 @@
+package com.ember.duality.skilltree.skill;
+
+/**
+ * Pure Java (Minecraft-free) mana-to-damage scaling formulas for all 12 Anime Capstones.
+ *
+ * <p>Two distinct curves govern the 9 {@code INSTANT} burst Capstones and the 3 {@code TOGGLE_DRAIN}
+ * continuous AoE/DoT Capstones:</p>
+ * <ul>
+ *   <li><b>INSTANT bursts</b>: Require at least {@code max(30, 0.35 * maxMana)} to cast, burn
+ *       {@code 85%} of current mana ({@code 100%} for {@code hollow_collapse} and
+ *       {@code equinox_fury_lotus}), and scale damage super-linearly ({@code r^1.35}) with a
+ *       soft-capped {@code sqrt(maxMana / 100)} multiplier (cap {@code 2.0x}).</li>
+ *   <li><b>TOGGLE_DRAIN AoE/DoT</b>: Sample live current/max mana every tick with a soft floor of
+ *       {@code 0.38x} so ticking damage tapers smoothly as mana drains without ever hitting
+ *       {@code 0}, paired with a soft-capped {@code sqrt(maxMana / 100)} multiplier
+ *       (cap {@code 1.75x}).</li>
+ * </ul>
+ */
+public final class ManaScalingFormula {
+
+    public static final double BASE_MANA_ANCHOR = 100.0;
+    public static final double INSTANT_CAP_SCALE_MAX = 2.0;
+    public static final double DOT_CAP_SCALE_MAX = 1.75;
+
+    public static final double INSTANT_MIN_FLAT_COST = 30.0;
+    public static final double INSTANT_MIN_RATIO = 0.35;
+    public static final double INSTANT_STANDARD_DRAIN_RATIO = 0.85;
+    public static final double INSTANT_FULL_DRAIN_RATIO = 1.00;
+
+    public static final double INSTANT_REFERENCE_FULL_MULT = 1.30; // (0.45 + 0.85 * 1.0^1.35) * 1.0
+
+    public static final double DOT_SOFT_FLOOR = 0.38;
+    public static final double DOT_VARIABLE_WEIGHT = 0.62;
+    public static final double DOT_RATIO_EXPONENT = 0.75;
+    public static final double DOT_DEBUFF_TIER2_RATIO = 0.65;
+
+    private static final String BRANCH_HOLLOW_COLLAPSE = "hollow_collapse";
+    private static final String BRANCH_EQUINOX_FURY_LOTUS = "equinox_fury_lotus";
+
+    private ManaScalingFormula() {}
+
+    /**
+     * Max-mana scaling factor for INSTANT burst Capstones:
+     * {@code min(2.0, sqrt(max(100.0, maxMana) / 100.0))}.
+     */
+    public static double capScale(double maxMana) {
+        double safeMax = Double.isFinite(maxMana) ? Math.max(BASE_MANA_ANCHOR, maxMana) : BASE_MANA_ANCHOR;
+        return Math.min(INSTANT_CAP_SCALE_MAX, Math.sqrt(safeMax / BASE_MANA_ANCHOR));
+    }
+
+    /**
+     * Max-mana scaling factor for TOGGLE_DRAIN AoE/DoT Capstones:
+     * {@code min(1.75, sqrt(max(100.0, maxMana) / 100.0))}.
+     */
+    public static double dotCapScale(double maxMana) {
+        double safeMax = Double.isFinite(maxMana) ? Math.max(BASE_MANA_ANCHOR, maxMana) : BASE_MANA_ANCHOR;
+        return Math.min(DOT_CAP_SCALE_MAX, Math.sqrt(safeMax / BASE_MANA_ANCHOR));
+    }
+
+    /**
+     * Minimum current mana required to cast an INSTANT burst Capstone:
+     * {@code max(30.0, 0.35 * maxMana)}.
+     */
+    public static double instantMinRequired(double maxMana) {
+        double safeMax = Double.isFinite(maxMana) ? Math.max(0.0, maxMana) : 0.0;
+        return Math.max(INSTANT_MIN_FLAT_COST, INSTANT_MIN_RATIO * safeMax);
+    }
+
+    /**
+     * Mana drain fraction on cast for INSTANT burst branches:
+     * {@code 1.00} for {@code hollow_collapse} and {@code equinox_fury_lotus}, {@code 0.85} otherwise.
+     */
+    public static double instantDrainRatio(String branchId) {
+        if (BRANCH_HOLLOW_COLLAPSE.equals(branchId) || BRANCH_EQUINOX_FURY_LOTUS.equals(branchId)) {
+            return INSTANT_FULL_DRAIN_RATIO;
+        }
+        return INSTANT_STANDARD_DRAIN_RATIO;
+    }
+
+    /**
+     * Computes actual mana burned on an INSTANT Capstone cast:
+     * {@code min(currentMana, max(minBaseCost, currentMana * drainRatio))}.
+     */
+    public static double computeInstantBurn(double currentMana, double maxMana,
+                                            double minBaseCost, double drainRatio) {
+        double safeCur = Double.isFinite(currentMana) ? Math.max(0.0, currentMana) : 0.0;
+        double safeMin = Double.isFinite(minBaseCost) ? Math.max(0.0, minBaseCost) : 0.0;
+        double safeDrain = Double.isFinite(drainRatio) ? clamp(drainRatio, 0.0, 1.0) : INSTANT_STANDARD_DRAIN_RATIO;
+        return Math.min(safeCur, Math.max(safeMin, safeCur * safeDrain));
+    }
+
+    /**
+     * Clamped instant mana ratio {@code r = clamp(spentMana / max(1, maxMana), 0.35, 1.0)}.
+     */
+    public static double computeInstantRatio(double spentMana, double maxMana) {
+        double safeMax = Double.isFinite(maxMana) ? Math.max(1.0, maxMana) : 1.0;
+        double safeSpent = Double.isFinite(spentMana) ? Math.max(0.0, spentMana) : 0.0;
+        return clamp(safeSpent / safeMax, INSTANT_MIN_RATIO, 1.0);
+    }
+
+    /**
+     * Damage multiplier for INSTANT burst Capstones:
+     * {@code (0.45 + 0.85 * pow(r, 1.35)) * capScale(maxMana)}.
+     */
+    public static double computeInstantPowerMult(double spentMana, double maxMana) {
+        double r = computeInstantRatio(spentMana, maxMana);
+        return (0.45 + 0.85 * Math.pow(r, 1.35)) * capScale(maxMana);
+    }
+
+    /**
+     * Armor pierce fraction for INSTANT burst Capstones:
+     * {@code clamp(basePierce + 0.30 * r, 0.30, 0.85)}.
+     */
+    public static double computeInstantArmorPierce(double basePierce, double spentMana, double maxMana) {
+        double safeBase = Double.isFinite(basePierce) ? basePierce : 0.30;
+        double r = computeInstantRatio(spentMana, maxMana);
+        return clamp(safeBase + 0.30 * r, 0.30, 0.85);
+    }
+
+    /**
+     * Debuff amplifier tier (0-indexed for Minecraft {@code MobEffectInstance}) for INSTANT bursts:
+     * {@code r >= 0.80 -> 2 (Level III)}, {@code r >= 0.55 -> 1 (Level II)}, else {@code 0 (Level I)}.
+     */
+    public static int computeInstantDebuffTier(double spentMana, double maxMana) {
+        double r = computeInstantRatio(spentMana, maxMana);
+        if (r >= 0.80) {
+            return 2;
+        }
+        if (r >= 0.55) {
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * Debuff duration in ticks for INSTANT bursts:
+     * {@code round(baseTicks * (0.70 + 0.60 * r))}.
+     */
+    public static int computeInstantDebuffDuration(int baseTicks, double spentMana, double maxMana) {
+        if (baseTicks <= 0) {
+            return 0;
+        }
+        double r = computeInstantRatio(spentMana, maxMana);
+        return (int) Math.round(baseTicks * (0.70 + 0.60 * r));
+    }
+
+    /**
+     * Clamped live mana ratio for TOGGLE_DRAIN AoE/DoT skills:
+     * {@code clamp(currentMana / max(1, maxMana), 0.0, 1.0)}.
+     */
+    public static double computeDotRatio(double currentMana, double maxMana) {
+        double safeMax = Double.isFinite(maxMana) ? Math.max(1.0, maxMana) : 1.0;
+        double safeCur = Double.isFinite(currentMana) ? Math.max(0.0, currentMana) : 0.0;
+        return clamp(safeCur / safeMax, 0.0, 1.0);
+    }
+
+    /**
+     * Live per-tick damage multiplier for TOGGLE_DRAIN AoE/DoT Capstones:
+     * {@code (0.38 + 0.62 * pow(r, 0.75)) * dotCapScale(maxMana)}.
+     * Soft floor {@code 0.38 * dotCapScale(maxMana)} ensures damage never drops to zero.
+     */
+    public static double computeDotPowerMult(double currentMana, double maxMana) {
+        double r = computeDotRatio(currentMana, maxMana);
+        return (DOT_SOFT_FLOOR + DOT_VARIABLE_WEIGHT * Math.pow(r, DOT_RATIO_EXPONENT)) * dotCapScale(maxMana);
+    }
+
+    /**
+     * Debuff amplifier (0-indexed) for TOGGLE_DRAIN AoE/DoT Capstones:
+     * {@code r >= 0.65 ? 1 (Level II) : 0 (Level I)}.
+     */
+    public static int computeDotDebuffAmplifier(double currentMana, double maxMana) {
+        return computeDotRatio(currentMana, maxMana) >= DOT_DEBUFF_TIER2_RATIO ? 1 : 0;
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}

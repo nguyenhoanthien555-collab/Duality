@@ -2182,5 +2182,125 @@
         "attenuation_distance": 42
       }
     ]
+  },
+  "milestone.cursed_snap": {
+    "subtitle": "subtitles.duality.milestone.cursed_snap",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_cursed_snap",
+        "volume": 0.82,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "milestone.phantom_graze": {
+    "subtitle": "subtitles.duality.milestone.phantom_graze",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_phantom_graze",
+        "volume": 0.78,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "milestone.gravity_tug": {
+    "subtitle": "subtitles.duality.milestone.gravity_tug",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_gravity_tug",
+        "volume": 0.78,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "milestone.crescent_nick": {
+    "subtitle": "subtitles.duality.milestone.crescent_nick",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_crescent_nick",
+        "volume": 0.78,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "milestone.petal_chime": {
+    "subtitle": "subtitles.duality.milestone.petal_chime",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_petal_chime",
+        "volume": 0.74,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "milestone.wind_puff": {
+    "subtitle": "subtitles.duality.milestone.wind_puff",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_wind_puff",
+        "volume": 0.76,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "milestone.arc_crackle": {
+    "subtitle": "subtitles.duality.milestone.arc_crackle",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_arc_crackle",
+        "volume": 0.80,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "milestone.solar_zing": {
+    "subtitle": "subtitles.duality.milestone.solar_zing",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_solar_zing",
+        "volume": 0.78,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "milestone.haki_thud": {
+    "subtitle": "subtitles.duality.milestone.haki_thud",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_haki_thud",
+        "volume": 0.84,
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "milestone.jade_dart": {
+    "subtitle": "subtitles.duality.milestone.jade_dart",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_jade_dart",
+        "volume": 0.74,
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "milestone.ember_pop": {
+    "subtitle": "subtitles.duality.milestone.ember_pop",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_ember_pop",
+        "volume": 0.78,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "milestone.bell_ripple": {
+    "subtitle": "subtitles.duality.milestone.bell_ripple",
+    "sounds": [
+      {
+        "name": "duality:milestone/ms_bell_ripple",
+        "volume": 0.76,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

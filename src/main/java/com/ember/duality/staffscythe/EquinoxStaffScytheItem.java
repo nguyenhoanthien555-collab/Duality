@@ -9,6 +9,7 @@ import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.item.EclipseBladeItem;
 import com.ember.duality.registry.ModItems;
 import com.ember.duality.registry.ModSounds;
+import com.ember.duality.skilltree.S2CAnimeAnimPacket;
 import com.ember.duality.staffscythe.client.EquinoxStaffScytheClientBridge;
 import com.ember.duality.weapon.skill.SkillWheelProvider;
 import com.ember.duality.weapon.skill.WeaponSkillEntry;
@@ -96,6 +97,15 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
     public static final String FORM_STAFF = "staff";
     public static final String FORM_SCYTHE = "scythe";
     public static final String KEY_AWAKENED = "awakened";
+
+    // Dedicated-server-safe animation choreography IDs (matched in AnimeAnimationCatalog)
+    public static final String ANIM_SCYTHE_CIRCLE_SLASH = "scythe_circle_slash";
+    public static final String ANIM_SCYTHE_REAP_LMB = "scythe_reap_lmb";
+    public static final String ANIM_STAFF_BEAM_CHARGE = "staff_beam_charge";
+    public static final String ANIM_STAFF_BEAM_FIRE = "staff_beam_fire";
+    public static final String ANIM_STAFF_SCYTHE_SHIFT = "staff_scythe_shift";
+
+    private static final String PD_LMB_ANIM_TICK = "duality_ss_lmb_anim_tick";
 
     private static final String PD_RAIN_READY = "duality_ss_rain_ready";
     private static final String PD_VOLLEY_READY = "duality_ss_volley_ready";
@@ -218,9 +228,14 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         if (!ACTIVE_CHARGES.isEmpty()) {
             ACTIVE_CHARGES.entrySet().removeIf(e -> {
                 ServerPlayer owner = server.getPlayerList().getPlayer(e.getKey());
-                return owner == null || !owner.isAlive()
+                boolean stale = owner == null || !owner.isAlive()
                         || !owner.isUsingItem()
                         || !(owner.getUseItem().getItem() instanceof EquinoxStaffScytheItem);
+                if (stale && owner != null && !e.getValue().scythe) {
+                    S2CAnimeAnimPacket.sendToTrackingAndSelf(owner, ANIM_STAFF_BEAM_CHARGE, 24, 16,
+                            S2CAnimeAnimPacket.MODE_CANCEL, 1.0f);
+                }
+                return stale;
             });
         }
 
@@ -503,6 +518,12 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
                 sendChargeActionBar(sp, charge);
             }
         }
+        // Staff RMB charge-hold animation (throttled: start immediately on tick 1, refresh every 16t)
+        if (!charge.scythe && (charge.ticks == 1 || charge.ticks % 16 == 0)) {
+            float powerScale = Math.max(1.0f, Math.min(2.4f, 1.0f + (float) (charge.manaSpent / 150.0)));
+            S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
+                    S2CAnimeAnimPacket.MODE_CHARGE_HOLD, powerScale);
+        }
         // Ran out of mana -> auto-release immediately with everything consumed!
         if (state.getCurrentMana() <= 0.05 && charge.ticks >= 4) {
             releaseChargeNow(sp, sp.serverLevel(), charge, false);
@@ -522,6 +543,10 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         ACTIVE_CHARGES.remove(sp.getUUID());
         sp.getCooldowns().addCooldown(ModItems.EQUINOX_STAFF_SCYTHE.get(), 8);
         if (charge.manaSpent < 0.5) {
+            if (!charge.scythe) {
+                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_BEAM_CHARGE, 24, 16,
+                        S2CAnimeAnimPacket.MODE_CANCEL, 1.0f);
+            }
             return; // Zero-mana instant cancel cannot fire a free beam/slash
         }
         PlayerSkillController.syncToClient(sp);
@@ -594,6 +619,9 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         level.playSound(null, start.x, start.y, start.z,
                 manaSpent >= 80 ? ModSounds.STAFF_SCYTHE_SURGE.get() : ModSounds.STAFF_SCYTHE_BOLT.get(),
                 SoundSource.PLAYERS, 0.56F, manaSpent >= 120 ? 0.92F : 1.06F);
+        float powerScale = Math.max(1.0f, Math.min(2.4f, 1.0f + (float) (manaSpent / 150.0)));
+        S2CAnimeAnimPacket.sendToTrackingAndSelf(player, ANIM_STAFF_BEAM_FIRE, 14, 3,
+                S2CAnimeAnimPacket.MODE_NORMAL, powerScale);
         StaffScytheVfxPacket.send(level, StaffScytheVfxPacket.KIND_ASTRAL_BOLT,
                 start.x, start.y, start.z, end.x, end.y, end.z, awak, (float) manaSpent);
         if (interrupted) {
@@ -638,6 +666,9 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
 
         level.playSound(null, origin.x, origin.y, origin.z,
                 ModSounds.STAFF_SCYTHE_REAP.get(), SoundSource.PLAYERS, 0.58F, manaSpent >= 140 ? 0.80F : 0.96F);
+        float powerScale = Math.max(1.0f, Math.min(2.4f, 1.0f + (float) (manaSpent / 150.0)));
+        S2CAnimeAnimPacket.sendToTrackingAndSelf(player, ANIM_SCYTHE_CIRCLE_SLASH, 18, 9,
+                S2CAnimeAnimPacket.MODE_NORMAL, powerScale);
         StaffScytheVfxPacket.send(level, StaffScytheVfxPacket.KIND_SCYTHE_CIRCLE,
                 origin.x, origin.y, origin.z,
                 origin.x + radius, origin.y, origin.z, awak, (float) manaSpent);
@@ -932,6 +963,20 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
 
     // ---- Scythe LMB (Subtle Faint Slash + Pull Nearby Swords for Mana Refund) ----
     @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        if (!entity.level().isClientSide() && entity instanceof ServerPlayer sp && isScythe(stack)) {
+            long now = sp.level().getGameTime();
+            CompoundTag pd = sp.getPersistentData();
+            if (now - pd.getLong(PD_LMB_ANIM_TICK) >= 4L) {
+                pd.putLong(PD_LMB_ANIM_TICK, now);
+                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_SCYTHE_REAP_LMB, 10, 5,
+                        S2CAnimeAnimPacket.MODE_NORMAL, 1.0f);
+            }
+        }
+        return false;
+    }
+
+    @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!attacker.level().isClientSide() && attacker instanceof ServerPlayer player
                 && EclipseBladeItem.isDetonatableTarget(player, target)) {
@@ -959,6 +1004,8 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         CompoundTag pd = sp.getPersistentData();
         triggerAnim(sp, GeoItem.getOrAssignId(stack, sLevel), "main",
                 toStaff ? "transform_to_staff" : "transform_to_scythe");
+        S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_STAFF_SCYTHE_SHIFT, 12, 6,
+                S2CAnimeAnimPacket.MODE_NORMAL, 1.0f);
         StaffScytheVfxPacket.send(sLevel,
                 toStaff ? StaffScytheVfxPacket.KIND_TRANSFORM_STAFF : StaffScytheVfxPacket.KIND_TRANSFORM_SCYTHE,
                 sp.getX(), sp.getY() + 1.0, sp.getZ(), sp.getX(), sp.getY() + 1.0, sp.getZ(), awak);

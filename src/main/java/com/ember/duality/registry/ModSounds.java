@@ -253,6 +253,20 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> ANIME_SOVEREIGN_AVATAR_OPEN = register("anime.sovereign_avatar_open");
     public static final RegistryObject<SoundEvent> ANIME_SOVEREIGN_AVATAR_WAVE = register("anime.sovereign_avatar_wave");
 
+    // Milestone SFX (Nodes 5 / 10 / 15) — 12 bespoke mono 44.1 kHz Ogg Vorbis events (-3 dBFS)
+    public static final RegistryObject<SoundEvent> MILESTONE_CURSED_SNAP = register("milestone.cursed_snap");
+    public static final RegistryObject<SoundEvent> MILESTONE_PHANTOM_GRAZE = register("milestone.phantom_graze");
+    public static final RegistryObject<SoundEvent> MILESTONE_GRAVITY_TUG = register("milestone.gravity_tug");
+    public static final RegistryObject<SoundEvent> MILESTONE_CRESCENT_NICK = register("milestone.crescent_nick");
+    public static final RegistryObject<SoundEvent> MILESTONE_PETAL_CHIME = register("milestone.petal_chime");
+    public static final RegistryObject<SoundEvent> MILESTONE_WIND_PUFF = register("milestone.wind_puff");
+    public static final RegistryObject<SoundEvent> MILESTONE_ARC_CRACKLE = register("milestone.arc_crackle");
+    public static final RegistryObject<SoundEvent> MILESTONE_SOLAR_ZING = register("milestone.solar_zing");
+    public static final RegistryObject<SoundEvent> MILESTONE_HAKI_THUD = register("milestone.haki_thud");
+    public static final RegistryObject<SoundEvent> MILESTONE_JADE_DART = register("milestone.jade_dart");
+    public static final RegistryObject<SoundEvent> MILESTONE_EMBER_POP = register("milestone.ember_pop");
+    public static final RegistryObject<SoundEvent> MILESTONE_BELL_RIPPLE = register("milestone.bell_ripple");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(Duality.MOD_ID, name)));
     }

@@ -653,6 +653,34 @@ public class AnimeSkillTreeScreen extends Screen {
             g.drawString(font, label, -halfW, -4, textCol, false);
             pose.popPose();
         }
+
+        // Subtle, quiet M5 / M10 / M15 milestone ring labels tucked near the top axis (zoom >= 0.45)
+        if (zoom >= 0.45) {
+            int[] ringIndices = {
+                    SkillTreeCatalog.MILESTONE_1_INDEX,
+                    SkillTreeCatalog.MILESTONE_2_INDEX,
+                    SkillTreeCatalog.MILESTONE_3_INDEX
+            };
+            String[] ringNames = {"M5", "M10", "M15"};
+            double labelAngle = Math.toRadians(-75.0);
+            float labelCos = (float) Math.cos(labelAngle);
+            float labelSin = (float) Math.sin(labelAngle);
+            float ringLabelScale = Math.max(0.62f, Math.min(0.80f, (float) zoom * 0.78f));
+            for (int i = 0; i < ringIndices.length; i++) {
+                double r = SkillTreeUiLayout.RING_RADII[ringIndices[i]];
+                Point2D sp = SkillTreeUiLayout.worldToScreen(
+                        labelCos * r, labelSin * r, bounds, panWorldX, panWorldY, zoom);
+                String rLabel = ringNames[i];
+                int halfW = font.width(rLabel) / 2;
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(sp.x(), sp.y(), 0.0);
+                pose.scale(ringLabelScale, ringLabelScale, 1.0f);
+                g.fill(-halfW - 2, -4, halfW + 2, 5, 0x9907090F);
+                g.drawString(font, rLabel, -halfW, -3, 0x99D4AF37, false);
+                pose.popPose();
+            }
+        }
     }
 
     private void renderCanvasHudOverlays(GuiGraphics g, int mouseX, int mouseY) {
@@ -792,23 +820,60 @@ public class AnimeSkillTreeScreen extends Screen {
         drawScaledText(g, originCredit, innerX, y, 0.84f, branchLocked ? COL_TEXT_MUTED : COL_CYAN);
         y += 10;
 
-        // 6 compact progress pips + count
+        // Continuous slim 20-node progress bar with 4 antique-gold milestone diamonds (M5 / M10 / M15 / Capstone)
         int unlockedInBranch = committed ? ClientSkillTreeState.getUnlockedNodeCount() : 0;
-        int pipW = Math.min(12, Math.max(7, (innerW - 44) / 6));
-        for (int i = 0; i < SkillTreeUiLayout.NODES_PER_BRANCH; i++) {
-            int px = innerX + i * (pipW + 3);
-            boolean pUnlocked = i < unlockedInBranch;
-            boolean pSelected = i == safeNodeIdx;
-            int pFill = pUnlocked ? branchAccent : (branchLocked ? 0x452A354B : 0x5522304A);
-            g.fill(px, y + 1, px + pipW, y + 4, pFill);
-            if (pSelected) {
-                drawBorder(g, px - 1, y, pipW + 2, 5, COL_GOLD);
+        String progStr = unlockedInBranch + " / " + SkillTreeUiLayout.NODES_PER_BRANCH;
+        float progScale = 0.78f;
+        int progW = Math.round(font.width(progStr) * progScale);
+        int barX = innerX;
+        int barW = Math.max(40, innerW - progW - 8);
+        int barH = 3;
+        int barY = y + 3;
+        int barCenterY = barY + 1;
+
+        // Track background + subtle slate bezel
+        g.fill(barX, barY, barX + barW, barY + barH, branchLocked ? 0xFF121826 : 0xFF1A2438);
+        drawBorder(g, barX, barY - 1, barW, barH + 2, 0x702A364F);
+
+        // Unlocked progress fill
+        float progRatio = Math.max(0.0f, Math.min(1.0f, (float) unlockedInBranch / (float) SkillTreeUiLayout.NODES_PER_BRANCH));
+        int filledW = Math.round(barW * progRatio);
+        if (filledW > 0) {
+            int fillCol = branchLocked ? 0xFF39465E : branchAccent;
+            g.fill(barX, barY, barX + filledW, barY + barH, fillCol);
+            g.fill(barX, barY, barX + filledW, barY + 1, 0x44FFFFFF);
+            if (unlockedInBranch < SkillTreeUiLayout.NODES_PER_BRANCH) {
+                int tipX = Math.max(barX, barX + filledW - 2);
+                g.fill(tipX, barY, barX + filledW, barY + barH, COL_GOLD_SOFT);
             }
         }
-        String progStr = unlockedInBranch + " / " + SkillTreeUiLayout.NODES_PER_BRANCH;
-        int progW = Math.round(font.width(progStr) * 0.78f);
-        drawScaledText(g, progStr, innerX + innerW - progW, y, 0.78f, COL_TEXT_SECONDARY);
-        y += 9;
+
+        // 4 antique-gold diamond milestone notches at 25% (M5), 50% (M10), 75% (M15), and 100% (Capstone)
+        int[] milestoneIndices = {
+                SkillTreeCatalog.MILESTONE_1_INDEX,
+                SkillTreeCatalog.MILESTONE_2_INDEX,
+                SkillTreeCatalog.MILESTONE_3_INDEX,
+                SkillTreeCatalog.CAPSTONE_NODE_INDEX
+        };
+        float[] milestoneRatios = {0.25f, 0.50f, 0.75f, 1.00f};
+        for (int m = 0; m < milestoneIndices.length; m++) {
+            int mx = barX + Math.round((barW - 1) * milestoneRatios[m]);
+            boolean mUnlocked = unlockedInBranch > milestoneIndices[m];
+            boolean mSelected = safeNodeIdx == milestoneIndices[m];
+            int dRadius = (m == 3) ? 3 : 2;
+            int dBorder = mSelected ? 0xFFFFF8DC : (mUnlocked ? COL_GOLD_SOFT : (branchLocked ? COL_LOCKED_SLATE : COL_GOLD));
+            int dFill = mUnlocked ? (m == 3 ? COL_GOLD_SOFT : COL_GOLD) : 0xFF0E1320;
+            drawDiamondNotch(g, mx, barCenterY, dRadius, dFill, dBorder);
+        }
+
+        // Subtle bright gold cursor tick marking the currently selected node (safeNodeIdx)
+        float cursorRatio = (safeNodeIdx + 1) / (float) SkillTreeUiLayout.NODES_PER_BRANCH;
+        int cursorX = barX + Math.round((barW - 1) * cursorRatio);
+        g.fill(cursorX, barY - 3, cursorX + 1, barY + barH + 2, 0xFFFFF6D6);
+        g.fill(cursorX - 1, barY - 3, cursorX + 2, barY - 2, COL_GOLD_SOFT);
+
+        drawScaledText(g, progStr, innerX + innerW - progW, y + 1, progScale, COL_TEXT_SECONDARY);
+        y += 11;
 
         drawDividerRule(g, innerX, y, innerW, COL_DIVIDER, branchLocked ? COL_LOCKED_SLATE : branchAccent);
         int detailTop = y + 5;
@@ -906,11 +971,30 @@ public class AnimeSkillTreeScreen extends Screen {
         List<FormattedCharSequence> statLines = font.split(Component.literal(nodeDef.statSummary()), Math.max(40, contentW - 8));
         List<FormattedCharSequence> detailLines = font.split(Component.literal(nodeDef.detail()), Math.max(40, contentW));
 
+        String milestonePill = milestoneMetricPill(nodeDef.index());
+        String capstoneModeBadge = nodeDef.isCapstone()
+                ? (branch.castMode() == AnimeBranchId.CastMode.TOGGLE_DRAIN
+                        ? "AoE / DoT \u00B7 Soft-Floor Mana Scaling"
+                        : "ID BURST \u00B7 Mana Scales DMG/Pierce/Debuff")
+                : null;
+        float pillScale = 0.74f;
+        List<FormattedCharSequence> capstoneBadgeLines = (capstoneModeBadge != null)
+                ? font.split(Component.literal(capstoneModeBadge), Math.max(40, Math.round((contentW - 8) / pillScale)))
+                : null;
+        int milestonePillH = (milestonePill != null) ? 11 : 0;
+        int capstoneBadgeH = (capstoneBadgeLines != null) ? Math.max(12, capstoneBadgeLines.size() * 8 + 4) : 0;
+
         // Measure total content height for clean scroll clamping
         int totalH = 0;
         totalH += 9;  // tier label
         totalH += 13; // node title + cost badge
         totalH += statLines.size() * 10 + 7; // stat summary accent block
+        if (milestonePillH > 0) {
+            totalH += milestonePillH + 4;
+        }
+        if (capstoneBadgeH > 0) {
+            totalH += capstoneBadgeH + 4;
+        }
         totalH += detailLines.size() * 10 + 4; // wrapped detail body
         if (nodeDef.isCapstone()) {
             totalH += 27; // capstone key hint & mana/cd callout
@@ -926,7 +1010,7 @@ public class AnimeSkillTreeScreen extends Screen {
             int cy = y - inspectorScroll;
 
             // Tier badge
-            int tierCol = nodeDef.isCapstone() ? COL_GOLD : (branchLocked ? COL_TEXT_MUTED : COL_CYAN);
+            int tierCol = nodeDef.isCapstone() ? COL_GOLD : (branchLocked ? COL_TEXT_MUTED : (nodeDef.isMilestone() ? COL_GOLD_SOFT : COL_CYAN));
             drawScaledText(g, tierTag, x, cy, 0.74f, tierCol);
             cy += 9;
 
@@ -952,6 +1036,44 @@ public class AnimeSkillTreeScreen extends Screen {
                         branchLocked ? COL_TEXT_SECONDARY : COL_CYAN_SOFT, false);
             }
             cy += statBlockH + 4;
+
+            // Compact Milestone DMG/Pierce metric pill (M5 / M10 / M15)
+            if (milestonePill != null) {
+                int pillTextW = Math.round(font.width(milestonePill) * pillScale);
+                int pillW = Math.min(contentW, pillTextW + 8);
+                int pillBg = branchLocked ? 0x301B2231 : 0x34D4AF37;
+                int pillBorder = branchLocked ? COL_LOCKED_SLATE : COL_GOLD;
+                int pillTextCol = branchLocked ? COL_TEXT_MUTED : COL_GOLD_SOFT;
+                g.fill(x, cy, x + pillW, cy + milestonePillH, pillBg);
+                drawBorder(g, x, cy, pillW, milestonePillH, pillBorder);
+                drawScaledText(g, clip(milestonePill, Math.round((pillW - 8) / pillScale)),
+                        x + 4, cy + 3, pillScale, pillTextCol);
+                cy += milestonePillH + 4;
+            }
+
+            // Capstone cast-mode & Mana scaling badge (synced to branch.castMode())
+            if (capstoneBadgeLines != null) {
+                boolean isToggle = branch.castMode() == AnimeBranchId.CastMode.TOGGLE_DRAIN;
+                int bW = contentW;
+                if (capstoneBadgeLines.size() == 1) {
+                    int singleLineW = Math.round(font.width(capstoneBadgeLines.get(0)) * pillScale);
+                    bW = Math.min(contentW, singleLineW + 8);
+                }
+                int bBg = branchLocked ? 0x301B2231 : (isToggle ? 0x305CC8E8 : 0x36D4AF37);
+                int bBorder = branchLocked ? COL_LOCKED_SLATE : (isToggle ? COL_CYAN : COL_GOLD);
+                int bTextCol = branchLocked ? COL_TEXT_MUTED : (isToggle ? COL_CYAN_SOFT : COL_GOLD_SOFT);
+                g.fill(x, cy, x + bW, cy + capstoneBadgeH, bBg);
+                drawBorder(g, x, cy, bW, capstoneBadgeH, bBorder);
+                var pose = g.pose();
+                pose.pushPose();
+                pose.translate(x + 4, cy + 3, 0.0);
+                pose.scale(pillScale, pillScale, 1.0f);
+                for (int i = 0; i < capstoneBadgeLines.size(); i++) {
+                    g.drawString(font, capstoneBadgeLines.get(i), 0, i * 11, bTextCol, false);
+                }
+                pose.popPose();
+                cy += capstoneBadgeH + 4;
+            }
 
             // Word-wrapped detail text
             for (FormattedCharSequence line : detailLines) {
@@ -1407,6 +1529,29 @@ public class AnimeSkillTreeScreen extends Screen {
             return text;
         }
         return font.plainSubstrByWidth(text, Math.max(8, maxWidth - 8)) + "..";
+    }
+
+    private static String milestoneMetricPill(int nodeIndex) {
+        return switch (nodeIndex) {
+            case SkillTreeCatalog.MILESTONE_1_INDEX -> "M1: +0.18x AD \u00B7 25% Pierce";
+            case SkillTreeCatalog.MILESTONE_2_INDEX -> "M2: +0.28x AD \u00B7 32% Pierce";
+            case SkillTreeCatalog.MILESTONE_3_INDEX -> "M3: +0.40x AD \u00B7 40% Pierce";
+            default -> null;
+        };
+    }
+
+    private static void drawDiamondNotch(GuiGraphics g, int cx, int cy, int radius, int fillCol, int borderCol) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            int span = radius - Math.abs(dy);
+            g.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, borderCol);
+        }
+        if (radius >= 2) {
+            int innerR = radius - 1;
+            for (int dy = -innerR; dy <= innerR; dy++) {
+                int span = innerR - Math.abs(dy);
+                g.fill(cx - span, cy + dy, cx + span + 1, cy + dy + 1, fillCol);
+            }
+        }
     }
 
     private static void drawBorder(GuiGraphics g, int x, int y, int w, int h, int color) {

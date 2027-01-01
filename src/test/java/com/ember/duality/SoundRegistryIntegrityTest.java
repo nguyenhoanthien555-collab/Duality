@@ -125,7 +125,14 @@ class SoundRegistryIntegrityTest {
             "anime.conqueror_wrath",
             "anime.azure_lotus_open", "anime.azure_lotus_strike", "anime.azure_lotus_plunge",
             "anime.fury_lotus_charge", "anime.fury_lotus_boom",
-            "anime.sovereign_avatar_open", "anime.sovereign_avatar_wave"));
+            "anime.sovereign_avatar_open", "anime.sovereign_avatar_wave",
+            // Bespoke Milestone SFX (Nodes 5 / 10 / 15, 12 events).
+            "milestone.cursed_snap", "milestone.phantom_graze",
+            "milestone.gravity_tug", "milestone.crescent_nick",
+            "milestone.petal_chime", "milestone.wind_puff",
+            "milestone.arc_crackle", "milestone.solar_zing",
+            "milestone.haki_thud", "milestone.jade_dart",
+            "milestone.ember_pop", "milestone.bell_ripple"));
 
     /** All 10 relic voice chimes are now shipped as bespoke mono 44.1 kHz Ogg Vorbis assets. */
     private static final Set<String> VOICE_PLACEHOLDERS = Set.of();

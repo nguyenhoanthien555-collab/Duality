@@ -1,9 +1,11 @@
 package com.ember.duality.skilltree;
 
 import com.ember.duality.Duality;
+import com.ember.duality.boss.BossAPI;
 import com.ember.duality.combat.dash.PhantomDashHandler;
 import com.ember.duality.element.skill.controller.PlayerSkillController;
 import com.ember.duality.element.skill.controller.PlayerSkillState;
+import com.ember.duality.item.DualityDamageTypes;
 import com.ember.duality.skilltree.skill.AnimeCapstoneExecutor;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -13,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -143,7 +146,7 @@ public final class SkillTreeMilestoneProcs {
         emitMilestoneVfx(sl, AnimeBranchId.HEAVENLY_FLASH, player,
                 target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
                 player.getX(), player.getY() + 1.0, player.getZ(), 1.2f, 12, 1.0f);
-        dealLowProcDamage(player, target, 1.5f + getSafeAd(player) * 0.10f);
+        dealMilestoneTierDamage(player, target, 1);
     }
 
     /** Pure query: active Mini-Zone AD bonus for Black Flash M3. */
@@ -287,7 +290,7 @@ public final class SkillTreeMilestoneProcs {
                 LivingEntity target = findTarget(server, dot.targetId);
                 it.remove();
                 if (attacker == null || target == null || !target.isAlive()) continue;
-                dealLowProcDamage(attacker, target, dot.damage);
+                dealMilestoneDamage(attacker, target, 0.10f, 1.8f, 0.32f, 8.0f);
                 attacker.serverLevel().sendParticles(DUST_SAKURA,
                         target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
                         4, 0.25, 0.25, 0.25, 0.02);
@@ -356,7 +359,7 @@ public final class SkillTreeMilestoneProcs {
                 if (hasM3 && now <= st.nextDashBonusUntilTick) {
                     st.nextDashBonusUntilTick = 0L;
                     event.setAmount(event.getAmount() * 1.15f);
-                    dealLowProcDamage(attacker, victim, 1.8f + ad * 0.12f);
+                    dealMilestoneTierDamage(attacker, victim, 3);
                     emitRing(sl, DUST_VIOLET, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6, victim.getZ(), 0.85, 8);
                     sl.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY() + 1.0, victim.getZ(), 1, 0, 0, 0, 0);
                     sl.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
@@ -375,7 +378,7 @@ public final class SkillTreeMilestoneProcs {
                             mob.hurtMarked = true;
                         }
                     }
-                    dealLowProcDamage(attacker, victim, 1.5f);
+                    dealMilestoneTierDamage(attacker, victim, hasM3 ? 3 : (hasM2 ? 2 : 1));
                     emitMilestoneVfx(sl, AnimeBranchId.HOLLOW_COLLAPSE, attacker,
                             victim.getX(), victim.getY() + 0.9, victim.getZ(),
                             attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 1.4f, 16, hasM3 ? 3.0f : 1.0f);
@@ -394,7 +397,7 @@ public final class SkillTreeMilestoneProcs {
                     double cx = victim.getX();
                     double cy = victim.getY() + victim.getBbHeight() * 0.55;
                     double cz = victim.getZ();
-                    dealLowProcDamage(attacker, victim, 1.5f + ad * 0.12f);
+                    dealMilestoneTierDamage(attacker, victim, hasM2 ? 2 : 1);
                     emitMilestoneVfx(sl, AnimeBranchId.GETSUGA_ECLIPSE, attacker,
                             cx, cy, cz, cx + look.x * 2.0, cy + look.y * 2.0, cz + look.z * 2.0,
                             1.4f, 14, hasM2 ? 2.0f : 1.0f);
@@ -414,7 +417,7 @@ public final class SkillTreeMilestoneProcs {
                     st.nextOffenseProcTick = now + 70L;
                     victim.setDeltaMovement(victim.getDeltaMovement().add(0.0, 0.26, 0.0));
                     victim.hurtMarked = true;
-                    dealLowProcDamage(attacker, victim, 1.5f + ad * 0.10f);
+                    dealMilestoneTierDamage(attacker, victim, 1);
                     emitMilestoneVfx(sl, AnimeBranchId.RASENSHURIKEN_SPIRAL, attacker,
                             victim.getX(), victim.getY() + 0.5, victim.getZ(),
                             victim.getX(), victim.getY() + 1.4, victim.getZ(), 1.25f, 14, 1.0f);
@@ -444,7 +447,7 @@ public final class SkillTreeMilestoneProcs {
                         emitMilestoneVfx(sl, AnimeBranchId.CHIDORI_RAIKIRI, attacker,
                                 victim.getX(), victim.getY() + 1.0, victim.getZ(),
                                 other.getX(), other.getY() + 1.0, other.getZ(), 1.2f, 10, hasM3 ? 3.0f : 1.0f);
-                        dealLowProcDamage(attacker, other, arcDmg);
+                        dealMilestoneTierDamage(attacker, other, hasM3 ? 3 : 1);
                         if (hasM3) {
                             other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, true));
                         }
@@ -464,7 +467,7 @@ public final class SkillTreeMilestoneProcs {
                 // M1: Golden Sun-Arc spark ring
                 if (now >= st.nextOffenseProcTick && attacker.getRandom().nextDouble() < 0.16) {
                     st.nextOffenseProcTick = now + 70L;
-                    dealLowProcDamage(attacker, victim, 1.6f + ad * 0.10f);
+                    dealMilestoneTierDamage(attacker, victim, 1);
                     emitMilestoneVfx(sl, AnimeBranchId.SOLAR_JUDGMENT, attacker,
                             victim.getX(), victim.getY() + 0.9, victim.getZ(),
                             attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 1.3f, 13, 1.0f);
@@ -472,7 +475,7 @@ public final class SkillTreeMilestoneProcs {
                 // M3: Radiant Cross-Cut on burning foes (+1 HP heal)
                 if (hasM3 && (victim.isOnFire() || victim.getRemainingFireTicks() > 0) && now >= st.nextKillProcTick) {
                     st.nextKillProcTick = now + 120L;
-                    dealLowProcDamage(attacker, victim, 2.2f);
+                    dealMilestoneTierDamage(attacker, victim, 3);
                     attacker.heal(1.0f);
                     emitMilestoneVfx(sl, AnimeBranchId.SOLAR_JUDGMENT, attacker,
                             victim.getX(), victim.getY() + 0.95, victim.getZ(),
@@ -487,14 +490,14 @@ public final class SkillTreeMilestoneProcs {
                         victim.setDeltaMovement(victim.getDeltaMovement().add(kb.normalize().scale(0.32).add(0, 0.1, 0)));
                         victim.hurtMarked = true;
                     }
-                    dealLowProcDamage(attacker, victim, 2.2f);
+                    dealMilestoneTierDamage(attacker, victim, 2);
                     emitMilestoneVfx(sl, AnimeBranchId.CONQUEROR_WRATH, attacker,
                             victim.getX(), victim.getY() + 0.55, victim.getZ(),
                             victim.getX(), victim.getY() + 1.0, victim.getZ(), 1.5f, 14, 2.0f);
                 } else if (now >= st.nextOffenseProcTick && attacker.getRandom().nextDouble() < 0.16) {
                     st.nextOffenseProcTick = now + 80L;
                     victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0, false, true));
-                    dealLowProcDamage(attacker, victim, 1.5f);
+                    dealMilestoneTierDamage(attacker, victim, 1);
                     emitMilestoneVfx(sl, AnimeBranchId.CONQUEROR_WRATH, attacker,
                             victim.getX(), victim.getY() + 0.65, victim.getZ(),
                             victim.getX(), victim.getY() + 1.0, victim.getZ(), 1.3f, 13, 1.0f);
@@ -504,8 +507,7 @@ public final class SkillTreeMilestoneProcs {
                 st.emberStacks++;
                 if (st.emberStacks >= 3) {
                     st.emberStacks = 0;
-                    float popDmg = 2.0f + ad * 0.12f;
-                    dealLowProcDamage(attacker, victim, popDmg);
+                    dealMilestoneTierDamage(attacker, victim, 1);
                     emitMilestoneVfx(sl, AnimeBranchId.EQUINOX_FURY_LOTUS, attacker,
                             victim.getX(), victim.getY() + 0.85, victim.getZ(),
                             victim.getX(), victim.getY() + 1.2, victim.getZ(), 1.35f, 15, 1.0f);
@@ -562,7 +564,7 @@ public final class SkillTreeMilestoneProcs {
             case SENBONZAKURA_BLOOM -> {
                 if (attacker != null && now >= st.nextDefenseProcTick && defender.getRandom().nextDouble() < 0.18) {
                     st.nextDefenseProcTick = now + 80L;
-                    dealLowProcDamage(defender, attacker, 1.8f);
+                    dealMilestoneTierDamage(defender, attacker, 1);
                     Vec3 kb = attacker.position().subtract(defender.position());
                     if (kb.lengthSqr() > 0.01) {
                         attacker.setDeltaMovement(attacker.getDeltaMovement().add(kb.normalize().scale(0.28)));
@@ -609,7 +611,7 @@ public final class SkillTreeMilestoneProcs {
                     emitMilestoneVfx(sl, AnimeBranchId.AZURE_LOTUS_DOMAIN, defender,
                             defender.getX(), defender.getY() + 1.4, defender.getZ(),
                             attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 1.2f, 14, 2.0f);
-                    dealLowProcDamage(defender, attacker, 2.0f + getSafeAd(defender) * 0.12f);
+                    dealMilestoneTierDamage(defender, attacker, 2);
                 }
             }
             case SOVEREIGN_ASTRAL_AVATAR -> {
@@ -623,9 +625,9 @@ public final class SkillTreeMilestoneProcs {
                 }
                 // M2: Mild golden reflect while HP > 50%
                 if (hasM2 && attacker != null && (defender.getHealth() / Math.max(1.0f, defender.getMaxHealth())) > 0.50f) {
-                    float reflect = Math.min(3.0f, event.getAmount() * 0.14f);
+                    float reflect = Math.min(6.0f, event.getAmount() * 0.18f);
                     if (reflect >= 0.4f) {
-                        dealLowProcDamage(defender, attacker, reflect);
+                        dealMilestoneDamage(defender, attacker, 0.0f, reflect, 0.32f, 22.0f);
                         sl.sendParticles(DUST_GOLD, attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 4, 0.2, 0.2, 0.2, 0.02);
                     }
                 }
@@ -712,7 +714,7 @@ public final class SkillTreeMilestoneProcs {
             emitMilestoneVfx(sl, AnimeBranchId.BLACK_FLASH, attacker,
                     tx, ty, tz, tx + look.x, ty + look.y, tz + look.z,
                     1.2f + pop.tier * 0.25f, 14, (float) pop.tier);
-            dealLowProcDamage(attacker, target, pop.damage);
+            dealMilestoneTierDamage(attacker, target, pop.tier);
 
             if (pop.tier >= 2) {
                 restoreMana(attacker, 4.0);
@@ -726,17 +728,63 @@ public final class SkillTreeMilestoneProcs {
         } else if (pop.branch == AnimeBranchId.EQUINOX_FURY_LOTUS) {
             emitMilestoneVfx(sl, AnimeBranchId.EQUINOX_FURY_LOTUS, attacker,
                     tx, ty, tz, tx, ty + 0.5, tz, 1.3f, 14, 2.0f);
-            dealLowProcDamage(attacker, target, pop.damage);
+            dealMilestoneTierDamage(attacker, target, pop.tier);
         }
     }
 
-    private static void dealLowProcDamage(ServerPlayer attacker, LivingEntity target, float amount) {
-        if (amount <= 0.0f || !target.isAlive()) return;
+    private static boolean isBoss(LivingEntity entity) {
+        return BossAPI.isBoss(entity) || entity.getMaxHealth() >= 150.0f;
+    }
+
+    /**
+     * Dispatches balanced passive milestone damage for Tier 1 (M5), Tier 2 (M10), or Tier 3 (M15).
+     */
+    private static void dealMilestoneTierDamage(ServerPlayer attacker, LivingEntity target, int tier) {
+        if (tier >= 3) {
+            dealMilestoneDamage(attacker, target, 0.40f, 5.5f, 0.40f, 32.0f);
+        } else if (tier == 2) {
+            dealMilestoneDamage(attacker, target, 0.28f, 4.0f, 0.32f, 22.0f);
+        } else {
+            dealMilestoneDamage(attacker, target, 0.18f, 2.5f, 0.25f, 14.0f);
+        }
+    }
+
+    /**
+     * Deals milestone proc damage cleanly inside melee i-frame windows by temporarily clearing
+     * {@code target.invulnerableTime}, splitting into physical + armor-piercing true strike parts,
+     * applying a boss cap, restoring {@code Math.max(savedIframes, 2)}, and guarding re-entrancy.
+     */
+    static void dealMilestoneDamage(ServerPlayer attacker, LivingEntity target,
+                                    float adMult, float minFloor, float armorPierce, float bossCap) {
+        if (attacker == null || target == null || !target.isAlive() || target.isInvulnerable()) return;
+
+        float ad = getSafeAd(attacker);
+        float total = Math.max(ad * adMult, minFloor);
+        if (isBoss(target)) {
+            total = Math.min(total, bossCap);
+        }
+        if (total <= 0.0f) return;
+
+        float pierce = Mth.clamp(armorPierce, 0.0f, 1.0f);
+        float physPart = total * (1.0f - pierce);
+        float truePart = total * pierce;
+
+        Boolean prev = IN_PROC.get();
         IN_PROC.set(Boolean.TRUE);
+        int savedIframes = target.invulnerableTime;
         try {
-            target.hurt(attacker.damageSources().playerAttack(attacker), amount);
+            target.invulnerableTime = 0;
+            if (physPart > 0.05f) {
+                target.hurt(attacker.serverLevel().damageSources().playerAttack(attacker), physPart);
+            }
+            if (truePart > 0.05f && target.isAlive()) {
+                DualityDamageTypes.strike(target, attacker, truePart);
+            }
         } finally {
-            IN_PROC.set(Boolean.FALSE);
+            if (target.isAlive()) {
+                target.invulnerableTime = Math.max(savedIframes, 2);
+            }
+            IN_PROC.set(prev);
         }
     }
 
