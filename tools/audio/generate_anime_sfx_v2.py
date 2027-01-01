@@ -507,57 +507,57 @@ def sfx_getsuga_fire(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np
 
 def sfx_senbonzakura_open(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
     t = t_axis(2.40)
-    # Cold aristocratic singing-bowl chime ("Chire") -> crystalline blade-shatter -> sweeping silk petal storm!
+    # Soft aristocratic singing-bowl chime ("Chire") -> silky delicate petal breeze (zero harshness!)
     chime = modal_ring(
         t,
-        ((1.0, 0.55, 1.45), (2.76, 0.30, 1.05), (5.40, 0.16, 0.65), (8.93, 0.08, 0.38)),
+        ((1.0, 0.34, 1.55), (2.76, 0.14, 0.95), (5.40, 0.06, 0.55)),
         587.3,
-        attack_s=0.003,
-    ) * 0.58
-    t_sh = np.maximum(0.0, t - 0.14)
-    sh_mask = (t >= 0.14).astype(np.float64)
-    # Cascading delicate shimmering glass/blade-petal bursts
+        attack_s=0.012,
+    ) * 0.42
+    t_sh = np.maximum(0.0, t - 0.18)
+    sh_mask = (t >= 0.18).astype(np.float64)
+    # Delicate low-amplitude floating petal chimes
     shimmer = np.zeros_like(t)
-    for i in range(18):
-        off = 0.14 + i * 0.065 + rng.uniform(-0.015, 0.025)
-        f = rng.choice([1174.7, 1318.5, 1760.0, 2349.3, 2637.0, 3520.0]) * rng.uniform(0.985, 1.015)
+    for i in range(12):
+        off = 0.20 + i * 0.12 + rng.uniform(-0.02, 0.03)
+        f = rng.choice([880.0, 1046.5, 1174.7, 1318.5, 1760.0]) * rng.uniform(0.99, 1.01)
         tt = np.maximum(0.0, t - off)
         m = t >= off
-        shimmer += np.sin(TWO_PI * f * tt) * np.exp(-tt / rng.uniform(0.14, 0.32)) * m * rng.uniform(0.04, 0.08)
-    # Silky swirling breeze (smooth pink/brown sweep — zero abrasive white noise!)
-    breeze = wind_whoosh(t_sh, rng, 380, 1950, 720, peak_frac=0.25, q=1.45, noise_slope=-0.62) * env_ad(t_sh, 0.12, 1.55) * sh_mask
-    sub = sub_drop(t, 120, 44, 0.65, drive=1.4) * 0.42
-    sig = chime + shimmer + breeze * 0.78 + sub
-    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.40) * env_window(t, 0.006, 0.25))
+        shimmer += np.sin(TWO_PI * f * tt) * np.exp(-tt / rng.uniform(0.18, 0.38)) * m * rng.uniform(0.018, 0.036)
+    # Gentle airy sakura breeze (240..1350 Hz smooth pink/brown sweep — calm & soothing)
+    breeze = wind_whoosh(t_sh, rng, 240, 1350, 420, peak_frac=0.30, q=1.15, noise_slope=-0.82) * env_ad(t_sh, 0.22, 1.65) * sh_mask
+    sub = sub_drop(t, 110, 48, 0.50, drive=1.0) * 0.15
+    sig = chime + shimmer + breeze * 0.58 + sub
+    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.46) * env_window(t, 0.02, 0.34), target=0.72)
 
 
 def sfx_senbonzakura_loop(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
     t = t_axis(2.20)
-    # Graceful sweeping gusts of thousands of tiny sharp petals gliding through air
-    env = 0.55 + 0.45 * np.sin(TWO_PI * 0.92 * t - 0.6)
-    g1 = wind_whoosh(t, rng, 420, 1650, 560, peak_frac=0.45, q=1.55, noise_slope=-0.65) * env * 0.66
-    g2 = wind_whoosh(t, rng, 950, 2600, 1100, peak_frac=0.68, q=1.9, noise_slope=-0.42) * (1.0 - 0.35 * env) * 0.34
+    # Ultra-soft silky sakura wind gliding gently (seamless fade-in/out for non-overlapping 2.2s plays)
+    env = 0.62 + 0.38 * np.sin(TWO_PI * 0.55 * t - 0.5)
+    g1 = wind_whoosh(t, rng, 240, 1120, 340, peak_frac=0.48, q=1.10, noise_slope=-0.88) * env * 0.52
+    g2 = wind_whoosh(t, rng, 460, 1250, 520, peak_frac=0.62, q=1.20, noise_slope=-0.78) * (1.0 - 0.30 * env) * 0.24
     sparkle = np.zeros_like(t)
-    for i in range(24):
-        off = rng.uniform(0.02, 1.95)
-        f = rng.choice([1760.0, 2093.0, 2349.3, 2637.0, 3136.0]) * rng.uniform(0.98, 1.02)
+    for i in range(8):
+        off = rng.uniform(0.18, 1.80)
+        f = rng.choice([1046.5, 1174.7, 1318.5, 1568.0]) * rng.uniform(0.99, 1.01)
         tt = np.maximum(0.0, t - off)
         m = t >= off
-        sparkle += np.sin(TWO_PI * f * tt) * np.exp(-tt / rng.uniform(0.06, 0.16)) * m * rng.uniform(0.03, 0.065)
+        sparkle += np.sin(TWO_PI * f * tt) * np.exp(-tt / rng.uniform(0.12, 0.24)) * m * rng.uniform(0.012, 0.026)
     sig = g1 + g2 + sparkle
-    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.36) * env_window(t, 0.16, 0.22))
+    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.44) * env_window(t, 0.32, 0.32), target=0.62)
 
 
 def sfx_senbonzakura_close(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
     t = t_axis(1.55)
-    # Petals sweeping rapidly inward then locking cleanly into one steel katana sheath ring!
-    swish = wind_whoosh(t, rng, 1900, 720, 340, peak_frac=0.18, q=1.7, noise_slope=-0.58) * env_ad(t, 0.08, 0.72) * 0.70
-    lock_t = np.maximum(0.0, t - 0.56)
-    lock_m = (t >= 0.56).astype(np.float64)
-    chime = modal_ring(lock_t, ((1.0, 0.58, 0.85), (2.76, 0.28, 0.52), (5.40, 0.14, 0.28)), 880.0, 0.002) * lock_m * 0.65
-    click = sub_drop(lock_t, 160, 52, 0.22, drive=1.7) * lock_m * 0.42
+    # Soft petals recalling inward into a delicate singing-bell finish
+    swish = wind_whoosh(t, rng, 1180, 520, 240, peak_frac=0.22, q=1.20, noise_slope=-0.82) * env_ad(t, 0.14, 0.78) * 0.50
+    lock_t = np.maximum(0.0, t - 0.52)
+    lock_m = (t >= 0.52).astype(np.float64)
+    chime = modal_ring(lock_t, ((1.0, 0.38, 0.90), (2.76, 0.16, 0.52), (5.40, 0.06, 0.28)), 880.0, 0.008) * lock_m * 0.46
+    click = sub_drop(lock_t, 130, 54, 0.20, drive=1.0) * lock_m * 0.14
     sig = swish + chime + click
-    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.36) * env_window(t, 0.04, 0.20))
+    return normalize_peak(convolve_reverb(sig, irs["arena"], 0.44) * env_window(t, 0.08, 0.28), target=0.68)
 
 
 def sfx_rasenshuriken_charge(rng: np.random.Generator, irs: Dict[str, np.ndarray]) -> np.ndarray:
@@ -864,7 +864,10 @@ RECIPES: Dict[str, Callable[[np.random.Generator, Dict[str, np.ndarray]], np.nda
 }
 
 
-def encode_mastered_ogg(samples: np.ndarray, out_ogg: Path) -> None:
+GENTLE_RECIPES = {"senbonzakura_open", "senbonzakura_loop", "senbonzakura_close"}
+
+
+def encode_mastered_ogg(samples: np.ndarray, out_ogg: Path, gentle: bool = False) -> None:
     """Write temp float/PCM16 WAV then master via FFmpeg -> mono 44.1kHz Ogg Vorbis (-q:a 6)."""
     pcm = np.clip(samples * 32767.0, -32767.0, 32767.0).astype("<i2")
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
@@ -875,14 +878,23 @@ def encode_mastered_ogg(samples: np.ndarray, out_ogg: Path) -> None:
             wf.setsampwidth(2)
             wf.setframerate(SR)
             wf.writeframes(pcm.tobytes())
-        # Mastering chain: gentle DC/sub cut, warm body bump, crisp air sheen, punchy glue limiter
-        af = (
-            "highpass=f=24,"
-            "equalizer=f=95:width_type=q:width=0.9:g=2.0,"
-            "equalizer=f=3200:width_type=q:width=1.4:g=-1.2,"
-            "acompressor=threshold=-14dB:ratio=3.2:attack=4:release=85:makeup=2.2,"
-            "alimiter=limit=0.87:level=false:attack=2:release=40"
-        )
+        if gentle:
+            # Soft silky ambient chain (no aggressive compression/bass boost) for delicate petal wind
+            af = (
+                "highpass=f=85,"
+                "lowpass=f=6800,"
+                "volume=0.45,"
+                "alimiter=limit=0.52:level=false:attack=5:release=60"
+            )
+        else:
+            # Mastering chain: gentle DC/sub cut, warm body bump, crisp air sheen, punchy glue limiter
+            af = (
+                "highpass=f=24,"
+                "equalizer=f=95:width_type=q:width=0.9:g=2.0,"
+                "equalizer=f=3200:width_type=q:width=1.4:g=-1.2,"
+                "acompressor=threshold=-14dB:ratio=3.2:attack=4:release=85:makeup=2.2,"
+                "alimiter=limit=0.87:level=false:attack=2:release=40"
+            )
         cmd = [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-i", str(wav_path),
@@ -908,7 +920,7 @@ def main() -> int:
         rng = np.random.default_rng(14100 + idx * 97)
         samples = fn(rng, irs)
         out_path = OUT_DIR / f"{name}.ogg"
-        encode_mastered_ogg(samples, out_path)
+        encode_mastered_ogg(samples, out_path, gentle=(name in GENTLE_RECIPES))
         size = out_path.stat().st_size
         dur = len(samples) / SR
         print(f"  [{idx + 1:02d}/30] {name}.ogg  dur={dur:.2f}s  size={size:,} B")

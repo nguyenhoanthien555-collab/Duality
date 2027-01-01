@@ -515,6 +515,12 @@ public final class DebugCommands {
                 break;
             }
         }
+        data.setUltimateCooldownTicks(0);
+        var st = com.ember.duality.element.skill.controller.PlayerSkillController.getState(player);
+        if (st != null) {
+            st.setCurrentMana(st.getMaxMana());
+            com.ember.duality.element.skill.controller.PlayerSkillController.syncToClient(player);
+        }
         com.ember.duality.skilltree.SkillTreeManager.syncToClient(player);
         final String doneName = target.displayName();
         final int unlocked = data.getUnlockedNodeCount();

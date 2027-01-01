@@ -63,9 +63,13 @@ public final class ClientCapstoneVfxState {
     }
 
     private static final int WINDUP_SFX_MIN_INTERVAL_TICKS = 22;
+    private static final long DOMAIN_OPEN_MIN_INTERVAL_TICKS = 55L;
+    private static final long SENBON_LOOP_MIN_INTERVAL_TICKS = 44L;
     private static final List<ActiveVfx> ACTIVE = new CopyOnWriteArrayList<>();
     private static final Map<Integer, EntityAura> AURAS = new ConcurrentHashMap<>();
     private static final Map<Integer, Long> LAST_WINDUP_SFX_TICK = new ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_DOMAIN_OPEN_TICK = new ConcurrentHashMap<>();
+    private static final Map<Integer, Long> LAST_SENBON_LOOP_TICK = new ConcurrentHashMap<>();
     @Nullable
     private static ResourceKey<Level> lastDimension = null;
 
@@ -130,6 +134,8 @@ public final class ClientCapstoneVfxState {
         ACTIVE.clear();
         AURAS.clear();
         LAST_WINDUP_SFX_TICK.clear();
+        LAST_DOMAIN_OPEN_TICK.clear();
+        LAST_SENBON_LOOP_TICK.clear();
         AnimeImpactOverlay.clear();
     }
 
@@ -288,12 +294,23 @@ public final class ClientCapstoneVfxState {
                 }
             }
             case "senbonzakura_bloom" -> {
+                long now = mc.level.getGameTime();
+                String key = msg.casterEntityId + ":senbonzakura_bloom";
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_OPEN.get(), 0.82f * volScale, 1.00f * pitchScale);
+                    Long prev = LAST_DOMAIN_OPEN_TICK.put(key, now);
+                    if (prev == null || now < prev || (now - prev) > DOMAIN_OPEN_MIN_INTERVAL_TICKS) {
+                        play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_OPEN.get(), 0.46f * volScale, 1.00f * pitchScale);
+                    }
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
-                    play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_LOOP.get(), 0.56f, 1.02f);
+                    Long prevLoop = LAST_SENBON_LOOP_TICK.get(msg.casterEntityId);
+                    if (prevLoop == null || now < prevLoop || (now - prevLoop) >= SENBON_LOOP_MIN_INTERVAL_TICKS) {
+                        LAST_SENBON_LOOP_TICK.put(msg.casterEntityId, now);
+                        play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_LOOP.get(), 0.24f, 1.00f);
+                    }
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_CLOSE.get(), 0.78f, 1.00f);
+                    LAST_DOMAIN_OPEN_TICK.remove(key);
+                    LAST_SENBON_LOOP_TICK.remove(msg.casterEntityId);
+                    play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_CLOSE.get(), 0.44f, 1.00f);
                 }
             }
             case "rasenshuriken_spiral" -> {
@@ -324,11 +341,17 @@ public final class ClientCapstoneVfxState {
                 }
             }
             case "azure_lotus_domain" -> {
+                long now = mc.level.getGameTime();
+                String key = msg.casterEntityId + ":azure_lotus_domain";
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.46f * volScale, 1.00f * pitchScale);
+                    Long prev = LAST_DOMAIN_OPEN_TICK.put(key, now);
+                    if (prev == null || now < prev || (now - prev) > DOMAIN_OPEN_MIN_INTERVAL_TICKS) {
+                        play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_OPEN.get(), 0.46f * volScale, 1.00f * pitchScale);
+                    }
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_TICK) {
                     play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), 0.28f * volScale, 1.04f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
+                    LAST_DOMAIN_OPEN_TICK.remove(key);
                     play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_PLUNGE.get(), 0.58f * volScale, 0.96f * pitchScale);
                 }
             }

@@ -59,6 +59,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Server-authoritative climax-tick combat executor for all 12 Anime Signature Capstones.
@@ -320,14 +321,14 @@ public final class AnimeCapstoneExecutor {
     private static final Map<UUID, ActiveToggleState> ACTIVE_TOGGLES = new ConcurrentHashMap<>();
     private static final Map<UUID, ZoneState> ZONE_120_STATES = new ConcurrentHashMap<>();
     private static final Map<UUID, SovereignState> SOVEREIGN_STATES = new ConcurrentHashMap<>();
-    private static final List<DelayedCut> DELAYED_CUTS = new ArrayList<>();
-    private static final List<ActiveHollowCollapse> HOLLOW_COLLAPSES = new ArrayList<>();
-    private static final List<ActiveGetsugaWave> GETSUGA_WAVES = new ArrayList<>();
-    private static final List<ActiveSenbonzakura> SENBONZAKURAS = new ArrayList<>();
-    private static final List<ActiveRasenshuriken> RASENSHURIKENS = new ArrayList<>();
-    private static final List<ActiveSolarJudgment> SOLAR_JUDGMENTS = new ArrayList<>();
-    private static final List<ActiveAzureLotus> AZURE_LOTUSES = new ArrayList<>();
-    private static final List<ActiveEquinoxLotus> EQUINOX_LOTUSES = new ArrayList<>();
+    private static final List<DelayedCut> DELAYED_CUTS = new CopyOnWriteArrayList<>();
+    private static final List<ActiveHollowCollapse> HOLLOW_COLLAPSES = new CopyOnWriteArrayList<>();
+    private static final List<ActiveGetsugaWave> GETSUGA_WAVES = new CopyOnWriteArrayList<>();
+    private static final List<ActiveSenbonzakura> SENBONZAKURAS = new CopyOnWriteArrayList<>();
+    private static final List<ActiveRasenshuriken> RASENSHURIKENS = new CopyOnWriteArrayList<>();
+    private static final List<ActiveSolarJudgment> SOLAR_JUDGMENTS = new CopyOnWriteArrayList<>();
+    private static final List<ActiveAzureLotus> AZURE_LOTUSES = new CopyOnWriteArrayList<>();
+    private static final List<ActiveEquinoxLotus> EQUINOX_LOTUSES = new CopyOnWriteArrayList<>();
 
     private static final ThreadLocal<Boolean> IN_CAPSTONE_DAMAGE = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -894,11 +895,9 @@ public final class AnimeCapstoneExecutor {
     private static void tickDelayedCuts(MinecraftServer server, long now) {
         if (DELAYED_CUTS.isEmpty()) return;
         List<DelayedCut> ready = null;
-        Iterator<DelayedCut> it = DELAYED_CUTS.iterator();
-        while (it.hasNext()) {
-            DelayedCut cut = it.next();
+        for (DelayedCut cut : DELAYED_CUTS) {
             if (now >= cut.fireTick()) {
-                it.remove();
+                DELAYED_CUTS.remove(cut);
                 if (ready == null) ready = new ArrayList<>(4);
                 ready.add(cut);
             }
@@ -969,8 +968,9 @@ public final class AnimeCapstoneExecutor {
     private static void executeBlackFlash(ServerPlayer player, long now, float powerScale,
                                           double spentMana, double maxMana) {
         ServerLevel level = player.serverLevel();
+        Vec3 origin = player.position();
         Vec3 hDir = horizontalLook(player);
-        moveCollisionSafe(player, hDir.x, hDir.z, 2.8);
+        Vec3 end = moveCollisionSafe(player, hDir.x, hDir.z, 2.8);
 
         boolean empowered = PhantomDashHandler.consumePerfectFlashWindow(player.getUUID())
                 || isZone120Active(player.getUUID());
@@ -986,8 +986,9 @@ public final class AnimeCapstoneExecutor {
         float bossCap = (float) ((empowered ? 235.0 : 210.0) * bScale);
         double kbScale = 1.45;
 
-        Vec3 impactCenter = player.position().add(0.0, 1.05, 0.0).add(hDir.scale(2.1));
-        List<LivingEntity> targets = findConeTargets(player, player.position().add(0.0, 0.9, 0.0), hDir, range, 0.30);
+        Vec3 impactCenter = end.add(0.0, 1.05, 0.0).add(hDir.scale(2.1));
+        List<LivingEntity> targets = findDashCorridorAndConeTargets(
+                player, origin, end, hDir, 3.2, range, 0.30);
         for (LivingEntity target : targets) {
             dealCapstoneDamageWithFloor(player, target, mult, minFloor, pierce, false, true,
                     40.0 * bScale, bossFrac, bossCap);
@@ -1061,7 +1062,9 @@ public final class AnimeCapstoneExecutor {
         double delayedBossFrac = 0.15;
         float delayedBossCap = 90.0f;
 
-        List<LivingEntity> targets = findConeTargets(player, end.add(0.0, 0.9, 0.0), hDir, range, 0.12);
+        // Sweep entire Heavenly Flash dash corridor (origin -> end) UNION forward cone so enemies dashed through ALWAYS take damage!
+        List<LivingEntity> targets = findDashCorridorAndConeTargets(
+                player, origin, end, hDir, 3.6, range, 0.12);
         long delayedTick = now + HEAVENLY_DELAYED_CUT_TICKS;
         for (LivingEntity target : targets) {
             dealCapstoneDamageWithFloor(player, target, primaryMult, 62.0 * dmgScale, pierce, true, true,
@@ -1111,12 +1114,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickHollowCollapses(MinecraftServer server) {
         if (HOLLOW_COLLAPSES.isEmpty()) return;
-        Iterator<ActiveHollowCollapse> it = HOLLOW_COLLAPSES.iterator();
-        while (it.hasNext()) {
-            ActiveHollowCollapse hc = it.next();
+        for (ActiveHollowCollapse hc : HOLLOW_COLLAPSES) {
             ServerPlayer caster = server.getPlayerList().getPlayer(hc.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(hc.dim)) {
-                it.remove();
+                HOLLOW_COLLAPSES.remove(hc);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1216,7 +1217,7 @@ public final class AnimeCapstoneExecutor {
                         new AnimeCapstoneVfxPacket(ID_HOLLOW_COLLAPSE, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
                                 hc.pos.x, hc.pos.y, hc.pos.z, hc.pos.x, hc.pos.y, hc.pos.z,
                                 (float) burstRad, 24, hc.powerScale));
-                it.remove();
+                HOLLOW_COLLAPSES.remove(hc);
             }
         }
     }
@@ -1246,12 +1247,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickGetsugaWaves(MinecraftServer server) {
         if (GETSUGA_WAVES.isEmpty()) return;
-        Iterator<ActiveGetsugaWave> it = GETSUGA_WAVES.iterator();
-        while (it.hasNext()) {
-            ActiveGetsugaWave wave = it.next();
+        for (ActiveGetsugaWave wave : GETSUGA_WAVES) {
             ServerPlayer caster = server.getPlayerList().getPlayer(wave.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(wave.dim)) {
-                it.remove();
+                GETSUGA_WAVES.remove(wave);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1289,7 +1288,7 @@ public final class AnimeCapstoneExecutor {
             }
 
             if (wave.ticksRemaining <= 0) {
-                it.remove();
+                GETSUGA_WAVES.remove(wave);
             }
         }
     }
@@ -1310,12 +1309,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickSenbonzakuras(MinecraftServer server) {
         if (SENBONZAKURAS.isEmpty()) return;
-        Iterator<ActiveSenbonzakura> it = SENBONZAKURAS.iterator();
-        while (it.hasNext()) {
-            ActiveSenbonzakura storm = it.next();
+        for (ActiveSenbonzakura storm : SENBONZAKURAS) {
             ServerPlayer caster = server.getPlayerList().getPlayer(storm.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(storm.dim)) {
-                it.remove();
+                SENBONZAKURAS.remove(storm);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1360,7 +1357,7 @@ public final class AnimeCapstoneExecutor {
             }
 
             if (storm.ticksRemaining <= 0) {
-                it.remove();
+                SENBONZAKURAS.remove(storm);
             }
         }
     }
@@ -1385,12 +1382,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickRasenshurikens(MinecraftServer server) {
         if (RASENSHURIKENS.isEmpty()) return;
-        Iterator<ActiveRasenshuriken> it = RASENSHURIKENS.iterator();
-        while (it.hasNext()) {
-            ActiveRasenshuriken rs = it.next();
+        for (ActiveRasenshuriken rs : RASENSHURIKENS) {
             ServerPlayer caster = server.getPlayerList().getPlayer(rs.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(rs.dim)) {
-                it.remove();
+                RASENSHURIKENS.remove(rs);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1459,7 +1454,7 @@ public final class AnimeCapstoneExecutor {
                     }
                 }
                 if (rs.vortexTicksRemaining <= 0) {
-                    it.remove();
+                    RASENSHURIKENS.remove(rs);
                 }
             }
         }
@@ -1527,12 +1522,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickSolarJudgments(MinecraftServer server) {
         if (SOLAR_JUDGMENTS.isEmpty()) return;
-        Iterator<ActiveSolarJudgment> it = SOLAR_JUDGMENTS.iterator();
-        while (it.hasNext()) {
-            ActiveSolarJudgment sj = it.next();
+        for (ActiveSolarJudgment sj : SOLAR_JUDGMENTS) {
             ServerPlayer caster = server.getPlayerList().getPlayer(sj.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(sj.dim)) {
-                it.remove();
+                SOLAR_JUDGMENTS.remove(sj);
                 continue;
             }
             if (sj.tickCooldown > 0) {
@@ -1587,7 +1580,7 @@ public final class AnimeCapstoneExecutor {
                                 (float) rad, 20, sj.powerScale));
                 level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1.0, center.z, 26, 3.2, 1.2, 3.2, 0.18);
                 spawnGroundDebris(level, center.x, center.y, center.z, 22, 2.8, 0.28);
-                it.remove();
+                SOLAR_JUDGMENTS.remove(sj);
             } else if (sj.pulsesRemaining % 2 == 0) {
                 level.sendParticles(ParticleTypes.FLAME, center.x, center.y + 1.0, center.z, 12, 2.4, 0.9, 2.4, 0.14);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y + 1.1, center.z, 3, 2.0, 0.6, 2.0, 0.0);
@@ -1669,12 +1662,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickAzureLotuses(MinecraftServer server) {
         if (AZURE_LOTUSES.isEmpty()) return;
-        Iterator<ActiveAzureLotus> it = AZURE_LOTUSES.iterator();
-        while (it.hasNext()) {
-            ActiveAzureLotus domain = it.next();
+        for (ActiveAzureLotus domain : AZURE_LOTUSES) {
             ServerPlayer caster = server.getPlayerList().getPlayer(domain.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(domain.dim)) {
-                it.remove();
+                AZURE_LOTUSES.remove(domain);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1735,7 +1726,7 @@ public final class AnimeCapstoneExecutor {
                         new AnimeCapstoneVfxPacket(ID_AZURE_LOTUS_DOMAIN, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
                                 plungePos.x, plungePos.y, plungePos.z, plungePos.x, plungePos.y, plungePos.z,
                                 5.5f, 24, 1.0f));
-                it.remove();
+                AZURE_LOTUSES.remove(domain);
             }
         }
     }
@@ -1760,12 +1751,10 @@ public final class AnimeCapstoneExecutor {
 
     private static void tickEquinoxLotuses(MinecraftServer server) {
         if (EQUINOX_LOTUSES.isEmpty()) return;
-        Iterator<ActiveEquinoxLotus> it = EQUINOX_LOTUSES.iterator();
-        while (it.hasNext()) {
-            ActiveEquinoxLotus lotus = it.next();
+        for (ActiveEquinoxLotus lotus : EQUINOX_LOTUSES) {
             ServerPlayer caster = server.getPlayerList().getPlayer(lotus.casterId);
             if (caster == null || !caster.isAlive() || !caster.level().dimension().location().equals(lotus.dim)) {
-                it.remove();
+                EQUINOX_LOTUSES.remove(lotus);
                 continue;
             }
             ServerLevel level = caster.serverLevel();
@@ -1842,7 +1831,7 @@ public final class AnimeCapstoneExecutor {
                             new AnimeCapstoneVfxPacket(ID_EQUINOX_FURY_LOTUS, AnimeCapstoneVfxPacket.STAGE_FINALE, caster.getId(),
                                     lotus.pos.x, lotus.pos.y, lotus.pos.z, lotus.pos.x, lotus.pos.y, lotus.pos.z,
                                     (float) blastRad, 26, lotus.powerScale));
-                    it.remove();
+                    EQUINOX_LOTUSES.remove(lotus);
                 }
             }
         }
@@ -2243,6 +2232,37 @@ public final class AnimeCapstoneExecutor {
         } finally {
             IN_CAPSTONE_DAMAGE.set(prev);
         }
+    }
+
+    /**
+     * Collects valid targets along the dash corridor ({@code origin -> end}, horizontal radius
+     * {@code corridorWidth}) UNION a forward cone starting at {@code end}, deduplicated.
+     * Prevents dash-based skills like Heavenly Flash & Black Flash from teleporting past enemies!
+     */
+    private static List<LivingEntity> findDashCorridorAndConeTargets(ServerPlayer caster,
+                                                                       Vec3 origin,
+                                                                       Vec3 end,
+                                                                       Vec3 forwardDir,
+                                                                       double corridorWidth,
+                                                                       double coneRange,
+                                                                       double minDot) {
+        ServerLevel level = caster.serverLevel();
+        AABB corridor = new AABB(origin, end).inflate(corridorWidth, 3.2, corridorWidth);
+        List<LivingEntity> result = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, corridor,
+                cand -> isValidTarget(caster, cand)
+                        && distanceToSegmentHorizontal(cand.position(), origin, end) <= corridorWidth)) {
+            if (seen.add(e.getId())) {
+                result.add(e);
+            }
+        }
+        for (LivingEntity e : findConeTargets(caster, end.add(0.0, 0.9, 0.0), forwardDir, coneRange, minDot)) {
+            if (seen.add(e.getId())) {
+                result.add(e);
+            }
+        }
+        return result;
     }
 
     private static List<LivingEntity> findConeTargets(ServerPlayer caster, Vec3 origin, Vec3 forwardDir,

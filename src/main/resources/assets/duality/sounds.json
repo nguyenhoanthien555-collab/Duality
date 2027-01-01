@@ -2058,7 +2058,7 @@
     "sounds": [
       {
         "name": "duality:anime/senbonzakura_open",
-        "volume": 0.9,
+        "volume": 0.58,
         "attenuation_distance": 36
       }
     ]
@@ -2068,7 +2068,7 @@
     "sounds": [
       {
         "name": "duality:anime/senbonzakura_loop",
-        "volume": 0.78,
+        "volume": 0.44,
         "attenuation_distance": 32
       }
     ]
@@ -2078,7 +2078,7 @@
     "sounds": [
       {
         "name": "duality:anime/senbonzakura_close",
-        "volume": 0.88,
+        "volume": 0.56,
         "attenuation_distance": 32
       }
     ]

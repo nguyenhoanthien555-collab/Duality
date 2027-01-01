@@ -1191,19 +1191,26 @@ public final class AnimeCapstoneVfxRenderer {
 
             if (now < aura.zone120ExpireTick) {
                 float rem = Math.min(1.0f, (aura.zone120ExpireTick - time) / 20.0f);
-                for (int i = 0; i < 4; i++) {
-                    float a0 = time * 0.26f + i * Mth.HALF_PI;
-                    float a1 = a0 + 0.95f;
-                    float y0 = cy + 0.52f + (i * 0.34f);
-                    float y1 = y0 + 0.34f;
-                    emitJaggedBolt(mat, vc,
-                            cx + Mth.cos(a0) * 0.68f, y0, cz + Mth.sin(a0) * 0.68f,
-                            cx + Mth.cos(a1) * 0.72f, y1, cz + Mth.sin(a1) * 0.72f,
-                            4, 0.030f, 0.14f, (int) (time * 0.5f) + i * 17,
-                            CRIM_R, CRIM_G, CRIM_B, 0.88f * rem);
+                boolean isLocalFirstPerson = mc.player != null
+                        && mc.player.getId() == ent.getId()
+                        && mc.options.getCameraType().isFirstPerson();
+                if (!isLocalFirstPerson) {
+                    // Eye-level crimson-black Zone 120% sparks are third-person / remote players ONLY!
+                    for (int i = 0; i < 4; i++) {
+                        float a0 = time * 0.26f + i * Mth.HALF_PI;
+                        float a1 = a0 + 0.95f;
+                        float y0 = cy + 0.52f + (i * 0.34f);
+                        float y1 = y0 + 0.34f;
+                        emitJaggedBolt(mat, vc,
+                                cx + Mth.cos(a0) * 0.68f, y0, cz + Mth.sin(a0) * 0.68f,
+                                cx + Mth.cos(a1) * 0.72f, y1, cz + Mth.sin(a1) * 0.72f,
+                                4, 0.030f, 0.14f, (int) (time * 0.5f) + i * 17,
+                                CRIM_R, CRIM_G, CRIM_B, 0.88f * rem);
+                    }
                 }
-                emitThinFlatRing(mat, vc, cx, cy + 0.06f, cz, 0.80f, 0.044f, 24,
-                        CRIM_R, CRIM_G, CRIM_B, 0.56f * rem);
+                emitThinFlatRing(mat, vc, cx, cy + 0.05f, cz, isLocalFirstPerson ? 0.92f : 0.80f,
+                        isLocalFirstPerson ? 0.032f : 0.044f, 24,
+                        CRIM_R, CRIM_G, CRIM_B, (isLocalFirstPerson ? 0.34f : 0.56f) * rem);
             }
 
             if (now < aura.sovereignAvatarExpireTick) {

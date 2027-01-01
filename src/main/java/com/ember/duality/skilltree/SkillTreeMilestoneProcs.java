@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Lightweight, high-feel passive VFX &amp; SFX proc engine for Milestones 5, 10, and 15
@@ -101,8 +102,8 @@ public final class SkillTreeMilestoneProcs {
     ) {}
 
     private static final Map<UUID, PlayerProcState> STATES = new ConcurrentHashMap<>();
-    private static final List<DelayedPop> DELAYED_POPS = new ArrayList<>();
-    private static final List<BleedDot> BLEED_DOTS = new ArrayList<>();
+    private static final List<DelayedPop> DELAYED_POPS = new CopyOnWriteArrayList<>();
+    private static final List<BleedDot> BLEED_DOTS = new CopyOnWriteArrayList<>();
     private static final ThreadLocal<Boolean> IN_PROC = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private SkillTreeMilestoneProcs() {}
@@ -271,24 +272,32 @@ public final class SkillTreeMilestoneProcs {
 
         // Delayed pops (Black Flash blue cursed pop & Equinox echo ember)
         if (!DELAYED_POPS.isEmpty()) {
-            Iterator<DelayedPop> it = DELAYED_POPS.iterator();
-            while (it.hasNext()) {
-                DelayedPop pop = it.next();
-                if (now < pop.fireTick) continue;
-                it.remove();
+            List<DelayedPop> duePops = new ArrayList<>();
+            DELAYED_POPS.removeIf(pop -> {
+                if (now >= pop.fireTick) {
+                    duePops.add(pop);
+                    return true;
+                }
+                return false;
+            });
+            for (DelayedPop pop : duePops) {
                 fireDelayedPop(server, pop);
             }
         }
 
         // Light bleed ticks (Senbonzakura M2)
         if (!BLEED_DOTS.isEmpty()) {
-            Iterator<BleedDot> it = BLEED_DOTS.iterator();
-            while (it.hasNext()) {
-                BleedDot dot = it.next();
-                if (now < dot.nextTick) continue;
+            List<BleedDot> dueDots = new ArrayList<>();
+            BLEED_DOTS.removeIf(dot -> {
+                if (now >= dot.nextTick) {
+                    dueDots.add(dot);
+                    return true;
+                }
+                return false;
+            });
+            for (BleedDot dot : dueDots) {
                 ServerPlayer attacker = server.getPlayerList().getPlayer(dot.attackerId);
                 LivingEntity target = findTarget(server, dot.targetId);
-                it.remove();
                 if (attacker == null || target == null || !target.isAlive()) continue;
                 dealMilestoneDamage(attacker, target, 0.10f, 1.8f, 0.32f, 8.0f);
                 attacker.serverLevel().sendParticles(DUST_SAKURA,
