@@ -312,8 +312,8 @@ public final class WardenDepthsBossController {
         if (!wardens.isEmpty()) {
             return wardens.get(0);
         }
-        List<WardenDragonEntity> dragons = level.getEntities(ModEntities.WARDEN_DRAGON.get(), area,
-                boss -> belongsTo(boss, arena));
+        List<WardenDragonEntity> dragons = level.getEntitiesOfClass(WardenDragonEntity.class, area,
+                boss -> boss.getType() == ModEntities.WARDEN_DRAGON.get() && belongsTo(boss, arena));
         return dragons.isEmpty() ? null : dragons.get(0);
     }
 
