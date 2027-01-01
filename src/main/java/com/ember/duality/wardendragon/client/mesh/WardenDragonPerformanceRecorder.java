@@ -171,12 +171,12 @@ public final class WardenDragonPerformanceRecorder {
             if (mode == WardenDragonRendererMode.WEIGHTED) {
                 generations.add(sample.generation);
                 payloadSizes.add(sample.payloadBytes);
-                // 172,019 is the deduplicated vertex count the parser produces
-                // from the companion's 259,086 raw packed vertices; anything
+                // 28,000 is the deduplicated vertex count the parser produces
+                // from the decimated companion's 28,000 raw packed vertices; anything
                 // else is mesh-count drift by definition.
-                if (sample.vertices != 172_019 || sample.triangles != 125_436
-                        || sample.submissions != 376_308
-                        || sample.batches != 8) {
+                if (sample.vertices != 28_000 || sample.triangles != 28_254
+                        || sample.submissions != 84_762
+                        || sample.batches != 2) {
                     reasons.add("mesh-count-drift");
                 }
                 if (sample.payloadBytes <= 0) {

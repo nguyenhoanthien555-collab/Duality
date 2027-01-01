@@ -100,7 +100,7 @@ class WardenDragonGeoModelTest {
         assertEquals(ResourceLocation.fromNamespaceAndPath("duality_warden_dragon",
                         "textures/entity/warden_dragon.png"),
                 model.getTextureResource(null));
-        assertEquals(ResourceLocation.fromNamespaceAndPath("duality",
+        assertEquals(ResourceLocation.fromNamespaceAndPath("duality_warden_dragon",
                         "animations/entity/warden_dragon.animation.json"),
                 model.getAnimationResource(null));
     }

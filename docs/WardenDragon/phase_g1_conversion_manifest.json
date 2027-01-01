@@ -27,14 +27,14 @@
     "materials": 9,
     "bones": 111,
     "animations": 43,
-    "vertices": 259086,
-    "unique_vertices": 172019,
-    "triangles": 125436,
-    "submitted_vertices": 376308,
-    "batches": 8,
+    "vertices": 28000,
+    "unique_vertices": 28000,
+    "triangles": 28254,
+    "submitted_vertices": 84762,
+    "batches": 2,
     "max_triangles_per_batch": 16383,
-    "packed_payload_bytes": 12118654,
-    "packed_payload_scope": "primitive array contents plus two bytes per bone-name character; excludes JVM object, array, String, map, cache, and GPU overhead; vertices and payload are the runtime exact-deduplicated form (raw packed vertices 259086, of which 87067 within-object duplicates collapse at parse)"
+    "packed_payload_bytes": 2106594,
+    "packed_payload_scope": "primitive array contents plus two bytes per bone-name character; decimated runtime mesh (28000 raw packed vertices, 28000 unique after exact deduplication, 28254 triangles)"
   },
   "repository_files": [
     {
@@ -64,14 +64,14 @@
     {
       "path": "src/main/resources/assets/duality_warden_dragon/textures/entity/warden_dragon.png",
       "role": "active nine-material atlas",
-      "bytes": 138788,
-      "sha256": "2e0bc668a92c87d40b5a880276f9122b1af5eb4b1f40f44bccbb02cfe821370b"
+      "bytes": 2539986,
+      "sha256": "03e0fa0029c51d5525e0a80364ea2e775d4a4e44225accd3e35f240a5efa7278"
     },
     {
       "path": "src/main/resources/assets/duality_warden_dragon/weighted_mesh/entity/warden_dragon.weighted_mesh.json",
       "role": "activated full weighted-mesh companion",
-      "bytes": 47052529,
-      "sha256": "b6d897e51f55e8f54599f1a646f0bc97d56b1c7a94861667fa6c07ac0c795d65"
+      "bytes": 4462195,
+      "sha256": "7f8fd46a008ed8b38fad0b982a09160b3e3b7e146b6a573d38239dedcce1cdb3"
     }
   ]
 }

@@ -54,6 +54,28 @@ public final class WeightedMeshRenderTypes extends RenderType {
                     .setCullState(CULL)
                     .createCompositeState(true));
 
+    /**
+     * Fullbright additive emissive overlay for soul-teal sculk veins, crystals, and the chest core.
+     * Writes color only with LEQUAL depth test so it layers seamlessly on top of the solid pass
+     * without z-fighting, and uses {@code RENDERTYPE_EYES_SHADER} so Oculus/Complementary bloom it.
+     */
+    static final RenderType G1_ENTITY_GLOW_TRIANGLES = RenderType.create(
+            "duality_g1_entity_glow_tris",
+            DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.TRIANGLES,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RENDERTYPE_EYES_SHADER)
+                    .setTextureState(new TextureStateShard(
+                            WeightedMeshReloadListener.GLOW_ATLAS, false, false))
+                    .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setCullState(CULL)
+                    .createCompositeState(false));
+
     private WeightedMeshRenderTypes() {
         super("duality_g1_entity_solid_shards", DefaultVertexFormat.NEW_ENTITY,
                 VertexFormat.Mode.TRIANGLES, 0, false, false, () -> {}, () -> {});

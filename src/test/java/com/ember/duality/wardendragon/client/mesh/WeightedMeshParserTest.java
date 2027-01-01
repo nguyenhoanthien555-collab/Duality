@@ -39,11 +39,10 @@ class WeightedMeshParserTest {
                 assertEquals(236_520, snapshot.mesh().indexCount());
             }
             case "full" -> {
-                // 259,086 raw packed vertices collapse to 172,019 unique ones;
-                // the triangle indices are relabeled, never removed.
-                assertEquals(172_019, snapshot.mesh().vertexCount());
-                assertEquals(376_308, snapshot.mesh().indexCount());
-                assertEquals(12_118_654L,
+                // Decimated runtime companion: 28,000 unique vertices, 28,254 triangles.
+                assertEquals(28_000, snapshot.mesh().vertexCount());
+                assertEquals(84_762, snapshot.mesh().indexCount());
+                assertEquals(2_106_594L,
                         snapshot.mesh().packedPayloadBytes());
             }
             default -> throw new AssertionError(

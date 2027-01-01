@@ -58,6 +58,10 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
             MultiBufferSource bufferSource, VertexConsumer buffer,
             boolean isReRender, float partialTick, int packedLight,
             int packedOverlay, float red, float green, float blue, float alpha) {
+        // Skip heavy boss geometry in Oculus/Iris shadow passes on weak PCs (unless opted in via JVM flag).
+        if (requireFullMesh && OculusShadowDetector.shouldSkipShadowPass()) {
+            return;
+        }
         WeightedMeshSnapshot snapshot = WeightedMeshReloadListener.INSTANCE.snapshot();
         if (requireFullMesh && (!"full".equals(snapshot.stage())
                 || !snapshot.productionActivated())) {
@@ -72,9 +76,10 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         long bindingStart = profile ? System.nanoTime() : 0;
         TrackedBoneBinding binding = bindings.bindingFor(mesh, model);
         long bindingNs = profile ? System.nanoTime() - bindingStart : -1;
+        float glowStrength = 0.80f + 0.20f * (float) Math.sin((animatable.tickCount + partialTick) * 0.10);
         RenderState state = new RenderState(snapshot, binding, buffer,
                 packedLight, packedOverlay, red, green, blue, alpha,
-                profile, bindingNs, totalStart);
+                glowStrength, profile, bindingNs, totalStart);
         renderStates.push(state);
         boolean success = false;
         try (WeightedRenderInvocationStack.Invocation ignored =
@@ -183,11 +188,25 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         if (bufferSource instanceof MultiBufferSource.BufferSource immediate) {
             emitBoundedBatches(poseStack, animatable, renderType,
                     immediate, state, skinned, capture);
+            // Emissive glow pass reuses the exact same already-skinned mesh (zero extra skinning cost!).
+            if (requireFullMesh && !capture && state.glowStrength > 0.01f) {
+                emitGlowBatches(poseStack, immediate, state, skinned);
+            }
         } else {
             WeightedMeshEmitter.emit(state.snapshot.mesh(), skinned,
                     poseStack.last(), state.buffer, state.packedLight,
                     state.packedOverlay, state.red, state.green, state.blue,
                     state.alpha);
+            if (requireFullMesh && !capture && state.glowStrength > 0.01f) {
+                VertexConsumer glowConsumer = bufferSource.getBuffer(
+                        WeightedMeshRenderTypes.G1_ENTITY_GLOW_TRIANGLES);
+                float gs = Math.min(1.0f, state.glowStrength);
+                WeightedMeshEmitter.emit(state.snapshot.mesh(), skinned,
+                        poseStack.last(), glowConsumer,
+                        net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                        gs, gs, gs, 1.0f);
+            }
         }
         state.emissionNs = state.profile
                 ? System.nanoTime() - emissionStart : -1;
@@ -209,7 +228,8 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         GpuSkinningPipeline.GpuFrame frame = GpuSkinningPipeline.INSTANCE.draw(
                 state.snapshot, matrices, poseStack.last(), state.packedLight,
                 state.packedOverlay, state.red, state.green, state.blue,
-                state.alpha, state.profile);
+                state.alpha, requireFullMesh ? state.glowStrength : 0.0f,
+                state.profile);
         if (frame == null) {
             return false;
         }
@@ -218,6 +238,26 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         state.emissionNs = frame.emissionNs();
         state.emitted = true;
         return true;
+    }
+
+    private static void emitGlowBatches(PoseStack poseStack,
+            MultiBufferSource.BufferSource bufferSource, RenderState state,
+            SkinnedMesh skinned) {
+        WeightedMeshData mesh = state.snapshot.mesh();
+        RenderType glowType = WeightedMeshRenderTypes.G1_ENTITY_GLOW_TRIANGLES;
+        int triangles = mesh.indexCount() / 3;
+        float gs = Math.min(1.0f, state.glowStrength);
+        for (int start = 0; start < triangles;) {
+            int count = Math.min(MAX_BATCH_TRIANGLES, triangles - start);
+            VertexConsumer consumer = bufferSource.getBuffer(glowType);
+            WeightedMeshEmitter.emitRange(mesh, skinned, poseStack.last(),
+                    consumer, start, count,
+                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                    gs, gs, gs, 1.0f);
+            start += count;
+            bufferSource.endBatch(glowType);
+        }
     }
 
     private static void emitBoundedBatches(PoseStack poseStack,
@@ -419,6 +459,7 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         private final float green;
         private final float blue;
         private final float alpha;
+        private final float glowStrength;
         private final boolean profile;
         private final long bindingNs;
         private final long totalStart;
@@ -430,8 +471,8 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         private RenderState(WeightedMeshSnapshot snapshot,
                 TrackedBoneBinding binding, VertexConsumer buffer,
                 int packedLight, int packedOverlay, float red, float green,
-                float blue, float alpha, boolean profile, long bindingNs,
-                long totalStart) {
+                float blue, float alpha, float glowStrength, boolean profile,
+                long bindingNs, long totalStart) {
             this.snapshot = snapshot;
             this.binding = binding;
             this.buffer = buffer;
@@ -441,6 +482,7 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
             this.green = green;
             this.blue = blue;
             this.alpha = alpha;
+            this.glowStrength = glowStrength;
             this.profile = profile;
             this.bindingNs = bindingNs;
             this.totalStart = totalStart;

@@ -70,13 +70,14 @@ public final class GpuSkinningPipeline {
     public GpuFrame draw(WeightedMeshSnapshot snapshot,
             Matrix4f[] currentBoneMatrices, PoseStack.Pose pose,
             int packedLight, int packedOverlay, float red, float green,
-            float blue, float alpha, boolean profile) {
+            float blue, float alpha, float glowStrength, boolean profile) {
         if (failed) {
             return null;
         }
         try {
             return drawInternal(snapshot, currentBoneMatrices, pose,
-                    packedLight, packedOverlay, red, green, blue, alpha, profile);
+                    packedLight, packedOverlay, red, green, blue, alpha,
+                    glowStrength, profile);
         } catch (Throwable failure) {
             disable("draw failed", failure);
             return null;
@@ -86,7 +87,7 @@ public final class GpuSkinningPipeline {
     private GpuFrame drawInternal(WeightedMeshSnapshot snapshot,
             Matrix4f[] currentBoneMatrices, PoseStack.Pose pose,
             int packedLight, int packedOverlay, float red, float green,
-            float blue, float alpha, boolean profile) throws IOException {
+            float blue, float alpha, float glowStrength, boolean profile) throws IOException {
         WeightedMeshData mesh = snapshot.mesh();
         if (mesh.boneCount() != GpuSkinningShader.SKIN_MATRIX_BONE_COUNT) {
             disable("mesh has " + mesh.boneCount() + " bones, shader carries "
@@ -130,6 +131,26 @@ public final class GpuSkinningPipeline {
             try {
                 vertexBuffer.drawWithShader(pose.pose(),
                         RenderSystem.getProjectionMatrix(), shader.shader);
+                // Emissive glow pass reuses the already-bound VBO & skin uniforms with ZERO extra skinning!
+                if (glowStrength > 0.01f) {
+                    RenderType glowType = WeightedMeshRenderTypes.G1_ENTITY_GLOW_TRIANGLES;
+                    glowType.setupRenderState();
+                    try {
+                        RenderSystem.setShaderTexture(0, WeightedMeshReloadListener.GLOW_ATLAS);
+                        overlayUv[0] = packedOverlay & 0xFFFF;
+                        overlayUv[1] = (packedOverlay >>> 16) & 0xFFFF;
+                        shader.overlayUv.set(overlayUv);
+                        // Fullbright lightmap for bioluminescent sculk veins, crystals, and chest core.
+                        lightUv[0] = 240.0f;
+                        lightUv[1] = 240.0f;
+                        shader.lightUv.set(lightUv);
+                        RenderSystem.setShaderColor(glowStrength, glowStrength, glowStrength, 1.0f);
+                        vertexBuffer.drawWithShader(pose.pose(),
+                                RenderSystem.getProjectionMatrix(), shader.shader);
+                    } finally {
+                        glowType.clearRenderState();
+                    }
+                }
             } finally {
                 VertexBuffer.unbind();
             }

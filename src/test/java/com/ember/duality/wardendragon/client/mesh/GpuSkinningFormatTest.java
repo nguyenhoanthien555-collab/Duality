@@ -45,15 +45,15 @@ class GpuSkinningFormatTest {
                 Files.readString(MESH), Files.readAllBytes(GEO),
                 Files.readAllBytes(ATLAS), 7);
         WeightedMeshData mesh = snapshot.mesh();
-        assertEquals(172_019, mesh.vertexCount());
-        assertEquals(376_308, mesh.indexCount());
+        assertEquals(28_000, mesh.vertexCount());
+        assertEquals(84_762, mesh.indexCount());
 
         RenderedBuffer rendered = build(mesh);
         BufferBuilder.DrawState state = rendered.drawState();
         assertEquals(GpuSkinningFormat.G1_GPU_SKINNED, state.format());
         assertEquals(VertexFormat.Mode.TRIANGLES, state.mode());
-        assertEquals(376_308, state.vertexCount());
-        assertEquals(376_308, state.indexCount());
+        assertEquals(84_762, state.vertexCount());
+        assertEquals(84_762, state.indexCount());
     }
 
     @Test
@@ -67,7 +67,7 @@ class GpuSkinningFormatTest {
         // First chain and one deep in the middle: both must carry the same
         // bind-pose data the CPU emitter would submit for that corner.
         assertChain(mesh, bytes, 0);
-        assertChain(mesh, bytes, 200_000);
+        assertChain(mesh, bytes, 40_000);
         assertChain(mesh, bytes, mesh.indexCount() - 1);
     }
 

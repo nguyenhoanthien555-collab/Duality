@@ -29,6 +29,9 @@ public final class WeightedMeshReloadListener
     public static final ResourceLocation ATLAS = ResourceLocation.fromNamespaceAndPath(
             WardenDragonG1ModelFactory.NAMESPACE,
             "textures/entity/warden_dragon.png");
+    public static final ResourceLocation GLOW_ATLAS = ResourceLocation.fromNamespaceAndPath(
+            WardenDragonG1ModelFactory.NAMESPACE,
+            "textures/entity/warden_dragon_glow.png");
 
     private final AtomicLong nextGeneration = new AtomicLong();
     private final AtomicReference<WeightedMeshSnapshot> current =
