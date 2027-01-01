@@ -29,6 +29,11 @@ public final class BloomReaction implements ReactionExecutor {
 
     public static final BloomReaction INSTANCE = new BloomReaction();
 
+    public static final double LOCAL_CORE_RADIUS = 3.0;
+    public static final int MAX_LOCAL_CORES = 2;
+    public static final double AREA_CORE_RADIUS = 24.0;
+    public static final int MAX_AREA_CORES = 12;
+
     private BloomReaction() {}
 
     @Override
@@ -38,17 +43,18 @@ public final class BloomReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Exactly one core. ReactionManager calls the executor once per triggered match and
-            // breaks out of both loops after consumption, and PROCESSING_ENTITIES blocks
-            // re-entrancy, so a single spawn here is structurally guaranteed.
-            BloomCore core = new BloomCore(target.level());
-            core.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
-            // The author of the triggering element never gets hit by their own bloom.
-            core.setAuthorId(context.source() == null ? null : context.source().entityId());
-            target.level().addFreshEntity(core);
+            // Exactly one core, bounded locally/regionally via ReactionSplash so AoE fights never spam entities.
+            if (ReactionSplash.hasRoomForHazard(target, BloomCore.class,
+                    LOCAL_CORE_RADIUS, MAX_LOCAL_CORES, AREA_CORE_RADIUS, MAX_AREA_CORES)) {
+                BloomCore core = new BloomCore(target.level());
+                core.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
+                // The author of the triggering element never gets hit by their own bloom.
+                core.setAuthorId(context.source() == null ? null : context.source().entityId());
+                target.level().addFreshEntity(core);
 
-            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BLOOM_CORE_SPAWN target={} pos={},{},{} lifetime={}",
-                    target.getUUID(), core.getX(), core.getY(), core.getZ(), BloomCore.LIFETIME_TICKS);
+                Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=BLOOM_CORE_SPAWN target={} pos={},{},{} lifetime={}",
+                        target.getUUID(), core.getX(), core.getY(), core.getZ(), BloomCore.LIFETIME_TICKS);
+            }
         }
 
         // No DIRECT_DAMAGE effect: the burst owns all Bloom damage, so nothing is dealt on contact.

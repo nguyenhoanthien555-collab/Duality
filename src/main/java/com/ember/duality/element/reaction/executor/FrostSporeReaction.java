@@ -24,6 +24,11 @@ public final class FrostSporeReaction implements ReactionExecutor {
 
     public static final FrostSporeReaction INSTANCE = new FrostSporeReaction();
 
+    public static final double LOCAL_PATCH_RADIUS = 3.0;
+    public static final int MAX_LOCAL_PATCHES = 2;
+    public static final double AREA_PATCH_RADIUS = 24.0;
+    public static final int MAX_AREA_PATCHES = 12;
+
     private FrostSporeReaction() {}
 
     @Override
@@ -33,19 +38,18 @@ public final class FrostSporeReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            // Exactly one patch. ReactionManager calls the executor once per triggered match and
-            // breaks out of both loops after consumption, and PROCESSING_ENTITIES blocks
-            // re-entrancy, so a single spawn here is structurally guaranteed. It spawns at the
-            // target's feet - a patch grows on the ground the fight is standing on, not at chest
-            // height where the contact happened.
-            FrostSpore patch = new FrostSpore(target.level());
-            patch.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
-            // The author of the triggering element never gets chilled by their own spores.
-            patch.setAuthorId(context.source() == null ? null : context.source().entityId());
-            target.level().addFreshEntity(patch);
+            // Exactly one patch, bounded locally/regionally via ReactionSplash so AoE fights never spam entities.
+            if (ReactionSplash.hasRoomForHazard(target, FrostSpore.class,
+                    LOCAL_PATCH_RADIUS, MAX_LOCAL_PATCHES, AREA_PATCH_RADIUS, MAX_AREA_PATCHES)) {
+                FrostSpore patch = new FrostSpore(target.level());
+                patch.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
+                // The author of the triggering element never gets chilled by their own spores.
+                patch.setAuthorId(context.source() == null ? null : context.source().entityId());
+                target.level().addFreshEntity(patch);
 
-            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FROST_SPORE_SPAWN target={} pos={},{},{} lifetime={}",
-                    target.getUUID(), patch.getX(), patch.getY(), patch.getZ(), FrostSpore.LIFETIME_TICKS);
+                Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=FROST_SPORE_SPAWN target={} pos={},{},{} lifetime={}",
+                        target.getUUID(), patch.getX(), patch.getY(), patch.getZ(), FrostSpore.LIFETIME_TICKS);
+            }
         }
 
         List<ReactionEffect> effects = List.of(

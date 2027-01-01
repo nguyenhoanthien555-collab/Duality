@@ -39,6 +39,7 @@ public final class ReactionVfxCatalog {
     public static final int ECLIPSE_LIFETIME_TICKS = 11;
     /** Hard cap on simultaneous flashes so mob farms never stutter or wash out the viewport. */
     public static final int MAX_ACTIVE = 64;
+    private static final double MAX_RENDER_DISTANCE_SQR = 48.0 * 48.0;
 
     private enum Style {
         /** Soft shockwave halo + tight ember flecks. */
@@ -166,6 +167,7 @@ public final class ReactionVfxCatalog {
         VertexConsumer darkConsumer = null;
         for (Flash flash : ACTIVE) {
             if (!usesDarkCore(flash)) continue;
+            if (camera.distanceToSqr(flash.x(), flash.y(), flash.z()) > MAX_RENDER_DISTANCE_SQR) continue;
             if (!drewDark) {
                 darkConsumer = buffers.getBuffer(ReactionRenderTypes.REACTION_DARK_CORE);
                 drewDark = true;
@@ -180,6 +182,7 @@ public final class ReactionVfxCatalog {
         // Glow pass (true alpha-weighted additive).
         VertexConsumer glowConsumer = buffers.getBuffer(ReactionRenderTypes.REACTION_GLOW);
         for (Flash flash : ACTIVE) {
+            if (camera.distanceToSqr(flash.x(), flash.y(), flash.z()) > MAX_RENDER_DISTANCE_SQR) continue;
             float age = (now - flash.bornGameTime()) + partial;
             renderGlow(pose, glowConsumer, camera, camRot, flash, age);
         }

@@ -146,6 +146,15 @@ public final class WeightedMeshData {
         System.arraycopy(inverseBindMatrices, bone * 16, destination, 0, 16);
     }
 
+    /** Package-private read-only array access for zero-overhead vertex emission loops. */
+    float[] rawUvs() {
+        return uvs;
+    }
+
+    int[] rawIndices() {
+        return indices;
+    }
+
     private void validate() {
         requireMultiple(positions.length, 3, "positions");
         int vertices = vertexCount();

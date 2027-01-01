@@ -203,7 +203,11 @@ public final class ReactionStateManager {
         float amount = event.getAmount();
         if (amount <= 0.0f) return;
         UUID attackerId = event.getSource().getEntity() != null ? event.getSource().getEntity().getUUID() : null;
-        LAST_DIRECT_HITS.put(entity.getUUID(), new LastHitRecord(amount, entity.level().getGameTime(), attackerId));
+        long now = entity.level().getGameTime();
+        if (LAST_DIRECT_HITS.size() > 2048) {
+            LAST_DIRECT_HITS.entrySet().removeIf(e -> now - e.getValue().gameTime() > 10L);
+        }
+        LAST_DIRECT_HITS.put(entity.getUUID(), new LastHitRecord(amount, now, attackerId));
     }
 
     // ==========================================
@@ -918,13 +922,13 @@ public final class ReactionStateManager {
             if (now > burning.expireGameTime()) {
                 stopBurning(entity);
             } else if (periodicDue(now, burning.nextTickGameTime())) {
+                BURNING_STATES.put(uuid, new BurningState(burning.expireGameTime(), nextPeriodicTick(now, burning.intervalTicks()), burning.tickDamage(), burning.intervalTicks(), burning.source()));
                 float dmg = scaledDotDamage(entity, ElementIds.FIRE, BURNING_ID, burning.tickDamage());
                 if (dmg > 0.0f) {
                     DamageSource ds = dotDamageSource(entity, burning.source());
                     dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
                     entity.hurt(ds, dmg);
                 }
-                BURNING_STATES.put(uuid, new BurningState(burning.expireGameTime(), nextPeriodicTick(now, burning.intervalTicks()), burning.tickDamage(), burning.intervalTicks(), burning.source()));
             }
         }
 
@@ -945,13 +949,13 @@ public final class ReactionStateManager {
             if (now > electro.expireGameTime()) {
                 stopElectroCharged(entity);
             } else if (periodicDue(now, electro.nextTickGameTime())) {
+                ELECTRO_CHARGED_STATES.put(uuid, new ElectroChargedState(electro.expireGameTime(), nextPeriodicTick(now, electro.intervalTicks()), electro.tickDamage(), electro.intervalTicks(), electro.source()));
                 float dmg = scaledDotDamage(entity, ElementIds.LIGHTNING, ELECTRO_CHARGED_ID, electro.tickDamage());
                 if (dmg > 0.0f) {
                     DamageSource ds = dotDamageSource(entity, electro.source());
                     dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
                     entity.hurt(ds, dmg);
                 }
-                ELECTRO_CHARGED_STATES.put(uuid, new ElectroChargedState(electro.expireGameTime(), nextPeriodicTick(now, electro.intervalTicks()), electro.tickDamage(), electro.intervalTicks(), electro.source()));
             }
         }
 
@@ -990,8 +994,8 @@ public final class ReactionStateManager {
             if (now > verdance.expireGameTime()) {
                 stopVerdance(entity);
             } else if (periodicDue(now, verdance.nextTickGameTime())) {
-                entity.heal(verdance.tickHeal());
                 VERDANCE_STATES.put(uuid, new VerdanceState(verdance.expireGameTime(), nextPeriodicTick(now, verdance.intervalTicks()), verdance.tickHeal(), verdance.intervalTicks()));
+                entity.heal(verdance.tickHeal());
             }
         }
 
@@ -1006,13 +1010,13 @@ public final class ReactionStateManager {
             if (now > blight.expireGameTime()) {
                 stopBlight(entity);
             } else if (periodicDue(now, blight.nextTickGameTime())) {
+                BLIGHT_STATES.put(uuid, new BlightState(blight.expireGameTime(), nextPeriodicTick(now, blight.intervalTicks()), blight.tickDamage(), blight.intervalTicks(), blight.healingReduction(), blight.source()));
                 float dmg = scaledDotDamage(entity, ElementIds.DARKNESS, BLIGHT_ID, blight.tickDamage());
                 if (dmg > 0.0f) {
                     DamageSource ds = dotDamageSource(entity, blight.source());
                     dmg = applyMasteryReactionBonus(dmg, ds.getEntity());
                     entity.hurt(ds, dmg);
                 }
-                BLIGHT_STATES.put(uuid, new BlightState(blight.expireGameTime(), nextPeriodicTick(now, blight.intervalTicks()), blight.tickDamage(), blight.intervalTicks(), blight.healingReduction(), blight.source()));
             }
         }
 

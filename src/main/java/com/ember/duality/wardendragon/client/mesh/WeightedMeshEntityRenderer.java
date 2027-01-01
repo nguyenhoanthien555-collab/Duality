@@ -28,6 +28,10 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
     private static final double FULL_RATE_DISTANCE_SQR = 24.0 * 24.0;
     private static final double HALF_RATE_DISTANCE_SQR = 48.0 * 48.0;
     private static final double QUARTER_RATE_DISTANCE_SQR = 80.0 * 80.0;
+    /** Minimum wall-clock gap between CPU skinning passes (30 Hz cap) so high-FPS shaders never burn CPU re-skinning a 20 TPS boss. */
+    private static final long MIN_CPU_SKIN_NANOS = 33_333_333L;
+    private static final java.util.concurrent.atomic.AtomicBoolean LOGGED_GPU_BYPASS =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private final boolean requireFullMesh;
     private final TrackedBoneBindingCache bindings = new TrackedBoneBindingCache();
@@ -129,13 +133,22 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         // collapse into one uniform upload. Diagnostic capture frames keep the
         // CPU path because the frame analysis runs on the skinned data, and
         // non-immediate buffer sources have no batch to bypass.
+        boolean isBufferSource = bufferSource instanceof MultiBufferSource.BufferSource;
         if (!capture
-                && bufferSource instanceof MultiBufferSource.BufferSource
+                && isBufferSource
                 && GpuSkinningPipeline.INSTANCE.enabled()
                 && drawGpuSkinned(state, cache, poseStack)) {
             return;
         }
-        boolean skinNow = capture || cache.shouldSkin(state.snapshot, interval);
+        if (!capture && !isBufferSource && GpuSkinningPipeline.INSTANCE.enabled()
+                && LOGGED_GPU_BYPASS.compareAndSet(false, true)) {
+            com.ember.duality.Duality.LOGGER.info(
+                    "WD_G1_GPU_SKINNING bypassed for wrapped BufferSource ({}); using throttled CPU skinning cache",
+                    bufferSource.getClass().getName());
+        }
+        long gameTime = animatable.level() != null ? animatable.level().getGameTime() : Long.MIN_VALUE;
+        long nowNanos = System.nanoTime();
+        boolean skinNow = capture || cache.shouldSkin(state.snapshot, interval, gameTime, nowNanos);
         SkinnedMesh skinned;
         if (skinNow) {
             // The bone matrices feed only the skin pass and the diagnostic frame that rides it,
@@ -151,7 +164,7 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
             long skinningStart = state.profile ? System.nanoTime() : 0;
             skinned = CpuLinearBlendSkinner.skin(state.snapshot.mesh(), matrices,
                     cache.scratch);
-            cache.update(state.snapshot, skinned);
+            cache.update(state.snapshot, skinned, gameTime, nowNanos);
             state.skinningNs = state.profile
                     ? System.nanoTime() - skinningStart : -1;
             if (capture) {
@@ -289,6 +302,8 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         private long generation = Long.MIN_VALUE;
         private int vertexCount = -1;
         private int rendersSinceSkin = Integer.MAX_VALUE;
+        private long lastSkinGameTime = Long.MIN_VALUE;
+        private long lastSkinNanos = 0L;
         private SkinnedMesh skinned;
 
         private Matrix4f[] matrices(int boneCount) {
@@ -298,18 +313,33 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
             return matrices;
         }
 
-        private boolean shouldSkin(WeightedMeshSnapshot snapshot, int interval) {
+        private boolean shouldSkin(WeightedMeshSnapshot snapshot, int interval,
+                long gameTime, long nowNanos) {
             boolean invalid = skinned == null
                     || generation != snapshot.generation()
                     || vertexCount != snapshot.mesh().vertexCount();
-            return invalid || rendersSinceSkin >= interval;
+            if (invalid) {
+                return true;
+            }
+            // Never double-skin within the same game tick (e.g., Oculus shadow pass + main pass).
+            if (gameTime != Long.MIN_VALUE && gameTime == lastSkinGameTime) {
+                return false;
+            }
+            // Cap CPU skinning at ~30 Hz (scaled up by distance interval) since boss animations tick at 20 TPS.
+            long minIntervalNanos = MIN_CPU_SKIN_NANOS * Math.max(1, interval);
+            if (lastSkinNanos != 0L && nowNanos - lastSkinNanos < minIntervalNanos) {
+                return false;
+            }
+            return rendersSinceSkin >= interval;
         }
 
         private void update(WeightedMeshSnapshot snapshot,
-                SkinnedMesh skinned) {
+                SkinnedMesh skinned, long gameTime, long nowNanos) {
             this.generation = snapshot.generation();
             this.vertexCount = snapshot.mesh().vertexCount();
             this.rendersSinceSkin = 1;
+            this.lastSkinGameTime = gameTime;
+            this.lastSkinNanos = nowNanos;
             this.skinned = skinned;
         }
 

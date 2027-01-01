@@ -47,6 +47,7 @@ public final class GpuSkinningPipeline {
             new float[GpuSkinningShader.SKIN_MATRIX_BONE_COUNT * 16];
     private final float[] overlayUv = new float[2];
     private final float[] lightUv = new float[2];
+    private final float[] previousColor = new float[4];
 
     private GpuSkinningShader.Handles shader;
     private VertexBuffer vertexBuffer;
@@ -105,9 +106,8 @@ public final class GpuSkinningPipeline {
         long emissionStart = profile ? System.nanoTime() : 0;
         RenderType renderType = WeightedMeshRenderTypes.G1_ENTITY_SOLID_TRIANGLES;
         renderType.setupRenderState();
-        // getShaderColor() hands back the live array, so snapshot it before
-        // composing this draw's tint into it.
-        float[] previousColor = RenderSystem.getShaderColor().clone();
+        // getShaderColor() hands back the live array, so snapshot it into a reused scratch buffer.
+        System.arraycopy(RenderSystem.getShaderColor(), 0, previousColor, 0, 4);
         try {
             RenderSystem.setShaderColor(red * previousColor[0],
                     green * previousColor[1], blue * previousColor[2],

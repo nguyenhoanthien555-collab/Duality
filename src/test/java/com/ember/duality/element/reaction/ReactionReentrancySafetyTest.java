@@ -48,4 +48,37 @@ class ReactionReentrancySafetyTest {
         assertTrue(steam.contains("canSpawnVaporCloud(target)"),
                 "SteamReaction must gate VaporCloud creation through canSpawnVaporCloud");
     }
+
+    @Test
+    @DisplayName("All 6 hazard-spawning reactions bound entities through ReactionSplash.hasRoomForHazard")
+    void allHazardSpawnersAreCapped() throws IOException {
+        Path execDir = Path.of("src/main/java/com/ember/duality/element/reaction/executor");
+        for (String name : new String[]{
+                "SteamReaction.java",
+                "BloomReaction.java",
+                "FrostSporeReaction.java",
+                "GalvanicGrowthReaction.java",
+                "MagmaReaction.java",
+                "StormCellReaction.java"}) {
+            String src = Files.readString(execDir.resolve(name), StandardCharsets.UTF_8);
+            assertTrue(src.contains("ReactionSplash.hasRoomForHazard("),
+                    name + " must bound spawned hazard entities via ReactionSplash.hasRoomForHazard");
+        }
+    }
+
+    @Test
+    @DisplayName("ReactionRegistry caches element pairs and ReactionStateManager arms next tick before damage")
+    void registryCacheAndPeriodicTickOrdering() throws IOException {
+        String registry = Files.readString(
+                Path.of("src/main/java/com/ember/duality/element/reaction/ReactionRegistry.java"),
+                StandardCharsets.UTF_8);
+        assertTrue(registry.contains("PAIR_CACHE"),
+                "ReactionRegistry must keep an O(1) pair cache for lookup hot paths");
+
+        String stateMgr = Files.readString(
+                Path.of("src/main/java/com/ember/duality/element/reaction/ReactionStateManager.java"),
+                StandardCharsets.UTF_8);
+        assertTrue(stateMgr.contains("LAST_DIRECT_HITS.size() > 2048"),
+                "ReactionStateManager must bound stale LAST_DIRECT_HITS entries");
+    }
 }

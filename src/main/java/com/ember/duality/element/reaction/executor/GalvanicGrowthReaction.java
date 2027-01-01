@@ -24,6 +24,10 @@ public final class GalvanicGrowthReaction implements ReactionExecutor {
     public static final GalvanicGrowthReaction INSTANCE = new GalvanicGrowthReaction();
 
     private static final float ZAP_DAMAGE = 1.0f;
+    public static final double LOCAL_BATTERY_RADIUS = 3.0;
+    public static final int MAX_LOCAL_BATTERIES = 2;
+    public static final double AREA_BATTERY_RADIUS = 24.0;
+    public static final int MAX_AREA_BATTERIES = 12;
 
     private GalvanicGrowthReaction() {}
 
@@ -34,13 +38,16 @@ public final class GalvanicGrowthReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            SporeBattery battery = new SporeBattery(target.level());
-            battery.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
-            battery.setAuthorId(context.source() == null ? null : context.source().entityId());
-            target.level().addFreshEntity(battery);
+            if (ReactionSplash.hasRoomForHazard(target, SporeBattery.class,
+                    LOCAL_BATTERY_RADIUS, MAX_LOCAL_BATTERIES, AREA_BATTERY_RADIUS, MAX_AREA_BATTERIES)) {
+                SporeBattery battery = new SporeBattery(target.level());
+                battery.moveTo(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 0.0f, 0.0f);
+                battery.setAuthorId(context.source() == null ? null : context.source().entityId());
+                target.level().addFreshEntity(battery);
 
-            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SPORE_BATTERY_SPAWN target={} pos={},{},{} lifetime={}",
-                    target.getUUID(), battery.getX(), battery.getY(), battery.getZ(), SporeBattery.LIFETIME_TICKS);
+                Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=SPORE_BATTERY_SPAWN target={} pos={},{},{} lifetime={}",
+                        target.getUUID(), battery.getX(), battery.getY(), battery.getZ(), SporeBattery.LIFETIME_TICKS);
+            }
         }
 
         List<ReactionEffect> effects = List.of(

@@ -1,5 +1,8 @@
 package com.ember.duality.wardendragon.client.mesh;
 
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -29,33 +32,36 @@ public final class WeightedMeshEmitter {
                 || triangleEnd > mesh.indexCount() / 3) {
             throw new IllegalArgumentException("Invalid triangle emission range");
         }
-        // One vertex chain per corner: triangles mode's identity sequential index buffer draws
-        // each triple as exactly one triangle, so there is no fourth closing vertex to write.
-        for (int triangle = triangleStart * 3;
-                triangle < triangleEnd * 3; triangle += 3) {
-            emitVertex(mesh, skinned, pose, consumer, mesh.index(triangle), packedLight,
+        // Hoist pose matrices and read raw arrays directly across the 376,308-vertex CPU emission loop.
+        Matrix4f poseMatrix = pose.pose();
+        Matrix3f normalMatrix = pose.normal();
+        int[] indices = mesh.rawIndices();
+        float[] uvs = mesh.rawUvs();
+        int end = triangleEnd * 3;
+        for (int triangle = triangleStart * 3; triangle < end; triangle += 3) {
+            emitVertex(uvs, skinned, poseMatrix, normalMatrix, consumer, indices[triangle], packedLight,
                     packedOverlay, red, green, blue, alpha);
-            emitVertex(mesh, skinned, pose, consumer, mesh.index(triangle + 1),
+            emitVertex(uvs, skinned, poseMatrix, normalMatrix, consumer, indices[triangle + 1],
                     packedLight, packedOverlay, red, green, blue, alpha);
-            emitVertex(mesh, skinned, pose, consumer, mesh.index(triangle + 2),
+            emitVertex(uvs, skinned, poseMatrix, normalMatrix, consumer, indices[triangle + 2],
                     packedLight, packedOverlay, red, green, blue, alpha);
         }
         return triangleCount * 3;
     }
 
-    private static void emitVertex(WeightedMeshData mesh, SkinnedMesh skinned,
-            PoseStack.Pose pose, VertexConsumer consumer, int vertex,
+    private static void emitVertex(float[] uvs, SkinnedMesh skinned,
+            Matrix4f poseMatrix, Matrix3f normalMatrix, VertexConsumer consumer, int vertex,
             int packedLight, int packedOverlay, float red, float green,
             float blue, float alpha) {
         int xyz = vertex * 3;
         int uv = vertex * 2;
-        consumer.vertex(pose.pose(), skinned.position(xyz),
+        consumer.vertex(poseMatrix, skinned.position(xyz),
                         skinned.position(xyz + 1), skinned.position(xyz + 2))
                 .color(red, green, blue, alpha)
-                .uv(mesh.uv(uv), 1.0f - mesh.uv(uv + 1))
+                .uv(uvs[uv], 1.0f - uvs[uv + 1])
                 .overlayCoords(packedOverlay)
                 .uv2(packedLight)
-                .normal(pose.normal(), skinned.normal(xyz),
+                .normal(normalMatrix, skinned.normal(xyz),
                         skinned.normal(xyz + 1), skinned.normal(xyz + 2))
                 .endVertex();
     }

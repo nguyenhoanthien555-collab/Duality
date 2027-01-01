@@ -22,6 +22,11 @@ public final class MagmaReaction implements ReactionExecutor {
 
     public static final MagmaReaction INSTANCE = new MagmaReaction();
 
+    public static final double LOCAL_PUDDLE_RADIUS = 3.0;
+    public static final int MAX_LOCAL_PUDDLES = 2;
+    public static final double AREA_PUDDLE_RADIUS = 24.0;
+    public static final int MAX_AREA_PUDDLES = 12;
+
     private MagmaReaction() {}
 
     @Override
@@ -31,13 +36,16 @@ public final class MagmaReaction implements ReactionExecutor {
 
         LivingEntity target = context.entity();
         if (target != null && !target.level().isClientSide()) {
-            MagmaPuddle puddle = new MagmaPuddle(target.level());
-            puddle.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
-            puddle.setAuthorId(context.source() == null ? null : context.source().entityId());
-            target.level().addFreshEntity(puddle);
+            if (ReactionSplash.hasRoomForHazard(target, MagmaPuddle.class,
+                    LOCAL_PUDDLE_RADIUS, MAX_LOCAL_PUDDLES, AREA_PUDDLE_RADIUS, MAX_AREA_PUDDLES)) {
+                MagmaPuddle puddle = new MagmaPuddle(target.level());
+                puddle.moveTo(target.getX(), target.getY(), target.getZ(), 0.0f, 0.0f);
+                puddle.setAuthorId(context.source() == null ? null : context.source().entityId());
+                target.level().addFreshEntity(puddle);
 
-            Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=MAGMA_PUDDLE_SPAWN target={} pos={},{},{} lifetime={}",
-                    target.getUUID(), puddle.getX(), puddle.getY(), puddle.getZ(), MagmaPuddle.LIFETIME_TICKS);
+                Duality.LOGGER.debug("[DUALITY-ELEMENT-TRACE] stage=MAGMA_PUDDLE_SPAWN target={} pos={},{},{} lifetime={}",
+                        target.getUUID(), puddle.getX(), puddle.getY(), puddle.getZ(), MagmaPuddle.LIFETIME_TICKS);
+            }
         }
 
         List<ReactionEffect> effects = List.of(
