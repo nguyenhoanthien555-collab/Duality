@@ -29,14 +29,14 @@ public final class PlayerSkillTreeData {
     /** Starter SP granted on initial profile creation. */
     public static final int STARTER_SKILL_POINTS = 1;
 
-    /** Generous lifetime SP cap so players always reach Capstone without infinite stat exploits. */
-    public static final int MAX_TOTAL_POINTS = 30;
+    /** Generous lifetime SP cap covering the full 20-node ladder (44 SP) with headroom. */
+    public static final int MAX_TOTAL_POINTS = 70;
 
     /** Base Soul XP required for the next Skill Point. */
-    public static final int BASE_XP_PER_POINT = 100;
+    public static final int BASE_XP_PER_POINT = 140;
 
-    /** Linear scaling added per already-earned Skill Point ({@code 100 + totalPointsEarned * 35}). */
-    public static final int XP_SCALING_PER_POINT = 35;
+    /** Linear scaling added per already-earned Skill Point ({@code 140 + totalPointsEarned * 45}). */
+    public static final int XP_SCALING_PER_POINT = 45;
 
     private String chosenBranchId;
     private int unlockedNodeCount;
@@ -261,7 +261,7 @@ public final class PlayerSkillTreeData {
 
     /**
      * Adds Soul XP and converts overflow into Skill Points along the
-     * {@code 100 + totalPointsEarned * 35} curve up to {@value #MAX_TOTAL_POINTS} total SP.
+     * {@code 140 + totalPointsEarned * 45} curve up to {@value #MAX_TOTAL_POINTS} total SP.
      *
      * @return {@code true} if at least one new Skill Point was earned from this XP grant
      */

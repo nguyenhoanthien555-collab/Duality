@@ -76,14 +76,14 @@ class SkillTreeLockAndResetTest {
     }
 
     @Test
-    @DisplayName("SkillTreeCatalog defines 6 sequential nodes per branch totaling 12..15 SP")
-    void catalogHasSixNodesPerBranchAndBalancedTotalCost() {
+    @DisplayName("SkillTreeCatalog defines 20 sequential nodes per branch totaling 44 SP with 3 Milestones + Capstone")
+    void catalogHasTwentyNodesPerBranchAndBalancedTotalCost() {
         for (AnimeBranchId branch : AnimeBranchId.values()) {
             List<SkillTreeCatalog.SkillNodeDef> nodes = SkillTreeCatalog.nodesOf(branch);
-            assertEquals(6, nodes.size(), "Branch " + branch + " must have exactly 6 nodes");
+            assertEquals(20, nodes.size(), "Branch " + branch + " must have exactly 20 nodes");
 
             int sum = 0;
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 20; i++) {
                 SkillTreeCatalog.SkillNodeDef def = nodes.get(i);
                 assertSame(def, SkillTreeCatalog.nodeOf(branch, i));
                 assertEquals(i, def.index());
@@ -91,18 +91,18 @@ class SkillTreeLockAndResetTest {
                 assertFalse(def.statSummary().isBlank());
                 assertFalse(def.detail().isBlank());
                 assertTrue(def.costSp() >= 1);
-                assertEquals(i == 5, def.isCapstone(), "Only node index 5 may be a Capstone");
+                assertEquals(i == 19, def.isCapstone(), "Only node index 19 may be a Capstone");
+                assertEquals(i == 4 || i == 9 || i == 14, def.isMilestone(), "Only nodes 4/9/14 may be Milestones");
                 sum += def.costSp();
             }
 
             assertEquals(sum, SkillTreeCatalog.totalCost(branch));
-            assertTrue(sum >= 12 && sum <= 15,
-                    "Total cost for " + branch + " must stay in [12, 15], was " + sum);
+            assertEquals(44, sum, "Total cost for " + branch + " must equal 44 SP");
         }
 
         assertTrue(SkillTreeCatalog.nodesOf(null).isEmpty());
         assertNull(SkillTreeCatalog.nodeOf(AnimeBranchId.BLACK_FLASH, -1));
-        assertNull(SkillTreeCatalog.nodeOf(AnimeBranchId.BLACK_FLASH, 6));
+        assertNull(SkillTreeCatalog.nodeOf(AnimeBranchId.BLACK_FLASH, 20));
     }
 
     @Test
@@ -149,8 +149,8 @@ class SkillTreeLockAndResetTest {
         assertEquals(PlayerSkillTreeData.STARTER_SKILL_POINTS, data.getAvailablePoints());
         assertEquals(PlayerSkillTreeData.STARTER_SKILL_POINTS, data.getTotalPointsEarned());
 
-        // Cannot skip directly to Node 1..5 before Node 0
-        for (int idx = 1; idx < 6; idx++) {
+        // Cannot skip directly to Node 1..19 before Node 0
+        for (int idx = 1; idx < 20; idx++) {
             assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, idx));
         }
         assertEquals("", data.getChosenBranchId());
@@ -162,40 +162,35 @@ class SkillTreeLockAndResetTest {
         // Cannot re-unlock Node 0
         assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 0));
 
-        // Cannot unlock Node 1 with 0 SP (needs 2 SP)
+        // Cannot unlock Node 1 with 0 SP (needs 1 SP)
         assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 1));
 
-        // Grant 1 SP (still short of 2 SP)
-        data.grantBonusPoints(1, "partial_sp");
-        assertEquals(1, data.getAvailablePoints());
-        assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 1));
-
-        // Grant 15 more SP, verify cannot skip Node 1 -> Node 2
-        data.grantBonusPoints(15, "full_sp");
+        // Grant 50 SP, verify cannot skip Node 1 -> Node 2
+        data.grantBonusPoints(50, "full_sp");
         assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 2));
 
-        // Unlock Nodes 1..5 sequentially
-        for (int idx = 1; idx < 6; idx++) {
+        // Unlock Nodes 1..19 sequentially
+        for (int idx = 1; idx < 20; idx++) {
             assertTrue(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, idx), "Should unlock node " + idx);
         }
         assertTrue(data.hasUnlockedCapstone());
-        assertEquals(6, data.getUnlockedNodeCount());
+        assertEquals(20, data.getUnlockedNodeCount());
 
-        // Cannot unlock beyond Node 5
-        assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 6));
+        // Cannot unlock beyond Node 19
+        assertFalse(data.unlockNode(AnimeBranchId.GETSUGA_ECLIPSE, 20));
     }
 
     @Test
     @DisplayName("Reincarnation Seal refunds 100% of earned SP, unlocks all 12 branches, and preserves XP/milestones")
     void reincarnationSealFullRefundAndSwitch() {
         PlayerSkillTreeData data = new PlayerSkillTreeData();
-        data.grantBonusPoints(15, "boss_pack");
+        data.grantBonusPoints(50, "boss_pack");
         data.addSoulXp(65); // partial Soul XP below next point threshold
         int totalBefore = data.getTotalPointsEarned();
         int xpBefore = data.getSoulXp();
 
-        // Commit and unlock all 6 nodes on HOLLOW_COLLAPSE (spends 14 SP)
-        for (int i = 0; i < 6; i++) {
+        // Commit and unlock all 20 nodes on HOLLOW_COLLAPSE (spends 44 SP)
+        for (int i = 0; i < 20; i++) {
             assertTrue(data.unlockNode(AnimeBranchId.HOLLOW_COLLAPSE, i));
         }
         data.setUltimateCooldownTicks(240);
@@ -226,11 +221,11 @@ class SkillTreeLockAndResetTest {
     }
 
     @Test
-    @DisplayName("Soul XP curve scales cleanly (100 + total * 35) and caps at MAX_TOTAL_POINTS")
+    @DisplayName("Soul XP curve scales cleanly (140 + total * 45) and caps at MAX_TOTAL_POINTS (70)")
     void soulXpCurveAndCap() {
         PlayerSkillTreeData data = new PlayerSkillTreeData();
-        // Starts at 1 total SP -> needs 100 + 1*35 = 135 XP
-        assertEquals(135, data.getSoulXpToNextPoint());
+        // Starts at 1 total SP -> needs 140 + 1*45 = 185 XP
+        assertEquals(185, data.getSoulXpToNextPoint());
 
         assertFalse(data.addSoulXp(0));
         assertFalse(data.addSoulXp(-50));
@@ -238,15 +233,15 @@ class SkillTreeLockAndResetTest {
         assertEquals(100, data.getSoulXp());
         assertEquals(1, data.getTotalPointsEarned());
 
-        // Add 50 XP -> total 150 >= 135 -> +1 SP, 15 XP remainder
-        assertTrue(data.addSoulXp(50));
+        // Add 100 XP -> total 200 >= 185 -> +1 SP, 15 XP remainder
+        assertTrue(data.addSoulXp(100));
         assertEquals(2, data.getTotalPointsEarned());
         assertEquals(2, data.getAvailablePoints());
         assertEquals(15, data.getSoulXp());
-        assertEquals(100 + 2 * 35, data.getSoulXpToNextPoint());
+        assertEquals(140 + 2 * 45, data.getSoulXpToNextPoint());
 
-        // Huge XP burst rolls over multiple SP and stops cleanly at MAX_TOTAL_POINTS (30)
-        assertTrue(data.addSoulXp(100_000));
+        // Huge XP burst rolls over multiple SP and stops cleanly at MAX_TOTAL_POINTS (70)
+        assertTrue(data.addSoulXp(500_000));
         assertEquals(PlayerSkillTreeData.MAX_TOTAL_POINTS, data.getTotalPointsEarned());
         assertEquals(PlayerSkillTreeData.MAX_TOTAL_POINTS, data.getAvailablePoints());
         assertEquals(0, data.getSoulXp());
@@ -311,22 +306,22 @@ class SkillTreeLockAndResetTest {
             assertTrue(totalMagnitude > 0.0, "Branch " + branch + " must grant positive passive stats");
         }
 
-        // Heavenly Flash progressive Phantom Dash curve (Nodes 0..5 -> 6.5 / 4.5 at Capstone)
+        // Heavenly Flash progressive Phantom Dash curve (20 nodes -> 6.5 / 4.5 at Capstone)
         assertEquals(PhantomDashMechanics.DEFAULT_MAX_CHARGES, SkillTreeStatEngine.heavenlyMaxCharges(0));
         assertEquals(PhantomDashMechanics.DEFAULT_MAX_AIR_STEPS, SkillTreeStatEngine.heavenlyMaxAirSteps(0));
         assertEquals(1.0, SkillTreeStatEngine.heavenlyRangeMultiplier(0), EPS);
         assertEquals(1.0, SkillTreeStatEngine.heavenlyCooldownMultiplier(0), EPS);
 
-        assertTrue(SkillTreeStatEngine.heavenlyRangeMultiplier(1) > 1.0);
-        assertTrue(SkillTreeStatEngine.heavenlyCooldownMultiplier(2) < 1.0);
-        assertEquals(2, SkillTreeStatEngine.heavenlyMaxAirSteps(4));
-        assertEquals(2, SkillTreeStatEngine.heavenlyMaxCharges(5));
+        assertTrue(SkillTreeStatEngine.heavenlyRangeMultiplier(2) > 1.0);
+        assertTrue(SkillTreeStatEngine.heavenlyCooldownMultiplier(3) < 1.0);
+        assertEquals(2, SkillTreeStatEngine.heavenlyMaxAirSteps(10));
+        assertEquals(2, SkillTreeStatEngine.heavenlyMaxCharges(10));
 
-        // Capstone (unlockedNodes == 6) exact contract: 2 charges, 2 air-steps, 6.5 / 4.5 range
-        assertEquals(2, SkillTreeStatEngine.heavenlyMaxCharges(6));
-        assertEquals(2, SkillTreeStatEngine.heavenlyMaxAirSteps(6));
-        assertEquals(6.5 / 4.5, SkillTreeStatEngine.heavenlyRangeMultiplier(6), EPS);
-        assertEquals(0.75, SkillTreeStatEngine.heavenlyCooldownMultiplier(6), EPS);
+        // Capstone (unlockedNodes == 20) exact contract: 2 charges, 2 air-steps, 6.5 / 4.5 range
+        assertEquals(2, SkillTreeStatEngine.heavenlyMaxCharges(20));
+        assertEquals(2, SkillTreeStatEngine.heavenlyMaxAirSteps(20));
+        assertEquals(6.5 / 4.5, SkillTreeStatEngine.heavenlyRangeMultiplier(20), EPS);
+        assertEquals(0.75, SkillTreeStatEngine.heavenlyCooldownMultiplier(20), EPS);
     }
 
     @Test
@@ -358,7 +353,7 @@ class SkillTreeLockAndResetTest {
         assertFalse(ClientSkillTreeState.hasUnlockedCapstone());
 
         // Sync Capstone unlocked with toggle/charging fields
-        ClientSkillTreeState.updateFromSync("chidori_raikiri", 6, 1, 15, 0, 625, 0, 220, true, 1.85f);
+        ClientSkillTreeState.updateFromSync("chidori_raikiri", 20, 1, 45, 0, 2165, 0, 220, true, 1.85f);
         assertTrue(ClientSkillTreeState.hasUnlockedCapstone());
         assertEquals("chidori_raikiri", ClientSkillTreeState.getUnlockedCapstoneBranchId());
         assertTrue(ClientSkillTreeState.isToggleActive());

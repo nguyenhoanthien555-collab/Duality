@@ -155,12 +155,12 @@ public final class MobRarityLoot {
     /** Chance band per tier, scaled across the band by Looting (0..3). */
     private static double chanceFor(MobRarity rarity, int looting) {
         double[] band = switch (rarity) {
-            case COMMON -> new double[]{0.03, 0.08};
-            case UNCOMMON -> new double[]{0.06, 0.15};
-            case RARE -> new double[]{0.10, 0.45};
-            case EPIC -> new double[]{0.20, 0.45};
-            case LEGENDARY -> new double[]{0.35, 0.50};
-            case GODLIKE -> new double[]{0.45, 0.60};
+            case COMMON -> new double[]{0.008, 0.025};
+            case UNCOMMON -> new double[]{0.02, 0.06};
+            case RARE -> new double[]{0.06, 0.18};
+            case EPIC -> new double[]{0.12, 0.28};
+            case LEGENDARY -> new double[]{0.20, 0.38};
+            case GODLIKE -> new double[]{0.25, 0.45};
         };
         double t = Math.min(1.0, Math.max(0, looting) / 3.0);
         return band[0] + (band[1] - band[0]) * t;

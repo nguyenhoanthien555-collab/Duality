@@ -80,8 +80,8 @@ class DawnSeraphAndSpireTest {
     @DisplayName("Elemental Wisp stays nerfed: low hover, dodgeable single bolt, no levitation/blindness/armor bypass")
     void elementalWispNerfContract() throws IOException {
         String wisp = Files.readString(Path.of("src/main/java/com/ember/duality/entity/mob/ElementalWispEntity.java"), StandardCharsets.UTF_8);
-        assertTrue(wisp.contains(".add(Attributes.MAX_HEALTH, 16.0)"), "Wisp HP must be nerfed to 16.0");
-        assertTrue(wisp.contains(".add(Attributes.ATTACK_DAMAGE, 2.5)"), "Wisp damage must be nerfed to 2.5");
+        assertTrue(wisp.contains(".add(Attributes.MAX_HEALTH, 28.0)"), "Wisp HP must be buffed to 28.0");
+        assertTrue(wisp.contains(".add(Attributes.ATTACK_DAMAGE, 5.0)"), "Wisp damage must be buffed to 5.0");
         assertTrue(wisp.contains("target.getY() + 0.85"), "Wisp must hover at chest height (melee reachable)");
         assertTrue(wisp.contains("enforceLowAltitudeCeiling"), "Wisp must clamp altitude above ground");
         assertFalse(wisp.contains("secondBoltDelay"), "Wisp double-bolt volley must stay removed");

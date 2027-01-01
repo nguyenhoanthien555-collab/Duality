@@ -16,42 +16,45 @@ import java.util.List;
 public final class SkillTreeUiLayout {
 
     public static final int BRANCH_COUNT = 12;
-    public static final int NODES_PER_BRANCH = 6;
+    public static final int NODES_PER_BRANCH = 20;
     public static final int TOTAL_NODES = BRANCH_COUNT * NODES_PER_BRANCH;
 
     public static final double SPOKE_ANGLE_STEP_DEG = 30.0;
     public static final double SPOKE_ANGLE_STEP_RAD = Math.toRadians(SPOKE_ANGLE_STEP_DEG);
 
-    public static final double ORIGIN_RADIUS = 30.0;
-    public static final double PADLOCK_ANCHOR_RADIUS = 54.0;
+    public static final double ORIGIN_RADIUS = 32.0;
+    public static final double PADLOCK_ANCHOR_RADIUS = 62.0;
 
-    public static final double MINOR_NODE_RADIUS = 9.0;
-    public static final double ASCENDANT_NODE_RADIUS = 11.0;
-    public static final double CAPSTONE_NODE_RADIUS = 14.0;
+    // Dainty minor star nodes + bold Milestone diamonds + iconic Capstone star-seal
+    public static final double MINOR_NODE_RADIUS = 5.0;
+    public static final double ASCENDANT_NODE_RADIUS = 10.0;
+    public static final double CAPSTONE_NODE_RADIUS = 15.0;
 
     public static final double MAX_NODE_DIAMETER = CAPSTONE_NODE_RADIUS * 2.0;
     public static final double MIN_EDGE_CLEARANCE = 12.0;
     public static final double REQUIRED_MIN_CENTER_DISTANCE = MAX_NODE_DIAMETER + MIN_EDGE_CLEARANCE;
 
     /**
-     * Radial ring distances in world pixels (zoom = 1.0) for node tiers 0..5.
-     * At tier 0 (R = 88), adjacent 30-degree chord distance is 2 * 88 * sin(15 deg) = 45.55px,
-     * strictly exceeding MAX_NODE_DIAMETER (28px) + 12px = 40px.
+     * Spacious radial ring distances (world px, zoom = 1.0) for all 20 nodes per branch.
+     * Minor stars are spaced 42px apart (4.2x their 10px diameter — pure starry breathing room!),
+     * with 52-60px clear gaps framing Milestones 4/9/14 (Nodes 5/10/15) and Capstone 19 (Node 20).
      */
     public static final double[] RING_RADII = {
-            88.0,
-            134.0,
-            182.0,
-            230.0,
-            278.0,
-            332.0
+            // Chapter I   (Nodes 0..3 minor, 4 Milestone I)
+            104.0, 146.0, 188.0, 230.0, 282.0,
+            // Chapter II  (Nodes 5..8 minor, 9 Milestone II)
+            334.0, 376.0, 418.0, 460.0, 512.0,
+            // Chapter III (Nodes 10..13 minor, 14 Milestone III)
+            564.0, 606.0, 648.0, 690.0, 742.0,
+            // Chapter IV  (Nodes 15..18 minor, 19 Capstone)
+            794.0, 836.0, 878.0, 920.0, 980.0
     };
 
-    /** Outer world radius enclosing all nodes plus subtle capstone halo/label margin. */
-    public static final double CONSTELLATION_BOUND_RADIUS = 368.0;
+    /** Outer world radius enclosing all 240 airy nodes plus capstone halo/label margin. */
+    public static final double CONSTELLATION_BOUND_RADIUS = 1035.0;
 
-    public static final double DEFAULT_ZOOM = 1.0;
-    public static final double MIN_ZOOM = 0.28;
+    public static final double DEFAULT_ZOOM = 0.34;
+    public static final double MIN_ZOOM = 0.09;
     public static final double MAX_ZOOM = 2.40;
 
     private static final List<NodePos> CACHED_NODES = buildAllNodes();
@@ -147,15 +150,15 @@ public final class SkillTreeUiLayout {
 
     public static NodeShape shapeForNode(int nodeIndex) {
         if (nodeIndex < 0 || nodeIndex >= NODES_PER_BRANCH) {
-            throw new IllegalArgumentException("nodeIndex out of range [0..5]: " + nodeIndex);
+            throw new IllegalArgumentException("nodeIndex out of range [0..19]: " + nodeIndex);
         }
-        if (nodeIndex <= 1) {
-            return NodeShape.MINOR_CIRCLE;
+        if (nodeIndex == NODES_PER_BRANCH - 1) {
+            return NodeShape.CAPSTONE_STAR;
         }
-        if (nodeIndex <= 4) {
+        if (nodeIndex == 4 || nodeIndex == 9 || nodeIndex == 14) {
             return NodeShape.ASCENDANT_OCTAGON;
         }
-        return NodeShape.CAPSTONE_STAR;
+        return NodeShape.MINOR_CIRCLE;
     }
 
     public static double radiusForNode(int nodeIndex) {
@@ -182,10 +185,14 @@ public final class SkillTreeUiLayout {
     }
 
     public static NodePos computeNode(int branchIndex, int nodeIndex) {
-        double angle = spokeAngleRad(branchIndex);
+        double baseAngle = spokeAngleRad(branchIndex);
         if (nodeIndex < 0 || nodeIndex >= NODES_PER_BRANCH) {
-            throw new IllegalArgumentException("nodeIndex out of range [0..5]: " + nodeIndex);
+            throw new IllegalArgumentException("nodeIndex out of range [0..19]: " + nodeIndex);
         }
+        // Gentle flowing constellation sway for minor stars; Milestones & Capstone stay anchored cleanly on spoke axis
+        boolean anchored = (nodeIndex == 4 || nodeIndex == 9 || nodeIndex == 14 || nodeIndex == 19);
+        double sway = anchored ? 0.0 : Math.sin((nodeIndex + 0.5) * 0.62) * Math.toRadians(2.4);
+        double angle = baseAngle + sway;
         double r = RING_RADII[nodeIndex];
         double x = Math.cos(angle) * r;
         double y = Math.sin(angle) * r;
@@ -263,7 +270,7 @@ public final class SkillTreeUiLayout {
         );
     }
 
-    /** Computes the initial overview zoom that cleanly frames all 12 spokes inside the canvas. */
+    /** Computes the initial overview zoom framing all 12 airy radial constellation branches cleanly. */
     public static double computeFitZoom(PanelBounds bounds) {
         int minDim = Math.max(1, Math.min(bounds.canvasW(), bounds.canvasH()));
         double diameterWorld = CONSTELLATION_BOUND_RADIUS * 2.0;

@@ -1956,12 +1956,13 @@ public final class AnimeCapstoneExecutor {
         if (!isValidTarget(attacker, target)) return;
 
         double baseAd = Mth.clamp(attacker.getAttributeValue(Attributes.ATTACK_DAMAGE), 9.0, 40.0);
-        double total = Math.max(baseAd * adMultiplier, minBaseFloor);
+        // 20-node Capstone balance reward: +35% output to match buffed bosses & 44 SP climb
+        double total = Math.max(baseAd * adMultiplier, minBaseFloor) * 1.35;
 
         if (isBoss(target)) {
-            total += Math.min(bossBonusMax, target.getMaxHealth() * 0.015);
-            double fractionCap = target.getMaxHealth() * bossHpFractionCap;
-            double cap = Math.max(8.0, Math.min(bossHardCap, fractionCap));
+            total += Math.min(bossBonusMax * 1.35, target.getMaxHealth() * 0.02);
+            double fractionCap = target.getMaxHealth() * Math.min(0.45, bossHpFractionCap * 1.25);
+            double cap = Math.max(8.0, Math.min(bossHardCap * 1.35, fractionCap));
             total = Math.min(total, cap);
         }
 

@@ -199,6 +199,7 @@ public final class SkillTreeManager {
         int refunded = data.resetWithReincarnationSeal();
         saveToPersistentData(player, data);
         SkillTreeStatEngine.stripAllModifiers(player);
+        SkillTreeMilestoneProcs.clearPlayer(player.getUUID());
         AnimeCapstoneExecutor.clearPlayerTransientState(player);
         PlayerSkillState state = PlayerSkillController.getState(player);
         if (state != null) {
@@ -256,6 +257,7 @@ public final class SkillTreeManager {
         }
 
         skillState.setCurrentMana(skillState.getCurrentMana() - manaCost);
+        SkillTreeMilestoneProcs.onManaSpent(player, manaCost);
         PlayerSkillController.syncToClient(player);
         applyCapstoneCooldown(player, branch.cooldownTicks());
         return true;
@@ -386,20 +388,20 @@ public final class SkillTreeManager {
 
     private static int computeKillSoulXp(LivingEntity living, boolean isMajorBoss) {
         if (isMajorBoss) {
-            return 150;
+            return 180;
         }
         if (MobRarityManager.hasRarity(living)) {
             MobRarity rarity = MobRarityManager.getRarity(living);
             return switch (rarity) {
-                case COMMON -> 10;
-                case UNCOMMON -> 20;
-                case RARE -> 45;
-                case EPIC -> 90;
-                case LEGENDARY -> 180;
-                case GODLIKE -> 320;
+                case COMMON -> 6;
+                case UNCOMMON -> 14;
+                case RARE -> 32;
+                case EPIC -> 70;
+                case LEGENDARY -> 140;
+                case GODLIKE -> 250;
             };
         }
-        return 10;
+        return 6;
     }
 
     private static void grantFirstRarityKillBonus(PlayerSkillTreeData data, MobRarity rarity) {

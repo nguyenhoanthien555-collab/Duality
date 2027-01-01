@@ -64,8 +64,8 @@ import java.util.UUID;
 public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     public static final float MAX_RADIANT_POISE = 180.0F;
-    public static final float INTACT_DR_MULT = 0.28F;
-    public static final float SHATTERED_DR_MULT = 0.68F;
+    public static final float INTACT_DR_MULT = 0.16F;
+    public static final float SHATTERED_DR_MULT = 0.40F;
     public static final int SHATTER_STAGGER_TICKS = 110;
     public static final float PHASE2_THRESHOLD = 0.65F;
     public static final float PHASE3_THRESHOLD = 0.30F;
@@ -163,8 +163,8 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 960.0)
-                .add(Attributes.ATTACK_DAMAGE, 32.0)
+                .add(Attributes.MAX_HEALTH, 1024.0)
+                .add(Attributes.ATTACK_DAMAGE, 46.0)
                 .add(Attributes.ARMOR, 14.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 10.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)

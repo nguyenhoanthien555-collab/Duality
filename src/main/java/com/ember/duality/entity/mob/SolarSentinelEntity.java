@@ -83,9 +83,9 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 68.0)
-                .add(Attributes.ATTACK_DAMAGE, 9.0)
-                .add(Attributes.ARMOR, 8.0)
+                .add(Attributes.MAX_HEALTH, 124.0)
+                .add(Attributes.ATTACK_DAMAGE, 16.0)
+                .add(Attributes.ARMOR, 12.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5)
                 .add(Attributes.MOVEMENT_SPEED, 0.30)
                 .add(Attributes.FOLLOW_RANGE, 26.0);
@@ -93,11 +93,12 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
 
     public static boolean checkSentinelSpawnRules(EntityType<SolarSentinelEntity> type, LevelAccessor level,
                                                   MobSpawnType spawnType, BlockPos pos, RandomSource rng) {
-        float m = DualityConfig.customMobSpawnMultiplier();
-        if (m <= 0.0F) return false;
-        if (spawnType == MobSpawnType.NATURAL && m < 1.0F && rng.nextFloat() > m) {
+        // Cathedral-exclusive: never spawn naturally or during chunk gen outside Celestial Spire.
+        if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
             return false;
         }
+        float m = DualityConfig.customMobSpawnMultiplier();
+        if (m <= 0.0F) return false;
         return checkMobSpawnRules(type, level, spawnType, pos, rng);
     }
 

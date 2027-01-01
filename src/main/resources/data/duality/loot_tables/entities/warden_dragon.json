@@ -57,7 +57,7 @@
       "conditions": [
         {
           "condition": "minecraft:random_chance",
-          "chance": 0.45
+          "chance": 0.25
         }
       ],
       "entries": [
@@ -88,7 +88,7 @@
       "conditions": [
         {
           "condition": "minecraft:random_chance",
-          "chance": 0.35
+          "chance": 0.20
         }
       ],
       "entries": [

@@ -77,20 +77,21 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 52.0)
-                .add(Attributes.ATTACK_DAMAGE, 8.0)
+                .add(Attributes.MAX_HEALTH, 98.0)
+                .add(Attributes.ATTACK_DAMAGE, 14.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.36)
-                .add(Attributes.ARMOR, 4.0)
+                .add(Attributes.ARMOR, 8.0)
                 .add(Attributes.FOLLOW_RANGE, 28.0);
     }
 
     public static boolean checkStalkerSpawnRules(EntityType<UmbralStalkerEntity> type, LevelAccessor level,
                                                  MobSpawnType spawnType, BlockPos pos, RandomSource rng) {
-        float m = DualityConfig.customMobSpawnMultiplier();
-        if (m <= 0.0F) return false;
-        if (spawnType == MobSpawnType.NATURAL && m < 1.0F && rng.nextFloat() > m) {
+        // Cathedral-exclusive: never spawn naturally underground or during chunk gen.
+        if (spawnType == MobSpawnType.NATURAL || spawnType == MobSpawnType.CHUNK_GENERATION) {
             return false;
         }
+        float m = DualityConfig.customMobSpawnMultiplier();
+        if (m <= 0.0F) return false;
         return level instanceof net.minecraft.world.level.ServerLevelAccessor sla
                 && Monster.checkMonsterSpawnRules(type, sla, spawnType, pos, rng);
     }

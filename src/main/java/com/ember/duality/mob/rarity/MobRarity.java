@@ -8,17 +8,17 @@ public enum MobRarity {
     // live DualityConfig values (which default to these exact numbers) and layers contextual
     // scaling through MobRarityRollCalculator; ThreatTier delegates stat multipliers and default
     // weights through the backing MobRarity.
-    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 78.00,
+    COMMON("Common", ChatFormatting.GRAY,         0xAAAAAA, 86.00,
             1.0, 1.0,  1.0,  1.0,  1.0,  1,  0),
-    UNCOMMON("Uncommon", ChatFormatting.GREEN,     0x55FF55, 15.00,
+    UNCOMMON("Uncommon", ChatFormatting.GREEN,     0x55FF55, 10.50,
             1.2, 1.15, 1.05, 1.02, 1.0,  2,  1),
-    RARE("Rare", ChatFormatting.BLUE,           0x5555FF, 5.20,
+    RARE("Rare", ChatFormatting.BLUE,           0x5555FF, 2.60,
             1.5, 1.35, 1.08, 1.05, 1.05, 5,  2),
-    EPIC("Epic", ChatFormatting.DARK_PURPLE,    0xAA00AA, 1.55,
+    EPIC("Epic", ChatFormatting.DARK_PURPLE,    0xAA00AA, 0.75,
             2.5, 1.75, 1.10, 1.10, 1.1,  10, 3),
-    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 0.23,
+    LEGENDARY("Legendary", ChatFormatting.GOLD,       0xFFAA00, 0.14,
             5.0, 2.5,  1.15, 1.18, 1.15, 25, 4),
-    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.02,
+    GODLIKE("Godlike", ChatFormatting.DARK_RED,      0xFF0000, 0.01,
             15.0,6.0,  1.35, 1.40, 1.50, 200,5);
 
     private final String displayName;

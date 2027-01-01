@@ -61,7 +61,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.45 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.26 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:abyssal_talisman", "weight": 4 },
         { "type": "minecraft:item", "name": "duality:dark_amulet", "weight": 4 },
@@ -72,7 +72,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:relic_of_shadows", "weight": 4 },
         { "type": "minecraft:item", "name": "duality:relic_of_void", "weight": 3 },
@@ -82,7 +82,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.65 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.38 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:sovereign_scale", "weight": 4 },
         { "type": "minecraft:item", "name": "duality:duality_catalyst", "weight": 4 },

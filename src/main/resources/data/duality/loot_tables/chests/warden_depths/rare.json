@@ -56,7 +56,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:shadow_fragment", "weight": 3 },
         { "type": "minecraft:item", "name": "duality:abyssal_memory", "weight": 3 },
@@ -66,7 +66,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.10 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.06 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:darkness_core", "weight": 2 },
         { "type": "minecraft:item", "name": "duality:void_crystal", "weight": 2 },

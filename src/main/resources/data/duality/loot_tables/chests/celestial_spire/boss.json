@@ -44,7 +44,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.65 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.38 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice", "weight": 30 },
         { "type": "minecraft:item", "name": "duality:gilded_zenith_signet", "weight": 25 },
@@ -55,7 +55,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.40 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.22 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:eclipse_smithing_template", "weight": 35 },
         { "type": "minecraft:item", "name": "duality:astral_prism", "weight": 35 },
@@ -64,7 +64,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.50 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.30 }],
       "entries": [
         {
           "type": "minecraft:item",

@@ -145,10 +145,10 @@ public final class MobRarityEvents {
         if (!EliteRegistry.isRegistered(entity.getType())) return;
 
         double chance = switch (rarity) {
-            case RARE -> 0.08;
-            case EPIC -> 0.20;
-            case LEGENDARY -> 0.50;
-            case GODLIKE -> 0.75;
+            case RARE -> 0.04;
+            case EPIC -> 0.10;
+            case LEGENDARY -> 0.30;
+            case GODLIKE -> 0.55;
             default -> 0.0;
         };
 

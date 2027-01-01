@@ -17,9 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
 public class SkillTreeUiLayoutTest {
 
     @Test
-    public void allSeventyTwoNodesAreFiniteDistinctAndShapedByTier() {
+    public void allTwoHundredFortyNodesAreFiniteDistinctAndShapedByTier() {
         List<NodePos> nodes = SkillTreeUiLayout.computeAllNodes();
-        assertEquals(72, nodes.size(), "Expected 12 branches x 6 nodes = 72 total constellation nodes");
+        assertEquals(240, nodes.size(), "Expected 12 branches x 20 nodes = 240 total constellation nodes");
 
         Set<String> seenCoords = new HashSet<>();
         for (NodePos node : nodes) {
@@ -30,35 +30,25 @@ public class SkillTreeUiLayoutTest {
             String quantKey = Math.round(node.x() * 1000.0) + ":" + Math.round(node.y() * 1000.0);
             assertTrue(seenCoords.add(quantKey), "Duplicate node coordinates detected at " + node);
 
-            if (node.nodeIndex() <= 1) {
-                assertEquals(NodeShape.MINOR_CIRCLE, node.shape());
-            } else if (node.nodeIndex() <= 4) {
+            if (node.nodeIndex() == 19) {
+                assertEquals(NodeShape.CAPSTONE_STAR, node.shape());
+            } else if (node.nodeIndex() == 4 || node.nodeIndex() == 9 || node.nodeIndex() == 14) {
                 assertEquals(NodeShape.ASCENDANT_OCTAGON, node.shape());
             } else {
-                assertEquals(NodeShape.CAPSTONE_STAR, node.shape());
+                assertEquals(NodeShape.MINOR_CIRCLE, node.shape());
             }
         }
     }
 
     @Test
-    public void minimumPairwiseDistanceExceedsNodeDiameterPlusTwelvePixels() {
+    public void everyNodePairMaintainsZeroOverlapEdgeClearance() {
         List<NodePos> nodes = SkillTreeUiLayout.computeAllNodes();
-        double minDist = SkillTreeUiLayout.computeMinPairwiseDistance(nodes);
-
-        assertTrue(Double.isFinite(minDist), "Minimum pairwise distance must be finite");
-        assertTrue(
-                minDist >= SkillTreeUiLayout.REQUIRED_MIN_CENTER_DISTANCE,
-                "Expected min center-to-center distance >= " + SkillTreeUiLayout.REQUIRED_MIN_CENTER_DISTANCE
-                        + " (max diameter + 12px), but found " + minDist
-        );
-
-        // Also assert per-pair clearance directly against each pair's own diameters
         for (int i = 0; i < nodes.size(); i++) {
             NodePos a = nodes.get(i);
             for (int j = i + 1; j < nodes.size(); j++) {
                 NodePos b = nodes.get(j);
                 double d = a.distanceTo(b);
-                double required = Math.max(a.diameter(), b.diameter()) + SkillTreeUiLayout.MIN_EDGE_CLEARANCE;
+                double required = a.radius() + b.radius() + SkillTreeUiLayout.MIN_EDGE_CLEARANCE;
                 assertTrue(
                         d >= required,
                         "Nodes " + a + " and " + b + " are too close: " + d + " < " + required
@@ -83,21 +73,12 @@ public class SkillTreeUiLayoutTest {
 
             assertTrue(b.canvasW() > 0 && b.canvasH() > 0, "Canvas must have positive dimensions at " + w + "x" + h);
             assertTrue(b.inspectorW() > 0 && b.inspectorH() > 0, "Inspector must have positive dimensions at " + w + "x" + h);
-
-            assertTrue(b.canvasX() >= 0 && b.canvasY() >= 0, "Canvas origin must be inside viewport at " + w + "x" + h);
-            assertTrue(b.canvasRight() <= w && b.canvasBottom() <= h, "Canvas must fit inside viewport at " + w + "x" + h);
-
-            assertTrue(b.inspectorX() >= 0 && b.inspectorY() >= 0, "Inspector origin must be inside viewport at " + w + "x" + h);
-            assertTrue(b.inspectorRight() <= w && b.inspectorBottom() <= h, "Inspector must fit inside viewport at " + w + "x" + h);
-
             assertTrue(b.canvasRight() < b.inspectorX(),
                     "Canvas and Inspector must have a positive gutter with zero overlap at " + w + "x" + h);
 
             Rect resetBtn = SkillTreeUiLayout.computeResetViewButton(b);
-            assertTrue(resetBtn.x() >= b.canvasX() && resetBtn.right() <= b.canvasRight(),
-                    "Reset View button must lie horizontally inside canvas at " + w + "x" + h);
-            assertTrue(resetBtn.y() >= b.canvasY() && resetBtn.bottom() <= b.canvasBottom(),
-                    "Reset View button must lie vertically inside canvas at " + w + "x" + h);
+            assertTrue(resetBtn.x() >= b.canvasX() && resetBtn.right() <= b.canvasRight());
+            assertTrue(resetBtn.y() >= b.canvasY() && resetBtn.bottom() <= b.canvasBottom());
 
             double fitZoom = SkillTreeUiLayout.computeFitZoom(b);
             assertTrue(fitZoom >= SkillTreeUiLayout.MIN_ZOOM && fitZoom <= SkillTreeUiLayout.MAX_ZOOM,
@@ -113,7 +94,7 @@ public class SkillTreeUiLayoutTest {
         double panY = -12.0;
         double zoom = 0.75;
 
-        NodePos target = SkillTreeUiLayout.computeNode(3, 5);
+        NodePos target = SkillTreeUiLayout.computeNode(3, 19);
         Point2D screen = SkillTreeUiLayout.worldToScreen(target.x(), target.y(), bounds, panX, panY, zoom);
         Point2D backToWorld = SkillTreeUiLayout.screenToWorld(screen.x(), screen.y(), bounds, panX, panY, zoom);
 

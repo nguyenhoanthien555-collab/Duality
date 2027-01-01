@@ -94,8 +94,8 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 16.0)
-                .add(Attributes.ATTACK_DAMAGE, 2.5)
+                .add(Attributes.MAX_HEALTH, 28.0)
+                .add(Attributes.ATTACK_DAMAGE, 5.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.20)
                 .add(Attributes.FLYING_SPEED, 0.26)
                 .add(Attributes.FOLLOW_RANGE, 14.0);
@@ -403,18 +403,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        if (!recentlyHit) return;
-        float bonus = looting * 0.015F;
-        if (this.random.nextFloat() < 0.06F + bonus) {
-            Item charm = ModItems.getCharmVariant(elementForVariant(getVariant()), ElementCharmTier.BASIC);
-            if (charm != null) {
-                this.spawnAtLocation(new ItemStack(charm));
-            }
-        }
-        if (this.random.nextFloat() < 0.45F + looting * 0.1F) {
-            this.spawnAtLocation(new ItemStack(
-                    getVariant() % 2 == 0 ? ModItems.LIGHT_PIECE.get() : ModItems.DARK_PIECE.get()));
-        }
+        // Elemental Wisps spawn everywhere and intentionally drop XP only (zero items).
     }
 
     @Override

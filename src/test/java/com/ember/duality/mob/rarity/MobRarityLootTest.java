@@ -119,13 +119,13 @@ class MobRarityLootTest {
     @DisplayName("Common, Uncommon and Rare all carry a chance floor above zero")
     void lowTiersDropSomething() throws IOException {
         String chanceFor = section(javaSource(SOURCE), "double[] band = switch (rarity) {", "double t =");
-        assertTrue(chanceFor.contains("case COMMON -> new double[]{0.03, 0.08};"),
-                "Common must have a modest but real chance band");
-        assertTrue(chanceFor.contains("case UNCOMMON -> new double[]{0.06, 0.15};"),
+        assertTrue(chanceFor.contains("case COMMON -> new double[]{0.008, 0.025};"),
+                "Common must have a modest rebalanced chance band");
+        assertTrue(chanceFor.contains("case UNCOMMON -> new double[]{0.02, 0.06};"),
                 "Uncommon sits just above Common");
-        assertTrue(chanceFor.contains("case RARE -> new double[]{0.10, 0.45};"),
-                "Rare's floor was raised off zero so it drops without Looting too");
-        assertFalse(chanceFor.contains("0.00"),
+        assertTrue(chanceFor.contains("case RARE -> new double[]{0.06, 0.18};"),
+                "Rare stays meaningfully above zero without flooding drops");
+        assertFalse(chanceFor.contains("{0.00,") || chanceFor.contains("{0.0,"),
                 "no tier keeps a dead 0.00 floor — that made the band's bottom meaningless");
         for (String tier : new String[]{"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "GODLIKE"}) {
             assertTrue(chanceFor.contains("case " + tier + " ->"),
@@ -158,10 +158,10 @@ class MobRarityLootTest {
     void v3ApexLootRebalanceAndBossExclusion() throws IOException {
         String src = javaSource(SOURCE);
         String chanceFor = section(src, "double[] band = switch (rarity) {", "double t =");
-        assertTrue(chanceFor.contains("case LEGENDARY -> new double[]{0.35, 0.50};"),
-                "Legendary bonus roll band must be 35%..50%");
-        assertTrue(chanceFor.contains("case GODLIKE -> new double[]{0.45, 0.60};"),
-                "Godlike bonus roll band must be 45%..60%");
+        assertTrue(chanceFor.contains("case LEGENDARY -> new double[]{0.20, 0.38};"),
+                "Legendary bonus roll band must be 20%..38%");
+        assertTrue(chanceFor.contains("case GODLIKE -> new double[]{0.25, 0.45};"),
+                "Godlike bonus roll band must be 25%..45%");
 
         String rollCount = section(src, "private static int rollCount", "private static List<RegistryObject<Item>> filterOutBossExclusives");
         assertTrue(rollCount.contains("case LEGENDARY -> 1;"),

@@ -51,7 +51,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.22 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.13 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:radiant_crystal", "weight": 3 },
         { "type": "minecraft:item", "name": "duality:sacred_alloy", "weight": 3 },
@@ -61,7 +61,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.10 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.06 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:ancient_memory", "weight": 2 },
         { "type": "minecraft:item", "name": "duality:elemental_core", "weight": 2 }
@@ -69,7 +69,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.09 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:chrono_fragment", "weight": 3 },
         { "type": "minecraft:item", "name": "duality:aetheric_weave", "weight": 3 }

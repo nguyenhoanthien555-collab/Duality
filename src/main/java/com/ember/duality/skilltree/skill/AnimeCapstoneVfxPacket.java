@@ -29,6 +29,8 @@ public final class AnimeCapstoneVfxPacket {
     public static final byte STAGE_FINALE = 3;
     /** Syncs persistent player aura visuals (Zone 120% / Sovereign Astral Avatar) onto the entity. */
     public static final byte STAGE_AURA_SYNC = 4;
+    /** Lightweight 3D anime VFX + bespoke SFX for passive Milestones 5/10/15 (NO impact frame!). */
+    public static final byte STAGE_MILESTONE = 5;
 
     private static final int MAX_BRANCH_LEN = 48;
 

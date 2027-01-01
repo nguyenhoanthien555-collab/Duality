@@ -356,6 +356,11 @@ public final class AnimeCapstoneVfxRenderer {
         float ey = (float) (fx.ty() - cam.y);
         float ez = (float) (fx.tz() - cam.z);
 
+        if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_MILESTONE) {
+            renderMilestoneDarkPass(mat, vc, fx, ox, oy, oz, t, fade);
+            return;
+        }
+
         switch (fx.branchId()) {
             case "black_flash" -> {
                 if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
@@ -489,6 +494,10 @@ public final class AnimeCapstoneVfxRenderer {
 
         if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_WINDUP) {
             renderWindupAura(mat, vc, fx.branchId(), ox, oy, oz, age, t, fade, pScale);
+            return;
+        }
+        if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_MILESTONE) {
+            renderMilestoneAdditivePass(mat, vc, fx, ox, oy, oz, ex, ey, ez, age, t, fade);
             return;
         }
 
@@ -1068,6 +1077,181 @@ public final class AnimeCapstoneVfxRenderer {
                 }
             }
             default -> {}
+        }
+    }
+
+    private static void renderMilestoneDarkPass(Matrix4f mat, VertexConsumer vc,
+                                                ClientCapstoneVfxState.ActiveVfx fx,
+                                                float ox, float oy, float oz, float t, float fade) {
+        int tier = fx.intensity() >= 2.5f ? 3 : (fx.intensity() >= 1.5f ? 2 : 1);
+        float expand = easeOut(t);
+        if ("black_flash".equals(fx.branchId()) && tier >= 3) {
+            float xLen = 0.72f + expand * 1.15f;
+            float w = 0.045f * (1.0f - t * 0.65f);
+            emitRibbonSegment(mat, vc, ox - xLen * 0.7f, oy - xLen * 0.5f, oz - 0.15f,
+                    ox + xLen * 0.7f, oy + xLen * 0.5f, oz + 0.15f, w, w * 0.25f, OBS_R, OBS_G, OBS_B, fade * 0.9f, fade * 0.2f);
+            emitRibbonSegment(mat, vc, ox - xLen * 0.7f, oy + xLen * 0.5f, oz + 0.15f,
+                    ox + xLen * 0.7f, oy - xLen * 0.5f, oz - 0.15f, w, w * 0.25f, OBS_R, OBS_G, OBS_B, fade * 0.9f, fade * 0.2f);
+        } else if ("conqueror_wrath".equals(fx.branchId())) {
+            emitThinFlatRing(mat, vc, ox, oy + 0.05f, oz, 0.35f + expand * 1.45f, 0.08f * (1.0f - t * 0.5f),
+                    20, OBS_R, OBS_G, OBS_B, fade * 0.78f);
+        } else if ("getsuga_eclipse".equals(fx.branchId())) {
+            float dx = (float) (fx.tx() - fx.x());
+            float dy = (float) (fx.ty() - fx.y());
+            float dz = (float) (fx.tz() - fx.z());
+            emitGetsugaCrescentWave(mat, vc, ox, oy, oz, dx, dy, dz, 0.72f, 0.24f, 0.22f,
+                    OBS_R, OBS_G, OBS_B, fade * 0.85f);
+        }
+    }
+
+    private static void renderMilestoneAdditivePass(Matrix4f mat, VertexConsumer vc,
+                                                    ClientCapstoneVfxState.ActiveVfx fx,
+                                                    float ox, float oy, float oz,
+                                                    float ex, float ey, float ez,
+                                                    float age, float t, float fade) {
+        int tier = fx.intensity() >= 2.5f ? 3 : (fx.intensity() >= 1.5f ? 2 : 1);
+        float expand = easeOut(t);
+        float rScale = Math.max(0.5f, fx.radius());
+        int seedBase = (int) (age * 0.9f) + fx.casterEntityId() * 13;
+
+        switch (fx.branchId()) {
+            case "black_flash" -> {
+                // Tier 1 (M5): crisp electric BLUE forked cursed sparks!
+                // Tier 2 (M10): alternating BLUE + CRIMSON sparks!
+                // Tier 3 (M15): CRIMSON-BLACK spark web + scarlet ring!
+                int bolts = tier == 3 ? 10 : (tier == 2 ? 8 : 7);
+                for (int i = 0; i < bolts; i++) {
+                    float az = i * (Mth.TWO_PI / bolts) + 0.21f;
+                    float el = ((i % 3) - 1.0f) * 0.48f;
+                    float len = (0.75f + expand * (1.25f + tier * 0.28f)) * (rScale * 0.75f);
+                    float bx = ox + Mth.cos(az) * Mth.cos(el) * len;
+                    float by = oy + Mth.sin(el) * len;
+                    float bz = oz + Mth.sin(az) * Mth.cos(el) * len;
+                    boolean useCrimson = (tier == 3) || (tier == 2 && (i & 1) == 1);
+                    float br = useCrimson ? CRIM_R : ELEC_R;
+                    float bg = useCrimson ? CRIM_G : ELEC_G;
+                    float bb = useCrimson ? CRIM_B : ELEC_B;
+                    emitJaggedBolt(mat, vc, ox, oy, oz, bx, by, bz,
+                            5, 0.028f * (1.0f - t * 0.52f), 0.22f, i * 17 + seedBase, br, bg, bb, fade * 0.96f);
+                    if ((i & 1) == 0) {
+                        float mx = Mth.lerp(0.55f, ox, bx);
+                        float my = Mth.lerp(0.55f, oy, by);
+                        float mz = Mth.lerp(0.55f, oz, bz);
+                        emitJaggedBolt(mat, vc, mx, my, mz,
+                                mx + Mth.cos(az + 0.65f) * len * 0.42f,
+                                my + hashSigned(i * 31) * 0.35f,
+                                mz + Mth.sin(az + 0.65f) * len * 0.42f,
+                                3, 0.018f * (1.0f - t * 0.55f), 0.16f, i * 43 + seedBase,
+                                WHITE_R, useCrimson ? 0.55f : 0.94f, 1.0f, fade * 0.85f);
+                    }
+                }
+                emitThinOrientedRing(mat, vc, ox, oy, oz,
+                        (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
+                        0.32f + expand * (1.15f + tier * 0.22f), 0.048f * (1.0f - t * 0.50f), 24, age * 0.3f,
+                        tier == 3 ? SCARLET_R : CYAN_R, tier == 3 ? SCARLET_G : CYAN_G, tier == 3 ? SCARLET_B : CYAN_B,
+                        fade * 0.92f);
+                emitStarBurst(mat, vc, ox, oy, oz, 8, 0.55f + expand * 1.1f, 0.028f, age * 0.18f,
+                        WHITE_R, WHITE_G, WHITE_B, fade * 0.92f);
+            }
+            case "heavenly_flash" -> {
+                emitThinOrientedRing(mat, vc, ox, oy, oz, ex - ox, ey - oy, ez - oz,
+                        0.30f + expand * 1.15f, 0.042f * (1.0f - t * 0.5f), 20, age * 0.35f,
+                        VIO_R, VIO_G, VIO_B, fade * 0.92f);
+                emitRibbonSegment(mat, vc, ox - 0.7f, oy - 0.55f, oz, ox + 0.7f, oy + 0.55f, oz,
+                        0.055f * (1.0f - t * 0.5f), 0.01f, WHITE_R, 0.78f, 1.0f, fade * 0.95f, fade * 0.35f);
+                emitRibbonSegment(mat, vc, ox - 0.7f, oy + 0.55f, oz, ox + 0.7f, oy - 0.55f, oz,
+                        0.055f * (1.0f - t * 0.5f), 0.01f, VIO_R, VIO_G, VIO_B, fade * 0.92f, fade * 0.3f);
+            }
+            case "hollow_collapse" -> {
+                emitOctaSphere(mat, vc, ox, oy, oz, 0.22f + (1.0f - t) * 0.25f,
+                        tier >= 3 ? WHITE_R : CYAN_R, tier >= 3 ? 0.92f : 0.72f, 1.0f, fade * 0.65f);
+                emitThinFlatRing(mat, vc, ox, oy, oz, 1.45f - expand * 1.05f, 0.052f * (1.0f - t * 0.4f),
+                        24, tier >= 3 ? WHITE_R : VIO_R, tier >= 3 ? 0.94f : 0.45f, 1.0f, fade * 0.88f);
+                emitStarBurst(mat, vc, ox, oy, oz, 6, 0.45f + expand * 0.8f, 0.022f, -age * 0.25f,
+                        CYAN_R, CYAN_G, CYAN_B, fade * 0.82f);
+            }
+            case "getsuga_eclipse" -> {
+                emitGetsugaCrescentWave(mat, vc, ox, oy, oz,
+                        (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
+                        0.82f + expand * 0.45f, 0.28f, 0.22f,
+                        CRIM_R, CRIM_G, CRIM_B, fade * 0.95f);
+                emitThinFlatRing(mat, vc, ox, oy, oz, 0.4f + expand * 1.1f, 0.036f * (1.0f - t * 0.5f),
+                        20, SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.78f);
+            }
+            case "senbonzakura_bloom" -> {
+                int count = 8 + tier * 2;
+                for (int i = 0; i < count; i++) {
+                    float a = i * (Mth.TWO_PI / count) + age * 0.16f;
+                    float dist = 0.35f + expand * 1.35f;
+                    float px = ox + Mth.cos(a) * dist;
+                    float py = oy + Mth.sin(a * 2.0f + age * 0.1f) * 0.35f;
+                    float pz = oz + Mth.sin(a) * dist;
+                    emitSakuraBladePetal(mat, vc, px, py, pz, -Mth.sin(a), 0.15f, Mth.cos(a),
+                            0.24f, 0.09f, PINK_R, PINK_G, PINK_B, fade * 0.92f);
+                }
+                emitThinFlatRing(mat, vc, ox, oy, oz, 0.35f + expand * 1.25f, 0.032f * (1.0f - t * 0.45f),
+                        24, PINK_R, PINK_G, PINK_B, fade * 0.72f);
+            }
+            case "rasenshuriken_spiral" -> {
+                emitHelixRibbon(mat, vc, ox, oy - 0.35f, oz, 0.0f, 1.0f, 0.0f,
+                        0.95f + expand * 0.55f, 18, 0.35f + expand * 1.0f, 2.5f,
+                        age * 0.35f, 0.042f * (1.0f - t * 0.4f), CYAN_R, CYAN_G, CYAN_B, fade * 0.90f);
+                emitThinFlatRing(mat, vc, ox, oy, oz, 0.3f + expand * 1.35f, 0.042f * (1.0f - t * 0.45f),
+                        22, WHITE_R, 0.96f, 1.0f, fade * 0.86f);
+            }
+            case "chidori_raikiri" -> {
+                emitJaggedBolt(mat, vc, ox, oy, oz, ex, ey, ez, 7, 0.038f * (1.0f - t * 0.45f), 0.26f,
+                        seedBase, CYAN_R, CYAN_G, CYAN_B, fade * 0.98f);
+                emitJaggedBolt(mat, vc, ox, oy, oz, ex, ey, ez, 5, 0.020f * (1.0f - t * 0.5f), 0.18f,
+                        seedBase + 99, WHITE_R, WHITE_G, WHITE_B, fade * 0.92f);
+                emitStarBurst(mat, vc, ex, ey, ez, 7, 0.42f + expand * 0.72f, 0.024f, age * 0.3f,
+                        ELEC_R, ELEC_G, ELEC_B, fade * 0.92f);
+            }
+            case "solar_judgment" -> {
+                emitRibbonSegment(mat, vc, ox - 0.85f, oy - 0.55f, oz, ox + 0.85f, oy + 0.55f, oz,
+                        0.056f * (1.0f - t * 0.5f), 0.01f, GOLD_R, GOLD_G, GOLD_B, fade * 0.96f, fade * 0.35f);
+                if (tier >= 3) {
+                    emitRibbonSegment(mat, vc, ox - 0.85f, oy + 0.55f, oz, ox + 0.85f, oy - 0.55f, oz,
+                            0.056f * (1.0f - t * 0.5f), 0.01f, SOLAR_R, SOLAR_G, SOLAR_B, fade * 0.95f, fade * 0.3f);
+                }
+                emitThinOrientedRing(mat, vc, ox, oy, oz, ex - ox, ey - oy, ez - oz,
+                        0.32f + expand * 1.1f, 0.038f * (1.0f - t * 0.5f), 22, age * 0.25f,
+                        SOLAR_R, SOLAR_G, SOLAR_B, fade * 0.88f);
+            }
+            case "conqueror_wrath" -> {
+                emitThinFlatRing(mat, vc, ox, oy + 0.08f, oz, 0.35f + expand * (1.6f + tier * 0.25f),
+                        0.068f * (1.0f - t * 0.45f), 26, CRIM_R, CRIM_G, CRIM_B, fade * 0.95f);
+                for (int i = 0; i < 6; i++) {
+                    float a = i * (Mth.TWO_PI / 6.0f) + 0.2f;
+                    float len = 0.7f + expand * 1.3f;
+                    emitJaggedBolt(mat, vc, ox, oy, oz, ox + Mth.cos(a) * len, oy + 0.25f, oz + Mth.sin(a) * len,
+                            4, 0.026f * (1.0f - t * 0.55f), 0.2f, i * 29 + seedBase, CRIM_R, CRIM_G, CRIM_B, fade * 0.90f);
+                }
+            }
+            case "azure_lotus_domain" -> {
+                if (tier >= 2 && (Math.abs(ex - ox) + Math.abs(ez - oz)) > 0.2f) {
+                    emitDiamondSword(mat, vc, Mth.lerp(expand, ox, ex), Mth.lerp(expand, oy, ey), Mth.lerp(expand, oz, ez),
+                            ex - ox, ey - oy, ez - oz, 1.05f, 0.14f, 0.04f, JADE_R, JADE_G, JADE_B, fade * 0.96f);
+                } else {
+                    emitThinFlatRing(mat, vc, ox, oy + 0.06f, oz, 0.35f + expand * 1.1f, 0.04f * (1.0f - t * 0.45f),
+                            22, JADE_R, JADE_G, JADE_B, fade * 0.85f);
+                    emitStarBurst(mat, vc, ox, oy + 0.25f, oz, 6, 0.38f + expand * 0.65f, 0.02f, age * 0.12f,
+                            FLAME_EM_R, FLAME_EM_G, FLAME_EM_B, fade * 0.78f);
+                }
+            }
+            case "equinox_fury_lotus" -> {
+                emitBloomingLotus3D(mat, vc, ox, oy - 0.1f, oz, 0.42f + expand * 0.82f, age, fade * 0.88f,
+                        SOLAR_R, SOLAR_G, SOLAR_B, VIO_R, VIO_G, VIO_B, WHITE_R, 0.85f, 0.45f);
+                emitThinFlatRing(mat, vc, ox, oy, oz, 0.35f + expand * 1.35f, 0.048f * (1.0f - t * 0.48f),
+                        24, VIO_R, VIO_G, VIO_B, fade * 0.86f);
+            }
+            case "sovereign_astral_avatar" -> {
+                emitGoldenBellShield(mat, vc, ox, oy + 0.1f, oz, age * 0.12f, age, 1.0f - t, false);
+                emitThinFlatRing(mat, vc, ox, oy + 0.05f, oz, 0.4f + expand * 1.2f, 0.045f * (1.0f - t * 0.5f),
+                        24, GOLD_R, GOLD_G, GOLD_B, fade * 0.88f);
+            }
+            default -> {
+            }
         }
     }
 

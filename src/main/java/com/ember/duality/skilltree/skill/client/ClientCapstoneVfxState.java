@@ -174,6 +174,8 @@ public final class ClientCapstoneVfxState {
      * caster or close to the epicenter.
      */
     private static void maybeTriggerImpactOverlay(Minecraft mc, AnimeCapstoneVfxPacket msg) {
+        // Strictly reserve impact frames for Node 20 Capstone Ultimates — never Milestones 5/10/15!
+        if (msg.stage == AnimeCapstoneVfxPacket.STAGE_MILESTONE) return;
         if (mc.player == null) return;
         boolean isCaster = mc.player.getId() == msg.casterEntityId;
         if (!isCaster) {
@@ -239,6 +241,11 @@ public final class ClientCapstoneVfxState {
         // Heavier, deeper pitch & slightly richer volume on high-charge Hold-V blasts
         float pitchScale = 1.0f - powerFrac * 0.20f;
         float volScale = 1.0f + powerFrac * 0.24f;
+
+        if (msg.stage == AnimeCapstoneVfxPacket.STAGE_MILESTONE) {
+            playMilestoneSfx(mc, msg.branchId, x, y, z, msg.intensity);
+            return;
+        }
 
         if (msg.stage == AnimeCapstoneVfxPacket.STAGE_WINDUP) {
             long now = mc.level.getGameTime();
@@ -344,6 +351,40 @@ public final class ClientCapstoneVfxState {
                     play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_WAVE.get(), 0.88f * volScale, 0.82f * pitchScale);
                 }
             }
+            default -> {}
+        }
+    }
+
+    /** Bespoke anime SFX for Milestones 5 / 10 / 15 — snappy, lighter than Capstone Ultimates. */
+    private static void playMilestoneSfx(Minecraft mc, String branchId, double x, double y, double z, float tierIntensity) {
+        int tier = tierIntensity >= 2.5f ? 3 : (tierIntensity >= 1.5f ? 2 : 1);
+        float vol = tier == 3 ? 0.56f : (tier == 2 ? 0.48f : 0.42f);
+        float pitchBump = tier == 3 ? 0.96f : (tier == 2 ? 1.12f : 1.28f);
+        switch (branchId) {
+            case "black_flash" ->
+                    play(mc, x, y, z, ModSounds.ANIME_BLACK_FLASH_IMPACT.get(), vol, pitchBump);
+            case "heavenly_flash" ->
+                    play(mc, x, y, z, ModSounds.ANIME_HEAVENLY_SLASH.get(), vol, pitchBump + 0.08f);
+            case "hollow_collapse" ->
+                    play(mc, x, y, z, ModSounds.ANIME_HOLLOW_PURPLE_FIRE.get(), vol * 0.85f, pitchBump + 0.14f);
+            case "getsuga_eclipse" ->
+                    play(mc, x, y, z, ModSounds.ANIME_GETSUGA_FIRE.get(), vol, pitchBump);
+            case "senbonzakura_bloom" ->
+                    play(mc, x, y, z, ModSounds.ANIME_SENBONZAKURA_OPEN.get(), vol * 0.90f, pitchBump + 0.10f);
+            case "rasenshuriken_spiral" ->
+                    play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), vol * 0.95f, pitchBump + 0.12f);
+            case "chidori_raikiri" ->
+                    play(mc, x, y, z, ModSounds.ANIME_CHIDORI_LUNGE.get(), vol * 0.92f, pitchBump + 0.16f);
+            case "solar_judgment" ->
+                    play(mc, x, y, z, ModSounds.ANIME_SOLAR_JUDGMENT.get(), vol * 0.88f, pitchBump + 0.06f);
+            case "conqueror_wrath" ->
+                    play(mc, x, y, z, ModSounds.ANIME_CONQUEROR_WRATH.get(), vol, pitchBump - 0.06f);
+            case "azure_lotus_domain" ->
+                    play(mc, x, y, z, ModSounds.ANIME_AZURE_LOTUS_STRIKE.get(), vol * 0.72f, pitchBump + 0.04f);
+            case "equinox_fury_lotus" ->
+                    play(mc, x, y, z, ModSounds.ANIME_FURY_LOTUS_BOOM.get(), vol * 0.85f, pitchBump + 0.14f);
+            case "sovereign_astral_avatar" ->
+                    play(mc, x, y, z, ModSounds.ANIME_SOVEREIGN_AVATAR_WAVE.get(), vol * 0.82f, pitchBump + 0.08f);
             default -> {}
         }
     }

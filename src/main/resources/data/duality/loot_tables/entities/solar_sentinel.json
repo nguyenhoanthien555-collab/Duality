@@ -3,6 +3,12 @@
   "pools": [
     {
       "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.48
+        }
+      ],
       "entries": [
         {
           "type": "minecraft:item",
@@ -17,7 +23,7 @@
         {
           "type": "minecraft:item",
           "name": "duality:holy_emblem",
-          "weight": 6
+          "weight": 3
         }
       ]
     }

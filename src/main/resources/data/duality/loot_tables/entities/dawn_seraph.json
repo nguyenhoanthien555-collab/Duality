@@ -38,17 +38,17 @@
     },
     {
       "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.45 } ],
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.25 } ],
       "entries": [ { "type": "minecraft:item", "name": "duality:seraphic_choir_chalice" } ]
     },
     {
       "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.28 } ],
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.16 } ],
       "entries": [ { "type": "minecraft:item", "name": "duality:gilded_zenith_signet" } ]
     },
     {
       "rolls": 1,
-      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.14 } ],
+      "conditions": [ { "condition": "minecraft:random_chance", "chance": 0.08 } ],
       "entries": [ { "type": "minecraft:item", "name": "duality:covenant_of_two_skies" } ]
     }
   ]

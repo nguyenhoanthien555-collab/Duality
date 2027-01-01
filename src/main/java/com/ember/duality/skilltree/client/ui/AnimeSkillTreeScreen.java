@@ -61,7 +61,10 @@ public class AnimeSkillTreeScreen extends Screen {
     private static final int COL_UNLOCKED_EMERALD = 0xFF4ED9A6;
 
     private static final String[] TIER_LABELS = {
-            "TIER I", "TIER II", "TIER III", "TIER IV", "TIER V", "CAPSTONE"
+            "NODE 1", "NODE 2", "NODE 3", "NODE 4", "MILESTONE I",
+            "NODE 6", "NODE 7", "NODE 8", "NODE 9", "MILESTONE II",
+            "NODE 11", "NODE 12", "NODE 13", "NODE 14", "MILESTONE III",
+            "NODE 16", "NODE 17", "NODE 18", "NODE 19", "CAPSTONE"
     };
 
     private static final int STAR_COUNT = 84;
@@ -309,15 +312,16 @@ public class AnimeSkillTreeScreen extends Screen {
         float oy = (float) origin.y();
         float ringStroke = Math.max(0.65f, (float) (0.95 * zoom));
 
-        // 6 subtle tier rings
-        for (int t = 0; t < SkillTreeUiLayout.RING_RADII.length; t++) {
+        // Highlight ONLY the 4 major chapter rings (Nodes 5 / 10 / 15 / Capstone 20) for a clean, uncrowded astrolabe!
+        int[] majorRings = {4, 9, 14, 19};
+        for (int t : majorRings) {
             float r = (float) (SkillTreeUiLayout.RING_RADII[t] * zoom);
-            int ringColor = (t == 5) ? 0x343F5478 : ((t == 2) ? 0x2835496B : 0x1E2A3A57);
-            emitRegularPolyRing(buf, mat, ox, oy, r - ringStroke * 0.5f, r + ringStroke * 0.5f, 72, 0.0f, ringColor);
+            int ringColor = (t == 19) ? 0x383F5478 : ((t == 9) ? 0x2C3A4E70 : 0x222D3F5E);
+            emitRegularPolyRing(buf, mat, ox, oy, r - ringStroke * 0.5f, r + ringStroke * 0.5f, 84, 0.0f, ringColor);
         }
 
         // Outer astrolabe bezel ring & faint degree ticks
-        float outerR = (float) ((SkillTreeUiLayout.RING_RADII[5] + 18.0) * zoom);
+        float outerR = (float) ((SkillTreeUiLayout.RING_RADII[19] + 24.0) * zoom);
         emitRegularPolyRing(buf, mat, ox, oy, outerR - ringStroke, outerR + ringStroke * 0.3f, 84, 0.0f, 0x3A3A4E70);
 
         float innerTickR = outerR - Math.max(2.0f, (float) (4.5 * zoom));
@@ -439,7 +443,12 @@ public class AnimeSkillTreeScreen extends Screen {
                 Point2D sp = SkillTreeUiLayout.worldToScreen(node.x(), node.y(), bounds, panWorldX, panWorldY, zoom);
                 float cx = (float) sp.x();
                 float cy = (float) sp.y();
-                float r = Math.max(3.8f, (float) (node.radius() * zoom));
+                float minDrawR = switch (node.shape()) {
+                    case MINOR_CIRCLE -> 1.8f;
+                    case ASCENDANT_OCTAGON -> 3.6f;
+                    case CAPSTONE_STAR -> 5.2f;
+                };
+                float r = Math.max(minDrawR, (float) (node.radius() * zoom));
 
                 boolean unlocked = ClientSkillTreeState.isNodeUnlocked(branch.id(), n);
                 boolean canUnlock = ClientSkillTreeState.canUnlockNode(branch.id(), n);
@@ -497,6 +506,9 @@ public class AnimeSkillTreeScreen extends Screen {
                     }
                 } else if (node.shape() == NodeShape.ASCENDANT_OCTAGON) {
                     float rot = (float) (Math.PI / 8.0);
+                    // Crisp antique-gold Milestone diamond halo (Nodes 5 / 10 / 15)
+                    emitRegularPolyRing(buf, mat, cx, cy, r * 1.24f - stroke * 0.55f, r * 1.24f, 4, 0.0f,
+                            branchLocked ? 0x5547546C : withAlpha(unlocked ? 0xFFD4AF37 : primaryRgb, unlocked ? 0xE8 : 0x99));
                     emitRegularPolyFill(buf, mat, cx, cy, r, 8, rot, fillCol);
                     emitRegularPolyRing(buf, mat, cx, cy, r - stroke * 1.05f, r, 8, rot, borderCol);
                     // Crisp inner diamond facet
@@ -611,9 +623,8 @@ public class AnimeSkillTreeScreen extends Screen {
             pose.popPose();
         }
 
-        // Branch constellation tags at outer spoke tips (clean & non-cluttered:
-        // always show for selected / hovered / committed; show all 12 when zoomed >= 0.72)
-        boolean showAllTags = zoom >= 0.72;
+        // Always display sleek branch labels around the outer astrolabe rim so players recognize all 12 paths
+        boolean showAllTags = zoom >= 0.16;
         for (int b = 0; b < branchCount; b++) {
             AnimeBranchId branch = branches[b];
             boolean committed = hasCommittedBranch && branch.id().equals(chosenBranchId);

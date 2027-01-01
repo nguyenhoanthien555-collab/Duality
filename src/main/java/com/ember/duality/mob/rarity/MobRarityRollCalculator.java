@@ -40,12 +40,12 @@ import java.util.Set;
  */
 public final class MobRarityRollCalculator {
 
-    public static final double DEFAULT_COMMON_WEIGHT = 78.00;
-    public static final double DEFAULT_UNCOMMON_WEIGHT = 15.00;
-    public static final double DEFAULT_RARE_WEIGHT = 5.20;
-    public static final double DEFAULT_EPIC_WEIGHT = 1.55;
-    public static final double DEFAULT_LEGENDARY_WEIGHT = 0.23;
-    public static final double DEFAULT_GODLIKE_WEIGHT = 0.02;
+    public static final double DEFAULT_COMMON_WEIGHT = 86.00;
+    public static final double DEFAULT_UNCOMMON_WEIGHT = 10.50;
+    public static final double DEFAULT_RARE_WEIGHT = 2.60;
+    public static final double DEFAULT_EPIC_WEIGHT = 0.75;
+    public static final double DEFAULT_LEGENDARY_WEIGHT = 0.14;
+    public static final double DEFAULT_GODLIKE_WEIGHT = 0.01;
 
     public static final double SAFE_ZONE_RADIUS = 500.0;
     public static final double MID_ZONE_RADIUS = 2000.0;
@@ -53,10 +53,10 @@ public final class MobRarityRollCalculator {
 
     // Safe upper multiplier caps relative to base weights so extreme End + 5000+ + event stacks
     // stay bounded and Godlike remains a rare world-level encounter.
-    public static final double MAX_RARE_MULTIPLIER = 3.0;
-    public static final double MAX_EPIC_MULTIPLIER = 5.0;
-    public static final double MAX_LEGENDARY_MULTIPLIER = 6.0;
-    public static final double MAX_GODLIKE_MULTIPLIER = 5.5;
+    public static final double MAX_RARE_MULTIPLIER = 2.2;
+    public static final double MAX_EPIC_MULTIPLIER = 3.0;
+    public static final double MAX_LEGENDARY_MULTIPLIER = 3.5;
+    public static final double MAX_GODLIKE_MULTIPLIER = 3.0;
 
     /** Boss-exclusive item paths that random rarity mobs must never drop. */
     private static final Set<String> BOSS_EXCLUSIVE_PATHS = Set.of(

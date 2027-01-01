@@ -90,6 +90,7 @@ public final class SkillTreeStatEngine {
 
                 @Override
                 public void onDashPassThroughEntity(ServerPlayer player, LivingEntity target) {
+                    SkillTreeMilestoneProcs.onHeavenlyDashPassThrough(player, target);
                     if (hasBranchNode(player, AnimeBranchId.HEAVENLY_FLASH, SkillTreeCatalog.CAPSTONE_NODE_INDEX)) {
                         com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.triggerHeavenlyDelayedCut(player, target);
                     }
@@ -111,8 +112,8 @@ public final class SkillTreeStatEngine {
 
     /**
      * Computes cumulative passive stat bonuses for {@code branch} with {@code unlockedNodeCount}
-     * nodes unlocked ({@code 0..6}). Node 5 is the Capstone Ultimate and preserves all Node 0..4
-     * passive stats.
+     * nodes unlocked ({@code 0..20}). Milestones 4, 9, 14 drive active VFX/SFX procs in
+     * {@link SkillTreeMilestoneProcs}; Node 19 is the Capstone Ultimate.
      */
     @Nonnull
     public static BranchStatProfile computeProfile(@Nullable AnimeBranchId branch, int unlockedNodeCount) {
@@ -136,88 +137,217 @@ public final class SkillTreeStatEngine {
 
         switch (branch) {
             case BLACK_FLASH -> {
-                if (n >= 1) atkDmg += 0.04;
-                if (n >= 2) atkSpd += 0.06;
-                if (n >= 3) crit += 0.06;
-                if (n >= 4) { maxHp += 2.0; kbResist += 0.10; }
-                if (n >= 5) { atkDmg += 0.06; crit += 0.06; }
+                if (n >= 1) atkDmg += 0.015;
+                if (n >= 2) atkSpd += 0.02;
+                if (n >= 3) maxHp += 1.0;
+                if (n >= 4) crit += 0.02;
+                // n == 5 (index 4): Milestone I Blue Spark Resonance
+                if (n >= 6) atkDmg += 0.015;
+                if (n >= 7) kbResist += 0.05;
+                if (n >= 8) atkSpd += 0.02;
+                if (n >= 9) crit += 0.02;
+                // n == 10 (index 9): Milestone II Divergent Echo
+                if (n >= 11) atkDmg += 0.02;
+                if (n >= 12) maxHp += 1.0;
+                if (n >= 13) kbResist += 0.05;
+                if (n >= 14) crit += 0.025;
+                // n == 15 (index 14): Milestone III Mini-Zone Spark
+                if (n >= 16) atkDmg += 0.02;
+                if (n >= 17) atkSpd += 0.025;
+                if (n >= 18) maxHp += 1.5;
+                if (n >= 19) crit += 0.025;
             }
             case HEAVENLY_FLASH -> {
-                if (n >= 1) moveSpd += 0.04;
-                if (n >= 2) atkSpd += 0.05;
-                if (n >= 3) { armorPierce += 0.08; atkDmg += 0.04; }
-                if (n >= 4) moveSpd += 0.05;
-                // Nodes 4..5 further scale Phantom Dash via HEAVENLY_DASH_PROVIDER
+                if (n >= 1) moveSpd += 0.015;
+                if (n >= 4) atkSpd += 0.015;
+                if (n >= 6) armorPierce += 0.02;
+                if (n >= 7) moveSpd += 0.015;
+                if (n >= 11) atkDmg += 0.015;
+                if (n >= 12) armorPierce += 0.025;
+                if (n >= 13) moveSpd += 0.02;
+                if (n >= 14) atkSpd += 0.02;
+                if (n >= 18) armorPierce += 0.025;
+                if (n >= 19) atkDmg += 0.02;
             }
             case HOLLOW_COLLAPSE -> {
-                if (n >= 1) maxMana += 20.0;
-                if (n >= 2) manaRegenAdd += 0.10;
-                if (n >= 3) spellPower += 0.08;
-                if (n >= 4) { cdr += 0.08; maxMana += 20.0; }
-                if (n >= 5) { spellPower += 0.10; manaRegenAdd += 0.10; }
+                if (n >= 1) maxMana += 5.0;
+                if (n >= 2) manaRegenAdd += 0.03;
+                if (n >= 3) spellPower += 0.02;
+                if (n >= 4) cdr += 0.02;
+                if (n >= 6) maxMana += 6.0;
+                if (n >= 7) manaRegenAdd += 0.035;
+                if (n >= 8) spellPower += 0.025;
+                if (n >= 9) cdr += 0.02;
+                if (n >= 11) maxMana += 7.0;
+                if (n >= 12) manaRegenAdd += 0.04;
+                if (n >= 13) spellPower += 0.025;
+                if (n >= 14) cdr += 0.025;
+                if (n >= 16) maxMana += 8.0;
+                if (n >= 17) manaRegenAdd += 0.045;
+                if (n >= 18) spellPower += 0.03;
+                if (n >= 19) cdr += 0.025;
             }
             case GETSUGA_ECLIPSE -> {
-                if (n >= 1) atkDmg += 0.05;
-                if (n >= 2) atkSpd += 0.07;
-                if (n >= 3) armorPierce += 0.08;
-                if (n >= 4) { moveSpd += 0.05; crit += 0.05; }
-                if (n >= 5) { atkDmg += 0.07; armorPierce += 0.06; }
+                if (n >= 1) atkDmg += 0.015;
+                if (n >= 2) atkSpd += 0.02;
+                if (n >= 3) armorPierce += 0.02;
+                if (n >= 4) moveSpd += 0.015;
+                if (n >= 6) atkDmg += 0.015;
+                if (n >= 7) atkSpd += 0.02;
+                if (n >= 8) armorPierce += 0.025;
+                if (n >= 9) crit += 0.02;
+                if (n >= 11) atkDmg += 0.02;
+                if (n >= 12) atkSpd += 0.025;
+                if (n >= 13) armorPierce += 0.025;
+                if (n >= 14) moveSpd += 0.02;
+                if (n >= 16) atkDmg += 0.02;
+                if (n >= 17) crit += 0.025;
+                if (n >= 18) armorPierce += 0.03;
+                if (n >= 19) moveSpd += 0.02;
             }
             case SENBONZAKURA_BLOOM -> {
-                if (n >= 1) atkSpd += 0.05;
-                if (n >= 2) { moveSpd += 0.05; maxMana += 15.0; }
-                if (n >= 3) { spellPower += 0.07; crit += 0.05; }
-                if (n >= 4) cdr += 0.10;
-                if (n >= 5) { atkSpd += 0.08; spellPower += 0.08; }
+                if (n >= 1) atkSpd += 0.02;
+                if (n >= 2) moveSpd += 0.015;
+                if (n >= 3) maxMana += 5.0;
+                if (n >= 4) spellPower += 0.02;
+                if (n >= 6) atkSpd += 0.02;
+                if (n >= 7) cdr += 0.025;
+                if (n >= 8) maxMana += 6.0;
+                if (n >= 9) spellPower += 0.02;
+                if (n >= 11) atkSpd += 0.025;
+                if (n >= 12) moveSpd += 0.02;
+                if (n >= 13) cdr += 0.025;
+                if (n >= 14) crit += 0.025;
+                if (n >= 16) spellPower += 0.025;
+                if (n >= 17) maxMana += 6.0;
+                if (n >= 18) cdr += 0.025;
+                if (n >= 19) atkSpd += 0.025;
             }
             case RASENSHURIKEN_SPIRAL -> {
-                if (n >= 1) maxMana += 25.0;
-                if (n >= 2) reactionDmg += 0.08;
-                if (n >= 3) { moveSpd += 0.05; manaRegenAdd += 0.08; }
-                if (n >= 4) { spellPower += 0.08; armorPierce += 0.06; }
-                if (n >= 5) { reactionDmg += 0.12; maxMana += 15.0; }
+                if (n >= 1) maxMana += 6.0;
+                if (n >= 2) reactionDmg += 0.025;
+                if (n >= 3) moveSpd += 0.015;
+                if (n >= 4) spellPower += 0.02;
+                if (n >= 6) maxMana += 6.0;
+                if (n >= 7) reactionDmg += 0.03;
+                if (n >= 8) manaRegenAdd += 0.03;
+                if (n >= 9) armorPierce += 0.02;
+                if (n >= 11) maxMana += 7.0;
+                if (n >= 12) reactionDmg += 0.03;
+                if (n >= 13) moveSpd += 0.02;
+                if (n >= 14) spellPower += 0.025;
+                if (n >= 16) reactionDmg += 0.035;
+                if (n >= 17) manaRegenAdd += 0.035;
+                if (n >= 18) armorPierce += 0.025;
+                if (n >= 19) maxMana += 8.0;
             }
             case CHIDORI_RAIKIRI -> {
-                if (n >= 1) moveSpd += 0.05;
-                if (n >= 2) armorPierce += 0.10;
-                if (n >= 3) crit += 0.08;
-                if (n >= 4) { atkSpd += 0.07; cdr += 0.06; }
-                if (n >= 5) { armorPierce += 0.08; crit += 0.07; }
+                if (n >= 1) moveSpd += 0.015;
+                if (n >= 2) armorPierce += 0.025;
+                if (n >= 3) crit += 0.02;
+                if (n >= 4) atkSpd += 0.02;
+                if (n >= 6) moveSpd += 0.015;
+                if (n >= 7) armorPierce += 0.025;
+                if (n >= 8) crit += 0.02;
+                if (n >= 9) cdr += 0.02;
+                if (n >= 11) moveSpd += 0.02;
+                if (n >= 12) armorPierce += 0.03;
+                if (n >= 13) crit += 0.025;
+                if (n >= 14) atkSpd += 0.025;
+                if (n >= 16) armorPierce += 0.03;
+                if (n >= 17) crit += 0.025;
+                if (n >= 18) atkSpd += 0.025;
+                if (n >= 19) cdr += 0.025;
             }
             case SOLAR_JUDGMENT -> {
-                if (n >= 1) { atkDmg += 0.04; atkSpd += 0.04; }
-                if (n >= 2) crit += 0.07;
-                if (n >= 3) { reactionDmg += 0.08; moveSpd += 0.05; }
-                if (n >= 4) { armorPierce += 0.08; cdr += 0.06; }
-                if (n >= 5) { atkDmg += 0.06; crit += 0.08; }
+                if (n >= 1) atkDmg += 0.015;
+                if (n >= 2) atkSpd += 0.02;
+                if (n >= 3) crit += 0.02;
+                if (n >= 4) reactionDmg += 0.025;
+                if (n >= 6) atkDmg += 0.015;
+                if (n >= 7) crit += 0.02;
+                if (n >= 8) moveSpd += 0.015;
+                if (n >= 9) armorPierce += 0.025;
+                if (n >= 11) atkDmg += 0.02;
+                if (n >= 12) atkSpd += 0.02;
+                if (n >= 13) reactionDmg += 0.03;
+                if (n >= 14) crit += 0.025;
+                if (n >= 16) armorPierce += 0.025;
+                if (n >= 17) moveSpd += 0.02;
+                if (n >= 18) crit += 0.025;
+                if (n >= 19) atkDmg += 0.02;
             }
             case CONQUEROR_WRATH -> {
-                if (n >= 1) { maxHp += 2.0; kbResist += 0.10; }
-                if (n >= 2) atkDmg += 0.06;
-                if (n >= 3) { armorPierce += 0.08; maxHp += 2.0; }
-                if (n >= 4) { kbResist += 0.15; crit += 0.05; }
-                if (n >= 5) { atkDmg += 0.08; maxHp += 2.0; }
+                if (n >= 1) maxHp += 1.0;
+                if (n >= 2) atkDmg += 0.015;
+                if (n >= 3) kbResist += 0.05;
+                if (n >= 4) armorPierce += 0.02;
+                if (n >= 6) maxHp += 1.5;
+                if (n >= 7) atkDmg += 0.02;
+                if (n >= 8) kbResist += 0.05;
+                if (n >= 9) crit += 0.02;
+                if (n >= 11) maxHp += 1.5;
+                if (n >= 12) atkDmg += 0.02;
+                if (n >= 13) armorPierce += 0.025;
+                if (n >= 14) kbResist += 0.05;
+                if (n >= 16) maxHp += 2.0;
+                if (n >= 17) atkDmg += 0.02;
+                if (n >= 18) armorPierce += 0.025;
+                if (n >= 19) crit += 0.02;
             }
             case AZURE_LOTUS_DOMAIN -> {
-                if (n >= 1) maxMana += 25.0;
-                if (n >= 2) manaRegenAdd += 0.12;
-                if (n >= 3) { cdr += 0.08; spellPower += 0.06; }
-                if (n >= 4) { maxHp += 2.0; maxMana += 15.0; }
-                if (n >= 5) { manaRegenAdd += 0.12; cdr += 0.08; }
+                if (n >= 1) maxMana += 6.0;
+                if (n >= 2) manaRegenAdd += 0.035;
+                if (n >= 3) maxHp += 1.0;
+                if (n >= 4) cdr += 0.02;
+                if (n >= 6) maxMana += 6.0;
+                if (n >= 7) manaRegenAdd += 0.04;
+                if (n >= 8) spellPower += 0.02;
+                if (n >= 9) cdr += 0.02;
+                if (n >= 11) maxMana += 7.0;
+                if (n >= 12) manaRegenAdd += 0.04;
+                if (n >= 13) maxHp += 1.5;
+                if (n >= 14) spellPower += 0.025;
+                if (n >= 16) maxMana += 8.0;
+                if (n >= 17) manaRegenAdd += 0.045;
+                if (n >= 18) spellPower += 0.025;
+                if (n >= 19) cdr += 0.025;
             }
             case EQUINOX_FURY_LOTUS -> {
-                if (n >= 1) reactionDmg += 0.08;
-                if (n >= 2) { spellPower += 0.07; maxMana += 15.0; }
-                if (n >= 3) reactionDmg += 0.10;
-                if (n >= 4) { manaRegenAdd += 0.08; cdr += 0.06; }
-                if (n >= 5) { spellPower += 0.10; reactionDmg += 0.10; }
+                if (n >= 1) reactionDmg += 0.025;
+                if (n >= 2) maxMana += 5.0;
+                if (n >= 3) spellPower += 0.02;
+                if (n >= 4) manaRegenAdd += 0.025;
+                if (n >= 6) reactionDmg += 0.03;
+                if (n >= 7) maxMana += 6.0;
+                if (n >= 8) spellPower += 0.025;
+                if (n >= 9) cdr += 0.02;
+                if (n >= 11) reactionDmg += 0.03;
+                if (n >= 12) manaRegenAdd += 0.03;
+                if (n >= 13) spellPower += 0.025;
+                if (n >= 14) maxMana += 7.0;
+                if (n >= 16) reactionDmg += 0.035;
+                if (n >= 17) manaRegenAdd += 0.03;
+                if (n >= 18) spellPower += 0.03;
+                if (n >= 19) cdr += 0.025;
             }
             case SOVEREIGN_ASTRAL_AVATAR -> {
-                if (n >= 1) maxHp += 4.0;
-                if (n >= 2) { kbResist += 0.15; atkDmg += 0.04; }
-                if (n >= 3) { maxMana += 20.0; spellPower += 0.06; }
-                if (n >= 4) { maxHp += 4.0; kbResist += 0.15; }
-                if (n >= 5) { atkDmg += 0.06; spellPower += 0.06; }
+                if (n >= 1) maxHp += 1.5;
+                if (n >= 2) kbResist += 0.05;
+                if (n >= 3) maxMana += 5.0;
+                if (n >= 4) atkDmg += 0.015;
+                if (n >= 6) maxHp += 1.5;
+                if (n >= 7) kbResist += 0.05;
+                if (n >= 8) spellPower += 0.02;
+                if (n >= 9) maxMana += 6.0;
+                if (n >= 11) maxHp += 2.0;
+                if (n >= 12) kbResist += 0.05;
+                if (n >= 13) atkDmg += 0.02;
+                if (n >= 14) maxMana += 6.0;
+                if (n >= 16) maxHp += 2.0;
+                if (n >= 17) kbResist += 0.05;
+                if (n >= 18) spellPower += 0.02;
+                if (n >= 19) atkDmg += 0.02;
             }
         }
 
@@ -238,29 +368,33 @@ public final class SkillTreeStatEngine {
         );
     }
 
-    // ===== PURE HEAVENLY FLASH DASH PROGRESSION CURVE =====
+    // ===== PURE HEAVENLY FLASH DASH PROGRESSION CURVE (20 NODES) =====
 
     public static int heavenlyMaxCharges(int unlockedNodes) {
-        return unlockedNodes >= 5 ? 2 : PhantomDashMechanics.DEFAULT_MAX_CHARGES;
+        return unlockedNodes >= 10 ? 2 : PhantomDashMechanics.DEFAULT_MAX_CHARGES;
     }
 
     public static int heavenlyMaxAirSteps(int unlockedNodes) {
-        return unlockedNodes >= 4 ? 2 : PhantomDashMechanics.DEFAULT_MAX_AIR_STEPS;
+        return unlockedNodes >= 10 ? 2 : PhantomDashMechanics.DEFAULT_MAX_AIR_STEPS;
     }
 
     public static double heavenlyRangeMultiplier(int unlockedNodes) {
-        if (unlockedNodes >= 6) return 6.5 / PhantomDashMechanics.BASE_RANGE;
-        if (unlockedNodes >= 5) return 6.0 / PhantomDashMechanics.BASE_RANGE;
-        if (unlockedNodes >= 3) return 5.6 / PhantomDashMechanics.BASE_RANGE;
-        if (unlockedNodes >= 1) return 5.15 / PhantomDashMechanics.BASE_RANGE;
-        return 1.0;
+        if (unlockedNodes >= 20) return 6.5 / PhantomDashMechanics.BASE_RANGE;
+        double bonus = 0.0;
+        if (unlockedNodes >= 2) bonus += 0.05;
+        if (unlockedNodes >= 8) bonus += 0.06;
+        if (unlockedNodes >= 16) bonus += 0.07;
+        return 1.0 + bonus;
     }
 
     public static double heavenlyCooldownMultiplier(int unlockedNodes) {
-        if (unlockedNodes >= 6) return 0.75;
-        if (unlockedNodes >= 5) return 0.78;
-        if (unlockedNodes >= 2) return 0.88;
-        return 1.0;
+        if (unlockedNodes >= 20) return 0.75;
+        double reduction = 0.0;
+        if (unlockedNodes >= 3) reduction += 0.03;
+        if (unlockedNodes >= 9) reduction += 0.04;
+        if (unlockedNodes >= 10) reduction += 0.11;
+        if (unlockedNodes >= 17) reduction += 0.05;
+        return Math.max(0.75, 1.0 - reduction);
     }
 
     private static int heavenlyUnlockedNodes(@Nullable Player player) {
@@ -283,7 +417,11 @@ public final class SkillTreeStatEngine {
     }
 
     public static double getManaRegenMultiplier(@Nullable Player player) {
-        return profileFor(player).manaRegenMultiplier();
+        double mult = profileFor(player).manaRegenMultiplier();
+        if (player instanceof ServerPlayer sp) {
+            mult *= SkillTreeMilestoneProcs.getPassiveManaRegenMult(sp);
+        }
+        return mult;
     }
 
     public static double getMaxManaBonus(@Nullable Player player) {
@@ -291,11 +429,19 @@ public final class SkillTreeStatEngine {
     }
 
     public static double getSkillCooldownMultiplier(@Nullable Player player) {
-        return profileFor(player).skillCooldownMultiplier();
+        double mult = profileFor(player).skillCooldownMultiplier();
+        if (player instanceof ServerPlayer sp && SkillTreeMilestoneProcs.isAzureHarmonyActive(sp)) {
+            mult = Math.max(0.45, mult * 0.92);
+        }
+        return mult;
     }
 
     public static double getSpellPowerBonus(@Nullable Player player) {
-        return profileFor(player).spellPowerBonus();
+        double bonus = profileFor(player).spellPowerBonus();
+        if (player instanceof ServerPlayer sp && SkillTreeMilestoneProcs.isAzureHarmonyActive(sp)) {
+            bonus += 0.10;
+        }
+        return bonus;
     }
 
     public static double getReactionDamageBonus(@Nullable Player player) {
@@ -303,7 +449,11 @@ public final class SkillTreeStatEngine {
     }
 
     public static double getCritBonus(@Nullable Player player) {
-        return profileFor(player).critBonus();
+        double bonus = profileFor(player).critBonus();
+        if (player instanceof ServerPlayer sp) {
+            bonus += SkillTreeMilestoneProcs.getSolarCadenceCritBonus(sp);
+        }
+        return bonus;
     }
 
     public static double getArmorPierceBonus(@Nullable Player player) {

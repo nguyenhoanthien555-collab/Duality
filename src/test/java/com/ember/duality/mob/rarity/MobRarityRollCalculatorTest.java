@@ -19,14 +19,14 @@ class MobRarityRollCalculatorTest {
     private static final double EPS = 1.0e-9;
 
     @Test
-    @DisplayName("Base Overworld weights are 78 / 15 / 5.2 / 1.55 / 0.23 / 0.02 (sum = 100.00)")
+    @DisplayName("Base Overworld weights are 86 / 10.5 / 2.6 / 0.75 / 0.14 / 0.01 (sum = 100.00)")
     void baseWeightsMatchV3Spec() throws IOException {
-        assertEquals(78.00, MobRarity.COMMON.getWeight(), EPS);
-        assertEquals(15.00, MobRarity.UNCOMMON.getWeight(), EPS);
-        assertEquals(5.20, MobRarity.RARE.getWeight(), EPS);
-        assertEquals(1.55, MobRarity.EPIC.getWeight(), EPS);
-        assertEquals(0.23, MobRarity.LEGENDARY.getWeight(), EPS);
-        assertEquals(0.02, MobRarity.GODLIKE.getWeight(), EPS);
+        assertEquals(86.00, MobRarity.COMMON.getWeight(), EPS);
+        assertEquals(10.50, MobRarity.UNCOMMON.getWeight(), EPS);
+        assertEquals(2.60, MobRarity.RARE.getWeight(), EPS);
+        assertEquals(0.75, MobRarity.EPIC.getWeight(), EPS);
+        assertEquals(0.14, MobRarity.LEGENDARY.getWeight(), EPS);
+        assertEquals(0.01, MobRarity.GODLIKE.getWeight(), EPS);
 
         Weights base = Weights.defaults();
         assertEquals(100.00, base.total(), EPS);
@@ -34,12 +34,12 @@ class MobRarityRollCalculatorTest {
         String configSrc = Files.readString(
                 Path.of("src", "main", "java", "com", "ember", "duality", "registry", "DualityConfig.java"),
                 StandardCharsets.UTF_8);
-        assertTrue(configSrc.contains("defineInRange(\"common_weight\", 78.0"));
-        assertTrue(configSrc.contains("defineInRange(\"uncommon_weight\", 15.0"));
-        assertTrue(configSrc.contains("defineInRange(\"rare_weight\", 5.2"));
-        assertTrue(configSrc.contains("defineInRange(\"epic_weight\", 1.55"));
-        assertTrue(configSrc.contains("defineInRange(\"legendary_weight\", 0.23"));
-        assertTrue(configSrc.contains("defineInRange(\"godlike_weight\", 0.02"));
+        assertTrue(configSrc.contains("defineInRange(\"common_weight\", 86.0"));
+        assertTrue(configSrc.contains("defineInRange(\"uncommon_weight\", 10.5"));
+        assertTrue(configSrc.contains("defineInRange(\"rare_weight\", 2.6"));
+        assertTrue(configSrc.contains("defineInRange(\"epic_weight\", 0.75"));
+        assertTrue(configSrc.contains("defineInRange(\"legendary_weight\", 0.14"));
+        assertTrue(configSrc.contains("defineInRange(\"godlike_weight\", 0.01"));
     }
 
     @Test

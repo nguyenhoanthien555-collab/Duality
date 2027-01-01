@@ -60,7 +60,7 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.14 }],
       "entries": [
         { "type": "minecraft:item", "name": "duality:radiant_crystal", "weight": 30 },
         { "type": "minecraft:item", "name": "duality:dawn_ember", "weight": 25 },

@@ -313,12 +313,12 @@ public final class DualityConfig {
         // (Common 78.00%, Uncommon 15.00%, Rare 5.20%, Epic 1.55%, Legendary 0.23%, Godlike 0.02%,
         // total = 100.00). Contextual scaling (distance from (0,0), depth/dimension, world events)
         // and anti-farm caps (spawner/event) are applied on top in MobRarityRollCalculator.
-        rarityCommonWeight = B.defineInRange("common_weight", 78.0, 0.0, 100.0);
-        rarityUncommonWeight = B.defineInRange("uncommon_weight", 15.0, 0.0, 100.0);
-        rarityRareWeight = B.defineInRange("rare_weight", 5.2, 0.0, 100.0);
-        rarityEpicWeight = B.defineInRange("epic_weight", 1.55, 0.0, 100.0);
-        rarityLegendaryWeight = B.defineInRange("legendary_weight", 0.23, 0.0, 100.0);
-        rarityGodlikeWeight = B.defineInRange("godlike_weight", 0.02, 0.0, 100.0);
+        rarityCommonWeight = B.defineInRange("common_weight", 86.0, 0.0, 100.0);
+        rarityUncommonWeight = B.defineInRange("uncommon_weight", 10.5, 0.0, 100.0);
+        rarityRareWeight = B.defineInRange("rare_weight", 2.6, 0.0, 100.0);
+        rarityEpicWeight = B.defineInRange("epic_weight", 0.75, 0.0, 100.0);
+        rarityLegendaryWeight = B.defineInRange("legendary_weight", 0.14, 0.0, 100.0);
+        rarityGodlikeWeight = B.defineInRange("godlike_weight", 0.01, 0.0, 100.0);
         rarityNotifyRange = B.defineInRange("notify_range", 48.0, 8.0, 256.0);
         B.pop();
 
