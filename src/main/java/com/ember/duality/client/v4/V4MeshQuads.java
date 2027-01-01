@@ -98,6 +98,14 @@ final class V4MeshQuads {
             Direction direction = Direction.getNearest(normal.x, normal.y, normal.z);
             quads[t] = new GeoQuad(vertices, normal, direction);
         }
+        String id = props.identifier();
+        if (id.startsWith("geometry.elemental_wisp") || switch (id) {
+            case "geometry.umbral_stalker", "geometry.solar_sentinel", "geometry.astral_acolyte",
+                    "geometry.dawn_seraph", "geometry.solar_pylon" -> true;
+            default -> false;
+        }) {
+            SculptedNormals.bake(quads, polys, vertexCount);
+        }
         return List.of(new GeoCube(quads, Vec3.ZERO, Vec3.ZERO,
                 new Vec3(1.0, 1.0, 1.0), 0.0, false));
     }

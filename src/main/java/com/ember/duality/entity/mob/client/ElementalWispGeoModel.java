@@ -7,8 +7,15 @@ import software.bernie.geckolib.model.GeoModel;
 
 public class ElementalWispGeoModel extends GeoModel<ElementalWispEntity> {
 
-    private static final ResourceLocation MODEL =
-            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp.geo.json");
+    private static final ResourceLocation[] MODELS = {
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp.geo.json"), // fire
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_water.geo.json"),
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_ice.geo.json"),
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_lightning.geo.json"),
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_earth.geo.json"),
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_nature.geo.json"),
+            new ResourceLocation("duality_v4", "geo/entity/elemental_wisp_wind.geo.json")
+    };
     private static final ResourceLocation ANIM =
             new ResourceLocation(Duality.MOD_ID, "animations/entity/elemental_wisp.animation.json");
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[]{
@@ -23,7 +30,7 @@ public class ElementalWispGeoModel extends GeoModel<ElementalWispEntity> {
 
     @Override
     public ResourceLocation getModelResource(ElementalWispEntity entity) {
-        return MODEL;
+        return MODELS[entity.getVariant()];
     }
 
     @Override

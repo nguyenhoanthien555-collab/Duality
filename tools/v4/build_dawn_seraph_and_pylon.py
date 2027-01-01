@@ -184,8 +184,8 @@ def add_angled_drape(
         fg.append(fr)
         bg.append(br)
 
-    bone._add_grid(fg, mat, closed_u=False, double_sided=True, out_override=out_dir)
-    bone._add_grid(bg, mat, closed_u=False, double_sided=True, out_override=v_scale(out_dir, -1.0))
+    bone._add_grid(fg, mat, closed_u=False, double_sided=False, out_override=out_dir)
+    bone._add_grid(bg, mat, closed_u=False, double_sided=False, out_override=v_scale(out_dir, -1.0))
     for side_col, sgn in ((0, -1.0), (cols - 1, 1.0)):
         side_out = v_scale(tan_dir, sgn)
         for i in range(n - 1):
@@ -218,56 +218,54 @@ def add_seraph_wing_segment(
     def sample_arch(u: float) -> Vec3:
         return bezier3(arch_pts[0], arch_pts[1], arch_pts[2], arch_pts[3], u)
 
-    # Row 1: Inner rich gilded covert feathers hugging & thickening the leading arch
+    # Row 1: Sleek gilded leading-edge covert feathers hugging the golden wing arch (never burying ivory plumage!)
     for k in range(n_coverts):
-        tf = (k + 0.35) / max(1, n_coverts)
-        u = 0.06 + tf * 0.88
+        tf = (k + 0.30) / max(1, n_coverts)
+        u = 0.04 + tf * 0.90
         rp = sample_arch(u)
-        flen = lerp(base_len * 0.44, tip_len * 0.46, tf)
-        # Fan downward-and-outward perpendicular to arch so plumage forms a thick lush curtain!
-        dx_f = 0.38 + 0.36 * tf + (0.18 if is_tip else 0.0)
-        dy_f = drop_dir_y * (0.92 - 0.38 * tf)
-        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.25 - 0.28)
-        bow = (side * 0.55, 0.75, -0.35)
-        bone.feather(rp, tp, bow, fw * 0.78, 0.34, "feather_gold", segs=3)
+        flen = lerp(base_len * 0.34, tip_len * 0.36, tf)
+        dx_f = 0.24 + 0.32 * tf + (0.14 if is_tip else 0.0)
+        dy_f = drop_dir_y * (1.02 - 0.30 * tf)
+        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.20 - 0.26)
+        bow = (side * 0.45, 0.72, -0.30)
+        bone.feather(rp, tp, bow, fw * 0.88, 0.32, "feather_gold", segs=3)
 
-    # Row 2: Mid ivory-cream broad scalloped secondary feathers overlapping cleanly
+    # Row 2: Broad lush ivory-cream overlapping secondary feathers forming a full feathered curtain!
     for k in range(n_secondaries):
-        tf = (k + 0.25) / max(1, n_secondaries)
-        u = 0.05 + tf * 0.90
-        rp = v_add(sample_arch(u), (0.0, -0.55, 0.28))
-        flen = lerp(base_len * 0.78, tip_len * 0.82, tf)
-        dx_f = 0.34 + 0.46 * tf + (0.20 if is_tip else 0.0)
-        dy_f = drop_dir_y * (0.96 - 0.48 * tf)
-        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.55 + 0.16 * k)
-        bow = (side * 0.95, 1.15, 0.40)
-        bone.feather(rp, tp, bow, fw * 0.96, 0.36, "feather_ivory", segs=4)
+        tf = (k + 0.18) / max(1, n_secondaries)
+        u = 0.03 + tf * 0.93
+        rp = v_add(sample_arch(u), (0.0, -0.55, 0.26))
+        flen = lerp(base_len * 0.96, tip_len * 1.05, tf)
+        dx_f = 0.16 + 0.34 * tf + (0.18 if is_tip else 0.0)
+        dy_f = drop_dir_y * (1.16 - 0.34 * tf)
+        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.52 + 0.14 * k)
+        bow = (side * 1.05, 1.45, 0.42)
+        bone.feather(rp, tp, bow, fw * 1.28, 0.36, "feather_ivory", segs=3)
 
-    # Row 3: Long sweeping razor-tapered ivory-to-molten-gold primary flight feathers!
+    # Row 3: Long majestic sweeping ivory-to-gold primary flight feathers!
     for k in range(n_primaries):
         tf = k / max(1, n_primaries - 1) if n_primaries > 1 else 0.5
-        u = 0.06 + tf * 0.92
+        u = 0.04 + tf * 0.95
         rp = v_add(sample_arch(u), (0.0, -0.95, 0.58))
-        flen = lerp(base_len * 1.02, tip_len * 1.08, tf) * (1.0 + (0.10 * tf if is_tip else 0.0))
-        # Upper wing tips fan steeply skyward (+Y), mid wings sweep wide, lower wings frame downward
-        dx_f = 0.34 + 0.44 * tf + (0.14 * tf if is_tip else 0.0)
+        flen = lerp(base_len * 1.32, tip_len * 1.42, tf) * (1.0 + (0.14 * tf if is_tip else 0.0))
+        dx_f = 0.18 + 0.42 * tf + (0.20 * tf if is_tip else 0.0)
         if is_tip and drop_dir_y > -0.68:
-            # Upper wing tip primaries skyrocket gracefully at +45 deg!
-            dy_f = lerp(drop_dir_y * 0.55, 0.58, tf)
+            # Upper wingtip primaries fan dramatically outward-and-skyward like an eagle/seraph!
+            dy_f = lerp(-0.92, 0.38, tf ** 1.15)
         elif is_tip and drop_dir_y < -0.85:
-            # Lower wing tip primaries sweep downward gracefully framing the gown!
-            dy_f = lerp(drop_dir_y * 1.05, -0.78, tf)
+            # Lower wingtip primaries curve gracefully inward-and-downward framing the gown!
+            dy_f = lerp(-1.05, -0.65, tf)
         else:
-            dy_f = drop_dir_y * (0.96 - 0.52 * tf)
-        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.85 + 0.20 * k)
-        bow = (side * 1.15, 1.35, 0.55)
-        bone.feather(rp, tp, bow, fw * (1.02 + 0.12 * tf), 0.36, "feather_tip_gold", segs=3)
+            dy_f = drop_dir_y * (1.18 - 0.42 * tf)
+        tp = (rp[0] + side * flen * dx_f, rp[1] + flen * dy_f, rp[2] + sweep_z * 0.85 + 0.18 * k)
+        bow = (side * 1.35, 1.75, 0.58)
+        bone.feather(rp, tp, bow, fw * (1.30 + 0.14 * tf), 0.36, "feather_tip_gold", segs=3)
 
 
 # ===========================================================================
 # 1. DAWN SERAPH (SOLARIEL) — 32 Bones, ~22,000-26,000 Tris
 # ===========================================================================
-def build_dawn_seraph():
+def build_dawn_seraph(geo_only: bool = False):
     at = StudioAtlas1024()
     at.add_gold("gold_filigree", (96, 62, 16), (218, 170, 58), (255, 240, 166), filigree=True, glow=0.0)
     at.add_gold("gold_bright", (134, 92, 24), (242, 198, 84), (255, 248, 188), filigree=False, glow=0.22)
@@ -601,7 +599,7 @@ def build_dawn_seraph():
             ]
             add_seraph_wing_segment(
                 wb, side, arch_base, [0.85, 0.74, 0.58, 0.48],
-                n_coverts=4, n_secondaries=5, n_primaries=5,
+                n_coverts=5, n_secondaries=6, n_primaries=6,
                 base_len=blen, tip_len=mlen, drop_dir_y=ddy, sweep_z=2.2, fw=fw, is_tip=False,
             )
 
@@ -614,25 +612,26 @@ def build_dawn_seraph():
             ]
             add_seraph_wing_segment(
                 wt, side, arch_tip, [0.48, 0.38, 0.26, 0.14],
-                n_coverts=4, n_secondaries=4, n_primaries=5,
-                base_len=mlen, tip_len=tlen, drop_dir_y=ddy * 0.85, sweep_z=2.6, fw=fw * 0.96, is_tip=True,
+                n_coverts=5, n_secondaries=5, n_primaries=6,
+                base_len=mlen, tip_len=tlen, drop_dir_y=ddy * 0.85, sweep_z=2.6, fw=fw * 0.98, is_tip=True,
             )
 
     # ---- 25-28. LEFT ARM & SOLAR ASTROLABE BUCKLER (-X) ----
     shoulder_l = gm.bone("shoulder_l", (-7.2, 44.5, 0.0), parent="chest")
+    shoulder_l.add_rounded_cap((-7.6, 43.6, -0.1), 2.15, 2.05, 1.95, "alabaster", segs=10, rings=5)
     # 3-tier sculpted winged cathedral pauldron
-    shoulder_l.feather((-5.8, 45.2, -0.4), (-13.6, 48.2, 0.6), (-1.4, 2.6, -0.6), 3.4, 0.85, "gold_bright", segs=6)
-    shoulder_l.feather((-6.4, 43.2, -0.2), (-12.4, 44.2, 0.8), (-1.0, 1.4, -0.4), 2.8, 0.72, "alabaster", segs=5)
-    shoulder_l.feather((-6.8, 41.2, 0.0), (-11.2, 40.6, 0.9), (-0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=5)
+    shoulder_l.feather((-5.8, 45.2, -0.4), (-13.6, 48.2, 0.6), (-1.4, 2.6, -0.6), 3.4, 0.85, "gold_bright", segs=4)
+    shoulder_l.feather((-6.4, 43.2, -0.2), (-12.4, 44.2, 0.8), (-1.0, 1.4, -0.4), 2.8, 0.72, "alabaster", segs=4)
+    shoulder_l.feather((-6.8, 41.2, 0.0), (-11.2, 40.6, 0.9), (-0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=4)
 
     upper_arm_l = gm.bone("upper_arm_l", (-8.8, 42.5, -0.2), parent="shoulder_l")
-    upper_arm_l.spline_tube([(-8.6, 42.6, -0.2), (-9.8, 39.2, -0.8), (-10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 12, "silk_crimson", samples=3)
+    upper_arm_l.spline_tube([(-8.6, 42.6, -0.2), (-9.8, 39.2, -0.8), (-10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=3)
     upper_arm_l.torus((-10.5, 36.4, -1.5), 1.55, 0.34, 14, 6, "gold_filigree", tilt=(78, 0, -14))
 
     forearm_l = gm.bone("forearm_l", (-10.6, 36.2, -1.6), parent="upper_arm_l")
-    forearm_l.spline_tube([(-10.6, 36.2, -1.6), (-11.4, 33.8, -3.4), (-12.0, 31.8, -5.2)], [1.42, 1.28, 1.08], 12, "alabaster", samples=3)
+    forearm_l.spline_tube([(-10.6, 36.2, -1.6), (-11.4, 33.8, -3.4), (-12.0, 31.8, -5.2)], [1.42, 1.28, 1.08], 10, "alabaster", samples=3)
     forearm_l.torus((-11.8, 32.3, -4.7), 1.22, 0.28, 14, 6, "gold_bright", tilt=(56, 22, 0))
-    forearm_l.gem((-12.1, 31.4, -5.5), 1.18, 1.15, 1.25, 8, "alabaster")
+    forearm_l.add_rounded_cap((-12.1, 31.4, -5.5), 1.12, 1.10, 1.18, "alabaster", segs=10, rings=5)
 
     buckler = gm.bone("buckler", (-13.4, 33.2, -6.2), parent="forearm_l")
     bc = (-13.4, 33.2, -6.2)
@@ -656,18 +655,19 @@ def build_dawn_seraph():
 
     # ---- 29-32. RIGHT ARM & SOLARIS GREATSPEAR (+X) ----
     shoulder_r = gm.bone("shoulder_r", (7.2, 44.5, 0.0), parent="chest")
-    shoulder_r.feather((5.8, 45.2, -0.4), (13.6, 48.2, 0.6), (1.4, 2.6, -0.6), 3.4, 0.85, "gold_bright", segs=6)
-    shoulder_r.feather((6.4, 43.2, -0.2), (12.4, 44.2, 0.8), (1.0, 1.4, -0.4), 2.8, 0.72, "alabaster", segs=5)
-    shoulder_r.feather((6.8, 41.2, 0.0), (11.2, 40.6, 0.9), (0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=5)
+    shoulder_r.add_rounded_cap((7.6, 43.6, -0.1), 2.15, 2.05, 1.95, "alabaster", segs=10, rings=5)
+    shoulder_r.feather((5.8, 45.2, -0.4), (13.6, 48.2, 0.6), (1.4, 2.6, -0.6), 3.4, 0.85, "gold_bright", segs=4)
+    shoulder_r.feather((6.4, 43.2, -0.2), (12.4, 44.2, 0.8), (1.0, 1.4, -0.4), 2.8, 0.72, "alabaster", segs=4)
+    shoulder_r.feather((6.8, 41.2, 0.0), (11.2, 40.6, 0.9), (0.7, 0.8, -0.2), 2.3, 0.62, "gold_filigree", segs=4)
 
     upper_arm_r = gm.bone("upper_arm_r", (8.8, 42.5, -0.2), parent="shoulder_r")
-    upper_arm_r.spline_tube([(8.6, 42.6, -0.2), (9.8, 39.2, -0.8), (10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 12, "silk_crimson", samples=3)
+    upper_arm_r.spline_tube([(8.6, 42.6, -0.2), (9.8, 39.2, -0.8), (10.6, 36.2, -1.6)], [1.72, 1.52, 1.38], 10, "silk_crimson", samples=3)
     upper_arm_r.torus((10.5, 36.4, -1.5), 1.55, 0.34, 14, 6, "gold_filigree", tilt=(78, 0, 14))
 
     forearm_r = gm.bone("forearm_r", (10.6, 36.2, -1.6), parent="upper_arm_r")
-    forearm_r.spline_tube([(10.6, 36.2, -1.6), (11.4, 33.8, -3.4), (12.1, 31.8, -5.2)], [1.42, 1.28, 1.08], 12, "alabaster", samples=3)
+    forearm_r.spline_tube([(10.6, 36.2, -1.6), (11.4, 33.8, -3.4), (12.1, 31.8, -5.2)], [1.42, 1.28, 1.08], 10, "alabaster", samples=3)
     forearm_r.torus((11.8, 32.3, -4.7), 1.22, 0.28, 14, 6, "gold_bright", tilt=(56, -22, 0))
-    forearm_r.gem((12.2, 31.8, -5.2), 1.25, 1.25, 1.25, 8, "alabaster")
+    forearm_r.add_rounded_cap((12.2, 31.8, -5.2), 1.18, 1.18, 1.18, "alabaster", segs=10, rings=5)
 
     spear = gm.bone("spear", (12.2, 31.8, -5.2), parent="forearm_r")
     sx, sz = 12.2, -5.2
@@ -703,14 +703,16 @@ def build_dawn_seraph():
     # Raised golden central fuller spine rib along blade
     spear.spline_tube([(sx, 52.6, sz), (sx, 60.5, sz), (sx, 69.5, sz)], [0.34, 0.26, 0.08], 6, "gold_bright", samples=2)
 
-    at.save(ASSETS / "textures/entity/dawn_seraph.png", ASSETS / "textures/entity/dawn_seraph_glowmask.png")
     gm.save(ASSETS_V4 / "geo/entity/dawn_seraph.geo.json")
+    if geo_only:
+        return
+    at.save(ASSETS / "textures/entity/dawn_seraph.png", ASSETS / "textures/entity/dawn_seraph_glowmask.png")
 
 
 # ===========================================================================
-# 2. SOLAR PYLON — 9 Bones, ~4,800-6,200 Tris
+# 2. SOLAR PYLON — 9 Bones, ~2,000-3,500 Tris
 # ===========================================================================
-def build_solar_pylon():
+def build_solar_pylon(geo_only: bool = False):
     at = StudioAtlas1024()
     at.add_marble("marble_veined", (134, 128, 122), (228, 222, 210), (254, 250, 242), (176, 152, 112), gold_trim=False)
     at.add_gold("gold_filigree", (96, 62, 16), (218, 170, 56), (255, 240, 164), filigree=True, glow=0.0)
@@ -787,7 +789,7 @@ def build_solar_pylon():
             pb, angle_deg=deg, y_bot=10.2, y_top=27.6,
             r_belly=6.8, max_hw=3.15, thick=0.70,
             mat_body="marble_veined", mat_gold="gold_filigree",
-            rows=12, cols=7,
+            rows=8, cols=5,
         )
 
     # ---- 8 & 9. RING0 & RING1 (2 Intersecting equatorial-tilted engraved golden gyroscopic astrolabe rings + 4 arrow finials each) ----
@@ -811,8 +813,10 @@ def build_solar_pylon():
             rb.feather(p_base, p_tip, (0.0, 0.0, 0.0), 1.15, 0.56, "gold_bright", segs=3)
             rb.gem(p_mid, 0.54, 0.54, 0.54, 6, "gold_filigree")
 
-    at.save(ASSETS / "textures/entity/solar_pylon.png", ASSETS / "textures/entity/solar_pylon_glowmask.png")
     gm.save(ASSETS_V4 / "geo/entity/solar_pylon.geo.json")
+    if geo_only:
+        return
+    at.save(ASSETS / "textures/entity/solar_pylon.png", ASSETS / "textures/entity/solar_pylon_glowmask.png")
 
 
 # ===========================================================================
@@ -1123,12 +1127,14 @@ def build_animations():
 
 
 def main():
+    geo_only = "--geo-only" in sys.argv
     print("Building Dawn Seraph (Solariel)...")
-    build_dawn_seraph()
+    build_dawn_seraph(geo_only=geo_only)
     print("Building Solar Pylon...")
-    build_solar_pylon()
-    print("Writing animations...")
-    build_animations()
+    build_solar_pylon(geo_only=geo_only)
+    if not geo_only:
+        print("Writing animations...")
+        build_animations()
     print("Done.")
 
 

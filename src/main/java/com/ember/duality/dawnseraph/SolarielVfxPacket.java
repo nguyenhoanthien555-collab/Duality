@@ -27,25 +27,29 @@ public final class SolarielVfxPacket {
     public static final byte KIND_AEGIS_DOME = 10;
     public static final byte KIND_SKY_MANDALA = 11;
 
+    public static final byte KIND_CANCEL = 12;
+    public static final byte KIND_RAIN_FOLLOWUP = 13;
+    public final int casterId;
     public final byte kind;
     public final double x, y, z;
     public final double tx, ty, tz;
     public final float param;
 
-    public SolarielVfxPacket(byte kind, double x, double y, double z,
+    public SolarielVfxPacket(int casterId, byte kind, double x, double y, double z,
                              double tx, double ty, double tz, float param) {
+        this.casterId = casterId;
         this.kind = kind;
         this.x = x; this.y = y; this.z = z;
         this.tx = tx; this.ty = ty; this.tz = tz;
         this.param = param;
     }
 
-    public static void send(ServerLevel level, byte kind, double x, double y, double z,
+    public static void send(ServerLevel level, int casterId, byte kind, double x, double y, double z,
                             double tx, double ty, double tz, float param) {
         ModNetwork.CHANNEL.send(
                 PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
                         x, y, z, 96.0, level.dimension())),
-                new SolarielVfxPacket(kind, x, y, z, tx, ty, tz, param));
+                new SolarielVfxPacket(casterId, kind, x, y, z, tx, ty, tz, param));
     }
 
     public static void encode(SolarielVfxPacket msg, FriendlyByteBuf buf) {
@@ -53,19 +57,21 @@ public final class SolarielVfxPacket {
         buf.writeDouble(msg.x); buf.writeDouble(msg.y); buf.writeDouble(msg.z);
         buf.writeDouble(msg.tx); buf.writeDouble(msg.ty); buf.writeDouble(msg.tz);
         buf.writeFloat(msg.param);
+        buf.writeVarInt(msg.casterId);
     }
 
     public static SolarielVfxPacket decode(FriendlyByteBuf buf) {
-        return new SolarielVfxPacket(
-                buf.readByte(),
-                buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                buf.readFloat());
+        byte kind = buf.readByte();
+        double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
+        double tx = buf.readDouble(), ty = buf.readDouble(), tz = buf.readDouble();
+        float param = buf.readFloat();
+        int casterId = buf.isReadable() ? buf.readVarInt() : -1;
+        return new SolarielVfxPacket(casterId, kind, x, y, z, tx, ty, tz, param);
     }
 
     public static void handle(SolarielVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                DawnSeraphVfxRenderer.enqueue(msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.param)));
+                DawnSeraphVfxRenderer.enqueue(msg.casterId, msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.param)));
         ctx.get().setPacketHandled(true);
     }
 }

@@ -412,8 +412,16 @@ class AAABoneMesh:
             for j in range(cols):
                 jn = (j + 1) % np_
                 p0, p1, p2, p3 = r0[j], r0[jn], r1[jn], r1[j]
-                qm = tuple((p0[k] + p1[k] + p2[k] + p3[k]) * 0.25 for k in range(3))
-                out = out_override if out_override is not None else v_sub(qm, cm)
+                if out_override is not None:
+                    out = out_override
+                else:
+                    # Exact per-ring radial outward normal (immune to curved Bezier/camber center drift!)
+                    o0 = v_sub(lerp_v3(p0, p1, 0.5), centers[i])
+                    o1 = v_sub(lerp_v3(p3, p2, 0.5), centers[i + 1])
+                    out = v_add(o0, o1)
+                    if v_len(out) < 1e-6:
+                        qm = tuple((p0[k] + p1[k] + p2[k] + p3[k]) * 0.25 for k in range(3))
+                        out = v_sub(qm, cm)
                 if v_len(out) < 1e-6:
                     out = None
                 u0 = u_map[j] if u_map else j / cols
@@ -442,12 +450,12 @@ class AAABoneMesh:
               pleat_amp: float = 0.0, pleat_freq: int = 10, twist: float = 0.0,
               tilt: Tuple[float, float, float] = (0, 0, 0),
               cap_bottom: bool = True, cap_top: bool = True, keel_z: float = 0.0):
-        segs = max(5, min(int(segs), 7))
+        segs = max(6, min(int(segs), 10))
         ys = [y for y, _ in profile]
-        # Downsample dense lathe profiles cleanly (>5 stations -> max 5 stations keeping endpoints!)
-        if len(profile) > 5:
-            step = (len(profile) - 1) / 4.0
-            profile = [profile[round(k * step)] for k in range(5)]
+        # Preserve rich anatomical curves up to 6 profile stations.
+        if len(profile) > 6:
+            step = (len(profile) - 1) / 5.0
+            profile = [profile[round(k * step)] for k in range(6)]
         piv = (center[0], center[1] + (min(ys) + max(ys)) * 0.5, center[2])
         rings = []
         for idx, (y, r) in enumerate(profile):
@@ -466,13 +474,26 @@ class AAABoneMesh:
             rings.append(ring)
         self._add_grid(rings, mat, cap_start=cap_bottom, cap_end=cap_top)
 
+    def add_rounded_cap(self, center: Vec3, rx: float, ry: float, rz: float, mat: str,
+                        segs: int = 8, rings: int = 4, tilt: Tuple[float, float, float] = (0, 0, 0)):
+        """Smooth organic ellipsoid joint/cap for elbows, knees, hands, shoulders, and heads."""
+        segs = max(6, min(int(segs), 10))
+        rings = max(4, min(int(rings), 5))
+        profile = []
+        for i in range(rings):
+            ang = -math.pi * 0.45 + (math.pi * 0.90) * (i / (rings - 1))
+            profile.append((math.sin(ang) * ry, max(0.04, math.cos(ang) * rx)))
+        sz_ratio = rz / max(rx, 1e-4)
+        self.lathe(profile, segs, mat, center=center, sx=1.0, sz=sz_ratio, tilt=tilt,
+                   cap_bottom=True, cap_top=True)
+
     def cloth_drape(self, stations: Sequence[Tuple[Vec3, float, float]], mat: str,
-                    cols: int = 5, pleats: int = 5, pleat_depth: float = 0.42,
+                    cols: int = 7, pleats: int = 5, pleat_depth: float = 0.42,
                     thick: float = 0.24, face_dir: float = 1.0):
-        cols = max(3, min(int(cols), 5))
-        if len(stations) > 4:
-            step = (len(stations) - 1) / 3.0
-            stations = [stations[round(k * step)] for k in range(4)]
+        cols = max(5, min(int(cols), 7))
+        if len(stations) > 5:
+            step = (len(stations) - 1) / 4.0
+            stations = [stations[round(k * step)] for k in range(5)]
         front_g, back_g = [], []
         n = len(stations)
         for i, (c, hw, arch_z) in enumerate(stations):
@@ -500,10 +521,10 @@ class AAABoneMesh:
                               (0.06, (i + 1) / (n - 1)), (0.02, (i + 1) / (n - 1)), (out_x, 0, 0))
 
     def spline_tube(self, ctrl: Sequence[Vec3], radii: Sequence[float], segs: int, mat: str,
-                    samples: int = 1, cap_start: bool = True, cap_end: bool = True,
+                    samples: int = 2, cap_start: bool = True, cap_end: bool = True,
                     sx: float = 1.0, sz: float = 1.0):
-        segs = max(4, min(int(segs), 4))
-        samples = 1
+        segs = max(5, min(int(segs), 5))
+        samples = max(1, min(int(samples), 2))
         pts = catmull_rom(ctrl, samples)
         rads = [lerp(radii[min(len(radii) - 1, int(i / max(1, len(pts) - 1) * (len(radii) - 1)))],
                      radii[min(len(radii) - 1, int(i / max(1, len(pts) - 1) * (len(radii) - 1)) + 1)],
@@ -520,8 +541,8 @@ class AAABoneMesh:
 
     def torus(self, center: Vec3, major_r: float, minor_r: float, major_segs: int, minor_segs: int, mat: str,
               tilt: Tuple[float, float, float] = (0, 0, 0), diamond: bool = False):
-        major_segs = max(8, min(int(major_segs), 12))
-        minor_segs = 3
+        major_segs = max(12, min(int(major_segs), 18))
+        minor_segs = max(4, min(int(minor_segs), 4))
         rings_v = []
         for i in range(major_segs):
             a = 2.0 * math.pi * i / major_segs
@@ -585,15 +606,17 @@ class AAABoneMesh:
         u_map = [0.04, 0.30, 0.68, 0.98, 0.68, 0.30] if full_profile else [0.04, 0.48, 0.98, 0.48]
         self._add_grid(rings, mat, cap_start=True, cap_end=True, u_map=u_map)
 
-    def feather(self, root: Vec3, tip: Vec3, bow: Vec3, width: float, thick: float, mat: str, segs: int = 2):
-        # Tapered 2-segment diamond feather blade (razor silhouette, only 16-24 tris/feather!)
+    def feather(self, root: Vec3, tip: Vec3, bow: Vec3, width: float, thick: float, mat: str, segs: int = 3):
+        # Smoothly curved, organically tapered feather blade (3 segments along Bezier spine).
+        n_segs = max(3, min(int(segs), 3))
         mid = v_add(lerp_v3(root, tip, 0.44), bow)
         st = []
-        for i in range(3):
-            t = i * 0.5
+        for i in range(n_segs + 1):
+            t = i / n_segs
             p = bezier3(root, lerp_v3(root, mid, 0.72), lerp_v3(mid, tip, 0.45), tip, t)
-            w = max(0.05, width * (0.45 if i == 0 else (1.0 if i == 1 else 0.08)))
-            th = max(0.03, thick * (1.0 - t * 0.80))
+            w_env = math.sin(max(0.08, min(0.99, t)) ** 0.78 * math.pi)
+            w = max(0.05, width * (0.42 if i == 0 else (0.06 if i == n_segs else 0.98 * w_env)))
+            th = max(0.03, thick * (1.0 - t * 0.78))
             st.append((p, w, th, (0, 0, 1)))
         self.airfoil_blade(st, mat, spine_thick=0.7)
 

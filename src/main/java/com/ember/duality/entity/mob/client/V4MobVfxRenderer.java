@@ -1,6 +1,7 @@
 package com.ember.duality.entity.mob.client;
 
 import com.ember.duality.Duality;
+import com.ember.duality.entity.mob.MobAttackTiming;
 import com.ember.duality.entity.mob.V4MobVfxPacket;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -37,6 +38,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Mod.EventBusSubscriber(modid = Duality.MOD_ID, value = Dist.CLIENT)
 public final class V4MobVfxRenderer {
 
+    private static final int STARFALL_LIFE = MobAttackTiming.STARFALL + 10;
+    private static final float IMPACT = (float) MobAttackTiming.STARFALL / STARFALL_LIFE;
     private static final int MAX_ACTIVE = 48;
     private static final double CULL_DIST_SQR = 64.0 * 64.0;
 
@@ -66,6 +69,11 @@ public final class V4MobVfxRenderer {
                                double tx, double ty, double tz, int argb) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        // Nova and chant reserve tz for the caster id, ty < 0 cancels a warning.
+        if (kind == V4MobVfxPacket.KIND_WISP_NOVA || kind == V4MobVfxPacket.KIND_ACOLYTE_SIGIL) {
+            ACTIVE.removeIf(fx -> fx.kind == kind && fx.tz == tz && fx.ty == 0);
+            if (ty < 0) return;
+        }
         while (ACTIVE.size() >= MAX_ACTIVE) {
             ACTIVE.remove(0);
         }
@@ -83,17 +91,17 @@ public final class V4MobVfxRenderer {
 
     private static int lifeTicksFor(byte kind, double ty) {
         return switch (kind) {
-            case V4MobVfxPacket.KIND_WISP_BOLT -> 11;
-            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? 14 : 14;
+            case V4MobVfxPacket.KIND_WISP_BOLT -> MobAttackTiming.BOLT_FLIGHT + 3;
+            case V4MobVfxPacket.KIND_WISP_NOVA -> ty < 0.5 ? MobAttackTiming.NOVA : 14;
             case V4MobVfxPacket.KIND_STALKER_BLINK -> 14;
             case V4MobVfxPacket.KIND_STALKER_X_SLASH -> 10;
-            case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> 11;
+            case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> MobAttackTiming.REND_FLIGHT + 3;
             case V4MobVfxPacket.KIND_SENTINEL_WARD -> 12;
             case V4MobVfxPacket.KIND_SENTINEL_SHATTER -> 18;
-            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> 16;
+            case V4MobVfxPacket.KIND_SENTINEL_JOUST -> MobAttackTiming.JOUST_RELEASE;
             case V4MobVfxPacket.KIND_SENTINEL_BASH -> 12;
-            case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> 22;
-            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> 30;
+            case V4MobVfxPacket.KIND_ACOLYTE_SIGIL -> MobAttackTiming.CHANT;
+            case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> STARFALL_LIFE;
             case V4MobVfxPacket.KIND_ACOLYTE_WARD_TETHER -> 18;
             default -> 12;
         };
@@ -264,7 +272,7 @@ public final class V4MobVfxRenderer {
             }
             case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
                 float rad = (float) Math.max(1.4, fx.tx);
-                float fade = t >= 0.62F ? (1.0F - (t - 0.62F) / 0.38F) : 1.0F;
+                float fade = t >= IMPACT ? (1.0F - (t - IMPACT) / (1.0F - IMPACT)) : 1.0F;
                 emitFlatDisc(buf, mat, ox, oy + 0.03F, oz, rad * 1.06F, age * 0.05F,
                         INK_R, INK_G, INK_B, alpha(fade * 0.44F));
             }
@@ -316,7 +324,7 @@ public final class V4MobVfxRenderer {
             }
             case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
                 float rad = (float) Math.max(1.4, fx.tx);
-                float fillT = 0.62F;
+                float fillT = IMPACT;
                 float fade = t >= fillT ? (1.0F - (t - fillT) / (1.0F - fillT)) : 1.0F;
                 emitFlatDisc(buf, mat, ox, oy + 0.06F, oz, rad, age * 0.05F, r, g, b, alpha(fade * 0.72F));
                 if (t < fillT) {
@@ -341,7 +349,7 @@ public final class V4MobVfxRenderer {
 
         switch (fx.kind) {
             case V4MobVfxPacket.KIND_WISP_BOLT -> {
-                float headT = Mth.clamp(t * 1.45F, 0.0F, 1.0F);
+                float headT = MobAttackTiming.progress(age, MobAttackTiming.BOLT_FLIGHT);
                 float tailT = Mth.clamp(headT - 0.65F, 0.0F, 1.0F);
                 int segs = 6;
                 float fade = 1.0F - t * 0.75F;
@@ -362,14 +370,14 @@ public final class V4MobVfxRenderer {
                 emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.10F, WHITE_R, WHITE_G, WHITE_B, alpha(env * 0.76F));
             }
             case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
-                if (t >= 0.62F) {
-                    float s = (t - 0.62F) / 0.38F;
+                if (t >= IMPACT) {
+                    float s = (t - IMPACT) / (1.0F - IMPACT);
                     float fade = 1.0F - s * s;
                     float hw = 0.92F * (1.0F - s * 0.45F);
                     emitVerticalCrossBeam(buf, mat, ox, oy, oz, 15.0F, hw, r, g, b, alpha(fade * 0.80F));
                     emitVerticalCrossBeam(buf, mat, ox, oy, oz, 15.0F, hw * 0.38F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.88F));
                 } else {
-                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 14.0F, 0.14F, r, g, b, alpha(0.28F + 0.24F * (t / 0.62F)));
+                    emitVerticalCrossBeam(buf, mat, ox, oy, oz, 14.0F, 0.14F, r, g, b, alpha(0.28F + 0.24F * (t / IMPACT)));
                 }
             }
             default -> {}
@@ -385,8 +393,8 @@ public final class V4MobVfxRenderer {
         float ox = (float) (fx.x - cam.x), oy = (float) (fx.y - cam.y), oz = (float) (fx.z - cam.z);
 
         if (fx.kind == V4MobVfxPacket.KIND_STALKER_REND_WAVE) {
-            float mx = Mth.lerp(easeOut(t), ox, (float) (fx.tx - cam.x));
-            float mz = Mth.lerp(easeOut(t), oz, (float) (fx.tz - cam.z));
+            float mx = Mth.lerp(MobAttackTiming.progress(age, MobAttackTiming.REND_FLIGHT), ox, (float) (fx.tx - cam.x));
+            float mz = Mth.lerp(MobAttackTiming.progress(age, MobAttackTiming.REND_FLIGHT), oz, (float) (fx.tz - cam.z));
             float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
             emitTexturedArc(buf, mat, mx, oy, mz, yaw, 1.75F, 1.15F, 128.0F, 0.0F, INK_R, INK_G, INK_B, alpha(fade * 0.68F));
         } else {
@@ -411,7 +419,7 @@ public final class V4MobVfxRenderer {
                 emitTexturedArc(buf, mat, ox, oy, oz, yaw, rad, 0.90F, 132.0F, -0.52F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.82F));
             }
             case V4MobVfxPacket.KIND_STALKER_REND_WAVE -> {
-                float p = easeOut(t);
+                float p = MobAttackTiming.progress(age, MobAttackTiming.REND_FLIGHT);
                 float mx = Mth.lerp(p, ox, (float) (fx.tx - cam.x));
                 float mz = Mth.lerp(p, oz, (float) (fx.tz - cam.z));
                 float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
@@ -439,7 +447,7 @@ public final class V4MobVfxRenderer {
 
         switch (fx.kind) {
             case V4MobVfxPacket.KIND_WISP_BOLT -> {
-                float headT = Mth.clamp(t * 1.45F, 0.0F, 1.0F);
+                float headT = MobAttackTiming.progress(age, MobAttackTiming.BOLT_FLIGHT);
                 float hx = Mth.lerp(headT, ox, ex);
                 float hy = Mth.lerp(headT, oy, ey) + 0.65F * 4.0F * headT * (1 - headT);
                 float hz = Mth.lerp(headT, oz, ez);
@@ -455,8 +463,8 @@ public final class V4MobVfxRenderer {
                 }
             }
             case V4MobVfxPacket.KIND_ACOLYTE_STARFALL -> {
-                if (t >= 0.62F) {
-                    float s = (t - 0.62F) / 0.38F;
+                if (t >= IMPACT) {
+                    float s = (t - IMPACT) / (1.0F - IMPACT);
                     emitBillboard(buf, mat, ox, oy + 0.45F, oz, right, up, 1.9F * (1.0F - s * 0.4F),
                             0.0F, WHITE_R, WHITE_G, WHITE_B, alpha((1.0F - s) * 0.88F));
                 }

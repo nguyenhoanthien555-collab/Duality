@@ -58,7 +58,8 @@ final class GpuSkinningShader {
                 requireUniform(shader, "uSkinMatrices"),
                 requireUniform(shader, "uPoseNormalMat"),
                 requireUniform(shader, "OverlayUV"),
-                requireUniform(shader, "LightUV"));
+                requireUniform(shader, "LightUV"),
+                requireUniform(shader, "GlowStrength"));
         Duality.LOGGER.info("WD_G1_GPU_SKINNING shader '{}' ready: {} bones, "
                 + "stride {} bytes", SHADER_NAME,
                 Integer.valueOf(SKIN_MATRIX_BONE_COUNT),
@@ -75,21 +76,24 @@ final class GpuSkinningShader {
         return uniform;
     }
 
-    /** The shader plus the four uniforms the pipeline sets per draw. */
+    /** The shader plus the uniforms the pipeline sets per draw. */
     static final class Handles {
         final ShaderInstance shader;
         final Uniform skinMatrices;
         final Uniform poseNormalMatrix;
         final Uniform overlayUv;
         final Uniform lightUv;
+        final Uniform glowStrength;
 
         Handles(ShaderInstance shader, Uniform skinMatrices,
-                Uniform poseNormalMatrix, Uniform overlayUv, Uniform lightUv) {
+                Uniform poseNormalMatrix, Uniform overlayUv, Uniform lightUv,
+                Uniform glowStrength) {
             this.shader = shader;
             this.skinMatrices = skinMatrices;
             this.poseNormalMatrix = poseNormalMatrix;
             this.overlayUv = overlayUv;
             this.lightUv = lightUv;
+            this.glowStrength = glowStrength;
         }
     }
 

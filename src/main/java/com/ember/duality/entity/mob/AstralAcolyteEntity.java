@@ -51,7 +51,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final int COLOR_SIGIL_GOLD = 0xFFFFE484;
     private static final int COLOR_STARFALL = 0xFFFFE68C;
     private static final int COLOR_WARD_TETHER = 0xFF9BE8FF;
-    private static final int STARFALL_TELEGRAPH_TICKS = 20;
+    private static final int STARFALL_TELEGRAPH_TICKS = MobAttackTiming.STARFALL;
     private static final double STARFALL_RADIUS = 1.95;
 
     public static final int MIN_CAST_COOLDOWN_TICKS = 180;
@@ -111,7 +111,8 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         }
 
         LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
+        if (target == null || !target.isAlive() || !isAlive()) {
+            if (channelTicks > 0) cancelSigil();
             channelTicks = 0;
             this.entityData.set(CHANTING, false);
             return;
@@ -122,13 +123,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             channelTicks++;
 
-            // Refresh spinning ground sigil cleanly (no per-tick spam)
             if (this.level() instanceof ServerLevel sl) {
-                if (channelTicks == 15) {
-                    V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
-                            this.getX(), this.getY() + 0.06, this.getZ(),
-                            2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
-                }
                 if (channelTicks % 6 == 0) {
                     sl.sendParticles(ParticleTypes.END_ROD,
                             this.getX(), this.getEyeY() + 0.5, this.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
@@ -136,11 +131,11 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             }
 
             // Mid-chant Astral Ward Tether pulse to nearby Solar Sentinels
-            if (channelTicks == 10) {
+            if (channelTicks - 1 == MobAttackTiming.WARD_PULSE) {
                 wardNearbySentinels();
             }
 
-            if (channelTicks >= 24) {
+            if (channelTicks - 1 >= MobAttackTiming.CHANT) {
                 channelTicks = 0;
                 this.entityData.set(CHANTING, false);
                 castCooldown = MIN_CAST_COOLDOWN_TICKS + this.random.nextInt(40);
@@ -182,9 +177,16 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
                             this.getX(), this.getY() + 0.06, this.getZ(),
-                            2.1, 0.0, 0.0, COLOR_SIGIL_GOLD);
+                            2.1, 0.0, getId(), COLOR_SIGIL_GOLD);
                 }
             }
+        }
+    }
+
+    private void cancelSigil() {
+        if (level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_ACOLYTE_SIGIL,
+                    getX(), getY(), getZ(), 2.1, -1, getId(), COLOR_SIGIL_GOLD);
         }
     }
 
@@ -226,7 +228,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             pillarX[i] = anchorX + Math.cos(ang) * r;
             pillarY[i] = anchorY;
             pillarZ[i] = anchorZ + Math.sin(ang) * r;
-            pillarStartDelay[i] = i * 6;
+            pillarStartDelay[i] = i * MobAttackTiming.PILLAR_SPACING;
             pillarImpactTimer[i] = 0;
         }
         starfallActive = true;
@@ -294,6 +296,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide() && channelTicks > 0 && amount >= 6.0F
                 && source.getDirectEntity() instanceof LivingEntity) {
+            cancelSigil();
             channelTicks = 0; // Interruptible by heavy melee hit (>= 6.0F)
             this.entityData.set(CHANTING, false);
             castCooldown = 160;
@@ -303,7 +306,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4,
+        controllers.add(new AnimationController<>(this, "main", 0,
                 state -> state.setAndContinue(this.entityData.get(CHANTING) ? CHANT : IDLE))
                 .triggerableAnim("starfall", STARFALL));
     }

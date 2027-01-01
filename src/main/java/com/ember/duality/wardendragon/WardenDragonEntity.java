@@ -258,6 +258,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public static final int VFX_PHASE_TRANSITION = 2;
     public static final int VFX_DEATH = 3;
     public static final int VFX_RESONANCE_SHATTER = 4;
+    public static final int VFX_ATTACK_SECONDARY = 5;
     private static final String TAG_BOSS_PHASE = "WardenDragonBossPhase";
     private static final String TAG_COMBAT_AGE = "WardenDragonCombatAge";
     private static final String TAG_COMBAT_DEAD = "WardenDragonCombatDead";
@@ -303,6 +304,10 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> RESONANCE_SHATTER_TICKS =
             SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.INT);
+    // One atomic update per cast. Tracking clients also get this value if they missed the trigger.
+    private static final EntityDataAccessor<Long> ATTACK_CLOCK =
+            SynchedEntityData.defineId(WardenDragonEntity.class, EntityDataSerializers.LONG);
+    private static final WardenDragonAttack[] ATTACKS = WardenDragonAttack.values();
 
     /**
      * The "nothing is landing anywhere" sentinel. Negative-infinity x is not a coordinate a captured
@@ -441,6 +446,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.entityData.define(CORE_VENT_ACTIVE, false);
         this.entityData.define(SONIC_POISE, 0.0F);
         this.entityData.define(RESONANCE_SHATTER_TICKS, 0);
+        this.entityData.define(ATTACK_CLOCK, 0L);
     }
 
     public boolean isHeavyStance() {
@@ -475,8 +481,41 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         AnimationController<WardenDragonEntity> controller =
                 new AnimationController<>(this, CONTROLLER_MAIN, 5,
-                        this::locomotion)
-                        .triggerableAnim(TRIGGER_HIT, ANIM_HIT)
+                        this::locomotion) {
+                    private WardenDragonAttack triggeredAttack;
+
+                    @Override
+                    public boolean tryTriggerAnimation(String key) {
+                        if (!super.tryTriggerAnimation(key)) {
+                            return false;
+                        }
+                        triggeredAttack = null;
+                        for (WardenDragonAttack attack : ATTACKS) {
+                            if (triggerFor(attack).equals(key)) {
+                                triggeredAttack = attack;
+                                break;
+                            }
+                        }
+                        transitionLength(triggeredAttack == null ? 3 : 2);
+                        return true;
+                    }
+
+                    @Override
+                    protected double adjustTick(double tick) {
+                        double local = super.adjustTick(tick);
+                        if (triggeredAttack == null || getTriggeredAnimation() == null
+                                || getAnimationState() != AnimationController.State.RUNNING) {
+                            return local;
+                        }
+                        long clock = WardenDragonEntity.this.entityData.get(ATTACK_CLOCK);
+                        if (AttackClock.id(clock) != triggeredAttack.ordinal() + 1) {
+                            return local;
+                        }
+                        // GeckoLib resets its local time after the crossfade. Recover those ticks
+                        // gradually, then keep contact poses on the same clock as server damage.
+                        return AttackClock.pose(local, tick, WardenDragonEntity.this.level().getGameTime(), clock);
+                    }
+                }.triggerableAnim(TRIGGER_HIT, ANIM_HIT)
                         .triggerableAnim(TRIGGER_HIT_HEAVY, ANIM_HIT_HEAVY)
                         .triggerableAnim(TRIGGER_HIT_STAGGER, ANIM_HIT_STAGGER)
                         .triggerableAnim(TRIGGER_TERRITORIAL_ROAR,
@@ -532,6 +571,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * over while it plays, so this only decides what the dragon does when nothing has been pushed to it.
      */
     private PlayState locomotion(AnimationState<WardenDragonEntity> state) {
+        state.getController().transitionLength(5);
         WardenDragonEntity dragon = state.getAnimatable();
         if (WardenDragonAnimationPreview.enabled()) {
             WardenDragonAnimationPreview.Clip preview =
@@ -650,6 +690,13 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         WardenDragonAttack attack = this.combat.state().isAttacking()
                 ? WardenDragonAttack.byClip(this.combat.clipName())
                 : null;
+        if (attack == null) {
+            if (this.combat.clipName() == null && this.entityData.get(ATTACK_CLOCK) != 0L) {
+                this.entityData.set(ATTACK_CLOCK, 0L);
+            }
+        } else if (this.combat.elapsed() == 0) {
+            this.entityData.set(ATTACK_CLOCK, AttackClock.pack(attack, this.level().getGameTime()));
+        }
         this.entityData.set(CORE_VENT_ACTIVE, this.isCoreVentWindowOpen());
         this.publishTelegraph(attack);
         this.tickWorldBreakImplosion(attack);
@@ -658,10 +705,10 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             if (attack != null) {
                 WardenDragonImpact.apply(this, attack, marker);
                 WardenDragonPresentation.onMarker(this, attack, marker);
-                if (marker == WardenDragonMarker.IMPACT
-                        || (marker == WardenDragonMarker.SECONDARY_IMPACT
-                        && attack.secondaryReachScale() > 1.0)) {
+                if (marker == WardenDragonMarker.IMPACT) {
                     this.publishVfxEvent(VFX_ATTACK_IMPACT, attack);
+                } else if (marker == WardenDragonMarker.SECONDARY_IMPACT) {
+                    this.publishVfxEvent(VFX_ATTACK_SECONDARY, attack);
                 }
             }
         }
@@ -854,10 +901,44 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         return Mth.clamp((this.combat.elapsed() - open) / (float) span, 0.0F, 1.0F);
     }
 
+    static final class AttackClock {
+        private AttackClock() {}
+
+        static long pack(WardenDragonAttack attack, long start) {
+            return (start << 8) | (attack.ordinal() + 1L);
+        }
+
+        static int id(long clock) {
+            return (int) (clock & 255L);
+        }
+
+        static double pose(double local, double tick, long now, long clock) {
+            double elapsed = Math.max(0L, now - (clock >>> 8)) + tick - Math.floor(tick);
+            double t = Math.min(1.0, local / 4.0);
+            return local + (elapsed - local) * t * t * (3.0 - 2.0 * t);
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ATTACK_CLOCK.equals(key) && this.level().isClientSide) {
+            long clock = this.entityData.get(ATTACK_CLOCK);
+            int id = AttackClock.id(clock);
+            long age = this.level().getGameTime() - (clock >>> 8);
+            // A late tracker has no GeckoLib trigger packet for a cast already in flight.
+            if (id > 0 && id <= ATTACKS.length && age > 2 && age < ATTACKS[id - 1].clip().lengthTicks()) {
+                this.getAnimatableInstanceCache().getManagerForId(this.getId())
+                        .tryTriggerAnimation(CONTROLLER_MAIN, triggerFor(ATTACKS[id - 1]));
+            }
+        }
+    }
+
     private void publishVfxEvent(int type, @Nullable WardenDragonAttack attack) {
         this.entityData.set(VFX_EVENT_TYPE, type);
         this.entityData.set(VFX_EVENT_ATTACK, attack == null ? 0 : attack.ordinal() + 1);
-        this.entityData.set(VFX_EVENT_START_TICK, this.tickCount);
+        // Preserve the wire format. Integer subtraction wraps safely for these sub-50 tick effects.
+        this.entityData.set(VFX_EVENT_START_TICK, (int) this.level().getGameTime());
         if (attack != null && (attack.isAnchoredVolume() || attack == WardenDragonAttack.DIVE_IMPACT)
                 && this.impactAnchor != null) {
             this.entityData.set(VFX_EVENT_ANCHOR, new Vector3f(
@@ -1501,10 +1582,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     @Nullable
     public WardenDragonAttack vfxEventAttack() {
         int published = this.entityData.get(VFX_EVENT_ATTACK);
-        if (published <= 0 || published > WardenDragonAttack.values().length) {
-            return null;
-        }
-        return WardenDragonAttack.values()[published - 1];
+        return published > 0 && published <= ATTACKS.length ? ATTACKS[published - 1] : null;
     }
 
     public int vfxEventStartTick() {
@@ -1539,6 +1617,9 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
 
     private void clearImpactAnchor() {
         this.impactAnchor = null;
+        this.entityData.set(ATTACK_CLOCK, 0L);
+        this.entityData.set(CORE_VENT_ACTIVE, false);
+        this.entityData.set(VFX_EVENT_TYPE, VFX_NONE);
         this.entityData.set(TELEGRAPH_ANCHOR, NO_ANCHOR);
         this.entityData.set(TELEGRAPH_ATTACK, 0);
         this.entityData.set(TELEGRAPH_PROGRESS, 0.0F);

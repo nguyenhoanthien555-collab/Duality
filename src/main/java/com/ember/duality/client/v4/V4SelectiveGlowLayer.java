@@ -63,6 +63,12 @@ public class V4SelectiveGlowLayer<T extends GeoAnimatable> extends AutoGlowingGe
     }
 
     @Override
+    protected RenderType getRenderType(T animatable) {
+        ResourceLocation baseTex = getRenderer().getGeoModel().getTextureResource(animatable);
+        return RenderType.entityTranslucentEmissive(toGlowmaskLocation(baseTex), false);
+    }
+
+    @Override
     public void render(PoseStack poseStack, T animatable, BakedGeoModel bakedModel,
                        RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer,
                        float partialTick, int packedLight, int packedOverlay) {
@@ -72,7 +78,11 @@ public class V4SelectiveGlowLayer<T extends GeoAnimatable> extends AutoGlowingGe
             return;
         }
         ResourceLocation baseTex = getRenderer().getGeoModel().getTextureResource(animatable);
-        this.activeBoneGlowMap = getOrBuildBoneMap(bakedModel, toGlowmaskLocation(baseTex));
+        Map<String, GeoCube> map = getOrBuildBoneMap(bakedModel, toGlowmaskLocation(baseTex));
+        if (map == UNAVAILABLE) {
+            return;
+        }
+        this.activeBoneGlowMap = map;
         try {
             super.render(poseStack, animatable, bakedModel, renderType, bufferSource, buffer,
                     partialTick, packedLight, packedOverlay);

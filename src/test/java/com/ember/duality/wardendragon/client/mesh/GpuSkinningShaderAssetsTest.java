@@ -160,11 +160,15 @@ class GpuSkinningShaderAssetsTest {
     }
 
     @Test
-    void fragmentShaderIsVanillaEntitySolidFsh() throws IOException {
+    void fragmentShaderCombinesSolidAndEmissiveBeforeFog() throws IOException {
         String fsh = Files.readString(FSH, StandardCharsets.UTF_8);
         assertTrue(fsh.contains("#moj_import <fog.glsl>"));
         assertTrue(fsh.contains("uniform sampler2D Sampler0;"));
-        // The vanilla entity_solid main body, statement for statement.
+        assertTrue(fsh.contains("uniform sampler2D Sampler3;"));
+        assertTrue(fsh.contains("uniform float GlowStrength;"));
+        assertTrue(fsh.contains("texture(Sampler3, texCoord0)"));
+        assertTrue(fsh.indexOf("color.rgb +=") > fsh.indexOf("color *= lightMapColor;"));
+        assertTrue(fsh.indexOf("color.rgb +=") < fsh.indexOf("fragColor = linear_fog"));
         assertTrue(fsh.contains("vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;"));
         assertTrue(fsh.contains("color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);"));
         assertTrue(fsh.contains("color *= lightMapColor;"));

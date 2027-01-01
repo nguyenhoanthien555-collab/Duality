@@ -94,7 +94,11 @@ public final class GpuSkinningPipeline {
                     + GpuSkinningShader.SKIN_MATRIX_BONE_COUNT, null);
             return null;
         }
-        if (shader == null) {
+        if (shader == null || (builtGeneration != Long.MIN_VALUE && builtGeneration != snapshot.generation())) {
+            if (shader != null) {
+                shader.shader.close();
+                shader = null;
+            }
             shader = GpuSkinningShader.create();
         }
         ensureVertexBuffer(snapshot);
@@ -109,7 +113,11 @@ public final class GpuSkinningPipeline {
         renderType.setupRenderState();
         // getShaderColor() hands back the live array, so snapshot it into a reused scratch buffer.
         System.arraycopy(RenderSystem.getShaderColor(), 0, previousColor, 0, 4);
+        int previousGlowTexture = RenderSystem.getShaderTexture(3);
         try {
+            // Skin the dragon once. Samplers 0..2 are the body, overlay and lightmap.
+            RenderSystem.setShaderTexture(3, WeightedMeshReloadListener.GLOW_ATLAS);
+            shader.glowStrength.set(glowStrength);
             RenderSystem.setShaderColor(red * previousColor[0],
                     green * previousColor[1], blue * previousColor[2],
                     alpha * previousColor[3]);
@@ -131,30 +139,11 @@ public final class GpuSkinningPipeline {
             try {
                 vertexBuffer.drawWithShader(pose.pose(),
                         RenderSystem.getProjectionMatrix(), shader.shader);
-                // Emissive glow pass reuses the already-bound VBO & skin uniforms with ZERO extra skinning!
-                if (glowStrength > 0.01f) {
-                    RenderType glowType = WeightedMeshRenderTypes.G1_ENTITY_GLOW_TRIANGLES;
-                    glowType.setupRenderState();
-                    try {
-                        RenderSystem.setShaderTexture(0, WeightedMeshReloadListener.GLOW_ATLAS);
-                        overlayUv[0] = packedOverlay & 0xFFFF;
-                        overlayUv[1] = (packedOverlay >>> 16) & 0xFFFF;
-                        shader.overlayUv.set(overlayUv);
-                        // Fullbright lightmap for bioluminescent sculk veins, crystals, and chest core.
-                        lightUv[0] = 240.0f;
-                        lightUv[1] = 240.0f;
-                        shader.lightUv.set(lightUv);
-                        RenderSystem.setShaderColor(glowStrength, glowStrength, glowStrength, 1.0f);
-                        vertexBuffer.drawWithShader(pose.pose(),
-                                RenderSystem.getProjectionMatrix(), shader.shader);
-                    } finally {
-                        glowType.clearRenderState();
-                    }
-                }
             } finally {
                 VertexBuffer.unbind();
             }
         } finally {
+            RenderSystem.setShaderTexture(3, previousGlowTexture);
             renderType.clearRenderState();
             RenderSystem.setShaderColor(previousColor[0], previousColor[1],
                     previousColor[2], previousColor[3]);

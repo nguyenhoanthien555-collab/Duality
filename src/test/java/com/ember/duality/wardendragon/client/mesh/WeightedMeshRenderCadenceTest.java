@@ -7,6 +7,15 @@ import org.junit.jupiter.api.Test;
 class WeightedMeshRenderCadenceTest {
 
     @Test
+    void glowFadesBeforeSkippingDistantPass() {
+        assertEquals(1f, WeightedMeshEntityRenderer.glowFade(0));
+        assertEquals(1f, WeightedMeshEntityRenderer.glowFade(24 * 24));
+        assertEquals(.5f, WeightedMeshEntityRenderer.glowFade((24 * 24 + 48 * 48) / 2));
+        assertEquals(0f, WeightedMeshEntityRenderer.glowFade(48 * 48));
+        assertEquals(0f, WeightedMeshEntityRenderer.glowFade(100 * 100));
+    }
+
+    @Test
     void closeRangeKeepsFullRateSkinning() {
         assertEquals(1, WeightedMeshEntityRenderer.skinInterval(0.0));
         assertEquals(1, WeightedMeshEntityRenderer.skinInterval(24.0 * 24.0));

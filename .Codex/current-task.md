@@ -1,9 +1,11 @@
 # Current Task
 
-**Status:** COMPLETE (2026-12-31 16:33 +07:00)
-**Task:** Completed **Duality v4.7.0** — Solariel healing ascent (`+4.5b`, max `3` waves/fight, `28 HP` pylons, `0.75 HP/s`, zero `Resistance`), comprehensive **Celestial Cathedral** interior overhaul (`CelestialCathedralInterior`: Terrace, Twin Bell Tower spiral stairs + 2 secret caches, Nave pews/chapels, Crossing Armillary & mirror pool, West Library w/ Lv.30 Enchanting Table, East Hanging Sky Garden, Choir Grand Pipe Organ, Sanctuary Triforium Gallery), **14 total chests** (100% of combat-room chests gated behind full room clear!), Enchanted Books in `rare.json`/`boss.json`, and hidden **Apse Reliquary Vault** revealing **`Equinox Forge` + 1 Boss + 2 Rare chests** exclusively after defeating Solariel.
-**Live Verification:** `cat_v2_01..07.png` (`1920×1009`) **PASS** — **`85 FPS`**, Gate I & Apse Vault (`3/3 Test passed`) verified live, `0` mod warnings/errors.
-**Tests:** **`284` suites / `2,085` tests (`2,066` pass, `19` skip, `0` fail, `0` err)**; `duality-4.0.0.jar` = **`26,037,149` bytes**.
-**Live Verification:** `v47_03/05`, `v47b_02/03`, `v48_01..03.png` (`1920×1009`) **PASS** — Gate I opened (`3/3 Test passed`), **`62 FPS` / `2 ms`** across all 7 v4 models + Staff-Scythe (`421` glowing targets), **`164 FPS` / `2 ms`** on Warden Dragon **with `GLOWING` applied**, `0` mod/CurseEffectParser warnings or errors.
-**Tests:** **`284` suites / `2,085` tests (`2,066` pass, `19` skip, `0` fail, `0` err)**; `duality-4.0.0.jar` = **`26,021,394` bytes**.
-**Reminder:** Flip CurseForge web dashboard `Environment` from `Client` to `Both` when uploading `duality-4.0.0.jar`.
+**Status:** COMPLETE (2027-01-02 00:39 +07:00)
+**Task:** Completed **Duality v4.1+ Model Redesign, Emissive Glow Fix & Attack-Sync Audit** (`docs/V4_MODEL_REDESIGN_AND_SYNC_REPORT.md`):
+- Rebuilt and sculpted all 12 in-scope `duality_v4` `.geo.json` models (`7` distinct Elemental Wisp biome variants `<= 1,104` tris each, Umbral Stalker `6,780t`, Solar Sentinel `9,704t`, Astral Acolyte `5,720t`, Dawn Seraph `15,356t`, Solar Pylon `3,104t` — `rig=EXACT`, `0` dup/degen/uv_oob) with crease-aware `SculptedNormals`.
+- Fixed the root-cause GeckoLib `AutoGlowingTexture` alpha-punching bug in `V4SelectiveGlowLayer` (switched to non-destructive `RenderType.entityTranslucentEmissive`) and cleaned RGBA across all 12 in-scope `*_glowmask.png` files (`V4SelectiveGlowLayerTest` added).
+- Refined Warden Dragon topology-preserving mesh (`39,960` verts / `40,583` tris / `111` bones / exact mirror symmetry / synced `phase_g1_conversion_manifest.json`), cave-readable `2048×2048` atlas & glow, and `GpuSkinningPipeline` resource-reload shader refresh.
+- Audited/hardened attack-animation synchronization across all in-scope mobs & bosses, lifted Solariel's Dawn Judgment & Phase Push VFX above her halo for face/chest readability, and added `SculptedNormalsTest`, `SolarielVfxPacketTest`, `V4SelectiveGlowLayerTest`.
+**Live Verification:** Isolated QA client (`DualityQA2319`, `qa_v4`, `qa_scene0..9.png`) **PASS** — `0` mod errors, `g1_skinning` verified in daylight/cave/distant/hurt-flash (`1.70–3.90 ms` p50), 20 mixed custom mobs **`17.60 ms` p50 / `23.94 ms` p95** (down from `27.40/32.20 ms`), Solariel + 4 pylons + live VFX **`5.23 ms` p50**, all 7 Wisps **`3.20 ms` p50**, zero cutout/floating artifacts.
+**Tests:** **`311` suites / `2,232` tests (`2,213` pass, `19` skip, `0` fail, `0` err)**; `duality-4.1.0.jar` = **`25,948,355` bytes** (`BUILD SUCCESSFUL in 49s`).
+**Backup Baseline:** `E:\project\Duality\Duality-before-20270101-231314.zip` (`3,277` entries) verified intact.

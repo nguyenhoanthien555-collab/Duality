@@ -3,6 +3,7 @@ package com.ember.duality.dawnseraph.client;
 import com.ember.duality.Duality;
 import com.ember.duality.client.vfx.DualityVfxRenderTypes;
 import com.ember.duality.dawnseraph.SolarielVfxPacket;
+import com.ember.duality.dawnseraph.SolarielTiming;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -60,24 +61,38 @@ public final class DawnSeraphVfxRenderer {
     private static final List<Fx> VISIBLE_SCRATCH = new ArrayList<>(MAX_ACTIVE);
     private static final List<Fx> EXPIRED_SCRATCH = new ArrayList<>(24);
 
-    private record Fx(byte kind, double x, double y, double z, double tx, double ty, double tz,
+    private record Fx(int casterId, byte kind, double x, double y, double z, double tx, double ty, double tz,
                       float param, long startTick, int lifeTicks) {}
 
     private DawnSeraphVfxRenderer() {}
 
-    public static void enqueue(byte kind, double x, double y, double z,
+    public static void enqueue(int casterId, byte kind, double x, double y, double z,
                                double tx, double ty, double tz, float param) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
+        if (kind == SolarielVfxPacket.KIND_CANCEL) {
+            ACTIVE.removeIf(fx -> fx.casterId == casterId && switch (fx.kind) {
+                case SolarielVfxPacket.KIND_SWEEP, SolarielVfxPacket.KIND_THRUST,
+                        SolarielVfxPacket.KIND_HALO_BARRAGE, SolarielVfxPacket.KIND_ZENITH_RAIN,
+                        SolarielVfxPacket.KIND_DAWN_JUDGMENT, SolarielVfxPacket.KIND_SKY_MANDALA,
+                        SolarielVfxPacket.KIND_PILLAR_RING, SolarielVfxPacket.KIND_CROSS_LANCE -> true;
+                default -> false;
+            });
+            return;
+        }
+        if (kind == SolarielVfxPacket.KIND_RAIN_FOLLOWUP) {
+            kind = SolarielVfxPacket.KIND_ZENITH_RAIN;
+            now--; // Follow-up counter is decremented on its spawn tick.
+        }
         while (ACTIVE.size() >= MAX_ACTIVE) {
             ACTIVE.remove(0);
         }
         int life = switch (kind) {
-            case SolarielVfxPacket.KIND_SWEEP -> 24;
-            case SolarielVfxPacket.KIND_THRUST -> 26;
+            case SolarielVfxPacket.KIND_SWEEP -> 2 * SolarielTiming.SWEEP;
+            case SolarielVfxPacket.KIND_THRUST -> 2 * SolarielTiming.THRUST;
             case SolarielVfxPacket.KIND_HALO_BARRAGE -> 34;
-            case SolarielVfxPacket.KIND_PYLON_BEAM -> 20;
+            case SolarielVfxPacket.KIND_PYLON_BEAM -> SolarielTiming.HEAL_INTERVAL;
             case SolarielVfxPacket.KIND_ZENITH_RAIN -> 38;
             case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> 64;
             case SolarielVfxPacket.KIND_SKY_MANDALA -> 64;
@@ -88,7 +103,7 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_AEGIS_DOME -> 24;
             default -> 20;
         };
-        ACTIVE.add(new Fx(kind, x, y, z, tx, ty, tz, param, now, life));
+        ACTIVE.add(new Fx(casterId, kind, x, y, z, tx, ty, tz, param, now, life));
     }
 
     public static void clear() {
@@ -202,8 +217,7 @@ public final class DawnSeraphVfxRenderer {
                     float sy = oy + arcY;
                     float sz = oz + pz * lat;
 
-                    float delay = Math.abs(i - mid) * 0.035F;
-                    float launchStart = 0.48F + delay;
+                    float launchStart = (float) SolarielTiming.BARRAGE / fx.lifeTicks;
                     if (t < launchStart) {
                         float appear = easeOut(Mth.clamp(t / 0.16F, 0.0F, 1.0F));
                         float pullBack = Mth.clamp((t - 0.30F) / 0.18F, 0.0F, 1.0F) * 0.60F;
@@ -214,11 +228,10 @@ public final class DawnSeraphVfxRenderer {
                     } else {
                         float s = Mth.clamp((t - launchStart) / Math.max(0.08F, 1.0F - launchStart), 0.0F, 1.0F);
                         if (s > 0.96F) continue;
-                        float travel = easeOut(Math.min(1.0F, s * 1.18F));
                         float shrink = s < 0.78F ? 1.0F : (1.0F - (s - 0.78F) / 0.22F);
-                        float hx = sx + rx * (1.05F + travel * range);
-                        float hy = sy + ry * (1.05F + travel * range);
-                        float hz = sz + rz * (1.05F + travel * range);
+                        float hx = ox + rx * range;
+                        float hy = oy + ry * range;
+                        float hz = oz + rz * range;
                         emitSculptedSeraphLance(mat, vc, hx, hy, hz, rx, ry, rz,
                                 3.65F * (0.45F + 0.55F * shrink), 0.064F * shrink, 0.23F * shrink, 1.0F);
                     }
@@ -239,28 +252,25 @@ public final class DawnSeraphVfxRenderer {
                 } else {
                     float s = (t - 0.50F) / 0.50F;
                     if (s > 0.94F) return;
-                    float surge = easeOut(Math.min(1.0F, s * 2.2F));
                     float scale = s < 0.72F ? 1.0F : (1.0F - (s - 0.72F) / 0.28F);
-                    float hx = Mth.lerp(surge, ox + fx0 * 2.4F, ex);
-                    float hy = Mth.lerp(surge, oy + fy0 * 2.4F, ey);
-                    float hz = Mth.lerp(surge, oz + fz0 * 2.4F, ez);
+                    float hx = ex, hy = ey, hz = ez;
                     emitSculptedSeraphLance(mat, vc, hx, hy, hz, fx0, fy0, fz0,
                             4.8F * (0.45F + 0.55F * scale), 0.090F * scale, 0.31F * scale, 1.0F);
                 }
             }
             case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
-                if (t < 0.54F) {
-                    float p = t / 0.54F;
+                if (age < SolarielTiming.RAIN) {
+                    float p = age / SolarielTiming.RAIN;
                     float appear = easeOut(Math.min(1.0F, p * 2.4F));
-                    float hoverY = oy + 17.5F - 2.0F * easeOut(p);
+                    float hoverY = Mth.lerp(plungeProgress(age, SolarielTiming.RAIN), oy + 17.5F - 2.0F * easeOut(p), oy + 0.15F);
                     emitSculptedSeraphLance(mat, vc, ox, hoverY, oz, 0.0F, -1.0F, 0.0F,
                             5.8F * appear, 0.115F * appear, 0.40F * appear, 1.0F);
                 } else {
-                    float s = (t - 0.54F) / 0.46F;
+                    float s = (age - SolarielTiming.RAIN) / (fx.lifeTicks - SolarielTiming.RAIN);
                     if (s > 0.92F) return;
-                    float plunge = easeOut(Math.min(1.0F, s * 3.8F));
+
                     float scale = s < 0.68F ? 1.0F : (1.0F - (s - 0.68F) / 0.32F);
-                    float tipY = Mth.lerp(plunge, oy + 15.5F, oy + 0.15F);
+                    float tipY = oy + 0.15F;
                     emitSculptedSeraphLance(mat, vc, ox, tipY, oz, 0.0F, -1.0F, 0.0F,
                             6.4F * (0.50F + 0.50F * scale), 0.125F * scale, 0.43F * scale, 1.0F);
                 }
@@ -268,11 +278,11 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
                 // 6 colossal sculpted Angelic Judgment Lances hovering around r=12m, then plunging into the earth!
                 float lanceR = 12.2F;
-                if (t < 0.66F) {
-                    float p = t / 0.66F;
+                if (age < SolarielTiming.JUDGMENT) {
+                    float p = age / SolarielTiming.JUDGMENT;
                     float appear = easeOut(Math.min(1.0F, p * 2.0F));
                     float spin = age * 0.018F;
-                    float hoverY = oy + 24.5F - 4.2F * easeOut(p);
+                    float hoverY = Mth.lerp(plungeProgress(age, SolarielTiming.JUDGMENT), oy + 24.5F - 4.2F * easeOut(p), oy + 0.20F);
                     for (int i = 0; i < 6; i++) {
                         float a = spin + i * (Mth.TWO_PI / 6.0F);
                         float lx = ox + Mth.cos(a) * lanceR;
@@ -282,12 +292,12 @@ public final class DawnSeraphVfxRenderer {
                                 8.6F * appear, 0.165F * appear, 0.58F * appear, 1.0F);
                     }
                 } else {
-                    float s = (t - 0.66F) / 0.34F;
+                    float s = (age - SolarielTiming.JUDGMENT) / (fx.lifeTicks - SolarielTiming.JUDGMENT);
                     if (s > 0.94F) return;
-                    float slam = easeOut(Math.min(1.0F, s * 3.5F));
+
                     float scale = s < 0.72F ? 1.0F : (1.0F - (s - 0.72F) / 0.28F);
-                    float frozenSpin = (fx.lifeTicks * 0.66F) * 0.018F;
-                    float tipY = Mth.lerp(slam, oy + 20.5F, oy + 0.20F);
+                    float frozenSpin = SolarielTiming.JUDGMENT * 0.018F;
+                    float tipY = oy + 0.20F;
                     for (int i = 0; i < 6; i++) {
                         float a = frozenSpin + i * (Mth.TWO_PI / 6.0F);
                         float lx = ox + Mth.cos(a) * lanceR;
@@ -358,8 +368,7 @@ public final class DawnSeraphVfxRenderer {
                 } else {
                     float s = (t - 0.50F) / 0.50F;
                     float f = 1.0F - s * s;
-                    float surge = easeOut(Math.min(1.0F, s * 2.2F));
-                    float hx = Mth.lerp(surge, ox, ex), hy = Mth.lerp(surge, oy, ey), hz = Mth.lerp(surge, oz, ez);
+                    float hx = ex, hy = ey, hz = ez;
                     emitOrientedCylinder(mat, vc, ox, oy, oz, hx, hy, hz, 0.68F * f, 0.18F * f, 8,
                             INK_R, INK_G, INK_B, f * 0.38F, f * 0.16F);
                 }
@@ -385,27 +394,26 @@ public final class DawnSeraphVfxRenderer {
                     float sx = ox + px * (spreadFrac * 2.45F);
                     float sy = oy + (1.0F - spreadFrac * spreadFrac) * 1.45F + 0.30F;
                     float sz = oz + pz * (spreadFrac * 2.45F);
-                    float launchStart = 0.48F + Math.abs(i - mid) * 0.035F;
+                    float launchStart = (float) SolarielTiming.BARRAGE / fx.lifeTicks;
                     if (t >= launchStart) {
                         float s = Mth.clamp((t - launchStart) / Math.max(0.08F, 1.0F - launchStart), 0.0F, 1.0F);
                         float f = 1.0F - s * s;
-                        float travel = easeOut(Math.min(1.0F, s * 1.18F));
-                        float hx = sx + rx * (travel * range);
-                        float hy = sy + ry * (travel * range);
-                        float hz = sz + rz * (travel * range);
-                        emitRibbon(mat, vc, sx, sy, sz, hx, hy, hz, 0.05F, 0.24F * f,
+                        float hx = ox + rx * range;
+                        float hy = oy + ry * range;
+                        float hz = oz + rz * range;
+                        emitRibbon(mat, vc, ox, oy, oz, hx, hy, hz, 0.05F, 0.24F * f,
                                 INK_R, INK_G, INK_B, 0.0F, f * 0.42F);
                     }
                 }
             }
             case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
                 float rad = Math.max(2.0F, fx.param);
-                if (t < 0.54F) {
-                    float p = t / 0.54F;
+                if (age < SolarielTiming.RAIN) {
+                    float p = age / SolarielTiming.RAIN;
                     emitThinFlatRing(mat, vc, ox, oy + 0.06F, oz, rad + 0.10F, 0.22F, 36,
                             INK_R, INK_G, INK_B, 0.34F + 0.22F * p);
                 } else {
-                    float s = (t - 0.54F) / 0.46F;
+                    float s = (age - SolarielTiming.RAIN) / (fx.lifeTicks - SolarielTiming.RAIN);
                     float f = 1.0F - s * s;
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 46.0F,
                             1.48F * (0.55F + 0.45F * f), 1.85F * (0.65F + 0.35F * f), 8,
@@ -414,18 +422,19 @@ public final class DawnSeraphVfxRenderer {
             }
             case SolarielVfxPacket.KIND_DAWN_JUDGMENT -> {
                 float outerR = Math.max(12.0F, fx.param);
-                if (t < 0.66F) {
-                    float p = t / 0.66F;
+                if (age < SolarielTiming.JUDGMENT) {
+                    float p = age / SolarielTiming.JUDGMENT;
                     float a = 0.38F + 0.24F * p;
                     emitThinFlatRing(mat, vc, ox, oy + 0.06F, oz, 5.5F + 0.12F, 0.34F, 48, INK_R, INK_G, INK_B, a);
                     emitThinFlatRing(mat, vc, ox, oy + 0.06F, oz, 9.0F + 0.12F, 0.34F, 48, INK_R, INK_G, INK_B, a);
                     emitThinFlatRing(mat, vc, ox, oy + 0.06F, oz, outerR + 0.15F, 0.46F, 56, INK_R, INK_G, INK_B, a);
                 } else {
-                    float s = (t - 0.66F) / 0.34F;
+                    float s = (age - SolarielTiming.JUDGMENT) / (fx.lifeTicks - SolarielTiming.JUDGMENT);
                     float f = 1.0F - s * s;
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 54.0F,
-                            4.15F * (0.60F + 0.40F * f), 4.95F * (0.70F + 0.30F * f), 8,
-                            INK_R, INK_G, INK_B, f * 0.36F, f * 0.16F);
+                    // Lift dense dark backing column above Solariel's crown so her silhouette stays crisp!
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy + 4.8F, oz, oy + 54.0F,
+                            3.65F * (0.60F + 0.40F * f), 4.65F * (0.70F + 0.30F * f), 8,
+                            INK_R, INK_G, INK_B, f * 0.30F, f * 0.14F);
                     emitThinFlatRing(mat, vc, ox, oy + 0.10F, oz, outerR * (0.72F + 0.45F * easeOut(s)), 0.42F, 48,
                             INK_R, INK_G, INK_B, f * 0.38F);
                 }
@@ -441,9 +450,10 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_PILLAR_RING -> {
                 float env = pillarRingEnvelope(age, fx.lifeTicks);
                 float baseAngle = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-                float expandT = Mth.clamp(age / 40.0F, 0.0F, 1.0F);
+                float elapsed = SolarielTiming.ringElapsed(age);
+                float expandT = elapsed / SolarielTiming.RING_DURATION;
                 float r = Mth.lerp(expandT, 2.5F, Math.max(8.0F, fx.param));
-                float rot = baseAngle + age * 0.042F;
+                float rot = baseAngle + elapsed * 0.042F;
                 emitThinFlatRing(mat, vc, ox, oy + 0.06F, oz, r + 0.12F, 0.34F, 44, INK_R, INK_G, INK_B, env * 0.36F);
                 for (int i = 0; i < 6; i++) {
                     float a = rot + i * (Mth.TWO_PI / 6.0F);
@@ -455,8 +465,8 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_CROSS_LANCE -> {
                 float halfSpan = Math.max(8.0F, fx.param);
                 float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-                if (t < 0.56F) {
-                    float p = t / 0.56F;
+                if (age < SolarielTiming.CROSS) {
+                    float p = age / SolarielTiming.CROSS;
                     for (int k = 0; k < 2; k++) {
                         float a = yaw + k * Mth.HALF_PI;
                         float dx = Mth.cos(a) * halfSpan, dz = Mth.sin(a) * halfSpan;
@@ -464,7 +474,7 @@ public final class DawnSeraphVfxRenderer {
                                 0.36F, 0.36F, INK_R, INK_G, INK_B, 0.30F + 0.22F * p, 0.30F + 0.22F * p);
                     }
                 } else {
-                    float s = (t - 0.56F) / 0.44F;
+                    float s = (age - SolarielTiming.CROSS) / (fx.lifeTicks - SolarielTiming.CROSS);
                     float f = 1.0F - s * s;
                     float rise = easeOut(Math.min(1.0F, s * 4.0F));
                     for (int k = 0; k < 2; k++) {
@@ -568,10 +578,7 @@ public final class DawnSeraphVfxRenderer {
                 } else {
                     float s = (t - 0.50F) / 0.50F;
                     float f = 1.0F - s * s;
-                    float surge = easeOut(Math.min(1.0F, s * 2.2F));
-                    float hx = Mth.lerp(surge, ox + fx0 * 2.0F, ex);
-                    float hy = Mth.lerp(surge, oy + fy0 * 2.0F, ey);
-                    float hz = Mth.lerp(surge, oz + fz0 * 2.0F, ez);
+                    float hx = ex, hy = ey, hz = ez;
                     // 8-sided tapered golden thrust cylinder + blazing white core
                     emitOrientedCylinder(mat, vc, ox, oy, oz, hx, hy, hz, 0.52F * f, 0.12F * f, 8,
                             GOLD_R, GOLD_G, GOLD_B, f * 0.78F, f * 0.44F);
@@ -580,7 +587,6 @@ public final class DawnSeraphVfxRenderer {
                     // 3 expanding angelic speed-halo rings left along the 16m lance path
                     for (int k = 0; k < 3; k++) {
                         float station = 0.20F + k * 0.30F;
-                        if (surge < station) continue;
                         float localS = Mth.clamp((s - k * 0.08F) / Math.max(0.15F, 1.0F - k * 0.08F), 0.0F, 1.0F);
                         float lf = 1.0F - localS * localS;
                         float rx = Mth.lerp(station, ox, ex);
@@ -618,8 +624,7 @@ public final class DawnSeraphVfxRenderer {
                     float sy = oy + (1.0F - spreadFrac * spreadFrac) * 1.45F + 0.30F;
                     float sz = oz + pz * (spreadFrac * 2.45F);
 
-                    float delay = Math.abs(i - mid) * 0.035F;
-                    float launchStart = 0.48F + delay;
+                    float launchStart = (float) SolarielTiming.BARRAGE / fx.lifeTicks;
                     if (t < launchStart) {
                         float p = t / launchStart;
                         // Golden halo spawn ring around each hovering lance + cathedral aim sightline
@@ -627,19 +632,18 @@ public final class DawnSeraphVfxRenderer {
                                 GOLD_R, GOLD_G, GOLD_B, 0.58F + 0.35F * p);
                         emitOrientedRing(mat, vc, sx, sy, sz, rx, ry, rz, 0.28F, 0.035F, 16,
                                 WHITE_R, WHITE_G, WHITE_B, 0.55F + 0.35F * p);
-                        emitRibbon(mat, vc, sx, sy, sz, sx + rx * range, sy + ry * range, sz + rz * range,
+                        emitRibbon(mat, vc, ox, oy, oz, ox + rx * range, oy + ry * range, oz + rz * range,
                                 0.030F, 0.016F, GOLD_R, GOLD_G, GOLD_B, 0.24F + 0.26F * p, 0.10F);
                     } else {
                         float s = Mth.clamp((t - launchStart) / Math.max(0.08F, 1.0F - launchStart), 0.0F, 1.0F);
                         float f = 1.0F - s * s;
-                        float travel = easeOut(Math.min(1.0F, s * 1.18F));
-                        float hx = sx + rx * (travel * range);
-                        float hy = sy + ry * (travel * range);
-                        float hz = sz + rz * (travel * range);
+                        float hx = ox + rx * range;
+                        float hy = oy + ry * range;
+                        float hz = oz + rz * range;
                         // Crisp golden & white-hot streak wake behind each lance
-                        emitRibbon(mat, vc, sx, sy, sz, hx, hy, hz, 0.025F, 0.16F * f,
+                        emitRibbon(mat, vc, ox, oy, oz, hx, hy, hz, 0.025F, 0.16F * f,
                                 GOLD_R, GOLD_G, GOLD_B, 0.06F, f * 0.82F);
-                        emitRibbon(mat, vc, sx, sy, sz, hx, hy, hz, 0.012F, 0.065F * f,
+                        emitRibbon(mat, vc, ox, oy, oz, hx, hy, hz, 0.012F, 0.065F * f,
                                 WHITE_R, WHITE_G, WHITE_B, 0.04F, f * 0.96F);
                         // Expanding launch halo ring left at the spawn gate
                         emitOrientedRing(mat, vc, sx, sy, sz, rx, ry, rz, 0.52F + easeOut(s) * 0.85F, 0.075F, 20,
@@ -666,8 +670,8 @@ public final class DawnSeraphVfxRenderer {
             }
             case SolarielVfxPacket.KIND_ZENITH_RAIN -> {
                 float rad = Math.max(2.0F, fx.param);
-                if (t < 0.54F) {
-                    float p = t / 0.54F;
+                if (age < SolarielTiming.RAIN) {
+                    float p = age / SolarielTiming.RAIN;
                     // Double golden ground seal + crosshairs
                     emitThinFlatRing(mat, vc, ox, oy + 0.09F, oz, rad, 0.14F, 36, GOLD_R, GOLD_G, GOLD_B, 0.58F + 0.34F * p);
                     emitThinFlatRing(mat, vc, ox, oy + 0.11F, oz, rad * 0.72F, 0.075F, 32, WHITE_R, WHITE_G, WHITE_B, 0.45F + 0.35F * p);
@@ -685,7 +689,7 @@ public final class DawnSeraphVfxRenderer {
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 46.0F, 0.11F + 0.08F * p, 0.18F, 6,
                             GOLD_R, GOLD_G, GOLD_B, 0.34F + 0.36F * p, 0.24F);
                 } else {
-                    float s = (t - 0.54F) / 0.46F;
+                    float s = (age - SolarielTiming.RAIN) / (fx.lifeTicks - SolarielTiming.RAIN);
                     float f = 1.0F - s * s;
                     // 46-block tall 8-sided Volumetric Light Pillar (white-hot core + golden sheath)
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 46.0F,
@@ -713,8 +717,8 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_CROSS_LANCE -> {
                 float halfSpan = Math.max(8.0F, fx.param);
                 float yaw = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-                if (t < 0.56F) {
-                    float p = t / 0.56F;
+                if (age < SolarielTiming.CROSS) {
+                    float p = age / SolarielTiming.CROSS;
                     float cr = p > 0.84F ? WHITE_R : GOLD_R;
                     float cg = p > 0.84F ? WHITE_G : GOLD_G;
                     float cb = p > 0.84F ? WHITE_B : GOLD_B;
@@ -734,7 +738,7 @@ public final class DawnSeraphVfxRenderer {
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 38.0F, 0.18F + 0.16F * p, 0.28F, 6,
                             GOLD_R, GOLD_G, GOLD_B, 0.36F + 0.34F * p, 0.22F);
                 } else {
-                    float s = (t - 0.56F) / 0.44F;
+                    float s = (age - SolarielTiming.CROSS) / (fx.lifeTicks - SolarielTiming.CROSS);
                     float f = 1.0F - s * s;
                     float rise = easeOut(Math.min(1.0F, s * 4.0F));
                     // Two 40m-span, 14m-tall Vertical Heavenly Light Walls slicing the sky in an X!
@@ -765,8 +769,18 @@ public final class DawnSeraphVfxRenderer {
                 float outerR = Math.max(12.0F, fx.param);
                 float safeIn = 5.5F;
                 float safeOut = 9.0F;
-                if (t < 0.66F) {
-                    float p = t / 0.66F;
+                float pulseAge = age - SolarielTiming.FIRST_PULSE;
+                if (pulseAge >= 0 && pulseAge < 6) {
+                    float flash = 1.0F - pulseAge / 6.0F;
+                    emitThinFlatRing(mat, vc, ox, oy + 0.24F, oz, safeIn - 0.45F, 0.75F, 48,
+                            WHITE_R, WHITE_G, WHITE_B, flash);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.24F, oz, safeOut + 0.45F, 0.75F, 48,
+                            WHITE_R, WHITE_G, WHITE_B, flash);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.24F, oz, outerR, 0.44F, 48,
+                            GOLD_R, GOLD_G, GOLD_B, flash);
+                }
+                if (age < SolarielTiming.JUDGMENT) {
+                    float p = age / SolarielTiming.JUDGMENT;
                     float pulse = 0.72F + 0.28F * Mth.sin(age * 0.38F);
 
                     // 1) SAFE SANCTUARY RING (5.5m..9.0m) in serene celestial cyan-white!
@@ -820,23 +834,27 @@ public final class DawnSeraphVfxRenderer {
                                 GOLD_R, GOLD_G, GOLD_B, shaftA, shaftA * 0.46F);
                     }
 
-                    // 5) Central gathering Pillar of Heaven focus thread (54m tall)
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 54.0F,
-                            0.24F + 0.56F * p, 0.45F + 0.45F * p, 8,
-                            WHITE_R, WHITE_G, WHITE_B, 0.38F + 0.48F * p, (0.38F + 0.48F * p) * 0.48F);
+                    // 5) Central gathering Pillar of Heaven focus thread rising cleanly above Solariel's halo!
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy + 4.6F, oz, oy + 54.0F,
+                            0.24F + 0.52F * p, 0.45F + 0.42F * p, 8,
+                            WHITE_R, WHITE_G, WHITE_B, 0.34F + 0.42F * p, (0.34F + 0.42F * p) * 0.45F);
                 } else {
-                    float s = (t - 0.66F) / 0.34F;
+                    float s = (age - SolarielTiming.JUDGMENT) / (fx.lifeTicks - SolarielTiming.JUDGMENT);
                     float f = 1.0F - s * s;
 
-                    // 1) 54-BLOCK TOWERING 8-SIDED VOLUMETRIC PILLAR OF HEAVEN!
-                    // Molten-gold radiant sheath (r = 3.6m)
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 54.0F,
-                            3.60F * (0.60F + 0.40F * f), 4.45F * (0.70F + 0.30F * f), 8,
-                            GOLD_R, GOLD_G, GOLD_B, f * 0.74F, f * 0.38F);
-                    // Pearl-white blazing core (r = 2.1m)
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 54.0F,
-                            2.10F * (0.55F + 0.45F * f), 2.65F * (0.65F + 0.35F * f), 8,
-                            WHITE_R, WHITE_G, WHITE_B, f * 0.96F, f * 0.52F);
+                    // 1) Towering 8-sided Volumetric Pillar of Heaven rising above Solariel's crown + soft aura veil around her!
+                    // Molten-gold radiant sheath (r = 3.4m) starting cleanly above her crown
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy + 4.6F, oz, oy + 54.0F,
+                            3.40F * (0.60F + 0.40F * f), 4.30F * (0.70F + 0.30F * f), 8,
+                            GOLD_R, GOLD_G, GOLD_B, f * 0.68F, f * 0.34F);
+                    // Pearl-white blazing core (r = 1.95m) starting above her crown so her face & chest stay readable!
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy + 4.8F, oz, oy + 54.0F,
+                            1.95F * (0.55F + 0.45F * f), 2.55F * (0.65F + 0.35F * f), 8,
+                            WHITE_R, WHITE_G, WHITE_B, f * 0.88F, f * 0.46F);
+                    // Subtle translucent golden sanctuary veil framing Solariel's lower body
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy + 0.1F, oz, oy + 4.6F,
+                            3.75F, 3.55F, 12,
+                            GOLD_R, GOLD_G, GOLD_B, f * 0.16F, f * 0.08F);
 
                     // 2) 3 counter-spiraling golden & pearl helices climbing 54m!
                     emitHeavenlyHelix(mat, vc, ox, oy, oz, 54.0F, 4.25F + 0.85F * s, 4.5F, age * 0.22F, 0.28F * f,
@@ -847,7 +865,7 @@ public final class DawnSeraphVfxRenderer {
                             WHITE_R, WHITE_G, WHITE_B, f * 0.86F);
 
                     // 3) 6 outer judgment pillar bursts where the colossal sculpted lances plunged (r = 12.2m)!
-                    float frozenSpin = (fx.lifeTicks * 0.66F) * 0.018F;
+                    float frozenSpin = SolarielTiming.JUDGMENT * 0.018F;
                     for (int i = 0; i < 6; i++) {
                         float a = frozenSpin + i * (Mth.TWO_PI / 6.0F);
                         float lx = ox + Mth.cos(a) * 12.2F;
@@ -894,9 +912,10 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_PILLAR_RING -> {
                 float env = pillarRingEnvelope(age, fx.lifeTicks);
                 float baseAngle = (float) Math.atan2(fx.tz - fx.z, fx.tx - fx.x);
-                float expandT = Mth.clamp(age / 40.0F, 0.0F, 1.0F);
+                float elapsed = SolarielTiming.ringElapsed(age);
+                float expandT = elapsed / SolarielTiming.RING_DURATION;
                 float r = Mth.lerp(expandT, 2.5F, Math.max(8.0F, fx.param));
-                float rot = baseAngle + age * 0.042F;
+                float rot = baseAngle + elapsed * 0.042F;
 
                 // Expanding golden ground cathedral ring
                 emitThinFlatRing(mat, vc, ox, oy + 0.14F, oz, r, 0.22F, 48, GOLD_R, GOLD_G, GOLD_B, env * 0.88F);
@@ -935,36 +954,37 @@ public final class DawnSeraphVfxRenderer {
             case SolarielVfxPacket.KIND_PHASE_PUSH -> {
                 float f = 1.0F - t * t;
                 float exp = easeOut(t);
-                emitThinFlatRing(mat, vc, ox, oy + 0.24F, oz, 1.6F + exp * 9.8F, 0.24F, 44,
-                        GOLD_R, GOLD_G, GOLD_B, f * 0.94F);
-                emitThinFlatRing(mat, vc, ox, oy + 0.56F, oz, 1.1F + exp * 7.6F, 0.14F, 40,
-                        WHITE_R, WHITE_G, WHITE_B, f * 0.88F);
-                emitAngelicHaloWheel(mat, vc, ox, oy + 0.85F + exp * 2.2F, oz, 2.2F + exp * 4.2F,
-                        age * 0.12F, f * 0.85F, false);
-                emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, oy + 24.0F,
-                        1.45F * f, 2.10F * f, 8, GOLD_R, GOLD_G, GOLD_B, f * 0.58F, f * 0.24F);
-                emitStarBurst(mat, vc, ox, oy + 0.8F, oz, 16, 2.0F + exp * 7.5F, 0.11F * f, age * 0.08F,
-                        GOLD_R, GOLD_G, GOLD_B, f * 0.88F);
+                // Frame Solariel cleanly with expanding radial shockwaves + skyward crown spire above her head!
+                emitThinFlatRing(mat, vc, ox, oy - 0.85F, oz, 2.2F + exp * 9.8F, 0.24F, 44,
+                        GOLD_R, GOLD_G, GOLD_B, f * 0.90F);
+                emitThinFlatRing(mat, vc, ox, oy - 0.55F, oz, 1.8F + exp * 7.6F, 0.14F, 40,
+                        WHITE_R, WHITE_G, WHITE_B, f * 0.82F);
+                emitAngelicHaloWheel(mat, vc, ox, oy + 2.85F + exp * 2.2F, oz, 2.8F + exp * 4.2F,
+                        age * 0.12F, f * 0.76F, false);
+                emitVolumetricBeamCylinder(mat, vc, ox, oy + 3.4F, oz, oy + 24.0F,
+                        1.25F * f, 1.95F * f, 8, GOLD_R, GOLD_G, GOLD_B, f * 0.48F, f * 0.20F);
+                emitStarBurst(mat, vc, ox, oy - 0.75F, oz, 16, 2.4F + exp * 7.5F, 0.10F * f, age * 0.08F,
+                        GOLD_R, GOLD_G, GOLD_B, f * 0.78F);
             }
             case SolarielVfxPacket.KIND_AEGIS_DOME -> {
-                // True 3D rotating 3-axis Armillary Halo Sphere (3 orthogonal golden-cyan rings orbiting Solariel!)
+                // Slender 3-axis rotating Armillary Halo Sphere framing Solariel without obscuring her face/chest!
                 float f = Mth.sin(t * Mth.PI);
-                float r = Math.max(2.6F, fx.param);
-                float cy = oy + 0.45F;
+                float r = Math.max(3.15F, fx.param);
+                float cy = oy + 0.15F;
                 float a1 = age * 0.095F;
                 float a2 = -age * 0.125F;
                 // 1) Equatorial golden sanctuary ring
-                emitOrientedRing(mat, vc, ox, cy, oz, Mth.sin(a1) * 0.18F, 0.98F, Mth.cos(a1) * 0.18F,
-                        r, 0.11F, 36, GOLD_R, GOLD_G, GOLD_B, f * 0.86F);
+                emitOrientedRing(mat, vc, ox, cy, oz, Mth.sin(a1) * 0.16F, 0.98F, Mth.cos(a1) * 0.16F,
+                        r, 0.075F, 36, GOLD_R, GOLD_G, GOLD_B, f * 0.64F);
                 // 2) Orthogonal celestial-cyan gyro ring
                 emitOrientedRing(mat, vc, ox, cy, oz, Mth.cos(a1), 0.22F, Mth.sin(a1),
-                        r * 0.92F, 0.095F, 32, SANCTUARY_R, SANCTUARY_G, SANCTUARY_B, f * 0.84F);
+                        r * 0.95F, 0.065F, 32, SANCTUARY_R, SANCTUARY_G, SANCTUARY_B, f * 0.56F);
                 // 3) Counter-rotating orthogonal pearl-white meridian ring
                 emitOrientedRing(mat, vc, ox, cy, oz, -Mth.sin(a2) * 0.86F, 0.50F, Mth.cos(a2) * 0.86F,
-                        r * 0.84F, 0.085F, 32, WHITE_R, WHITE_G, WHITE_B, f * 0.78F);
-                // Crown ring above
-                emitOrientedRing(mat, vc, ox, cy + r * 0.52F, oz, 0.0F, 1.0F, 0.0F,
-                        r * 0.48F, 0.065F, 24, CYAN_R, CYAN_G, CYAN_B, f * 0.70F);
+                        r * 0.90F, 0.060F, 32, WHITE_R, WHITE_G, WHITE_B, f * 0.50F);
+                // Crown ring floating cleanly above her head
+                emitOrientedRing(mat, vc, ox, cy + r * 0.64F, oz, 0.0F, 1.0F, 0.0F,
+                        r * 0.50F, 0.055F, 24, CYAN_R, CYAN_G, CYAN_B, f * 0.58F);
             }
             default -> {}
         }
@@ -1622,6 +1642,11 @@ public final class DawnSeraphVfxRenderer {
         vc.vertex(mat, x1, y1, z1).color(cr, cg, cb, ca).endVertex();
         vc.vertex(mat, x2, y2, z2).color(cr, cg, cb, ca).endVertex();
         vc.vertex(mat, x3, y3, z3).color(cr, cg, cb, ca).endVertex();
+    }
+
+    private static float plungeProgress(float age, int impact) {
+        float fall = Mth.clamp((age - impact + 5) / 5.0F, 0, 1);
+        return fall * fall;
     }
 
     private static int barrageCount(float param) {

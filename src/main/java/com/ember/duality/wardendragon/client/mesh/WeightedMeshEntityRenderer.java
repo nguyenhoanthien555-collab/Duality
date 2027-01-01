@@ -76,7 +76,8 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
         long bindingStart = profile ? System.nanoTime() : 0;
         TrackedBoneBinding binding = bindings.bindingFor(mesh, model);
         long bindingNs = profile ? System.nanoTime() - bindingStart : -1;
-        float glowStrength = 0.80f + 0.20f * (float) Math.sin((animatable.tickCount + partialTick) * 0.10);
+        float glowStrength = glowFade(entityRenderDispatcher.distanceToSqr(animatable))
+                * (0.80f + 0.20f * (float) Math.sin((animatable.tickCount + partialTick) * 0.10));
         RenderState state = new RenderState(snapshot, binding, buffer,
                 packedLight, packedOverlay, red, green, blue, alpha,
                 glowStrength, profile, bindingNs, totalStart);
@@ -307,6 +308,12 @@ public abstract class WeightedMeshEntityRenderer<T extends Entity & GeoAnimatabl
                     state.snapshot.generation(), expected, emitted, batchCount,
                     largestBatch, objectCounts(state.snapshot), consumerType);
         }
+    }
+
+    // Spare the CPU fallback a full second emission for distant dragons.
+    static float glowFade(double distanceSqr) {
+        return (float) Math.max(0, Math.min(1,
+                (HALF_RATE_DISTANCE_SQR - distanceSqr) / (HALF_RATE_DISTANCE_SQR - FULL_RATE_DISTANCE_SQR)));
     }
 
     static int skinInterval(double distanceSqr) {

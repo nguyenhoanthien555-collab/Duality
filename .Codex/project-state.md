@@ -1,10 +1,16 @@
 # Project State — Duality Mod (1.20.1-47.4.22)
 
-**Last Updated:** 2026-12-31 15:52 +07:00
-**Version:** **`4.0.0`** (v4.6.1 critic fixes, Cathedral gate discovery & `GLOWING`/v4 FPS overhaul; `mod_version=4.0.0`, network protocol **`21`** / `36` packets)
-**Branch:** `master` (pushed to `origin/feat/saber-elements-overhaul`; `origin/master` `33a910c` untouched)
-**Build:** `build/libs/duality-4.0.0.jar` (**26,021,394 bytes**, rebuilt 2026-12-31 15:44)
-**Tests:** JUnit **`284` suites / `2,085` tests (`2,066` passed, `19` skipped, `0` failures, `0` errors)**; live `runClientSolo` (`v48_01..03.png`) **PASS** (Gate I unsealed on `/place structure`, **`62 FPS` / `2 ms`** across all 7 v4 models + Staff-Scythe, **`164 FPS` / `2 ms`** on Warden Dragon **with `GLOWING` applied**, `0` mod/CurseEffectParser warnings or errors).
+**Last Updated:** 2027-01-02 00:39 +07:00
+**Version:** **`4.1.0`** (v4.1+ Model Redesign, Emissive Glow Cutout Fix, Warden Dragon Cave Readability & Attack-Sync Overhaul; `mod_version=4.1.0`, network protocol **`21`** / `36` packets)
+**Branch:** `master`
+**Build:** `build/libs/duality-4.1.0.jar` (**25,948,355 bytes**, rebuilt 2027-01-02 00:39)
+**Tests:** JUnit **`311` suites / `2,232` tests (`2,213` passed, `19` skipped, `0` failures, `0` errors)**; live 10-scene Forge QA (`DualityQA2319`, `qa_v4`, `qa_scene0..9.png`) **PASS** (`0` mod errors, Warden Dragon `1.70–3.90 ms` p50 across daylight/cave/distant/hurt-flash, 20 mixed custom mobs `17.60 ms` p50 / `23.94 ms` p95, Solariel + 4 pylons + live VFX `5.23 ms` p50, all 7 Wisps `3.20 ms` p50).
+
+## Active Systems (v4.1+ Model Redesign, Selective Glow Fix & Attack-Sync — `docs/V4_MODEL_REDESIGN_AND_SYNC_REPORT.md`)
+- **Non-Destructive Selective Glow (`V4SelectiveGlowLayer`):** Uses `RenderType.entityTranslucentEmissive(glowmask, false)` directly (never mutating base textures via `AutoGlowingTexture`); all 12 in-scope `*_glowmask.png` files cleaned of dirty transparent RGB (`V4SelectiveGlowLayerTest`).
+- **Sculpted `duality_v4` Models + `SculptedNormals`:** 7 distinct Elemental Wisp biome variants (`828–1,104t` each, shared 11-bone rig), Umbral Stalker (`6,780t`), Solar Sentinel (`9,704t`), Astral Acolyte (`5,720t`), Dawn Seraph (`15,356t`, 6 lush feathered wings), Solar Pylon (`3,104t`); exact rig parity, zero degenerate/duplicate tris.
+- **Warden Dragon (`g1_skinning`):** Topology-preserving Taubin smoothing + crease-preserving smooth normals (`111` bones / `39,960` verts / `40,583` tris / 4-decimal symmetry), cave-readable `2048×2048` atlas & glow, synced `docs/WardenDragon/phase_g1_conversion_manifest.json`, and `GpuSkinningPipeline` shader refresh on resource reload.
+- **Attack Sync & Solariel VFX Readability:** Synchronized melee/ranged/boss timelines (`MobAttackTiming`, `TimedMeleeGoal`, `SolarielTiming`, `WardenDragonEntity`), null-safe `ElementalWispEntity` bolt/nova lifecycle, elevated Solariel Dawn Judgment & Phase Push VFX keeping face/chest readable during attacks.
 
 ## Active Systems (v4.6.1 Critic Fixes, Gate Discovery & `GLOWING`/v4 FPS Overhaul)
 - **HUD & Boss Bars:** `ElementSkillHudOverlay` lifts mana bar above Netherite armor icons (`sh-70` when armored); `BossBarRenderer` suppresses `duality:ender_dragon` (single clean vanilla End boss bar).

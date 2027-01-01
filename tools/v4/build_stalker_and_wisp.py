@@ -225,7 +225,7 @@ def add_wisp_tail_tile(atlas: StudioAtlas1024, name: str, dk: RGB, md: RGB, hi: 
 # ===========================================================================
 # 1. UMBRAL STALKER — AAA Sculpted Shadow-Assassin (~11,500–13,500 tris, 23 bones)
 # ===========================================================================
-def build_umbral_stalker():
+def build_umbral_stalker(geo_only: bool = False):
     print("\n=== Building UMBRAL STALKER ===")
     at = StudioAtlas1024()
     at.add_metal("obsidian", (20, 18, 30), (62, 58, 80), (144, 138, 168), scratched=True)
@@ -256,13 +256,13 @@ def build_umbral_stalker():
         14, "sinew", sx=1.18, sz=0.78,
     )
     # V-shaped obsidian codpiece / pelvic armor front & back
-    add_lamellar_plate(pelvis, (0.0, 18.2, -2.5), 4.6, 4.6, 1.15, 0.55, (10, 0, 0), "obsidian", rows=8, cols=7, keel=0.55)
-    add_lamellar_plate(pelvis, (0.0, 18.2, 2.3), 4.4, 4.2, 0.95, 0.50, (-12, 180, 0), "obsidian", rows=7, cols=7, keel=0.45)
+    add_lamellar_plate(pelvis, (0.0, 18.2, -2.5), 4.6, 4.6, 1.15, 0.55, (10, 0, 0), "obsidian", rows=5, cols=5, keel=0.55)
+    add_lamellar_plate(pelvis, (0.0, 18.2, 2.3), 4.4, 4.2, 0.95, 0.50, (-12, 180, 0), "obsidian", rows=5, cols=5, keel=0.45)
     # Hip flange plates (symmetric rx + mirrored ry, rz=0)
     for side in (-1.0, 1.0):
         add_lamellar_plate(
             pelvis, (side * 3.4, 18.0, -0.4), 3.0, 3.8, 0.75, 0.45,
-            (18, -side * 74, 0), "obsidian", rows=6, cols=5, keel=0.35,
+            (18, -side * 74, 0), "obsidian", rows=4, cols=4, keel=0.35,
         )
 
     # -----------------------------------------------------------------------
@@ -271,14 +271,14 @@ def build_umbral_stalker():
     spine = gm.bone("spine", (0.0, 18.4, 0.2), parent="pelvis")
     spine.lathe(
         [(18.0, 2.95), (19.6, 2.65), (21.2, 2.85), (22.6, 3.25)],
-        16, "sinew", sx=1.12, sz=0.76, tilt=(6, 0, 0),
+        10, "sinew", sx=1.12, sz=0.76, tilt=(6, 0, 0),
     )
     # Central dorsal vertebral column + 4 sharp overlapping obsidian spine chevrons (visible in back view!)
-    spine.spline_tube([(0.0, 17.8, 2.2), (0.0, 20.4, 2.5), (0.0, 23.0, 2.3)], [0.85, 0.78, 0.85], 10, "obsidian_dark")
+    spine.spline_tube([(0.0, 17.8, 2.2), (0.0, 20.4, 2.5), (0.0, 23.0, 2.3)], [0.85, 0.78, 0.85], 6, "obsidian_dark", samples=1)
     for k, (cy, cz) in enumerate([(18.8, 2.4), (20.2, 2.55), (21.6, 2.5), (22.9, 2.35)]):
         add_lamellar_plate(
             spine, (0.0, cy + 0.9, cz + 0.3), 3.8 - k * 0.12, 2.1, 0.65, 0.38,
-            (-16, 180, 0), "obsidian", rows=5, cols=7, tip_sharpness=1.8, keel=0.45,
+            (-16, 180, 0), "obsidian", rows=3, cols=4, tip_sharpness=1.8, keel=0.45,
         )
 
     # -----------------------------------------------------------------------
@@ -288,13 +288,13 @@ def build_umbral_stalker():
     # Inner gaunt dark thoracic core (recessed behind ribs so ribs read with real 3D depth!)
     chest.lathe(
         [(22.0, 2.9), (24.0, 3.7), (26.2, 4.1), (27.8, 3.4)],
-        16, "sinew", sx=1.16, sz=0.74, tilt=(9, 0, 0),
+        10, "sinew", sx=1.16, sz=0.74, tilt=(9, 0, 0),
     )
     # 4 upper dorsal spine armor chevrons along upper back
     for k, (cy, cz) in enumerate([(24.1, 2.45), (25.4, 2.55), (26.7, 2.35), (27.8, 1.95)]):
         add_lamellar_plate(
             chest, (0.0, cy + 0.8, cz + 0.35), 4.4 + k * 0.18, 2.2, 0.72, 0.40,
-            (-14, 180, 0), "obsidian", rows=5, cols=7, tip_sharpness=1.8, keel=0.48,
+            (-14, 180, 0), "obsidian", rows=3, cols=4, tip_sharpness=1.8, keel=0.48,
         )
     # 6 PAIRS of individually sculpted curved obsidian/dark-bone thoracic ribs wrapping to the sternum!
     rib_specs = [
@@ -315,7 +315,7 @@ def build_umbral_stalker():
                 (side * (wx * 0.62), yf - 0.15, fz + 0.35),
                 (side * 1.18, yf - 0.25, fz),
             ]
-            chest.spline_tube(pts, [rb, rb * 0.95, rb * 0.88, rt * 1.1, rt], 8, "obsidian", samples=3)
+            chest.spline_tube(pts, [rb, rb * 0.95, rb * 0.88, rt * 1.1, rt], 4, "obsidian", samples=1)
     # Sternum obsidian frame flanking the abyssal crystal fissure
     for side in (-1.0, 1.0):
         chest.spline_tube(
@@ -365,7 +365,7 @@ def build_umbral_stalker():
         (36.0,  0.3, 1.30, 2.35,  8),
         (36.8,  1.3, 0.32, 0.80,  0),
     ]
-    n_arc = 13
+    n_arc = 11
     for idx, (hy, hz, rx, rz, open_deg) in enumerate(hood_stations):
         t = idx / (len(hood_stations) - 1)
         a_start = math.radians(-90.0 + open_deg)
@@ -392,32 +392,32 @@ def build_umbral_stalker():
         ( 3.4, 30.8, -3.9),
         ( 2.5, 28.1, -3.4),
     ]
-    head.spline_tube(rim_pts, [0.42, 0.52, 0.54, 0.52, 0.54, 0.52, 0.42], 8, "cloak", samples=3)
+    head.spline_tube(rim_pts, [0.42, 0.52, 0.54, 0.52, 0.54, 0.52, 0.42], 6, "cloak", samples=2)
 
     # 2. Angular Dark-Bone / Obsidian Skull Mask prominently framed inside the hood!
     head.lathe(
         [(30.0, 2.05), (31.4, 2.65), (32.8, 2.75), (34.0, 2.20), (34.6, 1.10)],
-        12, "dark_bone", center=(0.0, 0.0, -2.35), sx=0.98, sz=1.08, keel_z=0.38,
+        10, "dark_bone", center=(0.0, 0.0, -2.35), sx=0.98, sz=1.08, keel_z=0.38,
     )
     # Deep recessed obsidian eye-socket band
     head.lathe(
         [(30.8, 1.95), (31.8, 2.35), (32.5, 1.95)],
-        10, "obsidian_dark", center=(0.0, 0.0, -2.85), sx=1.04, sz=0.72,
+        8, "obsidian_dark", center=(0.0, 0.0, -2.85), sx=1.04, sz=0.72,
     )
     # Sharp inward-sloping angular brow ridges + sculpted zygomatic cheekbones + blazing violet eye-slits!
     for side in (-1.0, 1.0):
         head.spline_tube(
             [(0.0, 32.05, -4.85), (side * 1.15, 32.58, -4.62), (side * 2.30, 32.85, -3.85), (side * 2.58, 31.80, -3.05)],
-            [0.36, 0.46, 0.48, 0.36], 7, "dark_bone", samples=3,
+            [0.36, 0.46, 0.48, 0.36], 5, "dark_bone", samples=2,
         )
         head.spline_tube(
             [(side * 0.72, 30.95, -4.62), (side * 1.92, 31.18, -4.22), (side * 2.38, 30.35, -3.28), (side * 1.62, 29.50, -3.65)],
-            [0.34, 0.46, 0.38, 0.28], 7, "dark_bone", samples=3,
+            [0.34, 0.46, 0.38, 0.28], 5, "dark_bone", samples=2,
         )
-        # Blazing angled violet eye-slits (unmistakable from Front & 3/4!)
-        head.gem((side * 1.18, 31.78, -4.58), 0.86, 0.32, 0.34, 8, "eyes", tilt=(6, -side * 16, -side * 22))
+        # Blazing angled violet eye-slits seated cleanly forward so they pierce dark hood shadows!
+        head.gem((side * 1.18, 31.82, -4.82), 0.90, 0.34, 0.38, 6, "eyes", tilt=(6, -side * 16, -side * 22))
     # Sharp sculpted nasal bridge & dark recessed nasal cavity
-    head.spline_tube([(0.0, 32.25, -4.78), (0.0, 31.15, -4.92), (0.0, 30.60, -4.68)], [0.36, 0.32, 0.22], 7, "dark_bone", samples=2)
+    head.spline_tube([(0.0, 32.25, -4.78), (0.0, 31.15, -4.92), (0.0, 30.60, -4.68)], [0.36, 0.32, 0.22], 5, "dark_bone", samples=1)
     head.gem((0.0, 30.62, -4.52), 0.36, 0.48, 0.26, 6, "obsidian_dark")
 
     # 3. Twin dramatic RIBBED S-curved crescent horns sweeping outward, up, and slightly forward at tips!
@@ -429,20 +429,20 @@ def build_umbral_stalker():
             (side * 6.65, 41.8, -1.2),
             (side * 4.85, 44.6, -2.6),
         ]
-        add_ribbed_horn(head, horn_ctrl, [1.18, 0.96, 0.72, 0.44, 0.10], "dark_bone", segs=10, samples=5, rib_count=15, rib_amp=0.13)
+        add_ribbed_horn(head, horn_ctrl, [1.18, 0.96, 0.72, 0.44, 0.10], "dark_bone", segs=6, samples=2, rib_count=10, rib_amp=0.12)
 
     # 4. Articulated elongated Skull Jaw Mask with vertical fang/jaw slits
     jaw = gm.bone("jaw_mask", (0.0, 29.8, -3.2), parent="head")
     for side in (-1.0, 1.0):
         jaw.spline_tube(
             [(side * 1.58, 30.2, -3.55), (side * 1.15, 28.9, -4.28), (side * 0.24, 27.6, -4.55)],
-            [0.36, 0.38, 0.28], 7, "dark_bone", samples=3,
+            [0.36, 0.38, 0.28], 5, "dark_bone", samples=2,
         )
-    jaw.gem((0.0, 29.3, -4.02), 0.92, 1.15, 0.48, 8, "obsidian_dark")
+    jaw.gem((0.0, 29.3, -4.02), 0.92, 1.15, 0.48, 6, "obsidian_dark")
     for tx, ty_top, ln in [(-0.74, 30.35, 0.92), (-0.37, 30.45, 1.12), (0.0, 30.45, 1.02), (0.37, 30.45, 1.12), (0.74, 30.35, 0.92)]:
         jaw.spline_tube(
             [(tx, ty_top, -4.55), (tx * 0.92, ty_top - ln * 0.55, -4.64), (tx * 0.85, ty_top - ln, -4.52)],
-            [0.15, 0.12, 0.04], 6, "dark_bone", samples=2,
+            [0.15, 0.12, 0.04], 4, "dark_bone", samples=1,
         )
 
     # -----------------------------------------------------------------------
@@ -458,42 +458,45 @@ def build_umbral_stalker():
             (side * 6.4, 26.3, -0.3, 4.4, 3.8, 1.10, 34, -side * 86, 0),
         ]
         for ox, oy, oz, pw, pl, pa, tx, ty, tz in tiers:
-            add_lamellar_plate(sh, (ox, oy, oz), pw, pl, pa, 0.40, (tx, ty, tz), "obsidian", rows=6, cols=6, tip_sharpness=1.5, keel=0.45)
+            add_lamellar_plate(sh, (ox, oy, oz), pw, pl, pa, 0.40, (tx, ty, tz), "obsidian", rows=4, cols=4, tip_sharpness=1.5, keel=0.45)
         # Sharp upward-outward pauldron crown spur
-        sh.feather((side * 5.0, 29.0, -0.2), (side * 8.8, 31.2, 0.4), (side * 0.5, 0.8, 0.2), 1.35, 0.34, "obsidian", segs=5)
+        sh.feather((side * 5.0, 29.0, -0.2), (side * 8.8, 31.2, 0.4), (side * 0.5, 0.8, 0.2), 1.35, 0.34, "obsidian", segs=4)
 
-        # Upper arm (gaunt striated sinew + outer obsidian bicep guard)
+        # Upper arm (gaunt striated sinew + rounded deltoid/elbow caps + outer obsidian bicep guard)
         ua = gm.bone(f"upper_arm_{sfx}", (side * 6.8, 25.0, -0.3), parent=f"shoulder_{sfx}")
+        ua.add_rounded_cap((side * 6.4, 25.8, -0.3), 1.55, 1.55, 1.45, "sinew", segs=8, rings=4)
         ua.spline_tube(
             [(side * 6.6, 25.4, -0.3), (side * 7.6, 22.0, -0.6), (side * 8.3, 18.8, -1.1)],
-            [1.42, 1.15, 1.02], 10, "sinew", samples=3,
+            [1.48, 1.24, 1.12], 8, "sinew", samples=2,
         )
+        ua.add_rounded_cap((side * 8.3, 18.8, -1.1), 1.18, 1.25, 1.18, "obsidian", segs=8, rings=4)
         add_lamellar_plate(
             ua, (side * 7.6, 24.4, -0.6), 2.4, 4.6, 0.70, 0.34,
-            (14, -side * 82, 0), "obsidian", rows=5, cols=5, keel=0.35,
+            (14, -side * 82, 0), "obsidian", rows=4, cols=4, keel=0.35,
         )
 
-        # Forearm + Dramatic Elbow Fin-Spur + Sleek Razor-Thin Curved VOID MANTIS SCYTHE-BLADE!
+        # Forearm + Dramatic Elbow Fin-Spur + Sleek Fullered Curved VOID MANTIS SCYTHE-BLADE!
         ba = gm.bone(f"blade_arm_{sfx}", (side * 8.3, 18.8, -1.1), parent=f"upper_arm_{sfx}")
         ba.spline_tube(
             [(side * 8.3, 19.2, -1.0), (side * 9.0, 16.4, -1.8), (side * 9.3, 13.6, -2.5)],
-            [1.18, 0.98, 0.78], 10, "obsidian", samples=3,
+            [1.24, 1.05, 0.88], 8, "obsidian", samples=2,
         )
+        ba.add_rounded_cap((side * 9.3, 13.8, -2.45), 0.96, 1.05, 0.96, "obsidian_dark", segs=8, rings=4)
         # Dramatic swept elbow fin-spur jutting upward-back from the elbow!
         ba.feather(
             (side * 8.6, 18.2, -0.6), (side * 10.8, 22.8, 1.2), (side * 0.5, 1.1, 0.5),
-            1.35, 0.34, "obsidian", segs=5,
+            1.35, 0.34, "obsidian", segs=3,
         )
         ba.feather(
             (side * 8.9, 16.5, -1.0), (side * 10.8, 19.4, 0.5), (side * 0.4, 0.6, 0.3),
-            0.98, 0.26, "obsidian", segs=4,
+            0.98, 0.26, "obsidian", segs=3,
         )
         # Wicked wrist recurved guard spur
         ba.feather(
             (side * 9.3, 14.0, -2.2), (side * 11.4, 15.2, -1.6), (side * 0.4, 0.5, 0.0),
-            0.85, 0.24, "obsidian", segs=4,
+            0.85, 0.24, "obsidian", segs=3,
         )
-        # Sleek, razor-thin curved VOID MANTIS SCYTHE-BLADE (gleaming silver-violet concave inner edge!)
+        # Sleek, solid fullered curved VOID MANTIS SCYTHE-BLADE (broad crescent readable from front & side!)
         blade_ctrl = [
             (side * 9.3, 14.0, -2.5),
             (side * 10.8, 11.2, -3.5),
@@ -501,83 +504,85 @@ def build_umbral_stalker():
             (side * 10.0,  3.8, -5.5),
             (side *  7.4,  0.8, -6.2),
         ]
-        b_pts = catmull_rom(blade_ctrl, 4)
+        b_pts = catmull_rom(blade_ctrl, 2)
         blade_stations = []
         nb = len(b_pts)
         for i, pt in enumerate(b_pts):
             t = i / max(1, nb - 1)
-            w = max(0.05, 1.08 * (math.sin(max(0.05, min(0.99, t)) ** 0.72 * math.pi) * 0.80 + (1.0 - t) * 0.32))
-            th = max(0.04, 0.28 * (1.0 - t * 0.84))
-            blade_stations.append((pt, w, th, (0.0, 0.0, 1.0)))
-        ba.airfoil_blade(blade_stations, "void_blade", spine_thick=0.82)
+            w = max(0.10, 1.92 * (math.sin(max(0.05, min(0.99, t)) ** 0.72 * math.pi) * 0.82 + (1.0 - t) * 0.34))
+            th = max(0.08, 0.52 * (1.0 - t * 0.74))
+            blade_stations.append((pt, w, th, (side * 0.34, 0.0, 0.94)))
+        ba.airfoil_blade(blade_stations, "void_blade", spine_thick=1.0)
         ba.feather(
             (side * 9.2, 13.8, -2.6), (side * 7.8, 12.2, -3.4), (-side * 0.2, 0.3, -0.2),
-            0.65, 0.18, "void_blade", segs=4,
+            0.65, 0.18, "void_blade", segs=3,
         )
 
     # -----------------------------------------------------------------------
-    # ARTICULATED SINEWY DIGITIGRADE LEGS + SWEPT KNEE SPURS + 3-CLAW TALON FEET
+    # ARTICULATED SINEWY DIGITIGRADE LEGS + SMOOTH JOINT CAPS + GROUNDED 3-CLAW TALON FEET
     # -----------------------------------------------------------------------
     for side, sfx in ((-1.0, "l"), (1.0, "r")):
-        # Thigh (hip -> forward-angled knee)
+        # Thigh (muscular hip -> forward-angled sculpted knee with seamless joint cap)
         th = gm.bone(f"thigh_{sfx}", (side * 3.2, 16.0, 0.0), parent="pelvis")
+        th.add_rounded_cap((side * 3.2, 16.0, 0.0), 2.15, 2.25, 1.95, "sinew", segs=8, rings=4)
         th.spline_tube(
             [(side * 3.2, 16.2, 0.0), (side * 4.0, 13.4, -1.0), (side * 4.5, 10.6, -2.0)],
-            [2.05, 1.72, 1.35], 12, "sinew", samples=4,
+            [2.25, 1.88, 1.48], 8, "sinew", samples=2,
         )
+        th.add_rounded_cap((side * 4.5, 10.6, -2.0), 1.48, 1.55, 1.52, "obsidian", segs=8, rings=4)
         # Sleek armored obsidian thigh plate wrapping front-outer thigh
         add_lamellar_plate(
-            th, (side * 4.1, 16.4, -1.35), 3.6, 6.4, 1.10, 0.45,
-            (18, -side * 28, 0), "obsidian", rows=8, cols=7, tip_sharpness=1.35, keel=0.52,
+            th, (side * 4.1, 16.4, -1.35), 3.7, 6.4, 1.12, 0.45,
+            (18, -side * 28, 0), "obsidian", rows=5, cols=4, tip_sharpness=1.35, keel=0.52,
         )
         # Swept knee armor cap & sharp upward knee spur!
         add_lamellar_plate(
-            th, (side * 4.5, 11.4, -3.05), 2.5, 3.0, 0.85, 0.40,
-            (-16, -side * 16, 0), "obsidian", rows=6, cols=5, keel=0.45,
+            th, (side * 4.5, 11.4, -3.05), 2.6, 3.0, 0.85, 0.40,
+            (-16, -side * 16, 0), "obsidian", rows=4, cols=4, keel=0.45,
         )
-        th.feather((side * 4.5, 11.0, -2.8), (side * 4.8, 13.6, -4.0), (side * 0.1, 0.4, -0.3), 0.92, 0.30, "obsidian", segs=4)
+        th.feather((side * 4.5, 11.0, -2.8), (side * 4.8, 13.6, -4.0), (side * 0.1, 0.4, -0.3), 0.92, 0.30, "obsidian", segs=3)
 
-        # Shin (digitigrade backward sweep from knee -> hock/ankle + rear hock spur)
+        # Shin (muscular digitigrade backward sweep from knee -> robust hock/ankle + rear hock spur)
         sh_b = gm.bone(f"shin_{sfx}", (side * 4.5, 10.6, -2.0), parent=f"thigh_{sfx}")
         sh_b.spline_tube(
             [(side * 4.5, 10.8, -2.0), (side * 4.4, 7.6, 0.1), (side * 4.2, 4.8, 1.4)],
-            [1.38, 1.08, 0.88], 12, "obsidian", samples=4,
+            [1.48, 1.24, 0.98], 8, "obsidian", samples=2,
         )
+        sh_b.add_rounded_cap((side * 4.2, 4.8, 1.4), 1.02, 1.08, 1.05, "obsidian", segs=8, rings=4)
         # Sculpted shin greave ridge
         add_lamellar_plate(
-            sh_b, (side * 4.4, 9.8, -1.2), 2.2, 5.2, 0.72, 0.35,
-            (-32, -side * 18, 0), "obsidian", rows=6, cols=5, keel=0.40,
+            sh_b, (side * 4.4, 9.8, -1.2), 2.3, 5.2, 0.72, 0.35,
+            (-32, -side * 18, 0), "obsidian", rows=4, cols=4, keel=0.40,
         )
         # Sharp backward-pointing hock/dewclaw spur!
-        sh_b.feather((side * 4.2, 5.2, 1.4), (side * 4.4, 7.2, 3.6), (0, 0.3, 0.5), 0.78, 0.28, "obsidian", segs=4)
+        sh_b.feather((side * 4.2, 5.2, 1.4), (side * 4.4, 7.2, 3.6), (0, 0.3, 0.5), 0.78, 0.28, "obsidian", segs=3)
 
-        # Foot (hock -> metatarsus -> 3-clawed obsidian talon foot resting solidly on y=0!)
+        # Foot (hock -> muscular metatarsus -> grounded 3-clawed obsidian talon foot planted at y=0!)
         ft = gm.bone(f"foot_{sfx}", (side * 4.2, 4.8, 1.4), parent=f"shin_{sfx}")
         ft.spline_tube(
-            [(side * 4.2, 4.9, 1.4), (side * 4.2, 2.5, 0.4), (side * 4.2, 0.9, -0.7)],
-            [0.88, 0.76, 0.98], 10, "obsidian", samples=3,
+            [(side * 4.2, 4.9, 1.4), (side * 4.2, 2.5, 0.35), (side * 4.2, 0.85, -0.75)],
+            [0.98, 0.86, 1.12], 8, "obsidian", samples=2,
         )
-        # 3 articulated splayed forward obsidian talons + 1 rear stabilizing talon
+        ft.add_rounded_cap((side * 4.2, 0.85, -0.75), 1.18, 0.78, 1.25, "obsidian_dark", segs=8, rings=4)
+        # 3 articulated splayed forward obsidian talons planted solidly on ground plane
         talon_specs = [
-            # (dx_tip, dz_tip, width)
-            (-1.25, -3.5, 0.58),
-            ( 0.00, -4.2, 0.68),
-            ( 1.25, -3.5, 0.58),
+            (-1.35, -3.65, 0.66),
+            ( 0.00, -4.35, 0.76),
+            ( 1.35, -3.65, 0.66),
         ]
         for dx, dz, tw in talon_specs:
-            # Articulated toe bridge -> curved razor claw
             ft.spline_tube(
                 [
-                    (side * 4.2 + dx * 0.22, 1.1, -0.6),
-                    (side * 4.2 + dx * 0.72, 0.65, dz * 0.62),
-                    (side * 4.2 + dx, 0.12, dz),
+                    (side * 4.2 + dx * 0.22, 0.95, -0.65),
+                    (side * 4.2 + dx * 0.72, 0.52, dz * 0.62),
+                    (side * 4.2 + dx, 0.08, dz),
                 ],
-                [tw * 0.75, tw * 0.55, 0.08], 8, "obsidian", samples=3,
+                [tw * 0.82, tw * 0.58, 0.10], 5, "obsidian", samples=2,
             )
-        # Rear heel talon
+        # Rear heel talon planted on ground
         ft.spline_tube(
-            [(side * 4.2, 1.0, 0.2), (side * 4.2, 0.55, 1.4), (side * 4.2, 0.15, 2.3)],
-            [0.52, 0.36, 0.08], 6, "obsidian", samples=2,
+            [(side * 4.2, 0.95, 0.2), (side * 4.2, 0.45, 1.4), (side * 4.2, 0.08, 2.35)],
+            [0.58, 0.40, 0.10], 5, "obsidian", samples=1,
         )
 
     # -----------------------------------------------------------------------
@@ -592,10 +597,12 @@ def build_umbral_stalker():
     ]
     for name, piv, root, tip, bow, hw, seed in ribbon_specs:
         td = gm.bone(name, piv, parent="collar")
-        add_tattered_cloak_ribbon(td, root, tip, bow, hw, "cloak", rows=13, cols=6, seed=seed, thick=0.22)
+        add_tattered_cloak_ribbon(td, root, tip, bow, hw, "cloak", rows=9, cols=4, seed=seed, thick=0.22)
 
-    at.save(ASSETS / "textures/entity/umbral_stalker.png", ASSETS / "textures/entity/umbral_stalker_glowmask.png")
     gm.save(ASSETS_V4 / "geo/entity/umbral_stalker.geo.json")
+    if geo_only:
+        return
+    at.save(ASSETS / "textures/entity/umbral_stalker.png", ASSETS / "textures/entity/umbral_stalker_glowmask.png")
 
     # -----------------------------------------------------------------------
     # UMBRAL STALKER ANIMATIONS: idle, walk, slash, blink_strike
@@ -1026,6 +1033,8 @@ def build_elemental_wisp():
 
 
 if __name__ == "__main__":
-    build_umbral_stalker()
-    build_elemental_wisp()
+    geo_only = "--geo-only" in sys.argv
+    build_umbral_stalker(geo_only=geo_only)
+    if not geo_only:
+        build_elemental_wisp()
     print("\nDONE: build_stalker_and_wisp.py")

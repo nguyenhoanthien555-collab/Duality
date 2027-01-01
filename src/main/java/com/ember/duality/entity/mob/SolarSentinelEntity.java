@@ -24,7 +24,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -67,6 +66,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int shieldBreakTicks = 0;
+    private int nextActionTick;
     private int globalSkillCooldown = 80;
 
     private int joustCooldown = 110;
@@ -118,7 +118,12 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
+        this.goalSelector.addGoal(2, new TimedMeleeGoal(this, 1.15, MobAttackTiming.SWEEP,
+                () -> tickCount < nextActionTick,
+                () -> {
+                    nextActionTick = tickCount + 16;
+                    triggerAnim("main", "sweep");
+                }));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.75));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -129,7 +134,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide() || !isAlive()) return;
 
         if (shieldBreakTicks > 0) {
             shieldBreakTicks--;
@@ -149,7 +154,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             this.getLookControl().setLookAt(
                     this.getX() + joustDirX * 6.0, this.getEyeY(), this.getZ() + joustDirZ * 6.0, 45.0F, 30.0F);
             if (joustTelegraphTicks == 0) {
-                joustDashTicks = 10;
+                joustDashTicks = MobAttackTiming.JOUST_DASH;
                 joustHitDone = false;
             }
             return;
@@ -175,6 +180,10 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                     hit.push(joustDirX * 0.95, 0.28, joustDirZ * 0.95);
                     hit.hurtMarked = true;
                     this.playSound(ModSounds.SENTINEL_SHIELD.get(), 0.54F, 0.95F);
+                    if (this.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, hit.getX(),
+                                hit.getY() + hit.getBbHeight() * 0.55, hit.getZ(), 8, 0.22, 0.25, 0.22, 0.08);
+                    }
                     joustHitDone = true;
                     break;
                 }
@@ -192,6 +201,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             return;
         }
 
+        if (tickCount < nextActionTick) return;
         LivingEntity target = this.getTarget();
         if (target != null && target.isAlive() && this.hasLineOfSight(target)) {
             double distSq = this.distanceToSqr(target);
@@ -202,7 +212,8 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 Vec3 dir = flat.lengthSqr() > 1e-4 ? flat.normalize() : this.getLookAngle().multiply(1, 0, 1).normalize();
                 bashDirX = dir.x;
                 bashDirZ = dir.z;
-                bashTelegraphTicks = 10;
+                bashTelegraphTicks = MobAttackTiming.BASH;
+                nextActionTick = tickCount + bashTelegraphTicks + 7;
                 bashCooldown = 160 + this.random.nextInt(40);
                 globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 triggerAnim("main", "bash");
@@ -214,10 +225,11 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                 Vec3 flat = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
                 if (flat.lengthSqr() > 1e-4) {
                     Vec3 dir = flat.normalize();
-                    double laneLen = Math.min(12.0, Math.sqrt(distSq) + 2.0);
+                    double laneLen = MobAttackTiming.JOUST_DASH * 0.85;
                     joustDirX = dir.x;
                     joustDirZ = dir.z;
-                    joustTelegraphTicks = 16;
+                    joustTelegraphTicks = MobAttackTiming.JOUST_RELEASE;
+                    nextActionTick = tickCount + joustTelegraphTicks + MobAttackTiming.JOUST_DASH + 6;
                     joustCooldown = 190 + this.random.nextInt(40);
                     globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                     triggerAnim("main", "charge");
@@ -305,14 +317,8 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        triggerAnim("main", "sweep");
-        return super.doHurtTarget(target);
-    }
-
-    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4,
+        controllers.add(new AnimationController<>(this, "main", 0,
                 state -> state.setAndContinue(isShielding() ? GUARD : IDLE))
                 .triggerableAnim("sweep", SWEEP)
                 .triggerableAnim("charge", CHARGE)

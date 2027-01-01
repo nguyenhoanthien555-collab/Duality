@@ -22,7 +22,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -48,6 +47,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation REND = RawAnimation.begin().thenPlay("rend");
     private static final RawAnimation SLASH = RawAnimation.begin().thenPlay("slash");
     private static final RawAnimation BLINK_STRIKE = RawAnimation.begin().thenPlay("blink_strike");
 
@@ -63,6 +63,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     public static final int GLOBAL_SKILL_COOLDOWN_TICKS = 140;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private int nextActionTick;
     private int globalSkillCooldown = 80;
     private int blinkCooldown = 90;
     private int ambushBonusTicks = 0;
@@ -70,6 +71,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     private int rendCooldown = 110;
     private int rendTelegraphTicks = 0;
     private int rendTravelTicks = 0;
+    private final java.util.Set<Integer> rendHits = new java.util.HashSet<>();
     private double rendOriginX, rendOriginY, rendOriginZ;
     private double rendDirX, rendDirZ;
 
@@ -102,7 +104,12 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.28, true));
+        this.goalSelector.addGoal(2, new TimedMeleeGoal(this, 1.28, MobAttackTiming.SLASH,
+                () -> tickCount < nextActionTick,
+                () -> {
+                    nextActionTick = tickCount + 13;
+                    triggerAnim("main", "slash");
+                }));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.85));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -113,7 +120,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide() || !isAlive()) return;
 
         if (ambushBonusTicks > 0) ambushBonusTicks--;
         if (globalSkillCooldown > 0) globalSkillCooldown--;
@@ -123,9 +130,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         // Resolve traveling Abyssal Rend Wave hit check (fair sidestep window)
         if (rendTravelTicks > 0) {
             rendTravelTicks--;
-            if (rendTravelTicks == 0) {
-                resolveRendWaveHits();
-            }
+            resolveRendWaveHits();
         }
 
         LivingEntity target = this.getTarget();
@@ -143,6 +148,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             return;
         }
 
+        if (tickCount < nextActionTick) return;
         if (target != null && target.isAlive()) {
             double distSq = this.distanceToSqr(target);
 
@@ -167,6 +173,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                     this.playSound(ModSounds.STALKER_BLINK.get(), 0.50F, 1.0F);
                     this.teleportTo(back.x, target.getY(), back.z);
                     this.getLookControl().setLookAt(target, 60.0F, 30.0F);
+                    nextActionTick = tickCount + 16;
                     triggerAnim("main", "blink_strike");
                     // Shadow Veil self-buff: brief invisibility + Speed II ambush rush
                     this.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 16, 0, false, false));
@@ -191,10 +198,11 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
                     Vec3 dir = flat.normalize();
                     this.rendDirX = dir.x;
                     this.rendDirZ = dir.z;
-                    this.rendTelegraphTicks = 12;
+                    this.rendTelegraphTicks = MobAttackTiming.REND_RELEASE;
+                    nextActionTick = tickCount + rendTelegraphTicks + 8;
                     this.rendCooldown = 180 + this.random.nextInt(40);
                     this.globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
-                    triggerAnim("main", "slash");
+                    triggerAnim("main", "rend");
                     this.playSound(ModSounds.STALKER_BLINK.get(), 0.48F, 0.82F);
                     if (this.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.PORTAL,
@@ -212,7 +220,8 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
         this.rendOriginZ = this.getZ();
         double endX = rendOriginX + rendDirX * range;
         double endZ = rendOriginZ + rendDirZ * range;
-        this.rendTravelTicks = 5;
+        this.rendTravelTicks = MobAttackTiming.REND_FLIGHT;
+        rendHits.clear();
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_REND_WAVE,
                     rendOriginX, rendOriginY, rendOriginZ,
@@ -235,13 +244,17 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             double relX = hit.getX() - rendOriginX;
             double relZ = hit.getZ() - rendOriginZ;
             double along = relX * rendDirX + relZ * rendDirZ;
-            if (along < 0.0 || along > range + 0.75) continue;
+            int elapsed = MobAttackTiming.REND_FLIGHT - rendTravelTicks;
+            double from = range * MobAttackTiming.progress(elapsed - 1, MobAttackTiming.REND_FLIGHT);
+            double to = range * MobAttackTiming.progress(elapsed, MobAttackTiming.REND_FLIGHT);
+            if (along < from || along > to + 0.75 || rendHits.contains(hit.getId())) continue;
             double perp = Math.abs(relX * (-rendDirZ) + relZ * rendDirX);
             if (perp > 1.35) continue;
             if (Math.abs((hit.getY() + hit.getBbHeight() * 0.5) - rendOriginY) > 1.8) continue;
             if (!this.hasLineOfSight(hit)) continue;
 
             if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
+            rendHits.add(hit.getId());
             DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     hit, ElementIds.DARKNESS, 1, 80, this, REND_ABILITY_ID));
@@ -251,7 +264,6 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        triggerAnim("main", "slash");
         boolean hit = super.doHurtTarget(target);
         if (hit && !this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
             Vec3 toTarget = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
@@ -283,9 +295,10 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4,
+        controllers.add(new AnimationController<>(this, "main", 0,
                 state -> state.setAndContinue(state.isMoving() ? WALK : IDLE))
                 .triggerableAnim("slash", SLASH)
+                .triggerableAnim("rend", REND)
                 .triggerableAnim("blink_strike", BLINK_STRIKE));
     }
 

@@ -49,7 +49,9 @@ public final class V4FastCubeRenderer {
             if (verts == null || verts.length < 4) continue;
 
             Vector3f fn = quad.normal();
-            float fx = fn.x(), fy = fn.y(), fz = fn.z();
+            SculptedNormals.Face smooth = fn instanceof SculptedNormals.Face face ? face : null;
+            Vector3f first = smooth == null ? fn : smooth.a;
+            float fx = first.x(), fy = first.y(), fz = first.z();
             float nx = n00 * fx + n10 * fy + n20 * fz;
             float ny = n01 * fx + n11 * fy + n21 * fz;
             float nz = n02 * fx + n12 * fy + n22 * fz;
@@ -67,16 +69,24 @@ public final class V4FastCubeRenderer {
             float x1 = m00 * p1.x() + m10 * p1.y() + m20 * p1.z() + m30;
             float y1 = m01 * p1.x() + m11 * p1.y() + m21 * p1.z() + m31;
             float z1 = m02 * p1.x() + m12 * p1.y() + m22 * p1.z() + m32;
+            Vector3f n1 = smooth == null ? fn : smooth.b;
             buffer.vertex(x1, y1, z1, red, green, blue, alpha, v1.texU(), v1.texV(),
-                    packedOverlay, packedLight, nx, ny, nz);
+                    packedOverlay, packedLight,
+                    smooth == null ? nx : n00 * n1.x + n10 * n1.y + n20 * n1.z,
+                    smooth == null ? ny : n01 * n1.x + n11 * n1.y + n21 * n1.z,
+                    smooth == null ? nz : n02 * n1.x + n12 * n1.y + n22 * n1.z);
 
             GeoVertex v2 = verts[2];
             Vector3f p2 = v2.position();
             float x2 = m00 * p2.x() + m10 * p2.y() + m20 * p2.z() + m30;
             float y2 = m01 * p2.x() + m11 * p2.y() + m21 * p2.z() + m31;
             float z2 = m02 * p2.x() + m12 * p2.y() + m22 * p2.z() + m32;
+            Vector3f n2 = smooth == null ? fn : smooth.c;
             buffer.vertex(x2, y2, z2, red, green, blue, alpha, v2.texU(), v2.texV(),
-                    packedOverlay, packedLight, nx, ny, nz);
+                    packedOverlay, packedLight,
+                    smooth == null ? nx : n00 * n2.x + n10 * n2.y + n20 * n2.z,
+                    smooth == null ? ny : n01 * n2.x + n11 * n2.y + n21 * n2.z,
+                    smooth == null ? nz : n02 * n2.x + n12 * n2.y + n22 * n2.z);
 
             // Reuse transformed v0 for degenerate triangle 4th vertex (v3 == v0 in V4MeshQuads)
             GeoVertex v3 = verts[3];

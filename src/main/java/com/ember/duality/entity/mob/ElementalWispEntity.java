@@ -83,6 +83,10 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     private int boltTelegraphTicks = 0;
     @Nullable
     private Vec3 boltAimPos;
+    private int boltFlightTicks;
+    private LivingEntity boltTarget;
+    private Vec3 boltDestination;
+    private Vec3 novaOrigin;
     private int novaCooldown = 160;
     private int novaTelegraphTicks = 0;
     private int strafeDir = 1;
@@ -194,7 +198,18 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide() || !isAlive()) return;
+
+        // Interruptions cancel a windup only. The launched bolt keeps its original target.
+        if (boltFlightTicks > 0 && --boltFlightTicks == 0) {
+            if (boltTarget != null && boltDestination != null
+                    && boltTarget.isAlive() && boltTarget.level() == level() && hasLineOfSight(boltTarget)
+                    && !(boltTarget instanceof Player pl && (pl.isCreative() || pl.isSpectator()))) {
+                resolveResonanceBolt(boltTarget, boltDestination);
+            }
+            boltTarget = null;
+            boltDestination = null;
+        }
 
         if (globalSkillCooldown > 0) {
             globalSkillCooldown--;
@@ -276,7 +291,8 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
             // Harmonic Nova when target gets close (< 3.2b)
             if (distSq < 10.24 && novaCooldown <= 0 && globalSkillCooldown <= 0 && this.hasLineOfSight(target)) {
-                novaTelegraphTicks = 22;
+                novaTelegraphTicks = MobAttackTiming.NOVA;
+                novaOrigin = position();
                 novaCooldown = 220 + this.random.nextInt(50);
                 globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
                 triggerAnim("main", "nova");
@@ -284,7 +300,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
                 if (this.level() instanceof ServerLevel sl) {
                     V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                             this.getX(), this.getY() + 0.5, this.getZ(),
-                            2.8, 0.0, 0.0, argb);
+                            2.8, 0.0, getId(), argb);
                 }
                 return;
             }
@@ -293,7 +309,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
             if (globalSkillCooldown <= 0 && --castCooldown <= 0 && this.distanceToSqr(target) < 169.0 && this.hasLineOfSight(target)) {
                 castCooldown = 155 + this.random.nextInt(45);
                 globalSkillCooldown = GLOBAL_SKILL_COOLDOWN_TICKS;
-                boltTelegraphTicks = 16;
+                boltTelegraphTicks = MobAttackTiming.BOLT_RELEASE;
                 boltAimPos = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ());
                 triggerAnim("main", "cast");
                 this.playSound(ModSounds.WISP_CAST.get(), 0.44F, 1.0F + this.random.nextFloat() * 0.12F);
@@ -325,9 +341,27 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
     }
 
     @Override
+    public void die(DamageSource cause) {
+        if (!this.level().isClientSide() && novaTelegraphTicks > 0 && level() instanceof ServerLevel sl) {
+            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
+                    getX(), getY(), getZ(), 2.8, -1, getId(), colorForVariant(getVariant()));
+            novaTelegraphTicks = 0;
+        }
+        boltTelegraphTicks = 0;
+        boltAimPos = null;
+        super.die(cause);
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && !this.level().isClientSide()) {
+            if (boltTelegraphTicks > 0) stopTriggeredAnimation("main", "cast");
+            if (novaTelegraphTicks > 0 && level() instanceof ServerLevel sl) {
+                stopTriggeredAnimation("main", "nova");
+                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
+                        getX(), getY(), getZ(), 2.8, -1, getId(), colorForVariant(getVariant()));
+            }
             this.boltTelegraphTicks = 0;
             this.boltAimPos = null;
             this.novaTelegraphTicks = 0;
@@ -369,6 +403,12 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
                     aimPos.x, aimPos.y, aimPos.z,
                     argb);
         }
+        boltFlightTicks = MobAttackTiming.BOLT_FLIGHT;
+        boltTarget = target;
+        boltDestination = aimPos;
+    }
+
+    private void resolveResonanceBolt(LivingEntity target, Vec3 aimPos) {
         Vec3 targetCenter = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
         if (targetCenter.distanceToSqr(aimPos) <= 4.84) {
             float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
@@ -385,21 +425,21 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
         double radius = 2.8;
         if (this.level() instanceof ServerLevel sl) {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
-                    this.getX(), this.getY() + 0.5, this.getZ(),
-                    radius, 1.0, 0.0, argb);
+                    novaOrigin.x, novaOrigin.y + 0.5, novaOrigin.z,
+                    radius, 1.0, getId(), argb);
         }
         float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.70F;
         for (LivingEntity nearby : this.level().getEntitiesOfClass(
-                LivingEntity.class, this.getBoundingBox().inflate(radius))) {
+                LivingEntity.class, this.getBoundingBox().move(novaOrigin.subtract(position())).inflate(radius))) {
             if (nearby == this || !nearby.isAlive()) continue;
             if (nearby instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(nearby instanceof Player) && nearby != this.getTarget()) continue;
-            if (this.distanceToSqr(nearby) > radius * radius || !this.hasLineOfSight(nearby)) continue;
+            if (novaOrigin.distanceToSqr(nearby.position()) > radius * radius || !this.hasLineOfSight(nearby)) continue;
             nearby.hurt(nearby.damageSources().indirectMagic(this, this), dmg);
             ElementAPI.apply(ElementApplication.fromAbility(
                     nearby, elementForVariant(getVariant()), 1, 80, this, NOVA_ABILITY_ID));
             applyBiomeDebuff(nearby);
-            Vec3 push = nearby.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
+            Vec3 push = nearby.position().subtract(novaOrigin).multiply(1.0, 0.0, 1.0);
             if (push.lengthSqr() > 1e-4) {
                 Vec3 n = push.normalize();
                 nearby.push(n.x * 0.22, 0.08, n.z * 0.22);
@@ -440,7 +480,7 @@ public class ElementalWispEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(IDLE))
+        controllers.add(new AnimationController<>(this, "main", 0, state -> state.setAndContinue(IDLE))
                 .triggerableAnim("cast", CAST)
                 .triggerableAnim("nova", NOVA));
     }

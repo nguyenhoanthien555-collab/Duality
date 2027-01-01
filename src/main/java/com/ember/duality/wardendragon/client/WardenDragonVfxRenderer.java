@@ -126,7 +126,9 @@ public final class WardenDragonVfxRenderer {
         WardenDragonAttack telegraph = entity.telegraphAttack();
         int eventType = entity.vfxEventType();
         boolean hasTelegraph = telegraph != null;
-        boolean hasEvent = eventType != WardenDragonEntity.VFX_NONE;
+        float age = ImpactClock.age(entity.level().getGameTime(), entity.vfxEventStartTick(), partialTicks);
+        WardenDragonAttack eventAttack = eventType == WardenDragonEntity.VFX_NONE ? null : entity.vfxEventAttack();
+        boolean hasEvent = age < ImpactClock.lifetime(eventType, eventAttack);
         boolean isShattered = entity.isResonanceShattered();
         boolean coreVentActive = entity.isCoreVentActive();
         if (!hasTelegraph && !hasEvent && !isShattered && !coreVentActive) {
@@ -163,12 +165,8 @@ public final class WardenDragonVfxRenderer {
         }
 
         if (hasEvent) {
-            float age = (entity.tickCount - entity.vfxEventStartTick()) + partialTicks;
-            if (age >= 0.0F) {
-                drawActiveEvent(darkConsumer, consumer, poseStack, entity, eventType,
-                        entity.vfxEventAttack(), entity.vfxEventAnchor(),
-                        entityX, entityY, entityZ, bodyYaw, age, time);
-            }
+            drawActiveEvent(darkConsumer, consumer, poseStack, entity, eventType,
+                    eventAttack, entity.vfxEventAnchor(), entityX, entityY, entityZ, bodyYaw, age, time);
         }
     }
 
@@ -186,7 +184,7 @@ public final class WardenDragonVfxRenderer {
             } else if (attack.emitsFromMouth()) {
                 Vec3 mouth = WardenDragonHitVolume.mouthOrigin(
                         Vec3.ZERO, entity.getBbHeight(), bodyYaw);
-                poseStack.translate(mouth.x, mouth.y, mouth.z);
+                poseStack.translate(mouth.x, 0.0D, mouth.z);
             }
             PoseStack.Pose pose = poseStack.last();
 
@@ -260,7 +258,7 @@ public final class WardenDragonVfxRenderer {
     private static void drawDirectionalTelegraph(VertexConsumer consumer, PoseStack.Pose pose,
                                                  WardenDragonAttack attack, double reach,
                                                  float bodyYaw, float progress, float breathe) {
-        double y = attack.emitsFromMouth() ? 0.0D : GROUND_LIFT;
+        double y = GROUND_LIFT;
         // directionFromRotation lays (x, z) as (-sin(yaw), cos(yaw)); ReactionShapes lays (cos(a), sin(a)).
         double axisAngle = Math.toRadians(bodyYaw + attack.axisOffsetDegrees() + 90.0D);
         double halfWidth = Math.acos(Math.min(1.0D, attack.arcDot()));
@@ -277,7 +275,63 @@ public final class WardenDragonVfxRenderer {
         // Expanding charge-progress arc (0 -> 1 synced to TELEGRAPH -> IMPACT).
         double chargeOuter = Math.max(0.4D, reach * Mth.clamp(progress, 0.06F, 1.0F));
         ReactionShapes.arc(pose, consumer, y + 0.03D, chargeOuter, Math.max(0.25D, reach * 0.045D),
-                start, sweep, 24, CORE_R, CORE_G, CORE_B, 0.88F);
+                start, sweep, 24, CORE_R, CORE_G, CORE_B, 0.88F * breathe);
+    }
+
+    static final class ImpactClock {
+        private ImpactClock() {}
+
+        static float age(long now, int start, float partialTicks) {
+            // Compare the low 32 bits before converting to float, even across signed overflow.
+            return Math.max(0.0F, ((int) now - start) + partialTicks);
+        }
+
+        static int lifetime(int type, @Nullable WardenDragonAttack attack) {
+            return switch (type) {
+                case WardenDragonEntity.VFX_PHASE_TRANSITION -> 36;
+                case WardenDragonEntity.VFX_DEATH -> 32;
+                case WardenDragonEntity.VFX_RESONANCE_SHATTER -> 24;
+                case WardenDragonEntity.VFX_ATTACK_IMPACT, WardenDragonEntity.VFX_ATTACK_SECONDARY -> {
+                    if (attack == null) yield 0;
+                    var clip = attack.clip();
+                    int start = type == WardenDragonEntity.VFX_ATTACK_SECONDARY
+                            ? clip.secondaryImpact() : clip.impact();
+                    yield start < 0 ? 0 : clip.recovery() - start;
+                }
+                default -> 0;
+            };
+        }
+
+        static float pulseAge(WardenDragonAttack attack, float age) {
+            int interval = attack.sustainIntervalTicks();
+            return interval > 0 ? age % interval : age;
+        }
+    }
+
+    /** A short contact flash at the exact damaging boundary, including repeated channel pulses. */
+    private static void drawContact(VertexConsumer consumer, PoseStack stack, WardenDragonAttack attack,
+                                    double reach, double height, float yaw, float age,
+                                    @Nullable Vec3 anchor, double x, double y, double z) {
+        float pulse = ImpactClock.pulseAge(attack, age);
+        if (pulse >= 3.0F) return;
+        float alpha = 0.76F * (1.0F - pulse / 3.0F);
+        stack.pushPose();
+        try {
+            if (anchor != null && attack.isAnchoredVolume()) {
+                stack.translate(anchor.x - x, anchor.y - y, anchor.z - z);
+            } else if (attack.emitsFromMouth()) {
+                Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, height, yaw);
+                stack.translate(mouth.x, 0.0, mouth.z);
+            }
+            if (attack.isRadial()) {
+                ReactionShapes.ring(stack.last(), consumer, GROUND_LIFT + 0.06D,
+                        Math.max(0.0D, reach - 0.48D), reach, 36, CORE_R, CORE_G, CORE_B, alpha);
+            } else {
+                drawDirectionalTelegraph(consumer, stack.last(), attack, reach, yaw, 1.0F, alpha);
+            }
+        } finally {
+            stack.popPose();
+        }
     }
 
     private static void drawActiveEvent(VertexConsumer darkConsumer, VertexConsumer consumer,
@@ -298,11 +352,15 @@ public final class WardenDragonVfxRenderer {
             drawResonanceShatterBurst(consumer, poseStack, entity.getBbWidth(), age);
             return;
         }
-        if (eventType != WardenDragonEntity.VFX_ATTACK_IMPACT || attack == null) {
+        boolean secondary = eventType == WardenDragonEntity.VFX_ATTACK_SECONDARY;
+        if ((!secondary && eventType != WardenDragonEntity.VFX_ATTACK_IMPACT) || attack == null) {
             return;
         }
 
         double reach = attack.horizontalReach(entity.getBbWidth());
+        double scale = secondary ? attack.secondaryReachScale() : 1.0D;
+        drawContact(consumer, poseStack, attack, reach * scale, entity.getBbHeight(), bodyYaw,
+                age, eventAnchor, entityX, entityY, entityZ);
         if (attack == WardenDragonAttack.SONIC_ROAR) {
             drawSonicBeam(darkConsumer, consumer, poseStack, entity.getBbHeight(), bodyYaw, reach, age, time);
             return;
@@ -312,19 +370,22 @@ public final class WardenDragonVfxRenderer {
             return;
         }
         if (attack == WardenDragonAttack.WORLD_BREAK) {
-            drawWorldBreakImpact(darkConsumer, consumer, poseStack, reach, age, time);
+            // Keep the pillar continuous across the second shock, while the contact ring expands.
+            float pillarAge = secondary ? age + attack.clip().secondaryImpact() - attack.clip().impact() : age;
+            drawWorldBreakImpact(darkConsumer, consumer, poseStack, reach * scale, pillarAge, time);
             return;
         }
         if (attack == WardenDragonAttack.CRYSTAL_ERUPTION
                 || attack == WardenDragonAttack.SCULK_TENDRIL_CAST
                 || attack == WardenDragonAttack.ELEMENTAL_POUND
                 || attack == WardenDragonAttack.SCULK_BURST) {
-            drawSculkCrystalEruption(darkConsumer, consumer, poseStack, attack, reach,
+            drawSculkCrystalEruption(darkConsumer, consumer, poseStack, attack, reach, scale,
                     eventAnchor, entityX, entityY, entityZ, age, time);
             return;
         }
         if (attack.isRadial()) {
-            drawRadialShockwave(consumer, poseStack, attack, reach, attack.secondaryReachScale(), age, time);
+            drawRadialShockwave(consumer, poseStack, attack, reach, scale,
+                    ImpactClock.pulseAge(attack, age), time);
             return;
         }
         drawMeleeSweepRibbon(darkConsumer, consumer, poseStack, attack, entity.getBbHeight(), bodyYaw, reach, age);
@@ -395,16 +456,16 @@ public final class WardenDragonVfxRenderer {
      */
     private static void drawSculkCrystalEruption(VertexConsumer darkConsumer, VertexConsumer consumer,
                                                  PoseStack poseStack, WardenDragonAttack attack,
-                                                 double reach, @Nullable Vec3 eventAnchor,
+                                                 double reach, double scale, @Nullable Vec3 eventAnchor,
                                                  double entityX, double entityY, double entityZ,
                                                  float age, float time) {
-        float life = attack == WardenDragonAttack.CRYSTAL_ERUPTION ? 34.0F : 28.0F;
+        float life = attack.clip().recovery() - (scale > 1.0D ? attack.clip().secondaryImpact() : attack.clip().impact());
         if (age > life) {
             return;
         }
         float t = age / life;
         // Rapid burst upward in first 22% of lifetime, menacing hold, smooth shatter fade.
-        float grow = t < 0.22F ? Mth.sin((t / 0.22F) * Mth.HALF_PI) : 1.0F;
+        float grow = t < 0.22F ? 0.30F + 0.70F * Mth.sin((t / 0.22F) * Mth.HALF_PI) : 1.0F;
         float fade = t > 0.65F ? 1.0F - (t - 0.65F) / 0.35F : 1.0F;
         boolean anchored = attack.isAnchoredVolume() && eventAnchor != null;
         boolean tendrilCage = attack == WardenDragonAttack.SCULK_TENDRIL_CAST;
@@ -418,7 +479,7 @@ public final class WardenDragonVfxRenderer {
             PoseStack.Pose pose = poseStack.last();
 
             // Ground fissure shockwave rings + soft sculk glow.
-            double maxR = reach * Math.max(1.0D, attack.secondaryReachScale());
+            double maxR = reach * scale;
             double ringR = Math.max(0.5D, maxR * (0.28D + 0.78D * Math.min(1.0F, t * 1.4F)));
             ReactionShapes.softHaloRing(pose, consumer, GROUND_LIFT + 0.02D,
                     Math.max(0.1D, ringR - 1.2D), ringR + 0.4D, 40,
@@ -458,9 +519,9 @@ public final class WardenDragonVfxRenderer {
             }
 
             // Secondary outer ring of shorter crystal shards for expanding-ring eruptions.
-            if (attack.secondaryReachScale() > 1.0D && t > 0.25F) {
-                float outerGrow = Math.min(1.0F, (t - 0.25F) / 0.25F);
-                double outerR = reach * attack.secondaryReachScale() * 0.88D;
+            if (scale > 1.0D) {
+                float outerGrow = Math.min(1.0F, 0.30F + age * 0.33F);
+                double outerR = reach * scale * 0.88D;
                 for (int i = 0; i < 8; i++) {
                     double ang = (Math.PI * 2.0D * i / 8.0D) + 0.39D;
                     double cos = Math.cos(ang);
@@ -691,13 +752,10 @@ public final class WardenDragonVfxRenderer {
     private static void drawElementalBreathCone(VertexConsumer darkConsumer, VertexConsumer consumer,
                                                 PoseStack poseStack, double bbHeight, float bodyYaw,
                                                 double reach, float age, float time) {
-        float life = 44.0F;
-        if (age > life) {
-            return;
-        }
-        float t = age / life;
-        float envelope = t < 0.10F ? (t / 0.10F) : (1.0F - (t - 0.10F) / 0.90F);
-        float fade = Mth.clamp(envelope, 0.0F, 1.0F);
+        WardenDragonAttack breath = WardenDragonAttack.ELEMENTAL_BREATH;
+        float life = breath.clip().recovery() - breath.clip().impact();
+        float phase = ImpactClock.pulseAge(breath, age) / breath.sustainIntervalTicks();
+        float fade = (0.78F + 0.22F * Mth.cos(phase * Mth.TWO_PI)) * Mth.clamp(life - age, 0.0F, 1.0F);
 
         Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, bbHeight, bodyYaw);
         Vec3 forward = Vec3.directionFromRotation(0.0F, bodyYaw);
@@ -745,7 +803,7 @@ public final class WardenDragonVfxRenderer {
     private static void drawMeleeSweepRibbon(VertexConsumer darkConsumer, VertexConsumer consumer,
                                              PoseStack poseStack, WardenDragonAttack attack,
                                              double bbHeight, float bodyYaw, double reach, float age) {
-        float life = 16.0F;
+        float life = Math.min(16, attack.clip().recovery() - attack.clip().impact());
         if (age > life) {
             return;
         }
@@ -772,9 +830,9 @@ public final class WardenDragonVfxRenderer {
         }
 
         // Double-layered razor crescent slash: dark abyssal shadow trail + sculk-teal crescent +
-        // blazing white-hot outer shock-slash edge (+1.2m shock wave reach feel).
+        // blazing white-hot outer edge, contained inside the authored attack radius.
         double tilt = sweepSign * 0.22D;
-        double waveReach = reach + 1.2D * t;
+        double waveReach = reach * (0.94D + 0.06D * t);
         ReactionShapes.curvedRibbon(pose, darkConsumer, y - 0.10D, reach * 0.94D,
                 Math.max(1.1D, reach * 0.26D), start, sweep, tilt, 22,
                 ABYSS_R, ABYSS_G, ABYSS_B, 0.50F * fade);
@@ -788,7 +846,7 @@ public final class WardenDragonVfxRenderer {
                 ? start + sweep * Mth.clamp(t * 0.65F, 0.0F, 0.55F)
                 : start;
         double leadSweep = sweep * 0.55D;
-        ReactionShapes.curvedRibbon(pose, consumer, y + 0.22D, waveReach + 0.25D, 0.55D,
+        ReactionShapes.curvedRibbon(pose, consumer, y + 0.22D, waveReach, 0.55D,
                 leadStart, leadSweep, tilt * 1.15D, 16, CORE_R, CORE_G, CORE_B, 0.92F * fade);
     }
 
@@ -800,7 +858,8 @@ public final class WardenDragonVfxRenderer {
     private static void drawWorldBreakImpact(VertexConsumer darkConsumer, VertexConsumer consumer,
                                              PoseStack poseStack, double reach,
                                              float age, float time) {
-        float life = 48.0F;
+        var clip = WardenDragonAttack.WORLD_BREAK.clip();
+        float life = clip.recovery() - clip.impact();
         if (age > life) {
             return;
         }
@@ -837,13 +896,13 @@ public final class WardenDragonVfxRenderer {
         }
 
         // 3) Cataclysmic expanding dome.
-        double domeR = Math.max(0.5D, reach * (0.25D + 1.55D * t));
+        double domeR = reach * Math.min(1.0D, 0.32D + 1.8D * t);
         hemisphere(pose, consumer, domeR, 10, 20, TEAL_R, TEAL_G, TEAL_B, 0.14F * fade);
         hemisphere(pose, consumer, domeR * 0.78D, 8, 16, VOID_R, VOID_G, VOID_B, 0.10F * fade);
 
         // 4) Twin expanding seismic fissure rings + feathered ground halo.
-        double r1 = reach * (0.22D + 1.10D * t);
-        double r2 = reach * (0.38D + 1.85D * t);
+        double r1 = reach * Math.min(0.94D, 0.22D + 1.10D * t);
+        double r2 = reach * Math.min(1.0D, 0.38D + 1.85D * t);
         ReactionShapes.softHaloRing(pose, consumer, GROUND_LIFT + 0.01D,
                 Math.max(0.1D, r1 - 1.5D), r1 + 0.7D, 48, TEAL_R, TEAL_G, TEAL_B, 0.62F * fade);
         ReactionShapes.ring(pose, consumer, GROUND_LIFT + 0.04D,
