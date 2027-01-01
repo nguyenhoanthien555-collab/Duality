@@ -167,9 +167,22 @@ public class AnimeSkillTreeScreen extends Screen {
     }
 
     private void resetCameraToOverview() {
+        // Open spacious & readable (~62% zoom, Path-of-Exile feel) instead of cramming all 240 nodes into 14%!
+        this.zoom = SkillTreeUiLayout.DEFAULT_ZOOM;
+        String chosenId = ClientSkillTreeState.getChosenBranchId();
+        if (chosenId != null && !chosenId.isEmpty()) {
+            AnimeBranchId chosen = AnimeBranchId.byId(chosenId);
+            if (chosen != null) {
+                int targetNode = Math.max(0, Math.min(SkillTreeUiLayout.NODES_PER_BRANCH - 1,
+                        ClientSkillTreeState.getUnlockedNodeCount()));
+                NodePos np = SkillTreeUiLayout.computeNode(chosen.ordinal(), targetNode);
+                this.panWorldX = SkillTreeUiLayout.clampPan(-np.x() * 0.72);
+                this.panWorldY = SkillTreeUiLayout.clampPan(-np.y() * 0.72);
+                return;
+            }
+        }
         this.panWorldX = 0.0;
         this.panWorldY = 0.0;
-        this.zoom = SkillTreeUiLayout.computeFitZoom(this.bounds);
     }
 
     @Override

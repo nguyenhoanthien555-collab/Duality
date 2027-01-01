@@ -53,7 +53,7 @@ public final class SkillTreeUiLayout {
     /** Outer world radius enclosing all 240 airy nodes plus capstone halo/label margin. */
     public static final double CONSTELLATION_BOUND_RADIUS = 1035.0;
 
-    public static final double DEFAULT_ZOOM = 0.34;
+    public static final double DEFAULT_ZOOM = 0.62;
     public static final double MIN_ZOOM = 0.09;
     public static final double MAX_ZOOM = 2.40;
 
@@ -289,7 +289,7 @@ public final class SkillTreeUiLayout {
         if (!Double.isFinite(panWorld)) {
             return 0.0;
         }
-        double limit = CONSTELLATION_BOUND_RADIUS + 80.0;
+        double limit = CONSTELLATION_BOUND_RADIUS + 420.0;
         return Math.max(-limit, Math.min(limit, panWorld));
     }
 
