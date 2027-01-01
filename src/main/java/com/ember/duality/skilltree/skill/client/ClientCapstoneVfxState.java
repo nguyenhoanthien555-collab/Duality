@@ -277,9 +277,9 @@ public final class ClientCapstoneVfxState {
             }
             case "hollow_collapse" -> {
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_HOLLOW_PURPLE_FIRE.get(), 0.90f * volScale, 1.00f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_HOLLOW_PURPLE_FIRE.get(), 0.94f * volScale, 1.00f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_HOLLOW_PURPLE_FIRE.get(), 0.95f * volScale, 0.82f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_HOLLOW_PURPLE_BOOM.get(), 1.00f * volScale, 0.98f * pitchScale);
                 }
             }
             case "getsuga_eclipse" -> {
@@ -297,11 +297,11 @@ public final class ClientCapstoneVfxState {
                 }
             }
             case "rasenshuriken_spiral" -> {
-                // WINDUP already played ANIME_RASENSHURIKEN_CHARGE — play crisp throw whoosh only (zero repetition!)
+                // Dedicated throw Doppler shriek — zero sound recycling!
                 if (msg.stage == AnimeCapstoneVfxPacket.STAGE_CLIMAX) {
-                    play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.62f * volScale, 1.18f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_THROW.get(), 0.92f * volScale, 1.00f * pitchScale);
                 } else if (msg.stage == AnimeCapstoneVfxPacket.STAGE_FINALE) {
-                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_BOOM.get(), 0.86f * volScale, 1.00f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_RASENSHURIKEN_BOOM.get(), 0.96f * volScale, 1.00f * pitchScale);
                 }
             }
             case "chidori_raikiri" -> {
@@ -409,13 +409,13 @@ public final class ClientCapstoneVfxState {
             case "sovereign_astral_avatar" ->
                     play(mc, x, y, z, ModSounds.ANIME_FLASH_DASH.get(), 0.42f * volScale, 0.84f * pitchScale);
             case "getsuga_eclipse" ->
-                    play(mc, x, y, z, ModSounds.ANIME_GETSUGA_FIRE.get(), 0.46f * volScale, 1.28f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_GETSUGA_CHARGE.get(), 0.72f * volScale, 1.00f * pitchScale);
             case "heavenly_flash" ->
-                    play(mc, x, y, z, ModSounds.ANIME_HEAVENLY_SLASH.get(), 0.48f * volScale, 1.24f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_HEAVENLY_CHARGE.get(), 0.68f * volScale, 1.00f * pitchScale);
             case "solar_judgment" ->
-                    play(mc, x, y, z, ModSounds.ANIME_SOLAR_JUDGMENT.get(), 0.48f * volScale, 1.22f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_SOLAR_CHARGE.get(), 0.70f * volScale, 1.00f * pitchScale);
             case "conqueror_wrath" ->
-                    play(mc, x, y, z, ModSounds.ANIME_CONQUEROR_WRATH.get(), 0.50f * volScale, 1.18f * pitchScale);
+                    play(mc, x, y, z, ModSounds.ANIME_CONQUEROR_CHARGE.get(), 0.76f * volScale, 1.00f * pitchScale);
             default -> {}
         }
     }

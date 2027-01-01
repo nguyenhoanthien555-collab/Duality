@@ -214,11 +214,13 @@ public final class AnimeCapstoneVfxRenderer {
                     float scatter = 1.0f + (1.0f - fadeOut) * 0.72f;
                     float rad = fx.radius() * (0.48f + 0.52f * fadeIn) * scatter;
 
-                    // Brief ethereal dark-silver phantom blade silhouettes rising at opening (Senbonzakura Kageyoshi!)
-                    if (age < 12.0f) {
-                        float swordFade = 1.0f - age / 12.0f;
-                        emitOrbitalSwords(mat, vc, ox, oy + 2.2f * fadeIn, oz, 10, rad * 0.92f, 0.0f,
-                                3.8f * swordFade, 0.22f, 0.07f, SILVER_R, SILVER_G, SILVER_B, swordFade);
+                    // Twin towering rows of radiant pink-silver phantom giant swords rising at opening (Senbonzakura Kageyoshi!)
+                    if (age < 15.0f) {
+                        float swordFade = 1.0f - age / 15.0f;
+                        emitOrbitalSwords(mat, vc, ox, oy + 2.4f * fadeIn, oz, 12, rad * 0.94f, 0.0f,
+                                4.4f * swordFade, 0.25f, 0.08f, SILVER_R, SILVER_G, SILVER_B, swordFade);
+                        emitOrbitalSwords(mat, vc, ox, oy + 1.8f * fadeIn, oz, 8, rad * 0.72f, Mth.PI / 8.0f,
+                                3.6f * swordFade, 0.20f, 0.06f, PINK_R, PINK_G, PINK_B, swordFade * 0.85f);
                     }
 
                     // 4 dense counter-flowing river torrents of 3D shimmering rose-pink & silver-steel sakura petals!
@@ -456,6 +458,11 @@ public final class AnimeCapstoneVfxRenderer {
                         emitJaggedBolt(mat, vc, px, oy + 0.1f, pz, px, oy + skyH, pz,
                                 7, 0.19f * (1.0f - t * 0.42f), 0.58f,
                                 p * 43 + (int) (age * 0.4f), OBS_R, OBS_G, OBS_B, fade * 0.90f);
+                        // Matching pitch-black core for diagonal Haki arcs (crimson outer rim in additive pass!)
+                        emitJaggedBolt(mat, vc, ox, oy + 1.35f, oz,
+                                ox + Mth.cos(pa + 0.3f) * (r * 0.95f), oy + 2.8f + (p % 2) * 1.4f, oz + Mth.sin(pa + 0.3f) * (r * 0.95f),
+                                6, 0.125f * (1.0f - t * 0.46f), 0.44f,
+                                p * 71 + (int) (age * 0.6f), OBS_R, OBS_G, OBS_B, fade * 0.88f);
                     }
                 }
             }
@@ -538,13 +545,17 @@ public final class AnimeCapstoneVfxRenderer {
                         }
                     }
 
-                    // Single crisp oriented compression ring along punch direction
+                    // Single crisp oriented compression ring along punch direction + secondary distortion halo
                     emitThinOrientedRing(mat, vc, ox, oy, oz,
                             (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
                             (0.55f + expand * 2.55f) * s, 0.068f * (1.0f - t * 0.50f), 28, age * 0.22f,
                             SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.92f);
+                    emitThinOrientedRing(mat, vc, ox, oy, oz,
+                            (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
+                            (0.85f + expand * 3.85f) * s, 0.042f * (1.0f - t * 0.55f), 28, -age * 0.18f,
+                            CRIM_R, CRIM_G, CRIM_B, fade * 0.72f);
 
-                    emitStarBurst(mat, vc, ox, oy, oz, 10, (1.0f + expand * 2.6f) * s, 0.036f, age * 0.14f,
+                    emitStarBurst(mat, vc, ox, oy, oz, 12, (1.15f + expand * 3.1f) * s, 0.044f, age * 0.14f,
                             empowered ? GOLD_R : WHITE_R, empowered ? GOLD_G : WHITE_G, empowered ? GOLD_B : WHITE_B,
                             fade * 0.94f);
                 }
@@ -598,8 +609,10 @@ public final class AnimeCapstoneVfxRenderer {
                     float pulse = 1.0f + Mth.sin(age * 0.65f) * 0.05f;
                     float spin = age * 0.34f;
 
-                    // Crisp non-blocking Gojo Hollow Purple: translucent UV corona + wide gravitational sweep rings + fierce arcs!
+                    // Crisp non-blocking Gojo Hollow Purple: horizontal void-shear disc + wide gravitational rings + fierce arcs!
                     emitOctaSphere(mat, vc, px, py, pz, 1.48f * size * pulse, 0.48f, 0.10f, 1.00f, 0.16f * closeFade);
+                    emitThinFlatRing(mat, vc, px, py, pz, 3.35f * size * pulse, 0.14f * size, 40,
+                            0.74f, 0.16f, 1.00f, 0.84f * closeFade);
                     emitThinOrientedRing(mat, vc, px, py, pz, 0.22f, 0.94f, 0.24f,
                             2.45f * size * pulse, 0.070f * size, 36, spin, 0.62f, 0.18f, 1.00f, 0.88f * closeFade);
                     emitThinOrientedRing(mat, vc, px, py, pz, -0.78f, 0.42f, 0.46f,
@@ -609,17 +622,17 @@ public final class AnimeCapstoneVfxRenderer {
                             (float) (fx.tx() - fx.x()), (float) (fx.ty() - fx.y()), (float) (fx.tz() - fx.z()),
                             (3.8f + Mth.sin(age * 0.5f) * 0.3f), 0.065f, 36, spin * 1.6f, 0.42f, 0.82f, 1.00f, 0.52f * closeFade);
                     int seedBase = (int) (age * 1.3f);
-                    for (int k = 0; k < 6; k++) {
-                        float a0 = spin * 1.5f + k * (Mth.TWO_PI / 6.0f);
-                        float a1 = a0 + 1.12f;
-                        float ar = 1.78f * size;
+                    for (int k = 0; k < 8; k++) {
+                        float a0 = spin * 1.5f + k * (Mth.TWO_PI / 8.0f);
+                        float a1 = a0 + 1.18f;
+                        float ar = (1.78f + (k & 1) * 0.48f) * size;
                         emitJaggedBolt(mat, vc,
                                 px + Mth.cos(a0) * ar, py + Mth.sin(a0 * 2.0f) * 0.95f * size, pz + Mth.sin(a0) * ar,
                                 px + Mth.cos(a1) * ar, py + Mth.cos(a1 * 2.0f) * 0.95f * size, pz + Mth.sin(a1) * ar,
-                                5, 0.032f * size, 0.28f * size, k * 23 + seedBase,
+                                5, 0.036f * size, 0.30f * size, k * 23 + seedBase,
                                 (k % 3 == 0) ? WHITE_R : (k % 3 == 1 ? VIO_R : MAG_R),
                                 (k % 3 == 0) ? 0.82f : (k % 3 == 1 ? 0.30f : 0.24f),
-                                1.0f, 0.88f * closeFade);
+                                1.0f, 0.90f * closeFade);
                     }
                 } else if (fx.stage() == AnimeCapstoneVfxPacket.STAGE_FINALE) {
                     float expand = easeOut(t);
@@ -659,7 +672,8 @@ public final class AnimeCapstoneVfxRenderer {
                             2.52f * size, 0.07f * size, 0.03f * size, bank,
                             0.06f, WHITE_R, 0.92f, 0.94f, fade * 0.96f);
 
-                    // Sleek Bleach-manga horizontal speed-line streaks whipping backward from the crescent curve
+                    // Sleek Bleach-manga horizontal speed-line streaks + crimson reiatsu lightning off the crescent horns!
+                    int gSeed = (int) (age * 1.5f);
                     for (int i = -3; i <= 3; i++) {
                         float u = i / 3.0f;
                         float ang = u * 1.38f;
@@ -669,13 +683,28 @@ public final class AnimeCapstoneVfxRenderer {
                         float sx = px + fxDir * outFwd + rx * (outUp * sinB);
                         float sy = py + outUp * cosB;
                         float sz = pz + fzDir * outFwd + rz * (outUp * sinB);
-                        float wLen = (1.15f + (1.0f - Math.abs(u)) * 1.45f) * size;
+                        float wLen = (1.35f + (1.0f - Math.abs(u)) * 1.85f) * size;
                         emitRibbonSegment(mat, vc, sx, sy, sz, sx + bx * wLen, sy, sz + bz * wLen,
-                                0.024f * size, 0.004f,
+                                0.032f * size, 0.004f,
                                 (i == 0) ? WHITE_R : CRIM_R,
                                 (i == 0) ? 0.88f : CRIM_G,
                                 (i == 0) ? 0.90f : CRIM_B,
-                                fade * 0.80f, 0.0f);
+                                fade * 0.86f, 0.0f);
+                        // Trailing jagged crimson reiatsu arcs peeling backward from crescent tips & apex
+                        if (Math.abs(i) >= 2 || i == 0) {
+                            emitJaggedBolt(mat, vc, sx, sy, sz,
+                                    sx + bx * (wLen * 1.15f), sy + u * 0.45f * size, sz + bz * (wLen * 1.15f),
+                                    5, 0.034f * size, 0.24f * size, i * 31 + gSeed,
+                                    i == 0 ? SCARLET_R : CRIM_R, i == 0 ? SCARLET_G : CRIM_G, i == 0 ? SCARLET_B : CRIM_B,
+                                    fade * 0.90f);
+                        }
+                    }
+                    // Expanding wind-wake pressure ring left behind at the sword-slash launch point
+                    if (t < 0.72f) {
+                        float wakeT = t / 0.72f;
+                        emitThinOrientedRing(mat, vc, ox, oy, oz, fxDir, 0.0f, fzDir,
+                                (0.75f + easeOut(wakeT) * 2.9f) * size, 0.075f * (1.0f - wakeT * 0.6f), 28,
+                                age * 0.14f, CRIM_R, CRIM_G, CRIM_B, (1.0f - wakeT) * 0.76f);
                     }
                 }
             }
@@ -714,6 +743,9 @@ public final class AnimeCapstoneVfxRenderer {
                     float spin = age * 1.05f;
                     emitOctaSphere(mat, vc, px, py, pz, 0.68f * size, CYAN_R, CYAN_G, CYAN_B, 0.52f);
                     emitThinFlatRing(mat, vc, px, py, pz, 2.38f * size, 0.14f * size, 36, CYAN_R, CYAN_G, CYAN_B, 0.88f);
+                    // Tilted translucent spinning wind-shroud halo wrapping the Rasenshuriken flight!
+                    emitThinOrientedRing(mat, vc, px, py, pz, 0.25f, 0.92f, 0.28f,
+                            3.05f * size, 0.095f * size, 36, spin * 1.4f, WHITE_R, WHITE_G, WHITE_B, 0.68f);
                     for (int i = 0; i < 4; i++) {
                         float a = spin + i * Mth.HALF_PI;
                         emitCurvedShurikenBlade(mat, vc, px, py, pz, a, 2.52f * size, 0.46f * size,
@@ -728,10 +760,12 @@ public final class AnimeCapstoneVfxRenderer {
                     float r = fx.radius() * (0.38f + 0.62f * easeOut(Math.min(1.0f, age / 8.0f))) * size;
                     float spin = age * 0.55f;
 
-                    // Smooth compact translucent cyan-white core + banded swirling cyclone dome (NEVER blown-out white!)
+                    // Smooth compact translucent cyan-white core + banded swirling cyclone dome + wide base pressure ring!
                     emitOctaSphere(mat, vc, ox, oy + 1.6f, oz, r * 0.14f, CYAN_R, CYAN_G, WHITE_B, env * 0.30f);
                     emitWindDomeShell(mat, vc, ox, oy + 0.12f, oz, r * 0.88f, r * 0.68f, spin,
                             CYAN_R, CYAN_G, CYAN_B, env * 0.17f);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, r * 1.24f, 0.28f * env, 48,
+                            WHITE_R, 0.95f, 1.00f, env * 0.58f);
 
                     for (int tier = 0; tier < 4; tier++) {
                         float tierFrac = tier / 3.0f;
@@ -849,11 +883,15 @@ public final class AnimeCapstoneVfxRenderer {
                     float size = 0.88f + 0.12f * pScale;
                     float r = (1.2f + expand * fx.radius()) * size;
 
-                    // Single crisp crimson-rimmed ground shockwave ring
+                    // Triple concentric crimson-black Haki pressure shockwave rings expanding sequentially!
                     emitThinFlatRing(mat, vc, ox, oy + 0.14f, oz, r, 0.22f * (1.0f - t * 0.48f), 40,
                             CRIM_R, CRIM_G, CRIM_B, fade * 0.94f);
+                    emitThinFlatRing(mat, vc, ox, oy + 0.58f, oz, r * 0.78f, 0.15f * (1.0f - t * 0.46f), 36,
+                            SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.82f);
+                    emitThinFlatRing(mat, vc, ox, oy + 1.18f, oz, r * 0.54f, 0.11f * (1.0f - t * 0.45f), 32,
+                            WHITE_R, 0.72f, 0.76f, fade * 0.68f);
 
-                    // Sky-splitting crimson-rimmed Haki lightning pillars!
+                    // Sky-splitting crimson-rimmed Haki lightning pillars + diagonal radiating arcs!
                     int pillars = 5;
                     for (int p = 0; p < pillars; p++) {
                         float pa = p * (Mth.TWO_PI / pillars) + 0.35f;
@@ -867,6 +905,12 @@ public final class AnimeCapstoneVfxRenderer {
                                 (p % 2 == 0) ? CRIM_R : SCARLET_R,
                                 (p % 2 == 0) ? CRIM_G : SCARLET_G,
                                 (p % 2 == 0) ? CRIM_B : SCARLET_B, fade * 0.96f);
+                        // Diagonal Haki arc ripping sideways across the blast zone
+                        emitJaggedBolt(mat, vc, ox, oy + 1.35f, oz,
+                                ox + Mth.cos(pa + 0.3f) * (r * 0.95f), oy + 2.8f + (p % 2) * 1.4f, oz + Mth.sin(pa + 0.3f) * (r * 0.95f),
+                                6, 0.088f * (1.0f - t * 0.46f), 0.44f,
+                                p * 71 + (int) (age * 0.6f),
+                                SCARLET_R, SCARLET_G, SCARLET_B, fade * 0.90f);
                     }
                 }
             }

@@ -227,23 +227,29 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> SOLARIEL_JUDGMENT = register("solariel_judgment");
     public static final RegistryObject<SoundEvent> SOLARIEL_AEGIS_SHATTER = register("solariel_aegis_shatter");
 
-    // Wave 5B — Authentic Anime Custom DSP SFX (24 mono 44.1 kHz Ogg Vorbis events)
+    // Wave 5B / Wave 14 — Authentic Anime Custom DSP SFX (30 mono 44.1 kHz Ogg Vorbis events)
     public static final RegistryObject<SoundEvent> ANIME_FLASH_DASH = register("anime.flash_dash");
     public static final RegistryObject<SoundEvent> ANIME_PERFECT_FLASH = register("anime.perfect_flash");
     public static final RegistryObject<SoundEvent> ANIME_BLACK_FLASH_CHARGE = register("anime.black_flash_charge");
     public static final RegistryObject<SoundEvent> ANIME_BLACK_FLASH_IMPACT = register("anime.black_flash_impact");
+    public static final RegistryObject<SoundEvent> ANIME_HEAVENLY_CHARGE = register("anime.heavenly_charge");
     public static final RegistryObject<SoundEvent> ANIME_HEAVENLY_SLASH = register("anime.heavenly_slash");
     public static final RegistryObject<SoundEvent> ANIME_HOLLOW_PURPLE_CHARGE = register("anime.hollow_purple_charge");
     public static final RegistryObject<SoundEvent> ANIME_HOLLOW_PURPLE_FIRE = register("anime.hollow_purple_fire");
+    public static final RegistryObject<SoundEvent> ANIME_HOLLOW_PURPLE_BOOM = register("anime.hollow_purple_boom");
+    public static final RegistryObject<SoundEvent> ANIME_GETSUGA_CHARGE = register("anime.getsuga_charge");
     public static final RegistryObject<SoundEvent> ANIME_GETSUGA_FIRE = register("anime.getsuga_fire");
     public static final RegistryObject<SoundEvent> ANIME_SENBONZAKURA_OPEN = register("anime.senbonzakura_open");
     public static final RegistryObject<SoundEvent> ANIME_SENBONZAKURA_LOOP = register("anime.senbonzakura_loop");
     public static final RegistryObject<SoundEvent> ANIME_SENBONZAKURA_CLOSE = register("anime.senbonzakura_close");
     public static final RegistryObject<SoundEvent> ANIME_RASENSHURIKEN_CHARGE = register("anime.rasenshuriken_charge");
+    public static final RegistryObject<SoundEvent> ANIME_RASENSHURIKEN_THROW = register("anime.rasenshuriken_throw");
     public static final RegistryObject<SoundEvent> ANIME_RASENSHURIKEN_BOOM = register("anime.rasenshuriken_boom");
     public static final RegistryObject<SoundEvent> ANIME_CHIDORI_CHARGE = register("anime.chidori_charge");
     public static final RegistryObject<SoundEvent> ANIME_CHIDORI_LUNGE = register("anime.chidori_lunge");
+    public static final RegistryObject<SoundEvent> ANIME_SOLAR_CHARGE = register("anime.solar_charge");
     public static final RegistryObject<SoundEvent> ANIME_SOLAR_JUDGMENT = register("anime.solar_judgment");
+    public static final RegistryObject<SoundEvent> ANIME_CONQUEROR_CHARGE = register("anime.conqueror_charge");
     public static final RegistryObject<SoundEvent> ANIME_CONQUEROR_WRATH = register("anime.conqueror_wrath");
     public static final RegistryObject<SoundEvent> ANIME_AZURE_LOTUS_OPEN = register("anime.azure_lotus_open");
     public static final RegistryObject<SoundEvent> ANIME_AZURE_LOTUS_STRIKE = register("anime.azure_lotus_strike");

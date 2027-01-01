@@ -1983,6 +1983,16 @@
       }
     ]
   },
+  "anime.heavenly_charge": {
+    "subtitle": "subtitles.duality.anime.heavenly_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/heavenly_charge",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "anime.heavenly_slash": {
     "subtitle": "subtitles.duality.anime.heavenly_slash",
     "sounds": [
@@ -2010,6 +2020,26 @@
         "name": "duality:anime/hollow_purple_fire",
         "volume": 1.0,
         "attenuation_distance": 52
+      }
+    ]
+  },
+  "anime.hollow_purple_boom": {
+    "subtitle": "subtitles.duality.anime.hollow_purple_boom",
+    "sounds": [
+      {
+        "name": "duality:anime/hollow_purple_boom",
+        "volume": 1.0,
+        "attenuation_distance": 58
+      }
+    ]
+  },
+  "anime.getsuga_charge": {
+    "subtitle": "subtitles.duality.anime.getsuga_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/getsuga_charge",
+        "volume": 0.92,
+        "attenuation_distance": 36
       }
     ]
   },
@@ -2063,6 +2093,16 @@
       }
     ]
   },
+  "anime.rasenshuriken_throw": {
+    "subtitle": "subtitles.duality.anime.rasenshuriken_throw",
+    "sounds": [
+      {
+        "name": "duality:anime/rasenshuriken_throw",
+        "volume": 0.96,
+        "attenuation_distance": 44
+      }
+    ]
+  },
   "anime.rasenshuriken_boom": {
     "subtitle": "subtitles.duality.anime.rasenshuriken_boom",
     "sounds": [
@@ -2093,6 +2133,16 @@
       }
     ]
   },
+  "anime.solar_charge": {
+    "subtitle": "subtitles.duality.anime.solar_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/solar_charge",
+        "volume": 0.92,
+        "attenuation_distance": 36
+      }
+    ]
+  },
   "anime.solar_judgment": {
     "subtitle": "subtitles.duality.anime.solar_judgment",
     "sounds": [
@@ -2100,6 +2150,16 @@
         "name": "duality:anime/solar_judgment",
         "volume": 0.98,
         "attenuation_distance": 48
+      }
+    ]
+  },
+  "anime.conqueror_charge": {
+    "subtitle": "subtitles.duality.anime.conqueror_charge",
+    "sounds": [
+      {
+        "name": "duality:anime/conqueror_charge",
+        "volume": 0.94,
+        "attenuation_distance": 40
       }
     ]
   },
