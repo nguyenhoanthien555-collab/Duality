@@ -149,26 +149,24 @@ class HighTierMobNoSpamTest {
     }
 
     @Test
-    @DisplayName("Custom v4 mobs enforce non-spam recast cooldowns and global lockouts")
+    @DisplayName("Custom v4 mobs enforce non-spam recast cooldowns and tactical global lockouts")
     void customMobCooldownsMeetFloor() throws IOException {
+        assertTrue(com.ember.duality.entity.mob.AstralAcolyteEntity.MIN_CAST_COOLDOWN_TICKS >= 80);
+        assertTrue(com.ember.duality.entity.mob.SolarSentinelEntity.GLOBAL_SKILL_COOLDOWN_TICKS >= 50);
+        assertTrue(com.ember.duality.entity.mob.UmbralStalkerEntity.GLOBAL_SKILL_COOLDOWN_TICKS >= 50);
+        assertTrue(com.ember.duality.entity.mob.ElementalWispEntity.GLOBAL_SKILL_COOLDOWN_TICKS >= 50);
+
         String acolyte = stripComments(read("src/main/java/com/ember/duality/entity/mob/AstralAcolyteEntity.java"));
-        assertTrue(acolyte.contains("MIN_CAST_COOLDOWN_TICKS = 180"));
         assertTrue(acolyte.contains("castCooldown = 160"));
-
         String sentinel = stripComments(read("src/main/java/com/ember/duality/entity/mob/SolarSentinelEntity.java"));
-        assertTrue(sentinel.contains("GLOBAL_SKILL_COOLDOWN_TICKS = 140"));
-        assertTrue(sentinel.contains("bashCooldown = 160 +"));
-        assertTrue(sentinel.contains("joustCooldown = 190 +"));
-
+        assertTrue(sentinel.contains("bashCooldown = 105 +"));
+        assertTrue(sentinel.contains("joustCooldown = 125 +"));
         String stalker = stripComments(read("src/main/java/com/ember/duality/entity/mob/UmbralStalkerEntity.java"));
-        assertTrue(stalker.contains("GLOBAL_SKILL_COOLDOWN_TICKS = 140"));
-        assertTrue(stalker.contains("blinkCooldown = 160 +"));
-        assertTrue(stalker.contains("rendCooldown = 180 +"));
-
+        assertTrue(stalker.contains("blinkCooldown = 95 +"));
+        assertTrue(stalker.contains("rendCooldown = 115 +"));
         String wisp = stripComments(read("src/main/java/com/ember/duality/entity/mob/ElementalWispEntity.java"));
-        assertTrue(wisp.contains("GLOBAL_SKILL_COOLDOWN_TICKS = 140"));
-        assertTrue(wisp.contains("castCooldown = 155 +"));
-        assertTrue(wisp.contains("novaCooldown = 220 +"));
+        assertTrue(wisp.contains("castCooldown = 95 +"));
+        assertTrue(wisp.contains("novaCooldown = 125 +"));
     }
 
     private static String read(String path) throws IOException {

@@ -29,6 +29,8 @@ class StaffScytheAnimationContractTest {
     private static final List<String> REQUIRED_IDS = List.of(
             "scythe_circle_slash",
             "scythe_reap_lmb",
+            "scythe_reap_lmb_2",
+            "scythe_reap_lmb_3",
             "staff_beam_charge",
             "staff_beam_fire",
             "staff_scythe_shift");
@@ -61,6 +63,8 @@ class StaffScytheAnimationContractTest {
     void timingKeyframesAndWeaponVisibility() {
         assertTiming(AnimeAnimationCatalog.SCYTHE_CIRCLE_SLASH, 18, 9);
         assertTiming(AnimeAnimationCatalog.SCYTHE_REAP_LMB, 10, 5);
+        assertTiming(AnimeAnimationCatalog.SCYTHE_REAP_LMB_2, 10, 5);
+        assertTiming(AnimeAnimationCatalog.SCYTHE_REAP_LMB_3, 12, 6);
         assertTiming(AnimeAnimationCatalog.STAFF_BEAM_CHARGE, 24, 16);
         assertTiming(AnimeAnimationCatalog.STAFF_BEAM_FIRE, 14, 3);
         assertTiming(AnimeAnimationCatalog.STAFF_SCYTHE_SHIFT, 12, 6);

@@ -63,26 +63,26 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     private static final int STARFALL_TELEGRAPH_TICKS = MobAttackTiming.STARFALL;
     private static final double STARFALL_RADIUS = 1.95;
 
-    public static final int MIN_CAST_COOLDOWN_TICKS = 180;
+    public static final int MIN_CAST_COOLDOWN_TICKS = 95;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int channelTicks = 0;
-    private int castCooldown = 100;
+    private int castCooldown = 36;
     private int strafeDir = 1;
-    private int strafeFlipTimer = 44;
+    private int strafeFlipTimer = 34;
 
     // 3 New Celestial Ritualist Skills
-    private int repulseCooldown = 120;
+    private int repulseCooldown = 10;
     private int repulseCastTicks = 0;
 
-    private int starOrbsCooldown = 130;
+    private int starOrbsCooldown = 18;
     private int starOrbsRemaining = 0;
     private int starOrbLaunchTimer = 0;
     private final int[] orbFlightTicks = new int[3];
     private final net.minecraft.world.phys.Vec3[] orbAimPos = new net.minecraft.world.phys.Vec3[3];
     private final LivingEntity[] orbTargets = new LivingEntity[3];
 
-    private int gravityCooldown = 165;
+    private int gravityCooldown = 32;
     private int gravityCastTicks = 0;
     private int gravityActiveTicks = 0;
     private double gravityX, gravityY, gravityZ;
@@ -103,10 +103,12 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 80.0)
+                .add(Attributes.MAX_HEALTH, 86.0)
                 .add(Attributes.ATTACK_DAMAGE, 11.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.24)
-                .add(Attributes.FOLLOW_RANGE, 28.0);
+                .add(Attributes.ARMOR, 4.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.25)
+                .add(Attributes.MOVEMENT_SPEED, 0.28)
+                .add(Attributes.FOLLOW_RANGE, 30.0);
     }
 
     @Override
@@ -123,12 +125,16 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.animal.IronGolem.class, false));
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) return;
+        if (this.level().isClientSide()) {
+            MobCombatBrain.syncClientCombatBodyYaw(this);
+            return;
+        }
 
         // Tick any active Constellation Starfall pillars independently of target lock
         if (starfallActive) {
@@ -142,6 +148,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
         tickGravityWell();
 
         LivingEntity target = this.getTarget();
+        this.setAggressive(target != null && target.isAlive() && isAlive());
         if (target == null || !target.isAlive() || !isAlive()) {
             if (channelTicks > 0) cancelSigil();
             channelTicks = 0;
@@ -151,6 +158,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             this.entityData.set(CHANTING, false);
             return;
         }
+        MobCombatBrain.faceTarget(this, target, 40.0F);
 
         // Active Singularity Step / Astral Repulse self-peel (6t)
         if (repulseCastTicks > 0) {
@@ -203,37 +211,44 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 }
             }
         } else {
-            // Smart kite/orbit spacing at 9..14b when not chanting
+            // Smart tactical kiting/orbiting at 8..14b with auto-hop over obstacles (never gets pinned!)
             double distSq = this.distanceToSqr(target);
             double dist = Math.sqrt(distSq);
-            this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             if (--strafeFlipTimer <= 0) {
                 strafeDir = -strafeDir;
-                strafeFlipTimer = 40 + this.random.nextInt(30);
+                strafeFlipTimer = 28 + this.random.nextInt(24);
             }
-            double dx = this.getX() - target.getX();
-            double dz = this.getZ() - target.getZ();
-            double horiz = Math.max(0.05, Math.hypot(dx, dz));
-            double radX = dx / horiz, radZ = dz / horiz;
-            double pushRadial = dist < 7.5 ? 0.16 : (dist > 15.5 ? -0.18 : 0.0);
-            double tx = radX * pushRadial - radZ * 0.10 * strafeDir;
-            double tz = radZ * pushRadial + radX * 0.10 * strafeDir;
-            this.setDeltaMovement(this.getDeltaMovement().lerp(new net.minecraft.world.phys.Vec3(tx, this.getDeltaMovement().y, tz), 0.22));
+            if (dist > 14.5) {
+                this.getNavigation().moveTo(target, 1.12);
+            } else {
+                this.getNavigation().stop();
+                double dx = this.getX() - target.getX();
+                double dz = this.getZ() - target.getZ();
+                double horiz = Math.max(0.05, Math.hypot(dx, dz));
+                double radX = dx / horiz, radZ = dz / horiz;
+                double pushRadial = dist < 8.0 ? 0.24 : (dist > 13.5 ? -0.20 : 0.0);
+                double tx = radX * pushRadial - radZ * 0.15 * strafeDir;
+                double tz = radZ * pushRadial + radX * 0.15 * strafeDir;
+                this.setDeltaMovement(this.getDeltaMovement().lerp(new net.minecraft.world.phys.Vec3(tx, this.getDeltaMovement().y, tz), 0.30));
+                if (this.horizontalCollision && this.onGround()) {
+                    this.getJumpControl().jump();
+                }
+            }
 
-            // New Skill 1: Singularity Step / Astral Repulse self-peel when rushed (< 3.5b)
-            if (distSq < 12.25 && repulseCooldown <= 0 && starOrbsRemaining == 0) {
+            // New Skill 1: Singularity Step / Astral Repulse self-peel when rushed (< 4.4b)
+            if (distSq < 19.36 && repulseCooldown <= 0 && starOrbsRemaining == 0) {
                 repulseCastTicks = MobAttackTiming.ACOLYTE_REPULSE_IMPACT;
-                repulseCooldown = 165 + this.random.nextInt(35);
+                repulseCooldown = 90 + this.random.nextInt(25);
                 triggerAnim("main", "repulse");
                 this.playSound(ModSounds.MILESTONE_GRAVITY_TUG.get(), 0.68F, 1.25F);
                 return;
             }
 
-            // New Skill 2: Astral Gravity Well (5..15b pull-in vortex)
-            if (distSq >= 25.0 && distSq <= 225.0 && gravityCooldown <= 0 && gravityActiveTicks == 0
-                    && starOrbsRemaining == 0 && castCooldown > 35 && this.hasLineOfSight(target)) {
+            // New Skill 2: Astral Gravity Well (4.5..15b pull-in vortex)
+            if (distSq >= 20.25 && distSq <= 225.0 && gravityCooldown <= 0 && gravityActiveTicks == 0
+                    && starOrbsRemaining == 0 && this.hasLineOfSight(target)) {
                 gravityCastTicks = MobAttackTiming.ACOLYTE_GRAVITY_CAST;
-                gravityCooldown = 210 + this.random.nextInt(45);
+                gravityCooldown = 115 + this.random.nextInt(30);
                 gravityX = target.getX();
                 gravityY = target.getY();
                 gravityZ = target.getZ();
@@ -242,12 +257,12 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 return;
             }
 
-            // New Skill 3: Orbiting Star-Orbs (3 staggered celestial bolts 6..17b)
-            if (distSq >= 36.0 && distSq <= 289.0 && starOrbsCooldown <= 0 && starOrbsRemaining == 0
-                    && castCooldown > 30 && this.hasLineOfSight(target)) {
+            // New Skill 3: Orbiting Star-Orbs (3 staggered celestial bolts 4.5..18b)
+            if (distSq >= 20.25 && distSq <= 324.0 && starOrbsCooldown <= 0 && starOrbsRemaining == 0
+                    && this.hasLineOfSight(target)) {
                 starOrbsRemaining = 3;
-                starOrbLaunchTimer = 7;
-                starOrbsCooldown = 155 + this.random.nextInt(40);
+                starOrbLaunchTimer = 6;
+                starOrbsCooldown = 80 + this.random.nextInt(25);
                 triggerAnim("main", "star_orbs");
                 this.playSound(ModSounds.ELEMENT_SIGIL_CHIME.get(), 0.68F, 1.15F);
                 return;

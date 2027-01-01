@@ -998,9 +998,19 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         if (entity instanceof ServerPlayer sp) {
             long now = sp.level().getGameTime();
             CompoundTag pd = sp.getPersistentData();
-            if (now - pd.getLong(PD_LMB_ANIM_TICK) >= 4L) {
+            long prevTick = pd.getLong(PD_LMB_ANIM_TICK);
+            if (now - prevTick >= 5L) {
+                int step = (now - prevTick) > 26L ? 0 : (pd.getInt("DualityScytheCombo") + 1) % 3;
                 pd.putLong(PD_LMB_ANIM_TICK, now);
-                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, ANIM_SCYTHE_REAP_LMB, 10, 5,
+                pd.putInt("DualityScytheCombo", step);
+                String anim = switch (step) {
+                    case 1 -> "scythe_reap_lmb_2";
+                    case 2 -> "scythe_reap_lmb_3";
+                    default -> ANIM_SCYTHE_REAP_LMB;
+                };
+                int dur = step == 2 ? 12 : 10;
+                int climax = step == 2 ? 6 : 5;
+                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, anim, dur, climax,
                         S2CAnimeAnimPacket.MODE_NORMAL, 1.0f);
             }
         }

@@ -45,7 +45,7 @@ import java.util.UUID;
  *       {@link SolarielTiming#PYLON_BACKLASH_POISE} poise from her Radiant Aegis.</li>
  * </ul>
  */
-public class SolarPylonEntity extends Mob implements GeoEntity {
+public class SolarPylonEntity extends Mob implements GeoEntity, net.minecraft.world.entity.monster.Enemy {
 
     private static final int OWNER_CHECK_INTERVAL = 18;
     private static final double PULSE_START_RADIUS = 1.4;

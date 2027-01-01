@@ -94,9 +94,7 @@ public final class ElementalWispSignatureSkills {
     }
 
     public static boolean isValidVictim(ElementalWispEntity wisp, LivingEntity candidate) {
-        if (candidate == wisp || !candidate.isAlive()) return false;
-        if (candidate instanceof Player pl && (pl.isCreative() || pl.isSpectator())) return false;
-        return candidate instanceof Player || candidate == wisp.getTarget();
+        return MobCombatBrain.isValidCombatVictim(wisp, candidate);
     }
 
     /** Fire Wisp: Cinder Ring — blazing hollow ember ring centered on target's spot. */

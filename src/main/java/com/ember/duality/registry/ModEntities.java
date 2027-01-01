@@ -202,7 +202,7 @@ public class ModEntities {
                                     com.ember.duality.entity.mob.ElementalWispEntity::new, MobCategory.MONSTER)
                             .sized(0.7f, 0.9f)
                             .clientTrackingRange(48)
-                            .updateInterval(2)
+                            .updateInterval(1)
                             .build("elemental_wisp"));
 
     public static final RegistryObject<EntityType<com.ember.duality.entity.mob.UmbralStalkerEntity>> UMBRAL_STALKER =
@@ -211,7 +211,7 @@ public class ModEntities {
                                     com.ember.duality.entity.mob.UmbralStalkerEntity::new, MobCategory.MONSTER)
                             .sized(0.8f, 2.1f)
                             .clientTrackingRange(48)
-                            .updateInterval(2)
+                            .updateInterval(1)
                             .build("umbral_stalker"));
 
     public static final RegistryObject<EntityType<com.ember.duality.entity.mob.SolarSentinelEntity>> SOLAR_SENTINEL =
@@ -220,7 +220,7 @@ public class ModEntities {
                                     com.ember.duality.entity.mob.SolarSentinelEntity::new, MobCategory.MONSTER)
                             .sized(1.1f, 2.4f)
                             .clientTrackingRange(48)
-                            .updateInterval(2)
+                            .updateInterval(1)
                             .build("solar_sentinel"));
 
     public static final RegistryObject<EntityType<com.ember.duality.entity.mob.AstralAcolyteEntity>> ASTRAL_ACOLYTE =
@@ -229,7 +229,7 @@ public class ModEntities {
                                     com.ember.duality.entity.mob.AstralAcolyteEntity::new, MobCategory.MONSTER)
                             .sized(0.7f, 2.0f)
                             .clientTrackingRange(48)
-                            .updateInterval(2)
+                            .updateInterval(1)
                             .build("astral_acolyte"));
 
     public static final RegistryObject<EntityType<com.ember.duality.dawnseraph.DawnSeraphEntity>> DAWN_SERAPH =

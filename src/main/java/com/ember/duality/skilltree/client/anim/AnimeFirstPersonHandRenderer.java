@@ -251,7 +251,7 @@ public final class AnimeFirstPersonHandRenderer {
             return;
         }
         ActiveAnim active = ClientAnimeAnimState.getActive(mc.player.getId());
-        if (active == null) {
+        if (active == null || AnimeAnimationCatalog.isScytheLmb(active.branchId())) {
             return;
         }
         float progress = active.normalizedProgress(mc.level.getGameTime(), (float) event.getPartialTick());
@@ -275,7 +275,7 @@ public final class AnimeFirstPersonHandRenderer {
             return;
         }
         ActiveAnim active = ClientAnimeAnimState.getActive(mc.player.getId());
-        if (active == null) {
+        if (active == null || AnimeAnimationCatalog.isScytheLmb(active.branchId())) {
             return;
         }
         float progress = active.normalizedProgress(mc.level.getGameTime(), (float) event.getPartialTick());

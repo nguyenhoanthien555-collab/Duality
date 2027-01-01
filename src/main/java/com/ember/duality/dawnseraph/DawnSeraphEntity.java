@@ -242,8 +242,17 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 24.0F));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.animal.IronGolem.class, false));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
                 e -> isValidCombatTarget(e) && !(e instanceof DawnSeraphEntity) && e.getMaxHealth() >= 80.0F));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level().isClientSide()) {
+            com.ember.duality.entity.mob.MobCombatBrain.syncClientCombatBodyYaw(this);
+        }
     }
 
     @Override
@@ -487,12 +496,18 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
             this.setTarget(fallback);
             target = fallback;
+            this.setAggressive(target != null && target.isAlive());
             if (target == null) return;
         }
+        this.setAggressive(true);
 
-        // Archangel aerial kiting & strafing AI: majestic hover, never freezes inside melee range
+        // Archangel aerial kiting & strafing AI: majestic hover, always facing target (never turns back!)
         double dist = this.distanceTo(target);
-        this.getLookControl().setLookAt(target, 32.0F, 32.0F);
+        if (prismTicks <= 0) {
+            com.ember.duality.entity.mob.MobCombatBrain.faceTarget(this, target, 36.0F);
+        } else {
+            this.getLookControl().setLookAt(target, 24.0F, 24.0F);
+        }
         double desiredY = target.getY() + (getPhase() >= 3 ? 3.2 : 2.5);
         if (sanctumKey != 0L) {
             double spireCeil = com.ember.duality.worldgen.spire.CelestialSpireLayout.FLOOR_Y + 12.0;

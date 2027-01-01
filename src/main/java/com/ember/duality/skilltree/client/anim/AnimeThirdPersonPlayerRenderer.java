@@ -133,7 +133,7 @@ public final class AnimeThirdPersonPlayerRenderer {
 
             // Reset & author every skeletal bone pose directly from Sampled3P
             applyBonePoses(model, pose3P, headPitchLook, headYawDelta, mainIsRight,
-                    AnimeAnimationCatalog.SCYTHE_REAP_LMB.equals(active.branchId()) ? player : null, partialTick);
+                    AnimeAnimationCatalog.isScytheLmb(active.branchId()) ? player : null, partialTick);
 
             int overlay = LivingEntityRenderer.getOverlayCoords(player, 0.0f);
 
