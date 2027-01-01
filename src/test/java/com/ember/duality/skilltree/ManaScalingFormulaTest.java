@@ -19,8 +19,8 @@ class ManaScalingFormulaTest {
     private static final double EPS = 1.0e-6;
 
     @Test
-    @DisplayName("capScale and dotCapScale follow sqrt(max(100, maxMana)/100) with 2.0 and 1.75 caps")
-    void maxManaCapScalesAndCaps() {
+    @DisplayName("capScale and dotCapScale follow uncapped sqrt(max(100, maxMana)/100)")
+    void maxManaCapScalesUncapped() {
         // Below or at anchor -> 1.0
         assertEquals(1.0, ManaScalingFormula.capScale(0.0), EPS);
         assertEquals(1.0, ManaScalingFormula.capScale(50.0), EPS);
@@ -32,95 +32,117 @@ class ManaScalingFormulaTest {
         assertEquals(1.0, ManaScalingFormula.dotCapScale(100.0), EPS);
         assertEquals(1.0, ManaScalingFormula.dotCapScale(Double.NaN), EPS);
 
-        // Midpoints from plan table
+        // Midpoints & high mana pools (explicitly uncapped!)
         assertEquals(Math.sqrt(1.5), ManaScalingFormula.capScale(150.0), EPS);
         assertEquals(Math.sqrt(2.0), ManaScalingFormula.capScale(200.0), EPS);
         assertEquals(Math.sqrt(2.5), ManaScalingFormula.capScale(250.0), EPS);
         assertEquals(Math.sqrt(3.0), ManaScalingFormula.capScale(300.0), EPS);
+        assertEquals(2.0, ManaScalingFormula.capScale(400.0), EPS);
+        assertEquals(3.0, ManaScalingFormula.capScale(900.0), EPS);
+        assertEquals(4.0, ManaScalingFormula.capScale(1600.0), EPS);
 
         assertEquals(Math.sqrt(2.0), ManaScalingFormula.dotCapScale(200.0), EPS);
-
-        // Soft caps
-        assertEquals(2.0, ManaScalingFormula.capScale(400.0), EPS);
-        assertEquals(2.0, ManaScalingFormula.capScale(900.0), EPS);
-        assertEquals(1.75, ManaScalingFormula.dotCapScale(306.25), EPS);
-        assertEquals(1.75, ManaScalingFormula.dotCapScale(500.0), EPS);
+        assertEquals(Math.sqrt(5.0), ManaScalingFormula.dotCapScale(500.0), EPS);
+        assertEquals(3.0, ManaScalingFormula.dotCapScale(900.0), EPS);
     }
 
     @Test
-    @DisplayName("instantMinRequired enforces max(30, 0.35 * maxMana)")
+    @DisplayName("instantMinRequired enforces max(50, 0.50 * maxMana)")
     void instantMinRequiredBoundaries() {
-        assertEquals(30.0, ManaScalingFormula.instantMinRequired(0.0), EPS);
-        assertEquals(30.0, ManaScalingFormula.instantMinRequired(50.0), EPS);
-        assertEquals(30.0, ManaScalingFormula.instantMinRequired(80.0), EPS);
-        assertEquals(35.0, ManaScalingFormula.instantMinRequired(100.0), EPS);
-        assertEquals(56.0, ManaScalingFormula.instantMinRequired(160.0), EPS);
-        assertEquals(70.0, ManaScalingFormula.instantMinRequired(200.0), EPS);
-        assertEquals(140.0, ManaScalingFormula.instantMinRequired(400.0), EPS);
-        assertEquals(30.0, ManaScalingFormula.instantMinRequired(-10.0), EPS);
-        assertEquals(30.0, ManaScalingFormula.instantMinRequired(Double.NaN), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(0.0), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(50.0), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(80.0), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(100.0), EPS);
+        assertEquals(80.0, ManaScalingFormula.instantMinRequired(160.0), EPS);
+        assertEquals(100.0, ManaScalingFormula.instantMinRequired(200.0), EPS);
+        assertEquals(200.0, ManaScalingFormula.instantMinRequired(400.0), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(-10.0), EPS);
+        assertEquals(50.0, ManaScalingFormula.instantMinRequired(Double.NaN), EPS);
     }
 
     @Test
-    @DisplayName("instantDrainRatio burns 100% only for hollow_collapse & equinox_fury_lotus, 85% for others")
+    @DisplayName("toggleMinStartMana, toggleInitialMana, and computeToggleDrainPerTick scale steeply")
+    void toggleManaHelpers() {
+        assertEquals(60.0, ManaScalingFormula.toggleMinStartMana(100.0), EPS);
+        assertEquals(60.0, ManaScalingFormula.toggleMinStartMana(160.0), EPS);
+        assertEquals(140.0, ManaScalingFormula.toggleMinStartMana(400.0), EPS);
+
+        assertEquals(25.0, ManaScalingFormula.toggleInitialMana(100.0), EPS);
+        assertEquals(36.0, ManaScalingFormula.toggleInitialMana(200.0), EPS);
+        assertEquals(72.0, ManaScalingFormula.toggleInitialMana(400.0), EPS);
+
+        // Senbonzakura example: base=24, pctMax=0.14, ramp=0.12, maxMana=200
+        double drainT0 = ManaScalingFormula.computeToggleDrainPerTick(24.0, 0.14, 0.12, 200.0, 0);
+        double drainT40 = ManaScalingFormula.computeToggleDrainPerTick(24.0, 0.14, 0.12, 200.0, 40);
+        assertEquals((24.0 + 28.0) / 20.0, drainT0, EPS);
+        assertEquals(((24.0 + 28.0) * 1.24) / 20.0, drainT40, EPS);
+        assertTrue(drainT40 > drainT0, "Toggle drain must ramp upward over active duration");
+    }
+
+    @Test
+    @DisplayName("instantDrainRatio burns 90%-100% by branch")
     void instantDrainRatioByBranch() {
         assertEquals(1.00, ManaScalingFormula.instantDrainRatio("hollow_collapse"), EPS);
         assertEquals(1.00, ManaScalingFormula.instantDrainRatio("equinox_fury_lotus"), EPS);
+        assertEquals(1.00, ManaScalingFormula.instantDrainRatio("rasenshuriken_spiral"), EPS);
+        assertEquals(1.00, ManaScalingFormula.instantDrainRatio("solar_judgment"), EPS);
+        assertEquals(1.00, ManaScalingFormula.instantDrainRatio("conqueror_wrath"), EPS);
+        assertEquals(0.95, ManaScalingFormula.instantDrainRatio("getsuga_eclipse"), EPS);
+        assertEquals(0.90, ManaScalingFormula.instantDrainRatio("black_flash"), EPS);
+        assertEquals(0.90, ManaScalingFormula.instantDrainRatio("heavenly_flash"), EPS);
+        assertEquals(0.90, ManaScalingFormula.instantDrainRatio("chidori_raikiri"), EPS);
 
         for (AnimeBranchId branch : AnimeBranchId.values()) {
             if (branch.castMode() != AnimeBranchId.CastMode.INSTANT) {
                 continue;
             }
-            double expected = (branch == AnimeBranchId.HOLLOW_COLLAPSE
-                    || branch == AnimeBranchId.EQUINOX_FURY_LOTUS) ? 1.00 : 0.85;
-            assertEquals(expected, ManaScalingFormula.instantDrainRatio(branch.id()), EPS,
-                    "Unexpected drain ratio for " + branch.id());
+            double ratio = ManaScalingFormula.instantDrainRatio(branch.id());
+            assertTrue(ratio >= 0.90 && ratio <= 1.00,
+                    "Unexpected drain ratio for " + branch.id() + ": " + ratio);
         }
 
-        assertEquals(0.85, ManaScalingFormula.instantDrainRatio(null), EPS);
-        assertEquals(0.85, ManaScalingFormula.instantDrainRatio("unknown"), EPS);
+        assertEquals(0.90, ManaScalingFormula.instantDrainRatio(null), EPS);
+        assertEquals(0.90, ManaScalingFormula.instantDrainRatio("unknown"), EPS);
     }
 
     @Test
     @DisplayName("computeInstantBurn matches min(cur, max(minBase, cur * drain)) and handles edge cases")
     void instantBurnEdgeCases() {
         // Full 100% drain at full mana
-        assertEquals(100.0, ManaScalingFormula.computeInstantBurn(100.0, 100.0, 35.0, 1.00), EPS);
-        assertEquals(250.0, ManaScalingFormula.computeInstantBurn(250.0, 250.0, 87.5, 1.00), EPS);
+        assertEquals(100.0, ManaScalingFormula.computeInstantBurn(100.0, 100.0, 50.0, 1.00), EPS);
+        assertEquals(250.0, ManaScalingFormula.computeInstantBurn(250.0, 250.0, 125.0, 1.00), EPS);
 
-        // Standard 85% drain at full mana
-        assertEquals(85.0, ManaScalingFormula.computeInstantBurn(100.0, 100.0, 35.0, 0.85), EPS);
-        assertEquals(136.0, ManaScalingFormula.computeInstantBurn(160.0, 160.0, 56.0, 0.85), EPS);
+        // Standard 90% drain at full mana
+        assertEquals(90.0, ManaScalingFormula.computeInstantBurn(100.0, 100.0, 50.0, 0.90), EPS);
+        assertEquals(144.0, ManaScalingFormula.computeInstantBurn(160.0, 160.0, 80.0, 0.90), EPS);
 
         // When cur * drain < minBaseCost -> burns minBaseCost
-        assertEquals(35.0, ManaScalingFormula.computeInstantBurn(40.0, 100.0, 35.0, 0.85), EPS);
+        assertEquals(50.0, ManaScalingFormula.computeInstantBurn(52.0, 100.0, 50.0, 0.90), EPS);
 
         // When cur < minBaseCost -> capped at cur (never negative remaining mana)
-        assertEquals(20.0, ManaScalingFormula.computeInstantBurn(20.0, 100.0, 35.0, 0.85), EPS);
-        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(0.0, 100.0, 35.0, 0.85), EPS);
-        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(-10.0, 100.0, 35.0, 0.85), EPS);
-        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(Double.NaN, 100.0, 35.0, 0.85), EPS);
+        assertEquals(20.0, ManaScalingFormula.computeInstantBurn(20.0, 100.0, 50.0, 0.90), EPS);
+        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(0.0, 100.0, 50.0, 0.90), EPS);
+        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(-10.0, 100.0, 50.0, 0.90), EPS);
+        assertEquals(0.0, ManaScalingFormula.computeInstantBurn(Double.NaN, 100.0, 50.0, 0.90), EPS);
     }
 
     @Test
-    @DisplayName("computeInstantPowerMult matches plan simulation table and increases monotonically")
+    @DisplayName("computeInstantPowerMult increases monotonically and scales uncapped with maxMana")
     void instantPowerMultTableAndMonotonicity() {
-        // Plan table (BaseDMG = 60, drainRatio = 1.00)
-        assertEquals(41.81, 60.0 * ManaScalingFormula.computeInstantPowerMult(40.0, 100.0), 0.15);
         assertEquals(78.00, 60.0 * ManaScalingFormula.computeInstantPowerMult(100.0, 100.0), 0.01);
-        assertEquals(66.11, 60.0 * ManaScalingFormula.computeInstantPowerMult(100.0, 250.0), 0.15);
         assertEquals(123.33, 60.0 * ManaScalingFormula.computeInstantPowerMult(250.0, 250.0), 0.15);
         assertEquals(156.00, 60.0 * ManaScalingFormula.computeInstantPowerMult(400.0, 400.0), 0.01);
+        assertEquals(234.00, 60.0 * ManaScalingFormula.computeInstantPowerMult(900.0, 900.0), 0.01);
 
-        // Clamps r below 0.35 and above 1.0
-        assertEquals(ManaScalingFormula.computeInstantPowerMult(35.0, 100.0),
+        // Clamps r below 0.50 and above 1.0
+        assertEquals(ManaScalingFormula.computeInstantPowerMult(50.0, 100.0),
                 ManaScalingFormula.computeInstantPowerMult(0.0, 100.0), EPS);
         assertEquals(ManaScalingFormula.computeInstantPowerMult(100.0, 100.0),
                 ManaScalingFormula.computeInstantPowerMult(200.0, 100.0), EPS);
 
-        // Strictly increasing with spentMana across [0.35 * max, max]
-        double prev = ManaScalingFormula.computeInstantPowerMult(70.0, 200.0);
-        for (int spent = 80; spent <= 200; spent += 10) {
+        // Strictly increasing with spentMana across [0.50 * max, max]
+        double prev = ManaScalingFormula.computeInstantPowerMult(100.0, 200.0);
+        for (int spent = 110; spent <= 200; spent += 10) {
             double next = ManaScalingFormula.computeInstantPowerMult(spent, 200.0);
             assertTrue(next > prev, "Power mult must strictly increase as spentMana rises");
             prev = next;
@@ -130,11 +152,11 @@ class ManaScalingFormulaTest {
     @Test
     @DisplayName("computeInstantArmorPierce clamps cleanly to [0.30, 0.85]")
     void instantArmorPierceFormulaAndClamps() {
-        assertEquals(0.35 + 0.30 * 0.40, ManaScalingFormula.computeInstantArmorPierce(0.35, 40.0, 100.0), EPS);
+        assertEquals(0.35 + 0.30 * 0.50, ManaScalingFormula.computeInstantArmorPierce(0.35, 50.0, 100.0), EPS);
         assertEquals(0.35 + 0.30 * 1.00, ManaScalingFormula.computeInstantArmorPierce(0.35, 100.0, 100.0), EPS);
 
         // Lower clamp
-        assertEquals(0.30, ManaScalingFormula.computeInstantArmorPierce(0.05, 35.0, 100.0), EPS);
+        assertEquals(0.30, ManaScalingFormula.computeInstantArmorPierce(0.05, 50.0, 100.0), EPS);
         // Upper clamp
         assertEquals(0.85, ManaScalingFormula.computeInstantArmorPierce(0.75, 100.0, 100.0), EPS);
         // Non-finite base falls back safely
@@ -144,7 +166,7 @@ class ManaScalingFormulaTest {
     @Test
     @DisplayName("computeInstantDebuffTier and Duration match exact thresholds")
     void instantDebuffTierAndDuration() {
-        assertEquals(0, ManaScalingFormula.computeInstantDebuffTier(35.0, 100.0));
+        assertEquals(0, ManaScalingFormula.computeInstantDebuffTier(50.0, 100.0));
         assertEquals(0, ManaScalingFormula.computeInstantDebuffTier(54.9, 100.0));
         assertEquals(1, ManaScalingFormula.computeInstantDebuffTier(55.0, 100.0));
         assertEquals(1, ManaScalingFormula.computeInstantDebuffTier(79.9, 100.0));
@@ -153,21 +175,21 @@ class ManaScalingFormulaTest {
 
         assertEquals(0, ManaScalingFormula.computeInstantDebuffDuration(0, 100.0, 100.0));
         assertEquals(0, ManaScalingFormula.computeInstantDebuffDuration(-20, 100.0, 100.0));
-        assertEquals(Math.round(100 * (0.70 + 0.60 * 0.35)),
-                ManaScalingFormula.computeInstantDebuffDuration(100, 35.0, 100.0));
+        assertEquals(Math.round(100 * (0.70 + 0.60 * 0.50)),
+                ManaScalingFormula.computeInstantDebuffDuration(100, 50.0, 100.0));
         assertEquals(130, ManaScalingFormula.computeInstantDebuffDuration(100, 100.0, 100.0));
         assertEquals(100, ManaScalingFormula.computeInstantDebuffDuration(100, 50.0, 100.0));
     }
 
     @Test
-    @DisplayName("computeDotPowerMult tapers smoothly with 0.38 soft floor and never drops to 0")
+    @DisplayName("computeDotPowerMult tapers smoothly with 0.38 soft floor and uncapped maxMana scaling")
     void dotPowerMultSoftFloorAndTable() {
-        // Plan table (BaseTickDMG = 12, maxMana = 200 -> dotCapScale = sqrt(2))
         assertEquals(16.97, 12.0 * ManaScalingFormula.computeDotPowerMult(200.0, 200.0), 0.10);
         assertEquals(13.62, 12.0 * ManaScalingFormula.computeDotPowerMult(120.0, 200.0), 0.10);
         assertEquals(10.71, 12.0 * ManaScalingFormula.computeDotPowerMult(60.0, 200.0), 0.10);
         assertEquals(8.32, 12.0 * ManaScalingFormula.computeDotPowerMult(20.0, 200.0), 0.10);
         assertEquals(6.45, 12.0 * ManaScalingFormula.computeDotPowerMult(0.0, 200.0), 0.10);
+        assertEquals(36.00, 12.0 * ManaScalingFormula.computeDotPowerMult(900.0, 900.0), 0.01);
 
         // Soft floor at 0 / negative / NaN is strictly positive
         assertEquals(0.38, ManaScalingFormula.computeDotPowerMult(0.0, 100.0), EPS);
@@ -204,6 +226,8 @@ class ManaScalingFormulaTest {
 
         assertTrue(managerSrc.contains("ManaScalingFormula.instantMinRequired"),
                 "tryCastCapstone must enforce dynamic min mana threshold");
+        assertTrue(managerSrc.contains("ManaScalingFormula.toggleMinStartMana"),
+                "tryToggleCapstone must enforce dynamic min mana threshold");
         assertTrue(managerSrc.contains("ManaScalingFormula.instantDrainRatio"),
                 "tryCastCapstone must use per-branch drain ratio");
         assertTrue(managerSrc.contains("ManaScalingFormula.computeInstantBurn"),

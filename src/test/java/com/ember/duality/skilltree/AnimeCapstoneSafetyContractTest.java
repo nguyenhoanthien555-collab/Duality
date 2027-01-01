@@ -122,8 +122,8 @@ class AnimeCapstoneSafetyContractTest {
         String execSrc = readSource("src/main/java/com/ember/duality/skilltree/skill/AnimeCapstoneExecutor.java");
         String stateSrc = readSource("src/main/java/com/ember/duality/skilltree/skill/client/ClientCapstoneVfxState.java");
 
-        assertTrue(execSrc.contains("public static final int TOGGLE_FINALE_MIN_ACTIVE_TICKS = 12;"),
-                "Toggle finale guard must require >= 12 active ticks for manual cancel");
+        assertTrue(execSrc.contains("public static final int TOGGLE_FINALE_MIN_ACTIVE_TICKS = 20;"),
+                "Toggle finale guard must require >= 20 active ticks for manual cancel");
         assertTrue(execSrc.contains("public static final int AZURE_SPEAR_IMPACT_DELAY_TICKS = 6;"),
                 "Azure Lotus spear damage must land at exact tick +6");
         assertTrue(execSrc.contains("public static final int AZURE_SPEAR_VFX_DURATION_TICKS = 18;"),

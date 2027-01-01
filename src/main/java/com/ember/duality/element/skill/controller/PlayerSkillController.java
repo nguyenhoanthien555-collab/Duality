@@ -433,7 +433,10 @@ public final class PlayerSkillController {
             double masteryManaMult = com.ember.duality.mastery.CodexMasteryBlessings.manaRegenMultiplier(event.player);
             double skillTreeManaMult = com.ember.duality.skilltree.SkillTreeStatEngine.getManaRegenMultiplier(event.player);
             double temperingManaMult = com.ember.duality.forge.tempering.TemperingEvents.getManaRegenMultiplier(event.player);
-            state.tickManaRegen(masteryManaMult * skillTreeManaMult * temperingManaMult);
+            // Pause natural mana regen while a TOGGLE_DRAIN domain/aura is active so upkeep drains steeply
+            if (!com.ember.duality.skilltree.skill.AnimeCapstoneExecutor.isToggleActive(event.player.getUUID())) {
+                state.tickManaRegen(masteryManaMult * skillTreeManaMult * temperingManaMult);
+            }
             if (event.player instanceof ServerPlayer serverPlayer) {
                 reconcileCastState(serverPlayer, state);
                 boolean channeling = ElementSkillCastManager.isChannelActive(serverPlayer);

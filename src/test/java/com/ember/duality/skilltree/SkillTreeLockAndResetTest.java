@@ -63,16 +63,16 @@ class SkillTreeLockAndResetTest {
         // Spot-check exact contract values
         assertEquals("black_flash", AnimeBranchId.BLACK_FLASH.id());
         assertEquals(0xFFD92646, AnimeBranchId.BLACK_FLASH.primaryRgb());
-        assertEquals(46.0, AnimeBranchId.BLACK_FLASH.manaCost(), EPS);
-        assertEquals(360, AnimeBranchId.BLACK_FLASH.cooldownTicks());
+        assertEquals(50.0, AnimeBranchId.BLACK_FLASH.manaCost(), EPS);
+        assertEquals(520, AnimeBranchId.BLACK_FLASH.cooldownTicks());
 
         assertEquals("hollow_collapse", AnimeBranchId.HOLLOW_COLLAPSE.id());
         assertEquals(40, AnimeBranchId.HOLLOW_COLLAPSE.animDurationTicks());
         assertEquals(27, AnimeBranchId.HOLLOW_COLLAPSE.climaxTick());
-        assertEquals(95.0, AnimeBranchId.HOLLOW_COLLAPSE.manaCost(), EPS);
+        assertEquals(110.0, AnimeBranchId.HOLLOW_COLLAPSE.manaCost(), EPS);
 
         assertEquals("sovereign_astral_avatar", AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.id());
-        assertEquals(400, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.cooldownTicks());
+        assertEquals(560, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.cooldownTicks());
     }
 
     @Test
@@ -387,11 +387,11 @@ class SkillTreeLockAndResetTest {
         assertEquals(3, toggleCount, "Exactly 3 continuous Capstones must be TOGGLE_DRAIN");
 
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.SENBONZAKURA_BLOOM.castMode());
-        assertEquals(14.0, AnimeBranchId.SENBONZAKURA_BLOOM.drainManaPerSec(), EPS);
+        assertEquals(24.0, AnimeBranchId.SENBONZAKURA_BLOOM.drainManaPerSec(), EPS);
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.AZURE_LOTUS_DOMAIN.castMode());
-        assertEquals(15.0, AnimeBranchId.AZURE_LOTUS_DOMAIN.drainManaPerSec(), EPS);
+        assertEquals(26.0, AnimeBranchId.AZURE_LOTUS_DOMAIN.drainManaPerSec(), EPS);
         assertEquals(AnimeBranchId.CastMode.TOGGLE_DRAIN, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.castMode());
-        assertEquals(13.0, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.drainManaPerSec(), EPS);
+        assertEquals(20.0, AnimeBranchId.SOVEREIGN_ASTRAL_AVATAR.drainManaPerSec(), EPS);
     }
 
     @Test

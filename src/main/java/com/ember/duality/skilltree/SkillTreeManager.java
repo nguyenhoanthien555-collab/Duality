@@ -317,10 +317,11 @@ public final class SkillTreeManager {
             return false;
         }
         PlayerSkillState skillState = PlayerSkillController.getState(player);
-        if (skillState.getCurrentMana() < AnimeCapstoneExecutor.TOGGLE_MIN_START_MANA) {
+        double minStart = ManaScalingFormula.toggleMinStartMana(skillState.getMaxMana());
+        if (skillState.getCurrentMana() < minStart) {
             player.displayClientMessage(
                     Component.literal("Insufficient Mana! (" + (int) skillState.getCurrentMana()
-                            + "/" + (int) Math.ceil(AnimeCapstoneExecutor.TOGGLE_MIN_START_MANA) + ")"), true);
+                            + "/" + (int) Math.ceil(minStart) + ")"), true);
             return false;
         }
         return AnimeCapstoneExecutor.toggleContinuousSkill(player, branch.id());
