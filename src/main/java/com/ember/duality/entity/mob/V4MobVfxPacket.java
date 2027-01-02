@@ -55,11 +55,15 @@ public final class V4MobVfxPacket {
     public static final byte KIND_ACOLYTE_STAR_ORB = 26;
     public static final byte KIND_ACOLYTE_GRAVITY_WELL = 27;
 
-    // Warden Dragon phase-escalating hazard VFX kinds (28..31)
+    // Warden Dragon phase-escalating hazard & active tactical skill VFX kinds (28..35)
     public static final byte KIND_WD_SCULK_MINE = 28;
     public static final byte KIND_WD_AFTERSHOCK_RING = 29;
     public static final byte KIND_WD_SONIC_RIFT = 30;
     public static final byte KIND_WD_CRYSTAL_SHARD = 31;
+    public static final byte KIND_WD_ANTIAIR_SONIC = 32;
+    public static final byte KIND_WD_BURROW_ERUPTION = 33;
+    public static final byte KIND_WD_SEEKING_ORB = 34;
+    public static final byte KIND_WD_GRAVITY_DRAG = 35;
 
     public final byte kind;
     public final double x, y, z;

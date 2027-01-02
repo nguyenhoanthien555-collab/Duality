@@ -37,7 +37,8 @@ public class WardenDragonAttackGoal extends Goal {
     private static final double MELEE_BAND_INFLATE = 5.5D;
     private static final double LEAD_SECONDS_TICKS = 7.0D; // 0.35s prediction
     private static final double LEAD_MAX_BLOCKS = 4.0D;
-    private static final double ELEVATED_HEIGHT_BLOCKS = 4.5D;
+    private static final double ELEVATED_HEIGHT_BLOCKS = 2.4D;
+    private static final double BURROWED_DEPTH_BLOCKS = 1.4D;
 
     private final WardenDragonEntity dragon;
 
@@ -51,9 +52,12 @@ public class WardenDragonAttackGoal extends Goal {
     private int fleeTicks;
     private int ticksOutOfMelee;
     private int elevatedTargetTicks;
+    private int burrowedTargetTicks;
     private int stuckTicks;
     private double stuckCheckDist = Double.MAX_VALUE;
     private int stuckWindowTicks;
+    private int tempoRecoveryTicks;
+    private boolean wasBusyLastTick;
 
     public WardenDragonAttackGoal(WardenDragonEntity dragon) {
         this.dragon = dragon;
@@ -100,9 +104,12 @@ public class WardenDragonAttackGoal extends Goal {
         this.fleeTicks = 0;
         this.ticksOutOfMelee = 0;
         this.elevatedTargetTicks = 0;
+        this.burrowedTargetTicks = 0;
         this.stuckTicks = 0;
         this.stuckCheckDist = Double.MAX_VALUE;
         this.stuckWindowTicks = 0;
+        this.tempoRecoveryTicks = 0;
+        this.wasBusyLastTick = false;
     }
 
     @Override
@@ -120,11 +127,21 @@ public class WardenDragonAttackGoal extends Goal {
 
         WardenDragonState state = combat.state();
         if (state.isBusy() || state.isTerminal()) {
+            this.wasBusyLastTick = true;
             this.dragon.getNavigation().stop();
             if (combat.isInterruptible()) {
                 smoothFaceTarget(target, dx, dz, MELEE_TURN_MAX_DEG);
             }
             return;
+        }
+        if (this.wasBusyLastTick) {
+            this.wasBusyLastTick = false;
+            WardenDragonBossPhase phase = this.dragon.currentBossPhase();
+            this.tempoRecoveryTicks = phase.atLeast(WardenDragonBossPhase.ENRAGED) ? 6
+                    : (phase.atLeast(WardenDragonBossPhase.WARDENS_FURY) ? 9 : 12);
+        }
+        if (this.tempoRecoveryTicks > 0) {
+            this.tempoRecoveryTicks--;
         }
 
         // Single Yaw Authority: never fight MoveControl sideways while sprinting in!
@@ -143,7 +160,8 @@ public class WardenDragonAttackGoal extends Goal {
         }
 
         WardenDragonBrain brain = this.dragon.combatBrain();
-        if (brain.mayDecideOrChain(combat.age()) && this.decideAndBegin(target, combat, brain, behavior)) {
+        if (this.tempoRecoveryTicks <= 0
+                && brain.mayDecideOrChain(combat.age()) && this.decideAndBegin(target, combat, brain, behavior)) {
             return;
         }
         this.approach(target, dx, dz, dist);
@@ -189,15 +207,22 @@ public class WardenDragonAttackGoal extends Goal {
             this.ticksOutOfMelee = 0;
         }
 
-        // Pillar-cheese elevation detector
+        // Aerial / pillar-cheese elevation detector (reacts promptly to hovering bosses & flying players!)
         if (target.getY() - this.dragon.getY() > ELEVATED_HEIGHT_BLOCKS) {
             this.elevatedTargetTicks = Math.min(80, this.elevatedTargetTicks + 1);
         } else {
             this.elevatedTargetTicks = Math.max(0, this.elevatedTargetTicks - 2);
         }
 
+        // Underground / wall-burrow anti-cheese detector
+        if (target.getY() < this.dragon.getY() - BURROWED_DEPTH_BLOCKS || !this.dragon.hasLineOfSight(target)) {
+            this.burrowedTargetTicks = Math.min(80, this.burrowedTargetTicks + 1);
+        } else {
+            this.burrowedTargetTicks = Math.max(0, this.burrowedTargetTicks - 2);
+        }
+
         // Anti-stuck tracker while pursuing
-        boolean stuckPursuing = false;
+        boolean stuckPursuing = this.burrowedTargetTicks >= 12;
         if (!combat.state().isBusy() && dist > 6.5D) {
             this.stuckWindowTicks++;
             if (this.stuckWindowTicks >= 16) {
@@ -220,7 +245,7 @@ public class WardenDragonAttackGoal extends Goal {
             this.stuckTicks = 0;
         }
 
-        boolean targetElevated = this.elevatedTargetTicks >= 30;
+        boolean targetElevated = this.elevatedTargetTicks >= 10;
         boolean playerFleeing = dist > WardenDragonBrain.MELEE_ZONE_RADIUS
                 && (this.fleeTicks >= 10
                 || this.ticksOutOfMelee >= 30

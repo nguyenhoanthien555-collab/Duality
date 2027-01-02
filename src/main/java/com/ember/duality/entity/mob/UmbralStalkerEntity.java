@@ -111,7 +111,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 112.0)
-                .add(Attributes.ATTACK_DAMAGE, 15.0)
+                .add(Attributes.ATTACK_DAMAGE, 12.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.38)
                 .add(Attributes.ARMOR, 9.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.35)
@@ -438,7 +438,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
 
             if (ambushBonusTicks > 0 && target instanceof LivingEntity living && living.isAlive()) {
                 ambushBonusTicks = 0;
-                DualityDamageTypes.through(living, this.damageSources().mobAttack(this), 8.0F);
+                DualityDamageTypes.through(living, this.damageSources().mobAttack(this), 6.0F);
                 ElementAPI.apply(ElementApplication.fromAbility(
                         living, ElementIds.DARKNESS, 1, 75, this, BACKSTAB_ABILITY_ID));
                 living.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 55, 0));
@@ -449,7 +449,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
     }
 
     private void resolveCrossLungeHits() {
-        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.25F;
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.15F;
         for (LivingEntity hit : this.level().getEntitiesOfClass(
                 LivingEntity.class, this.getBoundingBox().inflate(1.5))) {
             if (lungeHits.contains(hit.getId()) || !MobCombatBrain.isValidCombatVictim(this, hit)) continue;
@@ -474,12 +474,12 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_STALKER_VOID_GUILLOTINE,
                     fxX, fxY, fxZ, guillotineDirX, 0.0, guillotineDirZ, COLOR_GUILLOTINE);
         }
-        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.35F;
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.25F;
         AABB cleaveBox = new AABB(fxX - 2.3, fxY - 1.2, fxZ - 2.3, fxX + 2.3, fxY + 2.8, fxZ + 2.3);
         for (LivingEntity hit : this.level().getEntitiesOfClass(LivingEntity.class, cleaveBox)) {
             if (!MobCombatBrain.isValidCombatVictim(this, hit)) continue;
             DualityDamageTypes.through(hit, this.damageSources().mobAttack(this), dmg);
-            DualityDamageTypes.strike(hit, this, 3.0F);
+            DualityDamageTypes.strike(hit, this, 2.0F);
             ElementAPI.apply(ElementApplication.fromAbility(
                     hit, ElementIds.DARKNESS, 2, 90, this, GUILLOTINE_ABILITY_ID));
             hit.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 55, 0));
@@ -497,7 +497,7 @@ public class UmbralStalkerEntity extends Monster implements GeoEntity {
             if (hit == this || !hit.isAlive()) continue;
             if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(hit instanceof Player) && hit != this.getTarget()) continue;
-            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 6.5F);
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 5.0F);
             ElementAPI.apply(ElementApplication.fromAbility(
                     hit, ElementIds.DARKNESS, 1, 70, this, DECOY_ABILITY_ID));
             hit.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0));

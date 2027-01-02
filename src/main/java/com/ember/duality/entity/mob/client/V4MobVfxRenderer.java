@@ -123,11 +123,15 @@ public final class V4MobVfxRenderer {
             case V4MobVfxPacket.KIND_ACOLYTE_REPULSE -> 14;
             case V4MobVfxPacket.KIND_ACOLYTE_STAR_ORB -> MobAttackTiming.ACOLYTE_ORB_FLIGHT + 3;
             case V4MobVfxPacket.KIND_ACOLYTE_GRAVITY_WELL -> MobAttackTiming.ACOLYTE_GRAVITY_DURATION;
-            // Warden Dragon Phase Hazards
+            // Warden Dragon Phase Hazards & Active Tactical Skills
             case V4MobVfxPacket.KIND_WD_SCULK_MINE -> ty < 0.5 ? 70 : 16;
             case V4MobVfxPacket.KIND_WD_AFTERSHOCK_RING -> Math.max(16, (int) Math.round(ty));
             case V4MobVfxPacket.KIND_WD_SONIC_RIFT -> 40;
             case V4MobVfxPacket.KIND_WD_CRYSTAL_SHARD -> 13;
+            case V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC -> 26;
+            case V4MobVfxPacket.KIND_WD_BURROW_ERUPTION -> ty < 0.5 ? 14 : 18;
+            case V4MobVfxPacket.KIND_WD_SEEKING_ORB -> 17;
+            case V4MobVfxPacket.KIND_WD_GRAVITY_DRAG -> Math.max(20, (int) Math.round(ty));
             default -> 12;
         };
     }
@@ -462,6 +466,36 @@ public final class V4MobVfxRenderer {
                         Mth.lerp(p, ox, ex), Mth.lerp(p, oy, ey), Mth.lerp(p, oz, ez),
                         0.11F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.94F));
             }
+            case V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC -> {
+                final float FIRE_T = 16.0F / 26.0F;
+                if (t < FIRE_T) {
+                    float ct = t / FIRE_T;
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.10F + 0.14F * ct, r, g, b, alpha(0.28F + 0.45F * ct));
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.05F, WHITE_R, WHITE_G, WHITE_B, alpha(0.40F + 0.42F * ct));
+                } else {
+                    float bt = (t - FIRE_T) / (1.0F - FIRE_T);
+                    float fade = 1.0F - bt * bt;
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.92F * fade + 0.12F, r, g, b, alpha(fade * 0.94F));
+                    emitSegmentBeam(buf, mat, ox, oy, oz, ex, ey, ez, 0.36F * fade + 0.05F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.98F));
+                    emitJaggedLightning(buf, mat, ox, oy, oz, ex, ey, ez, 0.28F * fade, (int) (fx.startTick & 0xFF),
+                            r, g, b, alpha(fade * 0.80F));
+                }
+            }
+            case V4MobVfxPacket.KIND_WD_SEEKING_ORB -> {
+                float p = MobAttackTiming.progress(age, 14);
+                float tailP = Mth.clamp(p - 0.62F, 0.0F, 1.0F);
+                float fade = 1.0F - t * 0.48F;
+                for (int i = 0; i < 6; i++) {
+                    float u0 = Mth.lerp(i / 6.0F, tailP, p);
+                    float u1 = Mth.lerp((i + 1) / 6.0F, tailP, p);
+                    float arc0 = 1.15F * 4.0F * u0 * (1.0F - u0);
+                    float arc1 = 1.15F * 4.0F * u1 * (1.0F - u1);
+                    emitSegmentBeam(buf, mat,
+                            Mth.lerp(u0, ox, ex), Mth.lerp(u0, oy, ey) + arc0, Mth.lerp(u0, oz, ez),
+                            Mth.lerp(u1, ox, ex), Mth.lerp(u1, oy, ey) + arc1, Mth.lerp(u1, oz, ez),
+                            0.24F, r, g, b, alpha(fade * 0.88F));
+                }
+            }
             default -> {}
         }
     }
@@ -602,6 +636,35 @@ public final class V4MobVfxRenderer {
                 float fade = 1.0F - t * t;
                 emitBillboard(buf, mat, ox, oy, oz, right, up, 1.4F * (0.4F + easeOut(t)), age * 0.16F,
                         WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.86F));
+            }
+            case V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC -> {
+                final float FIRE_T = 16.0F / 26.0F;
+                if (t < FIRE_T) {
+                    float ct = t / FIRE_T;
+                    emitBillboard(buf, mat, ox, oy, oz, right, up, 0.55F + 1.35F * ct, age * 0.22F,
+                            r, g, b, alpha(0.75F + 0.22F * ct));
+                } else {
+                    float bt = (t - FIRE_T) / (1.0F - FIRE_T);
+                    float fade = 1.0F - bt * bt;
+                    emitBillboard(buf, mat, ex, ey, ez, right, up, 2.4F * (0.5F + 0.7F * easeOut(bt)),
+                            age * 0.18F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.94F));
+                    float dx = ex - ox, dy = ey - oy, dz = ez - oz;
+                    for (int k = 1; k <= 4; k++) {
+                        float u = k * 0.22F + bt * 0.10F;
+                        if (u > 1.0F) continue;
+                        emitOrientedDisc(buf, mat, ox + dx * u, oy + dy * u, oz + dz * u,
+                                dx, dy, dz, 0.95F + bt * 1.15F, age * 0.20F + k,
+                                r, g, b, alpha(fade * 0.85F));
+                    }
+                }
+            }
+            case V4MobVfxPacket.KIND_WD_SEEKING_ORB -> {
+                float p = MobAttackTiming.progress(age, 14);
+                float hx = Mth.lerp(p, ox, ex);
+                float hy = Mth.lerp(p, oy, ey) + 1.15F * 4.0F * p * (1.0F - p);
+                float hz = Mth.lerp(p, oz, ez);
+                emitBillboard(buf, mat, hx, hy, hz, right, up, 0.82F, age * 0.20F, r, g, b, alpha(0.92F));
+                emitBillboard(buf, mat, hx, hy, hz, right, up, 0.42F, -age * 0.28F, WHITE_R, WHITE_G, WHITE_B, alpha(0.95F));
             }
             default -> {}
         }
@@ -761,6 +824,31 @@ public final class V4MobVfxRenderer {
                 float fade = 1.0F - t * 0.55F;
                 emitHollowRing(buf, mat, ox, oy + 0.08F, oz, Math.max(0.5F, rad - 0.60F), rad, 40, r, g, b, alpha(fade * 0.90F));
                 emitHollowRing(buf, mat, ox, oy + 0.42F, oz, Math.max(0.5F, rad - 0.22F), rad, 40, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.82F));
+            }
+            case V4MobVfxPacket.KIND_WD_BURROW_ERUPTION -> {
+                float rad = (float) Math.max(1.8, fx.tx);
+                if (fx.ty < 0.5) {
+                    float pulse = 0.55F + 0.45F * t;
+                    emitHollowRing(buf, mat, ox, oy + 0.05F, oz, Math.max(0.2F, rad * 0.72F), rad, 28, r, g, b, alpha(pulse * 0.78F));
+                    emitHollowRing(buf, mat, ox, oy + 0.12F, oz, 0.15F, Math.max(0.25F, rad * t), 24, WHITE_R, WHITE_G, WHITE_B, alpha(pulse * 0.65F));
+                } else {
+                    float fade = 1.0F - t * t;
+                    float h = 4.2F * easeOut(Math.min(1.0F, t * 2.4F));
+                    emitCrystalPillar(buf, mat, ox, oy, oz, 0.88F, h, age * 0.12F, r, g, b, alpha(fade * 0.92F));
+                    emitCrystalPillar(buf, mat, ox, oy, oz, 0.42F, h * 1.12F, -age * 0.16F, WHITE_R, WHITE_G, WHITE_B, alpha(fade * 0.90F));
+                    emitHollowRing(buf, mat, ox, oy + 0.14F, oz, Math.max(0.2F, rad * easeOut(t) - 0.65F), rad * (0.5F + 0.65F * easeOut(t)),
+                            28, r, g, b, alpha(fade * 0.88F));
+                }
+            }
+            case V4MobVfxPacket.KIND_WD_GRAVITY_DRAG -> {
+                float env = Math.min(1.0F, t * 6.0F) * (t > 0.85F ? (1.0F - (t - 0.85F) / 0.15F) : 1.0F);
+                float rad = (float) Math.max(3.0, fx.tx);
+                emitHollowRing(buf, mat, ox, oy + 0.08F, oz, rad * 0.72F, rad, 36, r, g, b, alpha(env * 0.72F));
+                float pull = 1.0F - ((age * 0.11F) % 1.0F);
+                float pr = Math.max(0.45F, rad * pull);
+                emitHollowRing(buf, mat, ox, oy + 0.25F + pull * 2.6F, oz, Math.max(0.15F, pr - 0.45F), pr, 30,
+                        WHITE_R, WHITE_G, WHITE_B, alpha(env * (1.0F - pull) * 0.88F));
+                emitHelicalFunnel(buf, mat, ox, oy, oz, 0.65F, rad * 0.90F, 3.8F, -age * 0.26F, r, g, b, alpha(env * 0.68F));
             }
             default -> {}
         }

@@ -985,35 +985,9 @@ public class EquinoxStaffScytheItem extends Item implements GeoItem, SkillWheelP
         }
     }
 
-    // ---- Scythe LMB (Subtle Faint Slash + Pull Nearby Swords for Mana Refund) ----
+    // ---- Scythe LMB (Vanilla Sword Swing — clean, zero screen shake; RMB/Shift+RMB keep bespoke skills) ----
     @Override
     public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
-        if (!isScythe(stack)) {
-            return false;
-        }
-        if (entity.level().isClientSide()) {
-            EquinoxStaffScytheClientBridge.triggerLocalScytheSwing(entity);
-            return false;
-        }
-        if (entity instanceof ServerPlayer sp) {
-            long now = sp.level().getGameTime();
-            CompoundTag pd = sp.getPersistentData();
-            long prevTick = pd.getLong(PD_LMB_ANIM_TICK);
-            if (now - prevTick >= 5L) {
-                int step = (now - prevTick) > 26L ? 0 : (pd.getInt("DualityScytheCombo") + 1) % 3;
-                pd.putLong(PD_LMB_ANIM_TICK, now);
-                pd.putInt("DualityScytheCombo", step);
-                String anim = switch (step) {
-                    case 1 -> "scythe_reap_lmb_2";
-                    case 2 -> "scythe_reap_lmb_3";
-                    default -> ANIM_SCYTHE_REAP_LMB;
-                };
-                int dur = step == 2 ? 12 : 10;
-                int climax = step == 2 ? 6 : 5;
-                S2CAnimeAnimPacket.sendToTrackingAndSelf(sp, anim, dur, climax,
-                        S2CAnimeAnimPacket.MODE_NORMAL, 1.0f);
-            }
-        }
         return false;
     }
 

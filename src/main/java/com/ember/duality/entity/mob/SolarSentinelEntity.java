@@ -113,7 +113,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 140.0)
-                .add(Attributes.ATTACK_DAMAGE, 16.0)
+                .add(Attributes.ATTACK_DAMAGE, 13.0)
                 .add(Attributes.ARMOR, 13.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.65)
                 .add(Attributes.MOVEMENT_SPEED, 0.31)
@@ -443,7 +443,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
             if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(hit instanceof Player) && hit != this.getTarget()) continue;
             if (Math.hypot(hit.getX() - consecrationX, hit.getZ() - consecrationZ) > r) continue;
-            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 3.0F);
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 2.2F);
             ElementAPI.apply(ElementApplication.fromAbility(hit, ElementIds.LIGHT, 1, 60, this, SLAM_ABILITY_ID));
         }
     }
@@ -511,7 +511,7 @@ public class SolarSentinelEntity extends Monster implements GeoEntity {
                     attacker.push(n.x * 0.72, 0.22, n.z * 0.72);
                     attacker.hurtMarked = true;
                 }
-                DualityDamageTypes.through(attacker, this.damageSources().mobAttack(this), 5.0F);
+                DualityDamageTypes.through(attacker, this.damageSources().mobAttack(this), 3.8F);
                 amount *= 0.65F;
             } else if (isShielding() && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
                 if (isFromFront(arrow)) {

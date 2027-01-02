@@ -1,6 +1,13 @@
 package com.ember.duality.wardendragon;
 
+import com.ember.duality.dawnseraph.DawnSeraphMath;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,5 +59,57 @@ class WardenDragonHazardTest {
                 WardenDragonBossPhase.ENRAGED, 25.0, 4.5, 1, 0.0, 105, a -> true);
         assertEquals(WardenDragonAttack.GROUND_POUND, enragedNext,
                 "ENRAGED phase should chain DASH into GROUND_POUND while cadence is active");
+    }
+
+    @Test
+    void antiAirSonicBoomAndAntiBurrowEruptionDetectAerialAndSubterraneanCheese() {
+        // Hovering Solariel (+5b above dragon) triggers Anti-Air Sonic Boom
+        assertTrue(WardenDragonHazardManager.shouldTriggerAntiAirSonic(69.0, 64.0, false, 9.0));
+        // Far kiting player triggers Anti-Air Sonic Boom
+        assertTrue(WardenDragonHazardManager.shouldTriggerAntiAirSonic(64.0, 64.0, true, 14.0));
+        // Grounded close-melee player does NOT trigger Anti-Air Sonic Boom
+        assertFalse(WardenDragonHazardManager.shouldTriggerAntiAirSonic(64.0, 64.0, true, 5.0));
+
+        // 3D ray from dragon mouth straight up to flying target hits reliably
+        Vec3 mouth = new Vec3(0.0, 69.25, 5.2);
+        Vec3 flyingTargetPos = new Vec3(0.0, 78.0, 16.0);
+        AABB flyingBox = new AABB(-0.4, 77.0, 15.6, 0.4, 79.0, 16.4);
+        Vec3 beamEnd = mouth.add(flyingTargetPos.subtract(mouth).normalize().scale(22.0));
+        assertTrue(WardenDragonHazardManager.antiAirSonicHitsBox(mouth, beamEnd, flyingBox),
+                "3D Anti-Air Sonic Boom must hit elevated aerial targets");
+
+        // Underground burrowed player or wall-occluded target triggers Abyssal Burrow Eruption
+        assertTrue(WardenDragonHazardManager.shouldTriggerBurrowEruption(61.5, 64.0, true));
+        assertTrue(WardenDragonHazardManager.shouldTriggerBurrowEruption(64.0, 64.0, false));
+        assertFalse(WardenDragonHazardManager.shouldTriggerBurrowEruption(64.0, 64.0, true));
+    }
+
+    @Test
+    void dawnSeraphRayAndSurfaceGeometryReliablyHitColossalWardenDragonBox() {
+        // Warden Dragon 7.5x7.5 box centered at (0, 64..71.5, 0)
+        AABB dragonBox = new AABB(-3.75, 64.0, -3.75, 3.75, 71.5, 3.75);
+        double aimY = 64.0 + DawnSeraphMath.targetAimOffsetY(7.5);
+        assertTrue(aimY > 67.0 && aimY < 68.5, "Aim offset must target center of mass of 7.5m boss");
+
+        // Solariel hovering 11b away at Y=70 firing lance/feather/prism at aimY
+        Vec3 solarielOrigin = new Vec3(0.0, 70.0, 11.0);
+        Vec3 dir = new Vec3(0.0, aimY, 0.0).subtract(solarielOrigin).normalize();
+        Vec3 beamEnd = solarielOrigin.add(dir.scale(22.0));
+        assertTrue(DawnSeraphMath.segmentHitsBox(solarielOrigin, beamEnd, dragonBox, 0.75),
+                "Solariel ray attacks must cleanly intersect Warden Dragon's 7.5x7.5 hitbox");
+
+        // Surface distance from 9.5b away is 9.5 - 3.75 = 5.75b (inside 7.5b sweep reach!)
+        assertEquals(5.75, DawnSeraphMath.horizontalDistanceToBox(0.0, 9.5, dragonBox), 1e-6);
+    }
+
+    @Test
+    void wardenDragonIsHeavyUnpushableAndKnockbackImmune() throws Exception {
+        String wdSrc = Files.readString(Path.of(
+                "src/main/java/com/ember/duality/wardendragon/WardenDragonEntity.java"), StandardCharsets.UTF_8);
+        assertTrue(wdSrc.contains("Attributes.MOVEMENT_SPEED, 0.23D"), "Warden Dragon must move heavily and deliberately");
+        assertTrue(wdSrc.contains("public boolean isPushable()"), "Warden Dragon must override isPushable()");
+        assertTrue(wdSrc.contains("public void knockback(double strength, double x, double z)"), "Warden Dragon must override knockback()");
+        assertTrue(wdSrc.contains("public void push(double x, double y, double z)"), "Warden Dragon must override push(x,y,z)");
+        assertTrue(wdSrc.contains("DawnSeraphEntity.class"), "Warden Dragon must be able to duel Dawn Seraph");
     }
 }

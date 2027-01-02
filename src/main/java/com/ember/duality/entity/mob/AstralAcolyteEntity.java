@@ -104,7 +104,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 86.0)
-                .add(Attributes.ATTACK_DAMAGE, 11.0)
+                .add(Attributes.ATTACK_DAMAGE, 9.0)
                 .add(Attributes.ARMOR, 4.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.25)
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
@@ -406,7 +406,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
             if (hit instanceof Player pl && (pl.isSpectator() || pl.isCreative())) continue;
             if (!(hit instanceof Player) && hit != this.getTarget()) continue;
             if (this.distanceToSqr(hit) > 3.8 * 3.8) continue;
-            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 4.0F);
+            DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 3.0F);
             net.minecraft.world.phys.Vec3 away = hit.position().subtract(this.position()).multiply(1.0, 0.0, 1.0);
             if (away.lengthSqr() > 1e-4) {
                 net.minecraft.world.phys.Vec3 n = away.normalize();
@@ -455,7 +455,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                         && !(t instanceof Player pl && (pl.isCreative() || pl.isSpectator()))) {
                     net.minecraft.world.phys.Vec3 center = t.position().add(0.0, t.getBbHeight() * 0.55, 0.0);
                     if (center.distanceToSqr(aim) <= 3.61 && this.hasLineOfSight(t)) {
-                        DualityDamageTypes.through(t, t.damageSources().indirectMagic(this, this), 7.0F);
+                        DualityDamageTypes.through(t, t.damageSources().indirectMagic(this, this), 5.5F);
                         ElementAPI.apply(ElementApplication.fromAbility(t, ElementIds.LIGHT, 1, 70, this, ORB_ABILITY_ID));
                     }
                 }
@@ -496,7 +496,7 @@ public class AstralAcolyteEntity extends Monster implements GeoEntity {
                 hit.hurtMarked = true;
             }
             if (gravityActiveTicks == 0) {
-                DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 5.5F);
+                DualityDamageTypes.through(hit, hit.damageSources().indirectMagic(this, this), 4.2F);
                 ElementAPI.apply(ElementApplication.fromAbility(hit, ElementIds.LIGHT, 1, 70, this, GRAVITY_ABILITY_ID));
                 hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
             }

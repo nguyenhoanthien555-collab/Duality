@@ -272,37 +272,37 @@ public final class WardenDragonImpact {
                         p.disableShield(true);
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
-                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.45D));
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.30D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), secondary ? 6.0F : 8.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), secondary ? 4.5F : 6.0F);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.DIVE_IMPACT) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
-                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.25D));
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.CRYSTAL_ERUPTION) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
-                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.20D));
-                    int savedI = victim.invulnerableTime;
-                    victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 5.0F);
-                    victim.invulnerableTime = savedI;
-                } else if (attack == WardenDragonAttack.STONE_GRAB && secondary) {
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
-                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.25D));
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.10D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
                     victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.invulnerableTime = savedI;
+                } else if (attack == WardenDragonAttack.STONE_GRAB && secondary) {
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
+                    int savedI = victim.invulnerableTime;
+                    victim.invulnerableTime = 0;
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.GROUND_POUND
                         || attack == WardenDragonAttack.ELEMENTAL_POUND
@@ -312,18 +312,18 @@ public final class WardenDragonImpact {
                         p.disableShield(false);
                     }
                     double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
-                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.08D));
                     if (attack == WardenDragonAttack.SCULK_BURST) {
                         int savedI = victim.invulnerableTime;
                         victim.invulnerableTime = 0;
-                        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
                         victim.invulnerableTime = savedI;
                     }
                 } else if (attack == WardenDragonAttack.SCULK_TENDRIL_CAST) {
                     dragon.doHurtTarget(victim);
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
                     victim.invulnerableTime = savedI;
                 } else {
                     dragon.doHurtTarget(victim);
@@ -396,7 +396,7 @@ public final class WardenDragonImpact {
         for (LivingEntity victim : waveVictims) {
             int saved = victim.invulnerableTime;
             victim.invulnerableTime = 0;
-            victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.5F);
+            victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.5F);
             victim.invulnerableTime = saved;
             victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0), dragon);
             extraHits++;

@@ -381,8 +381,8 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 10000.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.35D)
-                .add(Attributes.ATTACK_DAMAGE, 52.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.23D)
+                .add(Attributes.ATTACK_DAMAGE, 42.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 1.5D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.ARMOR, 14.0D)
@@ -391,6 +391,32 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
                 // Twice vanilla gravity for colossal body weight, paired with jump/buoyancy/step overrides.
                 .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D)
                 .add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 1.5D);
+    }
+
+    /** Colossal immovable apex predator: 100% immune to knockback, explosions, and entity shoving. */
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+        // Immovable colossus: ignore all external velocity pushes.
+    }
+
+    @Override
+    public void push(Entity entity) {
+        // Immovable colossus: ignore entity-to-entity shoving.
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+        // Immovable colossus: never displaced by collision crowds.
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        // Immovable colossus: absolute knockback immunity.
     }
 
     @Override
@@ -477,6 +503,7 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.animal.IronGolem.class, false));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, com.ember.duality.dawnseraph.DawnSeraphEntity.class, false));
     }
 
     @Override

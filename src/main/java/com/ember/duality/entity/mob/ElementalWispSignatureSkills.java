@@ -103,7 +103,7 @@ public final class ElementalWispSignatureSkills {
         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_FIRE_RING,
                 center.x, center.y + 0.12, center.z,
                 FIRE_RING_OUTER_RADIUS, FIRE_RING_INNER_RADIUS, 0.0, argb);
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.15F;
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95F;
         AABB box = new AABB(center, center).inflate(FIRE_RING_OUTER_RADIUS + 0.5, 2.2, FIRE_RING_OUTER_RADIUS + 0.5);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (!isValidVictim(wisp, e)) continue;
@@ -120,7 +120,7 @@ public final class ElementalWispSignatureSkills {
         wisp.playSound(impactSoundForVariant(ElementalWispEntity.VARIANT_WATER), 0.68F, 1.08F);
         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_NOVA,
                 pos.x, pos.y + 0.25, pos.z, 2.3, 1.0, wisp.getId(), argb);
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.05F;
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.88F;
         AABB box = new AABB(pos, pos).inflate(2.35, 2.0, 2.35);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (!isValidVictim(wisp, e)) continue;
@@ -138,7 +138,7 @@ public final class ElementalWispSignatureSkills {
         wisp.playSound(impactSoundForVariant(ElementalWispEntity.VARIANT_ICE), 0.58F, 1.12F);
         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_ICE_SPIKE,
                 pos.x, pos.y, pos.z, 2.5, yawRad, 0.0, argb);
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.05F;
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.88F;
         AABB box = new AABB(pos, pos).inflate(1.45, 2.5, 1.45);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (!isValidVictim(wisp, e)) continue;
@@ -160,7 +160,7 @@ public final class ElementalWispSignatureSkills {
                 from.x, from.y, from.z, to.x, to.y, to.z, argb);
 
         boolean wetBonus = ElementAPI.hasElement(primary, ElementIds.WATER) || primary.isInWaterRainOrBubble();
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * (wetBonus ? 1.45F : 1.15F);
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * (wetBonus ? 1.20F : 0.95F);
         if (isValidVictim(wisp, primary)) {
             primary.hurt(primary.damageSources().indirectMagic(wisp, wisp), dmg);
             primary.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0));
@@ -194,7 +194,7 @@ public final class ElementalWispSignatureSkills {
         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_EARTH_BULWARK,
                 wisp.getX(), wisp.getY() + 0.35, wisp.getZ(),
                 EARTH_SHOCK_RADIUS, 1.0, 0.0, argb);
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.10F;
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.90F;
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class,
                 wisp.getBoundingBox().inflate(EARTH_SHOCK_RADIUS))) {
             if (!isValidVictim(wisp, e)) continue;
@@ -220,7 +220,7 @@ public final class ElementalWispSignatureSkills {
             if (e instanceof Monster && !(e instanceof Player)) {
                 e.heal(1.5F);
             } else if (isValidVictim(wisp, e)) {
-                e.hurt(e.damageSources().indirectMagic(wisp, wisp), 2.0F);
+                e.hurt(e.damageSources().indirectMagic(wisp, wisp), 1.6F);
                 e.addEffect(new MobEffectInstance(MobEffects.POISON, 45, 0));
                 ElementAPI.apply(ElementApplication.fromAbility(e, ElementIds.NATURE, 1, 70, wisp, SIG_ABILITY_ID));
             }
@@ -234,7 +234,7 @@ public final class ElementalWispSignatureSkills {
         V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WISP_WIND_UPDRAFT,
                 pos.x, pos.y + 0.08, pos.z,
                 WIND_UPDRAFT_RADIUS, 4.2, 0.0, argb);
-        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.90F;
+        float dmg = (float) wisp.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.78F;
         AABB box = new AABB(pos, pos).inflate(WIND_UPDRAFT_RADIUS, 3.0, WIND_UPDRAFT_RADIUS);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (!isValidVictim(wisp, e)) continue;

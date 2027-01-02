@@ -70,9 +70,9 @@ class WardenDragonHostileCombatRegressionTest {
         // Endgame boss XP reward (v3.0.0 rebalance: 2500 XP).
         assertTrue(source.contains("this.xpReward = 2500"));
 
-        // The neighbours of the edit are the encounter's parity numbers and updated traversal/armor stats.
-        assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.35D)"));
-        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 52.0D)"));
+        // The neighbours of the edit are the encounter's parity numbers and updated weighty traversal/armor stats.
+        assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.23D)"));
+        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 42.0D)"));
         assertTrue(source.contains(".add(Attributes.ATTACK_KNOCKBACK, 1.5D)"));
         assertTrue(source.contains(".add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)"));
         assertTrue(source.contains(".add(Attributes.ARMOR, 14.0D)"));

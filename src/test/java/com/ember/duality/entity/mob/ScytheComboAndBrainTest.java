@@ -47,6 +47,17 @@ class ScytheComboAndBrainTest {
     }
 
     @Test
+    void scytheLmbFallsBackCleanlyToVanillaSwordSwing() throws IOException {
+        String src = Files.readString(Path.of("src/main/java/com/ember/duality/staffscythe/EquinoxStaffScytheItem.java"));
+        int swingIdx = src.indexOf("public boolean onEntitySwing");
+        assertTrue(swingIdx > 0, "onEntitySwing must exist");
+        String swingMethod = src.substring(swingIdx, Math.min(src.length(), swingIdx + 240));
+        assertFalse(swingMethod.contains("triggerLocalScytheSwing"), "Scythe LMB must fall back to vanilla swing");
+        assertFalse(swingMethod.contains("S2CAnimeAnimPacket"), "Scythe LMB must not broadcast custom LMB anim packet");
+        assertTrue(swingMethod.contains("return false;"), "Scythe LMB must return false for vanilla swing");
+    }
+
+    @Test
     void combatBrainYawPointsAccuratelyAlongAllCardinals() {
         assertEquals(0.0f, MobCombatBrain.yawToPoint(0, 0, 0, 5), 1e-3f);       // South (+Z)
         assertEquals(-90.0f, MobCombatBrain.yawToPoint(0, 0, 5, 0), 1e-3f);     // East (+X)

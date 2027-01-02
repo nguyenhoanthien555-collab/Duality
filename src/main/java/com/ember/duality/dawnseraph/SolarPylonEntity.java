@@ -131,7 +131,7 @@ public class SolarPylonEntity extends Mob implements GeoEntity, net.minecraft.wo
                 double dist = Math.hypot(e.getX() - getX(), e.getZ() - getZ());
                 if (Math.abs(dist - r) <= band) {
                     pulseHitThisWave.add(e.getUUID());
-                    DualityDamageTypes.through(e, e.damageSources().indirectMagic(this, this), 7.0F);
+                    DualityDamageTypes.through(e, e.damageSources().indirectMagic(this, this), 5.5F);
                     ElementAPI.apply(ElementApplication.fromAbility(
                             e, ElementIds.LIGHT, 1, 70, this, PYLON_PULSE_ABILITY_ID));
                     e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));

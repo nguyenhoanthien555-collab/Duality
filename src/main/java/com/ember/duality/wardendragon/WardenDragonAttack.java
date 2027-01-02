@@ -51,7 +51,7 @@ public enum WardenDragonAttack {
      * <em>lands</em>, and a head that bites a player has come down to the player; a band centred at 0.85 of
      * an eight-block dragon would sit almost three blocks above the tallest thing it is trying to eat.
      */
-    BITE("WD_BITE", ReachBasis.BODY_SURFACE, 2.2, Arc.CONE, 0.0f, 0.30, 2.5,
+    BITE("WD_BITE", ReachBasis.BODY_SURFACE, 2.2, Arc.CONE, 0.0f, 0.30, 4.2,
             DamageKind.MELEE, Gap.MELEE),
 
     /**
@@ -61,11 +61,11 @@ public enum WardenDragonAttack {
      * positive yaw offset ({@code directionFromRotation(0, +45)} = (-0.707, +0.707)). Opens the authored
      * claw-claw-bite chain.
      */
-    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, 45.0f, 0.35, 3.0,
+    CLAW_L("WD_CLAW_L", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, 45.0f, 0.35, 5.0,
             DamageKind.MELEE, Gap.MELEE),
 
     /** The right forelimb sweep: {@link #CLAW_L} mirrored, and the middle link of the claw chain. */
-    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, -45.0f, 0.35, 3.0,
+    CLAW_R("WD_CLAW_R", ReachBasis.BODY_SURFACE, 3.4, Arc.HALF_PLANE, -45.0f, 0.35, 5.0,
             DamageKind.MELEE, Gap.MELEE, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
@@ -73,29 +73,29 @@ public enum WardenDragonAttack {
      * the rendered G1 mesh). Phase I teaches that the dragon's behind is not free: the hind claws and
      * tail sweeps answer flankers without the dragon having to turn first. Chains into the right hind claw.
      */
-    HIND_CLAW_L("WD_HIND_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, 150.0f, 0.30, 2.5,
+    HIND_CLAW_L("WD_HIND_CLAW_L", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, 150.0f, 0.30, 4.0,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /** The rear {@code _R} hind claw. The second link of the rear answer. */
-    HIND_CLAW_R("WD_HIND_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, -150.0f, 0.30, 2.5,
+    HIND_CLAW_R("WD_HIND_CLAW_R", ReachBasis.BODY_SURFACE, 2.5, Arc.CONE, -150.0f, 0.30, 4.0,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
      * A tail sweep across the rear {@code _L} side, twin impact by authorship. Longer than the hind claws
      * because the tail travels further, and a half-plane rather than a cone because a sweep is wide by nature.
      */
-    TAIL_SWEEP_L("WD_TAIL_SWEEP_L", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, 120.0f, 0.30, 2.5,
+    TAIL_SWEEP_L("WD_TAIL_SWEEP_L", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, 120.0f, 0.30, 4.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /** The rear {@code _R} tail sweep. */
-    TAIL_SWEEP_R("WD_TAIL_SWEEP_R", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, -120.0f, 0.30, 2.5,
+    TAIL_SWEEP_R("WD_TAIL_SWEEP_R", ReachBasis.BODY_SURFACE, 4.0, Arc.HALF_PLANE, -120.0f, 0.30, 4.5,
             DamageKind.MELEE, Gap.SWEEP, Kit.melee(WardenDragonBossPhase.AWAKENED)),
 
     /**
      * A radial slam. No facing at all, and the only Phase I attack whose vertical extent is deliberately
      * tight: a shockwave travelling along the ground should miss something in the air.
      */
-    GROUND_POUND("WD_GROUND_POUND", ReachBasis.BODY_SURFACE, 4.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 2.0,
+    GROUND_POUND("WD_GROUND_POUND", ReachBasis.BODY_SURFACE, 4.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 3.8,
             DamageKind.MELEE, Gap.MELEE),
 
     /**
@@ -116,7 +116,7 @@ public enum WardenDragonAttack {
      * single player for the sin of having friends later.
      */
     PUNISHMENT_SWEEP("WD_PUNISHMENT_SWEEP", ReachBasis.BODY_SURFACE, 5.0, Arc.FULL_CIRCLE, 0.0f, 0.35,
-            2.5, DamageKind.MELEE, Gap.SWEEP, Kit.wing(WardenDragonBossPhase.WRATH)),
+            6.0, DamageKind.MELEE, Gap.SWEEP, Kit.wing(WardenDragonBossPhase.WRATH)),
 
     /**
      * The elemental breath stream. The impact marker is the opening blast; the sustain window from
@@ -131,7 +131,7 @@ public enum WardenDragonAttack {
      * other source in the game. The element choice is the Warden's own identity - vanilla's Warden is the
      * darkness creature - and nothing about the stream's damage changes to carry it.
      */
-    ELEMENTAL_BREATH("WD_ELEMENTAL_BREATH", ReachBasis.ENTITY_CENTRE, 18.0, Arc.LINE, 0.0f, 0.45, 5.0,
+    ELEMENTAL_BREATH("WD_ELEMENTAL_BREATH", ReachBasis.ENTITY_CENTRE, 18.0, Arc.LINE, 0.0f, 0.45, 8.5,
             DamageKind.SONIC, Gap.BREATH,
             Kit.sustained(WardenDragonBossPhase.WRATH, 6, 4.5F, ElementIds.DARKNESS)),
 
@@ -141,9 +141,9 @@ public enum WardenDragonAttack {
      * the dragon committed to. The capture is the counterplay - the dash homes on where the target
      * <em>stood</em>, not where it is, so the dodge is a sidestep during the telegraph.
      */
-    DASH("WD_CHARGE_START_COMBAT", ReachBasis.ENTITY_CENTRE, 10.0, Arc.LINE, 0.0f, 0.40, 2.5,
+    DASH("WD_CHARGE_START_COMBAT", ReachBasis.ENTITY_CENTRE, 10.0, Arc.LINE, 0.0f, 0.40, 4.2,
             DamageKind.MELEE, Gap.DASH,
-            Kit.dash(WardenDragonBossPhase.WRATH, 18.0, 1.05)),
+            Kit.dash(WardenDragonBossPhase.WRATH, 18.0, 0.82)),
 
     /**
      * The dive wind-up: a marker-less rise that exists to be the first half of one skill. It captures
@@ -160,7 +160,7 @@ public enum WardenDragonAttack {
      * - the brain never selects it directly - so a player only ever meets it after watching the rise. Twin
      * impact, launch on both, and a dash that closes from the rise toward the captured position.
      */
-    DIVE_IMPACT("WD_CHARGE_IMPACT", ReachBasis.EDGE_OFFSET, 5.5, Arc.FULL_CIRCLE, 0.0f, 0.25, 3.0,
+    DIVE_IMPACT("WD_CHARGE_IMPACT", ReachBasis.EDGE_OFFSET, 5.5, Arc.FULL_CIRCLE, 0.0f, 0.25, 5.5,
             DamageKind.MELEE, Gap.DIVE, Kit.dive(WardenDragonBossPhase.WRATH, 1.3)),
 
     // ===== PHASE III - WARDEN'S FURY: arena control =====
@@ -169,7 +169,7 @@ public enum WardenDragonAttack {
      * A radial sculk burst around the body. Warden's Fury's simplest pressure skill: it makes standing
      * next to the dragon expensive at the exact phase the fight starts demanding the player move.
      */
-    SCULK_BURST("WD_SCULK_BURST", ReachBasis.BODY_SURFACE, 7.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 2.5,
+    SCULK_BURST("WD_SCULK_BURST", ReachBasis.BODY_SURFACE, 7.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 5.5,
             DamageKind.MELEE, Gap.BURST, Kit.melee(WardenDragonBossPhase.WARDENS_FURY)),
 
     /**
@@ -182,7 +182,7 @@ public enum WardenDragonAttack {
      * aura the breath carries, through the same authoritative path. Dodging the ring dodges the element
      * with it.
      */
-    ELEMENTAL_POUND("WD_ELEMENTAL_POUND", ReachBasis.BODY_SURFACE, 5.5, Arc.FULL_CIRCLE, 0.0f, 0.0, 2.0,
+    ELEMENTAL_POUND("WD_ELEMENTAL_POUND", ReachBasis.BODY_SURFACE, 5.5, Arc.FULL_CIRCLE, 0.0f, 0.0, 5.5,
             DamageKind.MELEE, Gap.POUND,
             Kit.pound(WardenDragonBossPhase.WARDENS_FURY, 1.5, ElementIds.DARKNESS)),
 
@@ -193,7 +193,7 @@ public enum WardenDragonAttack {
      * players already expect them to.
      */
     SCULK_TENDRIL_CAST("WD_SCULK_TENDRIL_CAST", ReachBasis.ENTITY_CENTRE, 3.5, Arc.FULL_CIRCLE, 0.0f,
-            0.0, 3.0, DamageKind.MELEE, Gap.TENDRIL,
+            0.0, 7.0, DamageKind.MELEE, Gap.TENDRIL,
             Kit.anchored(WardenDragonBossPhase.WARDENS_FURY, 28.0, ImpactEffect.SNARE)),
 
     /**
@@ -202,7 +202,7 @@ public enum WardenDragonAttack {
      * Fury can punish a player who thinks distance is safety.
      */
     CRYSTAL_ERUPTION("WD_CRYSTAL_ERUPTION", ReachBasis.ENTITY_CENTRE, 4.0, Arc.FULL_CIRCLE, 0.0f,
-            0.0, 3.0, DamageKind.MELEE, Gap.CRYSTAL,
+            0.0, 7.5, DamageKind.MELEE, Gap.CRYSTAL,
             Kit.anchoredScaled(WardenDragonBossPhase.WARDENS_FURY, 24.0, 1.4)),
 
     /**
@@ -211,7 +211,7 @@ public enum WardenDragonAttack {
      * two markers is the window the grabbed player has to break out - movement, ender pearls and
      * knockback resistance all work, because nothing here is a lock.
      */
-    STONE_GRAB("WD_STONE_GRAB", ReachBasis.BODY_SURFACE, 3.6, Arc.CONE, 0.0f, 0.35, 3.0,
+    STONE_GRAB("WD_STONE_GRAB", ReachBasis.BODY_SURFACE, 3.6, Arc.CONE, 0.0f, 0.35, 5.0,
             DamageKind.MELEE, Gap.GRAB, Kit.grab(WardenDragonBossPhase.WARDENS_FURY)),
 
     /**
@@ -221,7 +221,7 @@ public enum WardenDragonAttack {
      * the aura and wait it out. No resistance buff, no shield, no damage reduction - only a denial zone
      * with a price on both sides of it.
      */
-    CORE_VENT("WD_CORE_VENT", ReachBasis.BODY_SURFACE, 6.0, Arc.FULL_CIRCLE, 0.0f, 0.40, 4.0,
+    CORE_VENT("WD_CORE_VENT", ReachBasis.BODY_SURFACE, 6.0, Arc.FULL_CIRCLE, 0.0f, 0.40, 7.5,
             DamageKind.SONIC, Gap.VENT,
             Kit.sustained(WardenDragonBossPhase.WARDENS_FURY, 10, 6.0F)),
 
@@ -234,7 +234,7 @@ public enum WardenDragonAttack {
      * publishes: eleven telegraph ticks, then a committed charge sixty-one ticks in, then two rings a
      * player standing at melee range has four and a half seconds of warnings to clear.
      */
-    WORLD_BREAK("WD_WORLD_BREAK", ReachBasis.ENTITY_CENTRE, 10.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 4.0,
+    WORLD_BREAK("WD_WORLD_BREAK", ReachBasis.ENTITY_CENTRE, 10.0, Arc.FULL_CIRCLE, 0.0f, 0.0, 12.0,
             DamageKind.MELEE, Gap.ULTIMATE, Kit.ultimate());
 
     /**
