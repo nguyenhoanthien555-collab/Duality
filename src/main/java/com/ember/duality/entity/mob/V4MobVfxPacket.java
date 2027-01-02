@@ -55,7 +55,7 @@ public final class V4MobVfxPacket {
     public static final byte KIND_ACOLYTE_STAR_ORB = 26;
     public static final byte KIND_ACOLYTE_GRAVITY_WELL = 27;
 
-    // Warden Dragon phase-escalating hazard & active tactical skill VFX kinds (28..35)
+    // Warden Dragon phase-escalating hazard & AAA active boss skill VFX kinds (28..36)
     public static final byte KIND_WD_SCULK_MINE = 28;
     public static final byte KIND_WD_AFTERSHOCK_RING = 29;
     public static final byte KIND_WD_SONIC_RIFT = 30;
@@ -64,6 +64,7 @@ public final class V4MobVfxPacket {
     public static final byte KIND_WD_BURROW_ERUPTION = 33;
     public static final byte KIND_WD_SEEKING_ORB = 34;
     public static final byte KIND_WD_GRAVITY_DRAG = 35;
+    public static final byte KIND_WD_ECHO_NOVA = 36;
 
     public final byte kind;
     public final double x, y, z;
@@ -103,8 +104,14 @@ public final class V4MobVfxPacket {
     }
 
     public static void handle(V4MobVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                V4MobVfxRenderer.enqueue(msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.argb)));
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            if (msg.kind >= KIND_WD_ANTIAIR_SONIC && msg.kind <= KIND_WD_ECHO_NOVA) {
+                com.ember.duality.wardendragon.client.WardenDragonSkillsVfxRenderer.enqueue(
+                        msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.argb);
+            } else {
+                V4MobVfxRenderer.enqueue(msg.kind, msg.x, msg.y, msg.z, msg.tx, msg.ty, msg.tz, msg.argb);
+            }
+        }));
         ctx.get().setPacketHandled(true);
     }
 }

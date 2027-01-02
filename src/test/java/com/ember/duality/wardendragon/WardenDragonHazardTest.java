@@ -112,4 +112,37 @@ class WardenDragonHazardTest {
         assertTrue(wdSrc.contains("public void push(double x, double y, double z)"), "Warden Dragon must override push(x,y,z)");
         assertTrue(wdSrc.contains("DawnSeraphEntity.class"), "Warden Dragon must be able to duel Dawn Seraph");
     }
+
+    @Test
+    void sovereignSkillsHave3PassAaaVfxBespokeOggSfxAndBossParity() throws Exception {
+        String vfx = Files.readString(Path.of(
+                "src/main/java/com/ember/duality/wardendragon/client/WardenDragonSkillsVfxRenderer.java"), StandardCharsets.UTF_8);
+        assertTrue(vfx.contains("SOLID_STREAK"), "Must render opaque sculpted 3D monoliths/spears in SOLID_STREAK");
+        assertTrue(vfx.contains("DARK_STREAK"), "Must render obsidian contrast sheaths/domes in DARK_STREAK");
+        assertTrue(vfx.contains("ADD_STREAK"), "Must render volumetric plasma cylinders & helices in ADD_STREAK");
+        assertTrue(vfx.contains("emitSculptedAbyssalSpear"), "Must render sculpted 3D Abyssal Void Spears");
+        assertTrue(vfx.contains("emitVolumetricBeamCylinder"), "Must render 8-sided volumetric 3D sonic beam");
+        assertTrue(vfx.contains("KIND_WD_ECHO_NOVA"), "Must render Sovereign Echo Nova VFX");
+
+        String modSounds = Files.readString(Path.of("src/main/java/com/ember/duality/registry/ModSounds.java"), StandardCharsets.UTF_8);
+        String soundsJson = Files.readString(Path.of("src/main/resources/assets/duality/sounds.json"), StandardCharsets.UTF_8);
+        Path sfxDir = Path.of("src/main/resources/assets/duality/sounds/warden_dragon");
+        String[][] expectedSfx = {
+                {"WD_ABYSSAL_BEAM_CHARGE", "warden_dragon_abyssal_beam_charge", "wd_abyssal_beam_charge.ogg"},
+                {"WD_ABYSSAL_BEAM_FIRE", "warden_dragon_abyssal_beam_fire", "wd_abyssal_beam_fire.ogg"},
+                {"WD_MONOLITH_ERUPT", "warden_dragon_monolith_erupt", "wd_monolith_erupt.ogg"},
+                {"WD_VOID_SPEAR_SALVO", "warden_dragon_void_spear_salvo", "wd_void_spear_salvo.ogg"},
+                {"WD_SINGULARITY_COLLAPSE", "warden_dragon_singularity_collapse", "wd_singularity_collapse.ogg"},
+                {"WD_ECHO_NOVA", "warden_dragon_echo_nova", "wd_echo_nova.ogg"}
+        };
+        for (String[] row : expectedSfx) {
+            assertTrue(modSounds.contains(row[0]), "ModSounds must register " + row[0]);
+            assertTrue(soundsJson.contains("\"" + row[1] + "\""), "sounds.json must declare " + row[1]);
+            assertTrue(Files.exists(sfxDir.resolve(row[2])), "Bespoke Ogg SFX must exist: " + row[2]);
+        }
+
+        String seraph = Files.readString(Path.of(
+                "src/main/java/com/ember/duality/dawnseraph/DawnSeraphEntity.java"), StandardCharsets.UTF_8);
+        assertTrue(seraph.contains("isSovereignRival"), "Dawn Seraph must let Warden Dragon rival shatter Radiant Aegis");
+    }
 }

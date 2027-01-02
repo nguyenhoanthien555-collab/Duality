@@ -1098,6 +1098,12 @@
   "subtitles.duality.milestone.jade_dart": "Jade Spirit Dart",
   "subtitles.duality.milestone.ember_pop": "Ember Lotus Pop",
   "subtitles.duality.milestone.bell_ripple": "Astral Bell Ripple",
+  "subtitles.duality.warden_dragon_abyssal_beam_charge": "Warden Dragon charges Abyssal Obliteration Beam",
+  "subtitles.duality.warden_dragon_abyssal_beam_fire": "Warden Dragon unleashes Abyssal Obliteration Beam",
+  "subtitles.duality.warden_dragon_monolith_erupt": "Sculk Monolith erupts",
+  "subtitles.duality.warden_dragon_void_spear_salvo": "Phantom Sculk Spears launch",
+  "subtitles.duality.warden_dragon_singularity_collapse": "Abyssal Singularity collapses",
+  "subtitles.duality.warden_dragon_echo_nova": "Warden Dragon unleashes Sovereign Echo Nova",
   "item.duality.reincarnation_seal": "Reincarnation Seal",
   "item.duality.astral_tempering_core": "Astral Tempering Core",
   "item.duality.ascension_catalyst": "Ascension Catalyst"

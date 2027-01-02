@@ -156,6 +156,12 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> WD_STEP_HEAVY = register("warden_dragon_step_heavy");
     public static final RegistryObject<SoundEvent> WD_HURT = register("warden_dragon_hurt");
     public static final RegistryObject<SoundEvent> WD_DEATH = register("warden_dragon_death");
+    public static final RegistryObject<SoundEvent> WD_ABYSSAL_BEAM_CHARGE = register("warden_dragon_abyssal_beam_charge");
+    public static final RegistryObject<SoundEvent> WD_ABYSSAL_BEAM_FIRE = register("warden_dragon_abyssal_beam_fire");
+    public static final RegistryObject<SoundEvent> WD_MONOLITH_ERUPT = register("warden_dragon_monolith_erupt");
+    public static final RegistryObject<SoundEvent> WD_VOID_SPEAR_SALVO = register("warden_dragon_void_spear_salvo");
+    public static final RegistryObject<SoundEvent> WD_SINGULARITY_COLLAPSE = register("warden_dragon_singularity_collapse");
+    public static final RegistryObject<SoundEvent> WD_ECHO_NOVA = register("warden_dragon_echo_nova");
 
     // Warden Depths — custom mono 44.1 kHz Ogg Vorbis dungeon SFX
     public static final RegistryObject<SoundEvent> DEPTHS_AWAKEN = register("depths_awaken");

@@ -90,6 +90,9 @@ class SoundRegistryIntegrityTest {
             "warden_dragon_breath", "warden_dragon_claw_swipe", "warden_dragon_heavy_slam",
             "warden_dragon_world_break_charge", "warden_dragon_world_break_impact",
             "warden_dragon_step_heavy", "warden_dragon_hurt", "warden_dragon_death",
+            "warden_dragon_abyssal_beam_charge", "warden_dragon_abyssal_beam_fire",
+            "warden_dragon_monolith_erupt", "warden_dragon_void_spear_salvo",
+            "warden_dragon_singularity_collapse", "warden_dragon_echo_nova",
             "depths_awaken", "depths_seal_shatter", "depths_room_clear", "depths_arena_enter",
             // v3.0.0 bespoke custom .ogg SFX (Eclipse Martial Arts, Faction Weapons, Primordial Tridents).
             "eclipse_qi_charge", "eclipse_perfect_ping", "eclipse_parry",

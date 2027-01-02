@@ -2392,5 +2392,65 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "warden_dragon_abyssal_beam_charge": {
+    "subtitle": "subtitles.duality.warden_dragon_abyssal_beam_charge",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_abyssal_beam_charge",
+        "volume": 1.0,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "warden_dragon_abyssal_beam_fire": {
+    "subtitle": "subtitles.duality.warden_dragon_abyssal_beam_fire",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_abyssal_beam_fire",
+        "volume": 1.0,
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "warden_dragon_monolith_erupt": {
+    "subtitle": "subtitles.duality.warden_dragon_monolith_erupt",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_monolith_erupt",
+        "volume": 1.0,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "warden_dragon_void_spear_salvo": {
+    "subtitle": "subtitles.duality.warden_dragon_void_spear_salvo",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_void_spear_salvo",
+        "volume": 0.95,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "warden_dragon_singularity_collapse": {
+    "subtitle": "subtitles.duality.warden_dragon_singularity_collapse",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_singularity_collapse",
+        "volume": 1.0,
+        "attenuation_distance": 68
+      }
+    ]
+  },
+  "warden_dragon_echo_nova": {
+    "subtitle": "subtitles.duality.warden_dragon_echo_nova",
+    "sounds": [
+      {
+        "name": "duality:warden_dragon/wd_echo_nova",
+        "volume": 1.0,
+        "attenuation_distance": 72
+      }
+    ]
   }
 }

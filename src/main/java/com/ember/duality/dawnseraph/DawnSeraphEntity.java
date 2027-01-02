@@ -1283,8 +1283,11 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
         if (!isAegisShattered()) {
             float poiseDmg = amount * mult * 0.85F;
-            if (!(source.getEntity() instanceof Player)) {
+            boolean isSovereignRival = source.getEntity() instanceof com.ember.duality.wardendragon.WardenDragonEntity;
+            if (!(source.getEntity() instanceof Player) && !isSovereignRival) {
                 poiseDmg = Math.min(poiseDmg * 0.42F, 18.0F);
+            } else if (isSovereignRival) {
+                poiseDmg *= 0.90F; // Balanced Darkness Sovereign poise shred so boss clashes stay thrillingly neck-and-neck
             }
             float nextPoise = Math.max(0.0F, getPoise() - poiseDmg);
             this.entityData.set(POISE, nextPoise);
