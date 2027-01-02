@@ -1,16 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "TPT",
-    "SAS",
-    "TPT"
+    " G ",
+    "TAT",
+    " S "
   ],
   "key": {
+    "G": {
+      "item": "duality:prismatic_gem"
+    },
     "T": {
       "item": "duality:titanium_plate"
-    },
-    "P": {
-      "item": "duality:celestial_ingot"
     },
     "S": {
       "item": "duality:sacred_alloy"

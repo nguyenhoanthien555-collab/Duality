@@ -77,13 +77,13 @@ public final class WardenDepthsSiting {
      * rare-table core and ~17% for each of the three boss artifacts. The per-dungeon rates are
      * unchanged — the reduction is in how often the whole package is on offer.
      */
-    public static final int DUNGEON_SPACING = 128;
+    public static final int DUNGEON_SPACING = 176;
 
     /**
-     * Separation of the dungeon grid. The pre-sharding placement value scaled by the same 1.6x as the
-     * spacing, keeping the offset-within-cell spread at 50 chunks and the grid's shape unchanged.
+     * Separation of the dungeon grid, keeping wide unpredictable spread while cutting dungeon density
+     * by ~1.9x from the old 128-chunk grid.
      */
-    public static final int DUNGEON_SEPARATION = 48;
+    public static final int DUNGEON_SEPARATION = 72;
 
     /**
      * Salt of the dungeon grid. The pre-sharding placement value, so a seed sites its (now fewer) dungeons
@@ -102,7 +102,7 @@ public final class WardenDepthsSiting {
     private static final int REACH_WEST = 32;
     private static final int REACH_EAST = 32;
     private static final int REACH_NORTH = 32;
-    private static final int REACH_SOUTH = 64;
+    private static final int REACH_SOUTH = 96;
 
     private WardenDepthsSiting() {
     }

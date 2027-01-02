@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " I ",
+    " B ",
     "IAI",
-    "IC "
+    "   "
   ],
   "key": {
+    "B": {
+      "item": "minecraft:iron_block"
+    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
     "A": {
       "item": "minecraft:iron_chestplate"
-    },
-    "C": {
-      "item": "duality:artifact_core"
     }
   },
   "result": {

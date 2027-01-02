@@ -192,8 +192,6 @@ public final class CelestialSpireBossController {
                             if (level.addFreshEntity(boss)) {
                                 data.markSpawned(key, boss.getUUID(), boss.blockPosition());
                                 level.playSound(null, sanctumCenter, ModSounds.SOLARIEL_PHASE.get(), SoundSource.HOSTILE, 0.85F, 1.0F);
-                                player.displayClientMessage(Component.translatable("message.duality.solariel.awaken")
-                                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
                             }
                         }
                     }

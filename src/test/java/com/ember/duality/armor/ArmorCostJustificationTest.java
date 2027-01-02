@@ -226,7 +226,7 @@ public class ArmorCostJustificationTest {
 
         // And it keeps none of the alignment/elemental/sustain identity that the sets above it are bought for.
         assertEquals(ArmorAlignment.NONE, top.alignment());
-        assertEquals(4.0, top.passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(8.0, top.passives().maxHealthBonus(), 1.0e-9);
         assertEquals(0.0, top.passives().damageReduction(), 1.0e-9);
         assertEquals(0.0, top.passives().lightDamage(), 1.0e-9);
         assertEquals(0.0, top.passives().darkDamage(), 1.0e-9);

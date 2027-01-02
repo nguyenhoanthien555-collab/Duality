@@ -100,7 +100,6 @@ public final class WardenDragonImpact {
 
         boolean secondary = marker == WardenDragonMarker.SECONDARY_IMPACT;
         boolean checkOcclusion = attack.emitsFromMouth()
-                && attack != WardenDragonAttack.SONIC_ROAR
                 && attack != WardenDragonAttack.WORLD_BREAK;
         int hit = 0;
         for (LivingEntity victim : victims) {
@@ -150,8 +149,9 @@ public final class WardenDragonImpact {
                 LivingEntity::getBoundingBox);
 
         boolean checkOcclusion = attack.emitsFromMouth()
-                && attack != WardenDragonAttack.SONIC_ROAR
                 && attack != WardenDragonAttack.WORLD_BREAK;
+        float rageMult = com.ember.duality.boss.BossRageFormula.outgoingDamageMultiplier(
+                dragon.getHealth(), dragon.getMaxHealth());
         int hit = 0;
         for (LivingEntity victim : victims) {
             if (checkOcclusion && isOccluded(level, dragon, origin, victim.getEyePosition())) {
@@ -159,7 +159,7 @@ public final class WardenDragonImpact {
             }
             int saved = victim.invulnerableTime;
             victim.invulnerableTime = 0;
-            victim.hurt(dragon.level().damageSources().sonicBoom(dragon), attack.sustainDamage());
+            victim.hurt(dragon.level().damageSources().sonicBoom(dragon), attack.sustainDamage() * rageMult);
             victim.invulnerableTime = saved;
             if (attack == WardenDragonAttack.ELEMENTAL_BREATH) {
                 victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0), dragon);
@@ -265,44 +265,46 @@ public final class WardenDragonImpact {
 
     private static void deal(WardenDragonEntity dragon, WardenDragonAttack attack, LivingEntity victim,
                              Vec3 origin, boolean secondary) {
+        float rageMult = com.ember.duality.boss.BossRageFormula.outgoingDamageMultiplier(
+                dragon.getHealth(), dragon.getMaxHealth());
         switch (attack.damageKind()) {
             case MELEE -> {
                 if (attack == WardenDragonAttack.WORLD_BREAK) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(true);
                     }
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.30D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), secondary ? 4.5F : 6.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), (secondary ? 4.5F : 6.0F) * rageMult);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.DIVE_IMPACT) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F * rageMult);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.CRYSTAL_ERUPTION) {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.10D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 4.0F * rageMult);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.STONE_GRAB && secondary) {
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.15D));
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F * rageMult);
                     victim.invulnerableTime = savedI;
                 } else if (attack == WardenDragonAttack.GROUND_POUND
                         || attack == WardenDragonAttack.ELEMENTAL_POUND
@@ -311,22 +313,24 @@ public final class WardenDragonImpact {
                     if (victim instanceof net.minecraft.world.entity.player.Player p && p.isBlocking()) {
                         p.disableShield(false);
                     }
-                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
                     victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) (base * 1.08D));
                     if (attack == WardenDragonAttack.SCULK_BURST) {
                         int savedI = victim.invulnerableTime;
                         victim.invulnerableTime = 0;
-                        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
+                        victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F * rageMult);
                         victim.invulnerableTime = savedI;
                     }
                 } else if (attack == WardenDragonAttack.SCULK_TENDRIL_CAST) {
-                    dragon.doHurtTarget(victim);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) base);
                     int savedI = victim.invulnerableTime;
                     victim.invulnerableTime = 0;
-                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F);
+                    victim.hurt(dragon.level().damageSources().sonicBoom(dragon), 3.0F * rageMult);
                     victim.invulnerableTime = savedI;
                 } else {
-                    dragon.doHurtTarget(victim);
+                    double base = dragon.getAttributeValue(Attributes.ATTACK_DAMAGE) * rageMult;
+                    victim.hurt(dragon.level().damageSources().mobAttack(dragon), (float) base);
                 }
             }
             case SONIC -> sonic(dragon, victim, origin, secondary);
@@ -473,9 +477,11 @@ public final class WardenDragonImpact {
      */
     private static void sonic(WardenDragonEntity dragon, LivingEntity victim, Vec3 origin,
                               boolean secondary) {
-        float damage = secondary
+        float rageMult = com.ember.duality.boss.BossRageFormula.outgoingDamageMultiplier(
+                dragon.getHealth(), dragon.getMaxHealth());
+        float damage = (secondary
                 ? WardenDragonAttack.SONIC_SECONDARY_DAMAGE
-                : WardenDragonAttack.SONIC_DAMAGE;
+                : WardenDragonAttack.SONIC_DAMAGE) * rageMult;
         double pushH = secondary
                 ? WardenDragonAttack.SONIC_SECONDARY_PUSH_HORIZONTAL
                 : WardenDragonAttack.SONIC_PUSH_HORIZONTAL;

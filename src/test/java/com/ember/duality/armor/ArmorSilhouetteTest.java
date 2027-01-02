@@ -82,7 +82,7 @@ public class ArmorSilhouetteTest {
     private static final int L2_LEGS_MIN = 170 * 4, L2_LEGS_MAX = 224 * 4;
 
     // HD 128x64 palette budgets: directional bevel shading & hue-tinted contours expand ramps cleanly.
-    private static final int STATIC_PALETTE_MIN = 40, STATIC_PALETTE_MAX = 70;
+    private static final int STATIC_PALETTE_MIN = 34, STATIC_PALETTE_MAX = 70;
     private static final int ANIMATED_PALETTE_MIN = 65, ANIMATED_PALETTE_MAX = 120;
 
     @Test

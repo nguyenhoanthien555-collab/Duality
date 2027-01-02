@@ -339,10 +339,10 @@ class WardenDragonBrainTest {
         // The same bite, paid in each phase: the clip is fixed, the gap is relieved by the phase, and
         // the relief never takes the gap below the floor.
         assertEquals(48 + 1 + 16, cadenceFor(WardenDragonBossPhase.AWAKENED), "2t relief in Phase I");
-        assertEquals(48 + 1 + 12, cadenceFor(WardenDragonBossPhase.WRATH));
-        assertEquals(48 + 1 + 8, cadenceFor(WardenDragonBossPhase.WARDENS_FURY));
-        assertEquals(48 + 1 + 4, cadenceFor(WardenDragonBossPhase.ENRAGED),
-                "Relief meets the v3.1.0 floor of 4 ticks");
+        assertEquals(48 + 1 + 16, cadenceFor(WardenDragonBossPhase.WRATH), "Clamped to anti-spam floor of 16t");
+        assertEquals(48 + 1 + 16, cadenceFor(WardenDragonBossPhase.WARDENS_FURY), "Clamped to anti-spam floor of 16t");
+        assertEquals(48 + 1 + 16, cadenceFor(WardenDragonBossPhase.ENRAGED),
+                "Relief meets the anti-spam floor of 16 ticks");
 
         // The ultimate's rarity is the one number that controls it.
         WardenDragonBrain brain = new WardenDragonBrain();

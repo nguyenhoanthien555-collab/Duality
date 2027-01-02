@@ -6,75 +6,65 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:solar_essence",
+          "name": "duality:radiant_crystal",
           "weight": 22,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:radiant_crystal",
+          "name": "duality:blessed_essence",
           "weight": 20,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:dawn_ember",
+          "name": "duality:sacred_alloy",
           "weight": 18,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_ingot",
-          "weight": 18,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 3.0, "max": 6.0 } }]
+          "name": "duality:titanium_plate",
+          "weight": 16
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:diamond",
+          "weight": 16,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
           "weight": 14,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:golden_apple",
-          "weight": 12
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:celestial_ingot",
-          "weight": 10
-        },
-        {
-          "type": "minecraft:item",
           "name": "duality:greater_essence",
-          "weight": 8
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap",
+          "weight": 10
         }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.20 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.32 }],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:prismatic_gem", "weight": 30 },
-        { "type": "minecraft:item", "name": "duality:light_runestone", "weight": 25 },
-        { "type": "minecraft:item", "name": "duality:holy_emblem", "weight": 20 },
-        { "type": "minecraft:item", "name": "duality:solar_sigil", "weight": 15 },
-        { "type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 10 }
+        { "type": "minecraft:item", "name": "duality:artifact_core", "weight": 28 },
+        { "type": "minecraft:item", "name": "duality:relic_fragment", "weight": 24 },
+        { "type": "minecraft:item", "name": "duality:light_runestone", "weight": 22 },
+        { "type": "minecraft:item", "name": "duality:holy_emblem", "weight": 16 },
+        { "type": "minecraft:item", "name": "duality:solar_sigil", "weight": 10 }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.12 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "duality:duality_fragment", "weight": 35 },
-        { "type": "minecraft:item", "name": "duality:origin_fragment", "weight": 30 },
-        { "type": "minecraft:item", "name": "duality:eclipse_smithing_template", "weight": 20 },
-        { "type": "minecraft:item", "name": "duality:astral_prism", "weight": 15 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.30 }],
       "entries": [
         {
           "type": "minecraft:item",
@@ -83,8 +73,8 @@
           "functions": [
             {
               "function": "minecraft:enchant_with_levels",
-              "levels": { "min": 15.0, "max": 24.0 },
-              "treasure": false
+              "levels": { "min": 22.0, "max": 28.0 },
+              "treasure": true
             }
           ]
         }

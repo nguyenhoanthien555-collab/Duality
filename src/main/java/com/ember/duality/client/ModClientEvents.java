@@ -96,6 +96,10 @@ public final class ModClientEvents {
                 com.ember.duality.dawnseraph.client.DawnSeraphRenderer::new);
         event.registerEntityRenderer(ModEntities.SOLAR_PYLON.get(),
                 com.ember.duality.dawnseraph.client.SolarPylonRenderer::new);
+        event.registerEntityRenderer(ModEntities.SCULK_SONIC_RESONATOR.get(),
+                com.ember.duality.wardendragon.client.SculkSonicResonatorRenderer::new);
+        event.registerEntityRenderer(ModEntities.GLACIAL_SCULK_CRYSTAL.get(),
+                com.ember.duality.wardendragon.client.GlacialSculkCrystalRenderer::new);
         Duality.LOGGER.info("Registered renderers for SkillProjectile and the reaction hazard entities (BloomCore, StormCell, MagmaPuddle, VaporCloud, FrostSpore, SporeBattery).");
     }
 
@@ -115,6 +119,21 @@ public final class ModClientEvents {
                     new ResourceLocation(Duality.MOD_ID, "form"),
                     (stack, level, entity, seed) -> com.ember.duality.staffscythe.EquinoxStaffScytheItem.isScythe(stack) ? 1.0f : 0.0f);
         });
+    }
+
+    @SubscribeEvent
+    public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer = event.getSkin(skin);
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new com.ember.duality.armor.client.DualityArmor3DGlowLayer<>(playerRenderer));
+            }
+        }
+        net.minecraft.client.renderer.entity.EntityRenderer<?> stand =
+                event.getRenderer(net.minecraft.world.entity.EntityType.ARMOR_STAND);
+        if (stand instanceof net.minecraft.client.renderer.entity.ArmorStandRenderer standRenderer) {
+            standRenderer.addLayer(new com.ember.duality.armor.client.DualityArmor3DGlowLayer<>(standRenderer));
+        }
     }
 
     @SubscribeEvent

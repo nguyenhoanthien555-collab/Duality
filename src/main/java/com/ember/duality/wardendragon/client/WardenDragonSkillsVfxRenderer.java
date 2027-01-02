@@ -68,14 +68,25 @@ public final class WardenDragonSkillsVfxRenderer {
             ACTIVE.remove(0);
         }
         int life = switch (kind) {
-            case V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC -> 38;     // 18t charge + 20t cataclysmic blast
+            case V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC ->
+                    argb == com.ember.duality.wardendragon.SculkSonicResonatorEntity.VFX_INSTANT_SONIC_COLOR ? 18 : 38;
             case V4MobVfxPacket.KIND_WD_BURROW_ERUPTION -> ty < 0.5 ? 15 : 28;
-            case V4MobVfxPacket.KIND_WD_SEEKING_ORB -> 24;       // 8t dorsal hover lock + 16t void spear flight
-            case V4MobVfxPacket.KIND_WD_GRAVITY_DRAG -> 38;      // 24t singularity pull + 14t collapse implosion
-            case V4MobVfxPacket.KIND_WD_ECHO_NOVA -> 34;         // Sovereign Echo Nova dome & sky arcs
+            case V4MobVfxPacket.KIND_WD_SEEKING_ORB -> 24;
+            case V4MobVfxPacket.KIND_WD_GRAVITY_DRAG -> 38;
+            case V4MobVfxPacket.KIND_WD_ECHO_NOVA -> 34;
             default -> 24;
         };
-        ACTIVE.add(new Fx(kind, x, y, z, tx, ty, tz, argb, mc.level.getGameTime(), life));
+        // Terrain-clip sonic endpoints at enqueue time so beams NEVER poke through walls/blocks!
+        double clippedTx = tx, clippedTy = ty, clippedTz = tz;
+        if (kind == V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC) {
+            Vec3 clipped = com.ember.duality.wardendragon.VfxRayClip.clipRay(
+                    mc.level, new Vec3(x, y, z), new Vec3(tx, ty, tz),
+                    com.ember.duality.wardendragon.VfxRayClip.DEFAULT_WALL_PULLBACK);
+            clippedTx = clipped.x;
+            clippedTy = clipped.y;
+            clippedTz = clipped.z;
+        }
+        ACTIVE.add(new Fx(kind, x, y, z, clippedTx, clippedTy, clippedTz, argb, mc.level.getGameTime(), life));
     }
 
     public static void clear() {
@@ -163,7 +174,8 @@ public final class WardenDragonSkillsVfxRenderer {
                 float nx = dx / d, ny = dy / d, nz = dz / d;
                 float[] basis = orthoBasis(nx, ny, nz);
 
-                if (age < 18.0F) {
+                boolean instantResonator = fx.argb == com.ember.duality.wardendragon.SculkSonicResonatorEntity.VFX_INSTANT_SONIC_COLOR;
+                if (!instantResonator && age < 18.0F) {
                     // Charge: dark obsidian singularity core + 6 orbiting faceted crystal plates converging at jaw
                     float cp = age / 18.0F;
                     float coreR = 0.25F + 0.72F * easeOut(cp);
@@ -179,20 +191,20 @@ public final class WardenDragonSkillsVfxRenderer {
                                 1.35F * (0.4F + 0.6F * cp), 0.24F, 5, BASALT_R, BASALT_G, BASALT_B);
                     }
                 } else {
-                    // Blast: 8 faceted obsidian-sculk shards blown radially out from muzzle & target impact!
-                    float bp = Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
+                    // Blast: faceted obsidian-sculk shards at impact (clipped cleanly before wall!)
+                    float bp = instantResonator ? Mth.clamp(age / 18.0F, 0.0F, 1.0F) : Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
                     if (bp > 0.88F) return;
                     float shrink = 1.0F - bp / 0.88F;
-                    for (int i = 0; i < 8; i++) {
-                        float ang = i * (Mth.TWO_PI / 8.0F) + 0.3F;
+                    for (int i = 0; i < 6; i++) {
+                        float ang = i * (Mth.TWO_PI / 6.0F) + 0.3F;
                         float c = Mth.cos(ang), s = Mth.sin(ang);
-                        float rad = 1.1F + easeOut(bp) * 4.4F;
+                        float rad = 0.6F + easeOut(bp) * 2.2F;
                         float rx = basis[0] * c + basis[3] * s;
                         float ry = basis[1] * c + basis[4] * s;
                         float rz = basis[2] * c + basis[5] * s;
                         emitSculptedCrystalSpire(mat, vc,
-                                ex + rx * rad * 0.6F, ey + ry * rad * 0.6F, ez + rz * rad * 0.6F,
-                                rx, ry, rz, 2.2F * shrink, 0.28F * shrink, 5,
+                                ex + rx * rad * 0.45F, ey + ry * rad * 0.45F, ez + rz * rad * 0.45F,
+                                rx, ry, rz, 1.25F * shrink, 0.18F * shrink, 5,
                                 BASALT_R, BASALT_G, BASALT_B);
                     }
                 }
@@ -306,23 +318,22 @@ public final class WardenDragonSkillsVfxRenderer {
                 float nx = dx / d, ny = dy / d, nz = dz / d;
                 float[] basis = orthoBasis(nx, ny, nz);
 
-                if (age < 18.0F) {
+                boolean instantResonator = fx.argb == com.ember.duality.wardendragon.SculkSonicResonatorEntity.VFX_INSTANT_SONIC_COLOR;
+                if (!instantResonator && age < 18.0F) {
                     float cp = age / 18.0F;
-                    // Counter-rotating obsidian runic jaw rings (high contrast against sky!)
                     emitOrientedRing(mat, vc, ox, oy, oz, basis, 2.0F * (0.4F + 0.6F * cp), 2.55F * (0.4F + 0.6F * cp),
                             12, age * 0.08F, INK_R, INK_G, INK_B, 0.68F * cp);
                     emitOrientedRing(mat, vc, ox, oy, oz, basis, 3.2F * (0.5F + 0.5F * cp), 3.65F * (0.5F + 0.5F * cp),
                             6, -age * 0.10F, INK_R, INK_G, INK_B, 0.58F * cp);
                 } else {
-                    float bp = Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
+                    float bp = instantResonator ? Mth.clamp(age / 18.0F, 0.0F, 1.0F) : Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
                     float fade = (1.0F - bp) * (1.0F - bp * 0.35F);
-                    float len = d + 4.5F;
-                    // Rich abyssal-indigo contrast mantle framing the incandescent beam without muddying the core!
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, len,
-                            0.92F * fade + 0.25F, 1.95F * fade + 0.45F, 10,
-                            0.02F, 0.04F, 0.14F, 0.36F * fade);
-                    emitDarkSphere(mat, vc, ex, ey, ez, (1.2F + 2.8F * easeOut(bp)), 8, 12,
-                            0.02F, 0.04F, 0.14F, 0.32F * fade);
+                    // Strictly clipped length d (zero +4.5F wall overshoot!) & slim radius so it never pokes through thin walls
+                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, d,
+                            0.42F * fade + 0.12F, 0.32F * fade + 0.10F, 10,
+                            0.02F, 0.04F, 0.14F, 0.38F * fade);
+                    emitDarkSphere(mat, vc, ex, ey, ez, (0.65F + 1.45F * easeOut(bp)), 8, 12,
+                            0.02F, 0.04F, 0.14F, 0.30F * fade);
                 }
             }
             case V4MobVfxPacket.KIND_WD_BURROW_ERUPTION -> {
@@ -408,90 +419,50 @@ public final class WardenDragonSkillsVfxRenderer {
                 float nx = dx / d, ny = dy / d, nz = dz / d;
                 float[] basis = orthoBasis(nx, ny, nz);
 
-                if (age < 18.0F) {
+                boolean instantResonator = fx.argb == com.ember.duality.wardendragon.SculkSonicResonatorEntity.VFX_INSTANT_SONIC_COLOR;
+                if (!instantResonator && age < 18.0F) {
                     float cp = age / 18.0F;
                     float pulse = 0.72F + 0.28F * Mth.sin(age * 0.85F);
-                    // Dual rotating glowing Sculk-Teal & Void-Violet Runic Jaw Aperture Rings
                     emitOrientedRing(mat, vc, ox, oy, oz, basis, 1.85F * (0.4F + 0.6F * cp), 2.15F * (0.4F + 0.6F * cp),
                             12, age * 0.14F, TEAL_R, TEAL_G, TEAL_B, 0.88F * cp * pulse);
-                    emitOrientedRing(mat, vc, ox, oy, oz, basis, 3.05F * (0.5F + 0.5F * cp), 3.32F * (0.5F + 0.5F * cp),
-                            6, -age * 0.18F, VOID_R, VOID_G, VOID_B, 0.76F * cp);
                     emitOrientedRing(mat, vc, ox, oy, oz, basis, 0.85F * cp, 1.08F * cp,
                             16, age * 0.22F, SOUL_R, SOUL_G, SOUL_B, 0.92F * cp);
-                    // Crisp converging targeting laser beam + spiraling charge threads
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, d,
-                            0.08F + 0.14F * cp, 0.12F + 0.22F * cp, 8,
-                            TEAL_R, TEAL_G, TEAL_B, 0.42F + 0.42F * cp);
-                    emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, d,
-                            0.04F + 0.06F * cp, 0.05F + 0.08F * cp, 6,
-                            SOUL_R, SOUL_G, SOUL_B, 0.55F + 0.35F * cp);
-                    // 3 converging energy threads feeding the jaw core
-                    for (int k = 0; k < 3; k++) {
-                        float a = age * 0.25F + k * (Mth.TWO_PI / 3.0F);
-                        float rOut = 3.5F * (1.0F - 0.35F * cp);
-                        float sx = ox + (basis[0] * Mth.cos(a) + basis[3] * Mth.sin(a)) * rOut;
-                        float sy = oy + (basis[1] * Mth.cos(a) + basis[4] * Mth.sin(a)) * rOut;
-                        float sz = oz + (basis[2] * Mth.cos(a) + basis[5] * Mth.sin(a)) * rOut;
-                        emitJaggedArc3D(mat, vc, sx, sy, sz, ox, oy, oz, 0.12F, (int) (age + k * 19),
-                                k == 0 ? SOUL_R : TEAL_R, k == 0 ? SOUL_G : TEAL_G, k == 0 ? SOUL_B : TEAL_B, 0.85F * cp);
-                    }
                 } else {
-                    // COLOSSAL VOLUMETRIC 3D ABYSSAL OBLITERATION CANNON!
-                    float bp = Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
+                    // Terrain-clipped, zero-bleed volumetric sonic blast (NO warning laser line!)
+                    float bp = instantResonator ? Mth.clamp(age / 18.0F, 0.0F, 1.0F) : Mth.clamp((age - 18.0F) / 20.0F, 0.0F, 1.0F);
                     float fade = (1.0F - bp * bp);
-                    float len = d + 4.5F;
+                    float len = d;
 
-                    // 3 concentric 8-sided tapered volumetric plasma cylinders (Blazing Soul Core -> Sculk Teal -> Void Violet)
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, len,
-                            0.52F * fade + 0.14F, 1.02F * fade + 0.20F, 10,
-                            SOUL_R, SOUL_G, SOUL_B, 0.98F * fade);
+                            0.28F * fade + 0.08F, 0.20F * fade + 0.06F, 10,
+                            SOUL_R, SOUL_G, SOUL_B, 0.96F * fade);
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, len,
-                            0.88F * fade + 0.22F, 1.65F * fade + 0.32F, 12,
-                            TEAL_R, TEAL_G, TEAL_B, 0.72F * fade);
+                            0.52F * fade + 0.12F, 0.36F * fade + 0.10F, 12,
+                            TEAL_R, TEAL_G, TEAL_B, 0.68F * fade);
                     emitVolumetricBeamCylinder(mat, vc, ox, oy, oz, nx, ny, nz, len,
-                            1.22F * fade + 0.28F, 2.28F * fade + 0.44F, 12,
-                            VOID_R, VOID_G, VOID_B, 0.42F * fade);
+                            0.74F * fade + 0.16F, 0.48F * fade + 0.12F, 12,
+                            VOID_R, VOID_G, VOID_B, 0.36F * fade);
 
-                    // Twin counter-spiraling 3D double-helix ribbons racing down the beam!
                     emitBeamHelix3D(mat, vc, ox, oy, oz, nx, ny, nz, basis, len,
-                            0.85F, 1.95F, 3.5F, 0.34F * fade + 0.08F, age * 0.55F, 32,
-                            SOUL_R, SOUL_G, SOUL_B, 0.94F * fade);
-                    emitBeamHelix3D(mat, vc, ox, oy, oz, nx, ny, nz, basis, len,
-                            1.05F, 2.25F, 3.0F, 0.38F * fade + 0.10F, -age * 0.48F + Mth.PI, 32,
-                            TEAL_R, TEAL_G, TEAL_B, 0.86F * fade);
+                            0.42F, 0.45F, 3.0F, 0.18F * fade + 0.05F, age * 0.55F, 28,
+                            SOUL_R, SOUL_G, SOUL_B, 0.88F * fade);
 
-                    // 7 expanding 3D sonic compression torus rings firing along the beam axis!
-                    for (int i = 0; i < 7; i++) {
-                        float rp = (bp * 1.45F + i / 7.0F) % 1.0F;
-                        float dist = 0.8F + rp * (len - 1.0F);
-                        float ringR = 0.95F + rp * 2.15F;
-                        float aRing = Mth.sin(rp * Mth.PI) * fade * 0.88F;
+                    for (int i = 0; i < 6; i++) {
+                        float rp = (bp * 1.45F + i / 6.0F) % 1.0F;
+                        float dist = 0.5F + rp * Math.max(0.2F, len - 0.8F);
+                        float ringR = 0.45F + rp * 0.85F;
+                        float aRing = Mth.sin(rp * Mth.PI) * fade * 0.84F;
                         float cx = ox + nx * dist, cy = oy + ny * dist, cz = oz + nz * dist;
-                        emitOrientedRing(mat, vc, cx, cy, cz, basis, ringR, ringR + 0.32F, 18, age * 0.2F + i,
+                        emitOrientedRing(mat, vc, cx, cy, cz, basis, ringR, ringR + 0.18F, 16, age * 0.2F + i,
                                 i % 2 == 0 ? SOUL_R : TEAL_R, i % 2 == 0 ? SOUL_G : TEAL_G,
                                 i % 2 == 0 ? SOUL_B : TEAL_B, aRing);
                     }
 
-                    // Jaw recoil sigil + 3-axis detonation starburst & lightning arcs at target impact!
-                    float muzzleR = 2.4F + easeOut(bp) * 2.6F;
-                    emitOrientedRing(mat, vc, ox + nx * 0.4F, oy + ny * 0.4F, oz + nz * 0.4F, basis,
-                            muzzleR - 0.35F, muzzleR, 18, age * 0.12F, TEAL_R, TEAL_G, TEAL_B, 0.82F * fade);
-
-                    float impactR = 1.4F + easeOut(bp) * 4.2F;
-                    emitFlatRing(mat, vc, ex, ey, ez, impactR - 0.55F, impactR, 28, age * 0.15F,
-                            SOUL_R, SOUL_G, SOUL_B, 0.90F * fade);
-                    emitTiltedRing(mat, vc, ex, ey, ez, impactR * 0.78F, impactR * 0.98F, 0.75F, age * 0.22F, 24,
-                            TEAL_R, TEAL_G, TEAL_B, 0.84F * fade);
-                    emitTiltedRing(mat, vc, ex, ey, ez, impactR * 0.65F, impactR * 0.85F, -0.75F, -age * 0.22F, 24,
-                            VOID_R, VOID_G, VOID_B, 0.72F * fade);
-                    for (int k = 0; k < 4; k++) {
-                        float a = k * Mth.HALF_PI + bp * 1.4F;
-                        float lx = ex + (basis[0] * Mth.cos(a) + basis[3] * Mth.sin(a)) * impactR;
-                        float ly = ey + (basis[1] * Mth.cos(a) + basis[4] * Mth.sin(a)) * impactR;
-                        float lz = ez + (basis[2] * Mth.cos(a) + basis[5] * Mth.sin(a)) * impactR;
-                        emitJaggedArc3D(mat, vc, ex, ey, ez, lx, ly, lz, 0.18F * fade, (int) (age + k * 23),
-                                SOUL_R, SOUL_G, SOUL_B, 0.88F * fade);
-                    }
+                    float impactR = 0.7F + easeOut(bp) * 1.9F;
+                    emitOrientedRing(mat, vc, ex, ey, ez, basis, Math.max(0.1F, impactR - 0.35F), impactR, 24, age * 0.15F,
+                            SOUL_R, SOUL_G, SOUL_B, 0.88F * fade);
+                    emitOrientedRing(mat, vc, ex, ey, ez, basis, Math.max(0.1F, impactR * 0.70F - 0.25F), impactR * 0.70F, 20, -age * 0.20F,
+                            TEAL_R, TEAL_G, TEAL_B, 0.78F * fade);
                 }
             }
             case V4MobVfxPacket.KIND_WD_BURROW_ERUPTION -> {
@@ -601,13 +572,15 @@ public final class WardenDragonSkillsVfxRenderer {
                                 0.72F * env);
                     }
                 } else {
-                    // Supernova Abyssal Collapse Implosion!
+                    // Supernova Abyssal Collapse Implosion (ceiling-clipped!)
                     float cp = Mth.clamp((age - 24.0F) / 14.0F, 0.0F, 1.0F);
                     float fade = 1.0F - cp * cp;
                     float r = 1.0F + easeOut(cp) * (rad * 1.45F);
-                    emitVerticalPillar(mat, vc, ox, oy - 0.5F, oz, 22.0F * easeOut(Math.min(1.0F, cp * 2.8F)),
+                    float maxColH = (float) com.ember.duality.wardendragon.VfxRayClip.clipVerticalHeight(
+                            Minecraft.getInstance().level, fx.x, fx.y, fx.z, 22.0D);
+                    emitVerticalPillar(mat, vc, ox, oy - 0.5F, oz, maxColH * easeOut(Math.min(1.0F, cp * 2.8F)),
                             0.75F * fade + 0.15F, 12, SOUL_R, SOUL_G, SOUL_B, 0.80F * fade);
-                    emitVerticalPillar(mat, vc, ox, oy - 0.5F, oz, 20.0F * easeOut(Math.min(1.0F, cp * 2.8F)),
+                    emitVerticalPillar(mat, vc, ox, oy - 0.5F, oz, maxColH * 0.90F * easeOut(Math.min(1.0F, cp * 2.8F)),
                             1.85F * fade + 0.30F, 14, VOID_R, VOID_G, VOID_B, 0.42F * fade);
                     emitFlatRing(mat, vc, ox, cy, oz, Math.max(0.2F, r - 0.85F), r, 36, 0.0F,
                             SOUL_R, SOUL_G, SOUL_B, 0.92F * fade);
@@ -628,10 +601,12 @@ public final class WardenDragonSkillsVfxRenderer {
                 float fade = 1.0F - t * t;
                 float r = 2.4F + easeOut(t) * maxR;
 
-                // Central 26m Abyssal Sovereign Sky Beacon
-                emitVerticalPillar(mat, vc, ox, oy, oz, 26.0F * easeOut(Math.min(1.0F, t * 3.0F)),
+                // Central Abyssal Sovereign Sky Beacon (strictly ceiling-clipped so zero roof bleed!)
+                float maxNovaH = (float) com.ember.duality.wardendragon.VfxRayClip.clipVerticalHeight(
+                        Minecraft.getInstance().level, fx.x, fx.y, fx.z, 26.0D);
+                emitVerticalPillar(mat, vc, ox, oy, oz, maxNovaH * easeOut(Math.min(1.0F, t * 3.0F)),
                         1.05F * fade + 0.20F, 14, SOUL_R, SOUL_G, SOUL_B, 0.76F * fade);
-                emitVerticalPillar(mat, vc, ox, oy, oz, 24.0F * easeOut(Math.min(1.0F, t * 3.0F)),
+                emitVerticalPillar(mat, vc, ox, oy, oz, maxNovaH * 0.92F * easeOut(Math.min(1.0F, t * 3.0F)),
                         2.35F * fade + 0.40F, 16, TEAL_R, TEAL_G, TEAL_B, 0.36F * fade);
 
                 // Expanding Cathedral Horizon Rings (ground + elevated aerial ring + tilted void rings)

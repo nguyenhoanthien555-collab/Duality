@@ -95,7 +95,7 @@ class DawnSeraphAndSpireTest {
     @DisplayName("Wave 16 Dawn Seraph AI, heavenly SFX registrations/assets, and volumetric 3D VFX contracts")
     void wave16SolarielAiSfxAndVfxContract() throws IOException {
         String boss = Files.readString(Path.of("src/main/java/com/ember/duality/dawnseraph/DawnSeraphEntity.java"), StandardCharsets.UTF_8);
-        assertTrue(boss.contains("MAX_RADIANT_POISE = 260.0F"), "Poise must be upgraded to 260.0F");
+        assertTrue(boss.contains("MAX_RADIANT_POISE = 220.0F"), "Poise must match rebalanced 220.0F");
         assertTrue(boss.contains("SHATTER_STAGGER_TICKS = 70"), "Stagger duration must be 70 ticks");
         assertTrue(boss.contains("HEAL_FLOAT_DURATION_TICKS = 36"), "Heal float must be 36 ticks");
         assertTrue(boss.contains("!(source.getEntity() instanceof Player)"), "Non-player poise damage must be capped");

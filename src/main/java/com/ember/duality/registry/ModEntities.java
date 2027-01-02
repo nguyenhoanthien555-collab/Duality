@@ -252,6 +252,25 @@ public class ModEntities {
                             .fireImmune()
                             .build("solar_pylon"));
 
+    public static final RegistryObject<EntityType<com.ember.duality.wardendragon.SculkSonicResonatorEntity>> SCULK_SONIC_RESONATOR =
+            ENTITY_TYPES.register("sculk_sonic_resonator", () ->
+                    EntityType.Builder.<com.ember.duality.wardendragon.SculkSonicResonatorEntity>of(
+                                    com.ember.duality.wardendragon.SculkSonicResonatorEntity::new, MobCategory.MISC)
+                            .sized(0.9f, 1.9f)
+                            .clientTrackingRange(96)
+                            .updateInterval(2)
+                            .fireImmune()
+                            .build("sculk_sonic_resonator"));
+
+    public static final RegistryObject<EntityType<com.ember.duality.wardendragon.GlacialSculkCrystalEntity>> GLACIAL_SCULK_CRYSTAL =
+            ENTITY_TYPES.register("glacial_sculk_crystal", () ->
+                    EntityType.Builder.<com.ember.duality.wardendragon.GlacialSculkCrystalEntity>of(
+                                    com.ember.duality.wardendragon.GlacialSculkCrystalEntity::new, MobCategory.MISC)
+                            .sized(1.8f, 2.8f)
+                            .clientTrackingRange(96)
+                            .updateInterval(2)
+                            .build("glacial_sculk_crystal"));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);
     }

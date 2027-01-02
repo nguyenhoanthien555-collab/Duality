@@ -1,17 +1,27 @@
 """Per-tier material palettes for the Duality armour ladder.
 
-A palette is a map from *role* to RGB.  Roles are the vocabulary the material
-shader emits -- a forged plate resolves to six of them (outline, deep, shadow,
-mid, light, highlight), a trim band to three, a strap to one, and each accent
-ramp to three.  Nothing in the art files names a colour; the art names
-*structure*, and the structure is shaded through here.
+Strict 4-Layer Visual Hierarchy (zero color soup, 100% cohesive progression):
 
-Static tiers collapse the accent ramps away and resolve to nine distinct
-colours, which is the plate-armour budget.  The seven Duality tiers keep both
-ramps and resolve to sixteen.
+Layer 1 — Mortal Forged Metals (pure metal + restrained complementary trim/strap, NO neon):
+  1. Gilded               : Pure 24K Royal Gold + warm champagne-ivory filigree + mahogany leather
+  2. Reinforced Iron      : Crisp Brushed Knight Steel + bright silver bevel + charcoal studded leather
+  3. Reinforced Diamond   : Faceted Glacier-Aqua Diamond + icy frost-white edge + deep slate-teal leather
+  4. Reinforced Netherite : Volcanic Obsidian-Charcoal + brushed antique gold inlay (authentic Netherite+Gold)
+
+Layer 2 — Aligned Duality Plate (strictly 2 harmonious faction colors + 1 refined energy shimmer):
+  5. Celestial            : Pure Angelic Alabaster White-Silver + Solar Gold trim + Sunbeam Gold shimmer (ZERO cyan/mud)
+  6. Equilibrium          : Honed Platinum-Silver plate + Champagne trim + clean Solar Gold / Royal Amethyst dual accents
+  7. Unholy               : Sleek Blackened Obsidian-Iron + Blood-Crimson trim + Ruby/Garnet ember shimmer (ZERO hot pink)
+
+Layer 3 — Heavy Fortress Plate (exact same faction language as Layer 2 — visibly heavier, deeper, monumental):
+  8. Heavy Celestial      : Cathedral Pearl-Platinum + Sovereign Burnished Gold + Incandescent Sun-Gold shimmer
+  9. Heavy Equilibrium    : Dark Titanium Gunmetal + Sovereign Champagne-Gold + Deep Solar Gold / Deep Amethyst accents
+ 10. Heavy Unholy         : Deep Abyssal Obsidian-Slate + Forged Blood-Ruby + Molten Crimson / Dark Garnet shimmer
+
+Layer 4 — Apex Endgame:
+ 11. Eclipse              : Pitch Cosmic Midnight-Indigo Obsidian + Blazing Solar-Eclipse Gold Corona + Astral Starlight
 """
 
-# Ordered so a reader sees the ramp.
 PLATE = ("K", "D", "S", "M", "L", "H")
 TRIM = ("t", "T", "W")
 STRAP = ("u",)
@@ -22,8 +32,7 @@ ROLES = PLATE + TRIM + STRAP + LIGHT + DARK
 
 
 def _static(k, d, s, m, l, h, t, tt, u):
-    """Nine colours: the trim highlight folds into the trim midtone, and both
-    accent ramps fold into the plate, because a conventional forge has no glow."""
+    """Nine colours: trim highlight folds into trim midtone; accents fold into plate."""
     return {
         "K": k, "D": d, "S": s, "M": m, "L": l, "H": h,
         "t": t, "T": tt, "W": tt,
@@ -44,69 +53,72 @@ def _duality(k, d, s, m, l, h, t, tt, w, u, a, aa, g, b, bb, n):
 
 
 PALETTES = {
-    # --- conventional plate: nine colours, no glow -------------------------
-    # Gilded: gold plate over dark bronze, with a neutral pewter trim.  The trim
-    # is deliberately hue-free: any cool tint reads as plastic beside warm gold
-    # at eight pixels across, while flat grey reads as an iron fitting.
+    # --- Layer 1: Mortal Forged Plate (9 distinct colors each) ---
+    # 1. Gilded: luminous 24K solid gold plate + warm champagne filigree + dark mahogany leather.
     "gilded": _static(
-        0x150E07, 0x3A2410, 0x6D4818, 0xA4711F, 0xD2A03C, 0xF6D885,
-        0x1F2024, 0x6E7176, 0x2A1B0D),
-    # Reinforced Iron: cold rolled steel, tanned leather strapping.
+        0x2E1C06, 0x633E0E, 0xA66E17, 0xDB9E26, 0xF5CB4C, 0xFFF3AD,
+        0x8C6B2E, 0xF5E8C4, 0x4A2612),
+    # 2. Reinforced Iron: crisp brushed knight steel + bright silver-steel trim + charcoal leather.
     "reinforced_iron": _static(
-        0x0D0F12, 0x232830, 0x3E454E, 0x5F6771, 0x878F99, 0xB9C1CB,
-        0x2A1C11, 0x5C3F26, 0x8A5F38),
-    # Reinforced Diamond: blue steel with crystal set into the plate.
+        0x141920, 0x2D3642, 0x4D5A6B, 0x778699, 0xABB8C7, 0xE2EAF2,
+        0x3B4654, 0xC8D4E3, 0x29262B),
+    # 3. Reinforced Diamond: faceted glacier-cyan diamond + pale ice-white crystal bevel + deep teal leather.
     "reinforced_diamond": _static(
-        0x0A1418, 0x1D3238, 0x315055, 0x4D7076, 0x77A0A4, 0xA8D4D6,
-        0x1A3F52, 0x3EA9C0, 0x152A38),
-    # Reinforced Netherite: near-black forged mass, ember-scorched trim.
+        0x071C24, 0x104152, 0x1C748C, 0x32AFC4, 0x6EE0EB, 0xCCFCFF,
+        0x25687A, 0xA6F7FF, 0x132B38),
+    # 4. Reinforced Netherite: volcanic basalt-obsidian charcoal + brushed antique gold inlay.
     "reinforced_netherite": _static(
-        0x0A0708, 0x1B1518, 0x2B2327, 0x3D3338, 0x574A50, 0x7B6B73,
-        0x2E1A12, 0x6B3A1E, 0x7E6449),
+        0x0C0A0F, 0x1E1A22, 0x332D38, 0x4D4554, 0x6D6375, 0x998EA3,
+        0x6B4C16, 0xD4A238, 0x261E24),
 
-    # --- the three Duality states: sixteen colours -------------------------
-    # Celestial: pale blued silver, gold trim, cold blue halo and warm corona.
+    # --- Layer 2: Aligned Duality Sets (16 distinct harmonious colors each) ---
+    # 5. Celestial: pure angelic ivory-silver marble + radiant solar gold trim + sunbeam gold-white glow (ZERO cyan/brown).
     "celestial": _duality(
-        0x141726, 0x2A3350, 0x435073, 0x66759B, 0x97A5C6, 0xD6E0F2,
-        0x6B5320, 0xB08A35, 0xF0D68A, 0x3B2F4A,
-        0x2F6FA8, 0x66B6E6, 0xDFF4FF,
-        0x8A6F2A, 0xE0C463, 0xFFF6D0),
-    # Equilibrium: neutral graphite and bone brass, one ramp per side.
+        0x384352, 0x67778A, 0x95A4B5, 0xC4D0DC, 0xE4ECF2, 0xFFFFFF,
+        0x996B14, 0xE3B130, 0xFFF0A6, 0x5C4D3C,
+        0xC7911C, 0xFAD04B, 0xFFFCE0,
+        0xA6894A, 0xDFC47B, 0xFFF7D4),
+    # 6. Equilibrium: honed platinum-silver steel + champagne trim + crisp Solar Gold (*) vs Royal Amethyst (%).
     "equilibrium": _duality(
-        0x111114, 0x25262B, 0x3B3D45, 0x585B66, 0x83879A, 0xC2C6D6,
-        0x4A4438, 0x8D8467, 0xE3DCC0, 0x2F2B26,
-        0x3F4F8C, 0x7F95D8, 0xE6ECFF,
-        0x4A2F66, 0x8A5FB0, 0xE0C8F5),
-    # Unholy: blackened iron, crimson enamel, violet rot.
+        0x1A1E26, 0x343B4A, 0x555E70, 0x7E899E, 0xB2BCCF, 0xE6ECF5,
+        0x6E6044, 0xC2AE7E, 0xF5E9C6, 0x2A2833,
+        0xA67817, 0xF0C042, 0xFFF4B8,
+        0x482685, 0x8D5AE6, 0xDFC7FF),
+    # 7. Unholy: sleek blackened obsidian-iron + forged blood-crimson trim + glowing ruby/garnet embers (ZERO pink/pastel).
     "unholy": _duality(
-        0x0B0709, 0x1C1418, 0x2D2027, 0x3F2D36, 0x5B4250, 0x836372,
-        0x3D1420, 0x7A2436, 0xC0455A, 0x241118,
-        0x5A1030, 0xA5183F, 0xF2547A,
-        0x2C1050, 0x5C2596, 0xA762E0),
+        0x09080D, 0x181521, 0x292436, 0x3E374F, 0x5B5270, 0x827799,
+        0x5C0D1D, 0xB81D3A, 0xF24461, 0x241319,
+        0x8C1128, 0xE02447, 0xFF8599,
+        0x470918, 0x871530, 0xCC3B58),
 
-    # --- Heavy variants: same family, heavier metal, richer trim -----------
+    # --- Layer 3: Heavy Fortress Variants (exact same faction DNA as Layer 2 — deeper, heavier, grander) ---
+    # 8. Heavy Celestial: cathedral pearl-platinum + thick sovereign burnished gold + blazing solar core.
     "heavy_celestial": _duality(
-        0x0F1220, 0x232B44, 0x394665, 0x5C6A90, 0x8E9CBE, 0xCFDAEF,
-        0x7A5C1E, 0xC79A30, 0xFFE79A, 0x342A42,
-        0x2A5F96, 0x5AA8DC, 0xD6F0FF,
-        0x9A7A24, 0xEFD45C, 0xFFFBE0),
+        0x2D3745, 0x566678, 0x8393A6, 0xB5C2D1, 0xDCE4ED, 0xF7FAFC,
+        0xA67010, 0xF0BA2E, 0xFFF4B5, 0x4D3F30,
+        0xD49815, 0xFFD952, 0xFFFFE6,
+        0x8F7238, 0xCFAF63, 0xFAECB8),
+    # 9. Heavy Equilibrium: dark titanium gunmetal + sovereign champagne-gold + deep Solar Gold (*) & Void Amethyst (%).
     "heavy_equilibrium": _duality(
-        0x0C0C0F, 0x1F2026, 0x34363F, 0x4F525D, 0x7B7F92, 0xB8BCCC,
-        0x453F33, 0x857C60, 0xDCD5B8, 0x2A2622,
-        0x36457F, 0x738AD0, 0xDDE5FF,
-        0x42295C, 0x7F57A6, 0xD8BFEE),
+        0x11141C, 0x252B38, 0x3E4659, 0x5E6880, 0x8994AD, 0xC4CDE0,
+        0x756134, 0xCCA958, 0xFAEBB8, 0x211F29,
+        0xB07D12, 0xF5C640, 0xFFF5C2,
+        0x3C1C75, 0x7D47DB, 0xD6BAFF),
+    # 10. Heavy Unholy: Warden-forged abyssal obsidian-slate + thick blood-ruby ridges + molten crimson core.
     "heavy_unholy": _duality(
-        0x080508, 0x180F14, 0x281A21, 0x392530, 0x543849, 0x7A5468,
-        0x4A1526, 0x8C2740, 0xD04D64, 0x1E0D14,
-        0x6A0D34, 0xBA1546, 0xFF5F84,
-        0x33125C, 0x6A2AA8, 0xB46EF0),
+        0x07060A, 0x13111A, 0x211E2B, 0x332E40, 0x4B445C, 0x6D6482,
+        0x660B1E, 0xC41B3B, 0xFF4D6B, 0x1E0E14,
+        0x9E122B, 0xF0294E, 0xFF94A6,
+        0x4F0819, 0x941634, 0xD93F5E),
 
-    # --- Eclipse: void-violet plate, white corona light, gold ring --------
+    # --- Layer 4: Eclipse Apex (Pitch Starlight Obsidian-Black + Refined White-Gold Solar Corona) ---
+    # 11. Eclipse: sleek dark metallic obsidian-black sovereign plate + crisp white-gold eclipse corona
+    #     (zero loud purple/yellow bars — pure dark majesty with blazing lunar-eclipse gold rim).
     "eclipse": _duality(
-        0x07050E, 0x150F24, 0x241A3C, 0x372957, 0x54407E, 0x7D64AD,
-        0x6E4F16, 0xBF8F2C, 0xFFE08A, 0x1A1230,
-        0x2F5A9C, 0x74A8E8, 0xF2FBFF,
-        0xA8741E, 0xF5C451, 0xFFF8E2),
+        0x050508, 0x0F1017, 0x1B1D29, 0x2B2E40, 0x454A63, 0x737A99,
+        0x6B582E, 0xC9A858, 0xFFF3C4, 0x151621,
+        0xC7982A, 0xFFE07A, 0xFFFFF0,
+        0x17142B, 0x2E2854, 0x6257A3),
 }
 
 LADDER = [
@@ -123,12 +135,6 @@ ANIMATED = {
 
 FRAME_COUNT = 6
 
-# Animation is a role rotation inside the two accent ramps, never a new colour:
-# the alpha mask cannot move and the frame-zero palette has to stay exactly the
-# palette declared above, so the only thing a frame may do is send an accent
-# role to a different rung of its own ramp.  Frame zero is the identity, which
-# is what guarantees every declared colour is present in the sheet the palette
-# test reads.
 _LIGHT_CYCLE = [
     {"a": "a", "A": "A", "G": "G"},   # rest
     {"a": "A", "A": "A", "G": "G"},   # kindling
@@ -138,14 +144,12 @@ _LIGHT_CYCLE = [
     {"a": "a", "A": "a", "G": "A"},   # ebb
 ]
 
+
 def light_map(frame):
     return _LIGHT_CYCLE[frame % FRAME_COUNT]
 
 
 def dark_map(frame):
-    """The dark ramp, three frames out of phase with the light one, so on
-    Equilibrium and Eclipse the two sides of the set breathe against each other
-    rather than together."""
     shifted = _LIGHT_CYCLE[(frame + 3) % FRAME_COUNT]
     return {"b": {"a": "b", "A": "B", "G": "N"}[shifted["a"]],
             "B": {"a": "b", "A": "B", "G": "N"}[shifted["A"]],
@@ -153,7 +157,6 @@ def dark_map(frame):
 
 
 def frame_roles(frame):
-    """Role -> role for one animation frame."""
     mapping = {r: r for r in ROLES}
     mapping.update(light_map(frame))
     mapping.update(dark_map(frame))

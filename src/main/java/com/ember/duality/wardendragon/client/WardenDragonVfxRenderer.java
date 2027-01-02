@@ -362,17 +362,17 @@ public final class WardenDragonVfxRenderer {
         drawContact(consumer, poseStack, attack, reach * scale, entity.getBbHeight(), bodyYaw,
                 age, eventAnchor, entityX, entityY, entityZ);
         if (attack == WardenDragonAttack.SONIC_ROAR) {
-            drawSonicBeam(darkConsumer, consumer, poseStack, entity.getBbHeight(), bodyYaw, reach, age, time);
+            drawSonicBeam(darkConsumer, consumer, poseStack, entity, entityX, entityY, entityZ, bodyYaw, reach, age, time);
             return;
         }
         if (attack == WardenDragonAttack.ELEMENTAL_BREATH) {
-            drawElementalBreathCone(darkConsumer, consumer, poseStack, entity.getBbHeight(), bodyYaw, reach, age, time);
+            drawElementalBreathCone(darkConsumer, consumer, poseStack, entity, entityX, entityY, entityZ, bodyYaw, reach, age, time);
             return;
         }
         if (attack == WardenDragonAttack.WORLD_BREAK) {
             // Keep the pillar continuous across the second shock, while the contact ring expands.
             float pillarAge = secondary ? age + attack.clip().secondaryImpact() - attack.clip().impact() : age;
-            drawWorldBreakImpact(darkConsumer, consumer, poseStack, reach * scale, pillarAge, time);
+            drawWorldBreakImpact(darkConsumer, consumer, poseStack, entity, entityX, entityY, entityZ, reach * scale, pillarAge, time);
             return;
         }
         if (attack == WardenDragonAttack.CRYSTAL_ERUPTION
@@ -692,8 +692,9 @@ public final class WardenDragonVfxRenderer {
     }
 
     private static void drawSonicBeam(VertexConsumer darkConsumer, VertexConsumer consumer,
-                                      PoseStack poseStack, double bbHeight, float bodyYaw,
-                                      double reach, float age, float time) {
+                                      PoseStack poseStack, WardenDragonEntity entity,
+                                      double entityX, double entityY, double entityZ,
+                                      float bodyYaw, double reach, float age, float time) {
         float life = 28.0F;
         if (age > life) {
             return;
@@ -701,10 +702,17 @@ public final class WardenDragonVfxRenderer {
         float t = age / life;
         float fade = (1.0F - t) * (1.0F - t * 0.35F);
 
-        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, bbHeight, bodyYaw);
+        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, entity.getBbHeight(), bodyYaw);
         Vec3 forward = Vec3.directionFromRotation(0.0F, bodyYaw);
         Vec3 right = new Vec3(forward.z, 0.0D, -forward.x);
         Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
+
+        // Strictly clip sonic beam against solid terrain walls (ZERO wall bleed-through!)
+        Vec3 worldMouth = new Vec3(entityX + mouth.x, entityY + mouth.y, entityZ + mouth.z);
+        Vec3 clippedEnd = com.ember.duality.wardendragon.VfxRayClip.clipRay(
+                entity.level(), worldMouth, worldMouth.add(forward.scale(reach)),
+                com.ember.duality.wardendragon.VfxRayClip.DEFAULT_WALL_PULLBACK);
+        double clippedReach = Math.max(0.4D, worldMouth.distanceTo(clippedEnd));
 
         poseStack.pushPose();
         try {
@@ -712,23 +720,23 @@ public final class WardenDragonVfxRenderer {
             PoseStack.Pose pose = poseStack.last();
 
             // Dark abyssal contrast outer sheath so the bright core pops sharply in bright/dark arenas.
-            taperedBeam(pose, darkConsumer, forward, right, up, reach,
-                    0.56D * fade + 0.22D, 1.38D * fade + 0.32D, 12,
+            taperedBeam(pose, darkConsumer, forward, right, up, clippedReach,
+                    0.46D * fade + 0.16D, 0.68D * fade + 0.18D, 12,
                     ABYSS_R, ABYSS_G, ABYSS_B, 0.46F * fade);
             // Outer sculk-teal plasma sheath.
-            taperedBeam(pose, consumer, forward, right, up, reach,
-                    0.46D * fade + 0.16D, 1.18D * fade + 0.26D, 12,
-                    TEAL_R, TEAL_G, TEAL_B, 0.26F * fade);
+            taperedBeam(pose, consumer, forward, right, up, clippedReach,
+                    0.38D * fade + 0.12D, 0.56D * fade + 0.14D, 12,
+                    TEAL_R, TEAL_G, TEAL_B, 0.28F * fade);
             // Inner white-hot tapered core.
-            taperedBeam(pose, consumer, forward, right, up, reach,
-                    0.22D * fade + 0.08D, 0.54D * fade + 0.12D, 12,
-                    CORE_R, CORE_G, CORE_B, 0.68F * fade);
+            taperedBeam(pose, consumer, forward, right, up, clippedReach,
+                    0.18D * fade + 0.06D, 0.28D * fade + 0.08D, 12,
+                    CORE_R, CORE_G, CORE_B, 0.72F * fade);
 
             // Twin counter-twisting bright teal-white core helices along the beam axis.
             for (int h = 0; h < 2; h++) {
                 double phaseOff = h * Math.PI + time * (h == 0 ? 0.55D : -0.55D);
-                beamHelix(pose, consumer, forward, right, up, reach,
-                        0.32D + 0.12D * fade, 0.92D * fade + 0.24D, 3.2D, 0.16D * fade + 0.05D,
+                beamHelix(pose, consumer, forward, right, up, clippedReach,
+                        0.28D + 0.10D * fade, 0.54D * fade + 0.16D, 3.2D, 0.14D * fade + 0.04D,
                         phaseOff, 28,
                         h == 0 ? CORE_R : TEAL_R, h == 0 ? CORE_G : TEAL_G, h == 0 ? CORE_B : TEAL_B,
                         0.66F * fade);
@@ -737,10 +745,10 @@ public final class WardenDragonVfxRenderer {
             // 7 crisp travelling sonic compression rings along the beam axis.
             for (int i = 0; i < 7; i++) {
                 float ringPhase = (t * 1.65F + i / 7.0F) % 1.0F;
-                double dist = 0.6D + ringPhase * (reach - 0.6D);
-                double r = 0.62D + ringPhase * 1.55D;
+                double dist = 0.5D + ringPhase * Math.max(0.2D, clippedReach - 0.6D);
+                double r = 0.52D + ringPhase * 0.95D;
                 float alpha = 0.54F * fade * Mth.sin(ringPhase * Mth.PI);
-                axisRing(pose, consumer, forward, right, up, dist, r, r + 0.18D, 20,
+                axisRing(pose, consumer, forward, right, up, dist, r, r + 0.16D, 20,
                         i % 2 == 0 ? CORE_R : TEAL_R, i % 2 == 0 ? CORE_G : TEAL_G,
                         i % 2 == 0 ? CORE_B : TEAL_B, alpha);
             }
@@ -750,48 +758,52 @@ public final class WardenDragonVfxRenderer {
     }
 
     private static void drawElementalBreathCone(VertexConsumer darkConsumer, VertexConsumer consumer,
-                                                PoseStack poseStack, double bbHeight, float bodyYaw,
-                                                double reach, float age, float time) {
+                                                PoseStack poseStack, WardenDragonEntity entity,
+                                                double entityX, double entityY, double entityZ,
+                                                float bodyYaw, double reach, float age, float time) {
         WardenDragonAttack breath = WardenDragonAttack.ELEMENTAL_BREATH;
         float life = breath.clip().recovery() - breath.clip().impact();
         float phase = ImpactClock.pulseAge(breath, age) / breath.sustainIntervalTicks();
         float fade = (0.78F + 0.22F * Mth.cos(phase * Mth.TWO_PI)) * Mth.clamp(life - age, 0.0F, 1.0F);
 
-        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, bbHeight, bodyYaw);
+        Vec3 mouth = WardenDragonHitVolume.mouthOrigin(Vec3.ZERO, entity.getBbHeight(), bodyYaw);
         Vec3 forward = Vec3.directionFromRotation(0.0F, bodyYaw);
         Vec3 right = new Vec3(forward.z, 0.0D, -forward.x);
         Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
+
+        Vec3 worldMouth = new Vec3(entityX + mouth.x, entityY + mouth.y, entityZ + mouth.z);
+        Vec3 clippedEnd = com.ember.duality.wardendragon.VfxRayClip.clipRay(
+                entity.level(), worldMouth, worldMouth.add(forward.scale(reach)),
+                com.ember.duality.wardendragon.VfxRayClip.DEFAULT_WALL_PULLBACK);
+        double clippedReach = Math.max(0.5D, worldMouth.distanceTo(clippedEnd));
+        double reachFrac = Mth.clamp(clippedReach / Math.max(0.1D, reach), 0.15D, 1.0D);
 
         poseStack.pushPose();
         try {
             poseStack.translate(mouth.x, mouth.y, mouth.z);
             PoseStack.Pose pose = poseStack.last();
 
-            // Dark-abyssal contrast outer torrent sheath.
-            taperedBeam(pose, darkConsumer, forward, right, up, reach,
-                    0.82D, 4.35D, 16, ABYSS_R, ABYSS_G, ABYSS_B, 0.44F * fade);
-            // Multi-layer sculk-darkness plasma cone (incandescent throat + teal mid + void outer).
-            taperedBeam(pose, consumer, forward, right, up, reach,
-                    0.26D, 1.55D, 14, CORE_R, CORE_G, CORE_B, 0.40F * fade);
-            taperedBeam(pose, consumer, forward, right, up, reach,
-                    0.50D, 2.95D, 16, TEAL_R, TEAL_G, TEAL_B, 0.22F * fade);
-            taperedBeam(pose, consumer, forward, right, up, reach,
-                    0.78D, 4.10D, 16, VOID_R, VOID_G, VOID_B, 0.16F * fade);
+            taperedBeam(pose, darkConsumer, forward, right, up, clippedReach,
+                    0.72D, 3.20D * reachFrac, 16, ABYSS_R, ABYSS_G, ABYSS_B, 0.44F * fade);
+            taperedBeam(pose, consumer, forward, right, up, clippedReach,
+                    0.24D, 1.25D * reachFrac, 14, CORE_R, CORE_G, CORE_B, 0.40F * fade);
+            taperedBeam(pose, consumer, forward, right, up, clippedReach,
+                    0.46D, 2.25D * reachFrac, 16, TEAL_R, TEAL_G, TEAL_B, 0.22F * fade);
+            taperedBeam(pose, consumer, forward, right, up, clippedReach,
+                    0.70D, 3.05D * reachFrac, 16, VOID_R, VOID_G, VOID_B, 0.16F * fade);
 
-            // Twin swirling abyssal-teal ribbons along the torrent.
             for (int h = 0; h < 2; h++) {
-                beamHelix(pose, consumer, forward, right, up, reach,
-                        0.45D, 3.35D, 2.4D, 0.34D, time * 0.28D + h * Math.PI, 26,
+                beamHelix(pose, consumer, forward, right, up, clippedReach,
+                        0.40D, 2.45D * reachFrac, 2.4D, 0.28D, time * 0.28D + h * Math.PI, 26,
                         h == 0 ? TEAL_R : VOID_R, h == 0 ? TEAL_G : VOID_G, h == 0 ? TEAL_B : VOID_B,
                         0.44F * fade);
             }
 
-            // 6 travelling vortex compression rings.
             for (int i = 0; i < 6; i++) {
                 float p = (age * 0.085F + i / 6.0F) % 1.0F;
-                double d = p * reach;
-                double r = 0.45D + p * 3.5D;
-                axisRing(pose, consumer, forward, right, up, d, r, r + 0.20D, 18,
+                double d = p * clippedReach;
+                double r = 0.42D + p * 2.5D * reachFrac;
+                axisRing(pose, consumer, forward, right, up, d, r, r + 0.18D, 18,
                         i % 2 == 0 ? TEAL_R : DEEP_R, i % 2 == 0 ? TEAL_G : DEEP_G,
                         i % 2 == 0 ? TEAL_B : DEEP_B, 0.42F * fade * (1.0F - p * 0.45F));
             }
@@ -856,8 +868,9 @@ public final class WardenDragonVfxRenderer {
      * cataclysmic shockwave dome.
      */
     private static void drawWorldBreakImpact(VertexConsumer darkConsumer, VertexConsumer consumer,
-                                             PoseStack poseStack, double reach,
-                                             float age, float time) {
+                                             PoseStack poseStack, WardenDragonEntity entity,
+                                             double entityX, double entityY, double entityZ,
+                                             double reach, float age, float time) {
         var clip = WardenDragonAttack.WORLD_BREAK.clip();
         float life = clip.recovery() - clip.impact();
         if (age > life) {
@@ -868,8 +881,10 @@ public final class WardenDragonVfxRenderer {
         float pillarGrow = Math.min(1.0F, age / 6.0F);
         PoseStack.Pose pose = poseStack.last();
 
-        // 1) Colossal 45m Sculk-Void Sky Pillar (dark abyssal core + white-teal beam + void mantle).
-        double pillarH = 45.0D * pillarGrow;
+        // 1) Ceiling-clipped Sculk-Void Sky Pillar (stops cleanly at dungeon ceilings/roofs!)
+        double maxCeilH = com.ember.duality.wardendragon.VfxRayClip.clipVerticalHeight(
+                entity.level(), entityX, entityY, entityZ, 45.0D);
+        double pillarH = maxCeilH * pillarGrow;
         double coreR = (1.6D + 1.4D * (1.0D - t)) * (0.4D + 0.6D * pillarGrow);
         double midR = coreR * 1.75D;
         double outerR = coreR * 2.65D;

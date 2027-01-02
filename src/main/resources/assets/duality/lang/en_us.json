@@ -1106,5 +1106,7 @@
   "subtitles.duality.warden_dragon_echo_nova": "Warden Dragon unleashes Sovereign Echo Nova",
   "item.duality.reincarnation_seal": "Reincarnation Seal",
   "item.duality.astral_tempering_core": "Astral Tempering Core",
-  "item.duality.ascension_catalyst": "Ascension Catalyst"
+  "item.duality.ascension_catalyst": "Ascension Catalyst",
+  "entity.duality.sculk_sonic_resonator": "Sculk Sonic Resonator",
+  "entity.duality.glacial_sculk_crystal": "Glacial Sculk Crystal"
 }

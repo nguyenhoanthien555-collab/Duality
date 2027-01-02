@@ -1,20 +1,21 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "ATA",
-    "VBV"
+    " K ",
+    "TAT",
+    " I "
   ],
   "key": {
-    "A": {
-      "item": "duality:abyssal_ingot"
-    },
-    "V": {
-      "item": "duality:void_shard"
+    "K": {
+      "item": "duality:sovereign_scale"
     },
     "T": {
       "item": "duality:titanium_plate"
     },
-    "B": {
+    "I": {
+      "item": "duality:abyssal_ingot"
+    },
+    "A": {
       "item": "duality:unholy_helmet"
     }
   },

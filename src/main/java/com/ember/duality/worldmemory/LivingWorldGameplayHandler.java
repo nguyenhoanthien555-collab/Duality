@@ -301,16 +301,6 @@ public final class LivingWorldGameplayHandler {
         if (!worldMemory.hasEventOccurred("boss_intro_" + ctx.getBossUuid())) {
             worldMemory.recordEvent("boss_intro_" + ctx.getBossUuid());
             worldMemory.addChronicleEntry("Encountered " + bossName, "Faced " + bossName + " in battle.", gameTime);
-
-            for (ServerPlayer player : level.players()) {
-                if (ctx.getPosition() != null && player.blockPosition().closerThan(ctx.getPosition(), 128.0)) {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§c§l[BOSS ENCOUNTER] " + bossName + " has awakened!"));
-                    ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
-                            new com.ember.duality.network.S2CDiscoveryNotificationPacket("BOSS AWAKENED", bossName, 0xFF0000));
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 0.8f);
-                }
-            }
         }
     }
 

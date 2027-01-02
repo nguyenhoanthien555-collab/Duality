@@ -53,30 +53,25 @@ class WardenDragonHostileCombatRegressionTest {
     private static final String STAGGER = "WD_HIT_LIGHT";
 
     @Test
-    @DisplayName("health is authored at 10,000, lives at the vanilla read clamp, and phases stay fractions")
+    @DisplayName("health is governed by BossRageFormula (650 HP) and phases stay fraction-based")
     void maxHealthIsExactlyTenThousandAndPhasesStayFractionBased() throws IOException {
         String source = Files.readString(ENTITY);
-        assertTrue(source.contains(".add(Attributes.MAX_HEALTH, 10000.0D)"),
-                "the authored raid-boss health is 10,000 at the attribute level; vanilla's read clamp "
-                        + "still hands the spawned dragon its 1024 ceiling, which the javadoc on the "
-                        + "attribute builder is contract-bound to say out loud");
+        assertTrue(source.contains("Attributes.MAX_HEALTH, com.ember.duality.boss.BossRageFormula.BOSS_MAX_HEALTH")
+                        || source.contains("Attributes.MAX_HEALTH, BossRageFormula.BOSS_MAX_HEALTH"),
+                "Warden Dragon max health is governed by BossRageFormula.BOSS_MAX_HEALTH (650 HP)");
         assertFalse(source.contains("Attributes.MAX_HEALTH, 500.0D"),
                 "the old Warden-parity health is gone");
-        assertTrue(source.contains("ceiling of 1024"),
-                "the clamp is not a footnote: the pool a spawned dragon carries is 1024, and the "
-                        + "javadoc saying so is what stops the next reader from re-discovering the "
-                        + "10x gap between the authored number and the live one at runtime");
 
         // Endgame boss XP reward (v3.0.0 rebalance: 2500 XP).
         assertTrue(source.contains("this.xpReward = 2500"));
 
         // The neighbours of the edit are the encounter's parity numbers and updated weighty traversal/armor stats.
         assertTrue(source.contains(".add(Attributes.MOVEMENT_SPEED, 0.23D)"));
-        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 42.0D)"));
+        assertTrue(source.contains(".add(Attributes.ATTACK_DAMAGE, 38.0D)"));
         assertTrue(source.contains(".add(Attributes.ATTACK_KNOCKBACK, 1.5D)"));
         assertTrue(source.contains(".add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)"));
-        assertTrue(source.contains(".add(Attributes.ARMOR, 14.0D)"));
-        assertTrue(source.contains(".add(Attributes.ARMOR_TOUGHNESS, 10.0D)"));
+        assertTrue(source.contains("BossRageFormula.BOSS_ARMOR)"));
+        assertTrue(source.contains("BossRageFormula.BOSS_TOUGHNESS)"));
         assertTrue(source.contains(".add(Attributes.FOLLOW_RANGE, 110.0D)"));
         assertTrue(source.contains(".add(ForgeMod.STEP_HEIGHT_ADDITION.get(), 1.5D)"));
         assertTrue(source.contains("protected float getJumpPower()"));
@@ -88,9 +83,7 @@ class WardenDragonHostileCombatRegressionTest {
         assertTrue(source.contains("public boolean causeFallDamage("));
         assertTrue(source.contains("public boolean canBeAffected(MobEffectInstance effect)"));
 
-        // The phase ladder reads fractions of whatever the maximum is, so the 10,000 re-tune moves
-        // the thresholds with it: 6,600 / 3,300 / 1,500 at the new maximum, and no absolute number
-        // anywhere in the ladder to fall out of step.
+        // The phase ladder reads fractions of whatever the maximum is.
         assertTrue(source.contains("float healthFraction = this.getHealth() / this.getMaxHealth();"));
         assertTrue(source.contains("HEAVY_PHASE_HEALTH_FRACTION = 0.66F"));
         assertTrue(source.contains("ENRAGED_PHASE_HEALTH_FRACTION = 0.33F"));
@@ -98,9 +91,6 @@ class WardenDragonHostileCombatRegressionTest {
         assertEquals(0.66F, WardenDragonEntity.HEAVY_PHASE_HEALTH_FRACTION);
         assertEquals(0.33F, WardenDragonEntity.ENRAGED_PHASE_HEALTH_FRACTION);
         assertEquals(0.15F, WardenDragonEntity.FINAL_PHASE_HEALTH_FRACTION);
-        assertEquals(6600.0F, 10000.0F * WardenDragonEntity.HEAVY_PHASE_HEALTH_FRACTION, 0.01F);
-        assertEquals(3300.0F, 10000.0F * WardenDragonEntity.ENRAGED_PHASE_HEALTH_FRACTION, 0.01F);
-        assertEquals(1500.0F, 10000.0F * WardenDragonEntity.FINAL_PHASE_HEALTH_FRACTION, 0.01F);
 
         // And the supplier this all lives in is the one the registry event installs, so the number
         // reaches the spawned entity rather than sitting in an unused builder.
@@ -155,9 +145,11 @@ class WardenDragonHostileCombatRegressionTest {
     @DisplayName("a marker's damage is spent through vanilla's own paths, on the server only")
     void damageMarkersDispatchRealServerDamage() throws IOException {
         String source = Files.readString(IMPACT).replace("\r\n", "\n");
-        // Melee differentiates WORLD_BREAK (shield-disable + sonic shockwave) and slams from base bites/claws.
+        // Melee differentiates WORLD_BREAK (shield-disable + sonic shockwave) and slams from base bites/claws,
+        // scaling outgoing damage with BossRageFormula.outgoingDamageMultiplier.
         assertTrue(source.contains("case MELEE ->"));
-        assertTrue(source.contains("dragon.doHurtTarget(victim);"));
+        assertTrue(source.contains("BossRageFormula.outgoingDamageMultiplier("));
+        assertTrue(source.contains("damageSources().mobAttack(dragon)"));
         assertTrue(source.contains("WardenDragonAttack.WORLD_BREAK"));
         // Sonic uses primary/secondary constants (10F/1.2 vs 5F/0.4) to break knockback treadmill.
         assertTrue(source.contains("damageSources().sonicBoom(dragon), damage"));

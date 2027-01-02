@@ -51,20 +51,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class DualityArmorLadderTest {
 
-    /** Layer 1's material per tier, and the vanilla/prior armour each is built on top of. */
+    /** Layer 1's solid block & ingot/gem materials per tier (Option 2A accessible Layer 1 recipes). */
+    private static final Map<String, String> LAYER_ONE_BLOCK = Map.of(
+            "gilded", "minecraft:gold_block",
+            "reinforced_iron", "minecraft:iron_block",
+            "reinforced_diamond", "minecraft:diamond_block");
+
     private static final Map<String, String> LAYER_ONE_MATERIAL = Map.of(
             "gilded", "minecraft:gold_ingot",
             "reinforced_iron", "minecraft:iron_ingot",
             "reinforced_diamond", "minecraft:diamond");
 
-    /** Optional secondary catalyst added once per piece in each Layer 1 tier (v3.0.0 Pillar 4.3). */
-    private static final Map<String, String> LAYER_ONE_CATALYST = Map.of(
-            "gilded", "duality:light_piece",
-            "reinforced_iron", "duality:artifact_core",
-            "reinforced_diamond", "duality:titanium_plate");
-
-    /** The v3.0.0 Pillar 4.3 cost of a full Layer 1 set, in ingots/gems (4 per piece). */
-    private static final int LAYER_ONE_MATERIALS_PER_SET = 16;
+    /** The Option 2A cost of a full Layer 1 set: 4 blocks + 8 ingots/gems across its four pieces. */
+    private static final int LAYER_ONE_MATERIALS_PER_SET = 8;
 
     /**
      * What each tier's recipe upgrades. Netherite is absent because it is a smithing transform, checked
@@ -293,21 +292,25 @@ class DualityArmorLadderTest {
     }
 
     @Test
-    @DisplayName("Layer 1 uses ingots/gems plus a tier catalyst, and netherite keeps vanilla's smithing economy")
+    @DisplayName("Layer 1 uses 1 solid block + 2 ingots/gems (Option 2A), and netherite keeps vanilla's smithing economy")
     void layerOneUsesBlocksAndNetheriteUsesSmithing() throws IOException {
         for (Map.Entry<String, String> entry : LAYER_ONE_MATERIAL.entrySet()) {
             String tier = entry.getKey();
-            String catalyst = LAYER_ONE_CATALYST.get(tier);
+            String block = LAYER_ONE_BLOCK.get(tier);
             int total = 0;
             for (String piece : ArmorTierSource.PIECES) {
                 JsonObject recipe = recipeFor(tier + "_" + piece);
                 assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString(),
                         tier + "_" + piece + " should be a bench recipe");
+                assertEquals(1, patternCount(recipe, block), tier + "_" + piece
+                        + " should consume 1 " + block + " (Option 2A)");
                 int count = patternCount(recipe, entry.getValue());
-                assertEquals(4, count, tier + "_" + piece + " should consume 4 "
-                        + entry.getValue() + " (v3.0.0 Pillar 4.3)");
-                assertEquals(1, patternCount(recipe, catalyst), tier + "_" + piece
-                        + " should consume 1 " + catalyst + " (v3.0.0 Pillar 4.3)");
+                assertEquals(2, count, tier + "_" + piece + " should consume 2 "
+                        + entry.getValue() + " (Option 2A)");
+                if ("gilded".equals(tier)) {
+                    assertEquals(1, patternCount(recipe, "duality:light_piece"),
+                            "gilded_" + piece + " should consume 1 duality:light_piece");
+                }
                 total += count;
             }
             assertEquals(LAYER_ONE_MATERIALS_PER_SET, total, "A full " + tier + " set should cost "
@@ -550,22 +553,23 @@ class DualityArmorLadderTest {
                         + "fix. Gilded is " + gilded.durabilityMultiplier());
         assertTrue(gilded.toughness() > 0.0, "Vanilla gold has no toughness at all");
 
-        // The durability rebalance: every piece of every tier is endgame-grade durable rather than
-        // disposable vanilla-tier armour, and the smallest piece (helmet, base 11) of the lowest tier
-        // still clears the 20,000 floor. The ratios between slots are the vanilla bases, so a piece's
-        // share of its set is unchanged.
+        // Option 1A durability ladder: Gilded chestplate 1,280 (helmet 880) scaling cleanly up to
+        // Eclipse chestplate 12,000 (helmet 8,250) — genuinely meaningful durability without absurd 40k inflation.
         for (ArmorTierSource.Tier tier : tiers.values()) {
             int floor = 11 * tier.durabilityMultiplier();
             int ceiling = 16 * tier.durabilityMultiplier();
-            assertTrue(floor >= 20000, tier.id() + " helmet at " + floor + " is below the 20,000 "
-                    + "durability floor");
-            assertTrue(ceiling <= 50000, tier.id() + " chestplate at " + ceiling + " is above the "
-                    + "50,000 durability ceiling");
+            assertTrue(floor >= 880, tier.id() + " helmet at " + floor + " is below the 880 "
+                    + "Option 1A durability floor");
+            assertTrue(ceiling <= 12000, tier.id() + " chestplate at " + ceiling + " is above the "
+                    + "12,000 Option 1A durability ceiling");
         }
 
-        // And it carries no Duality identity, because Layer 1 deliberately has none.
+        // And it carries no Duality alignment identity, granting only its Layer 1 +2 HP full-set bonus.
         assertEquals(ArmorAlignment.NONE, gilded.alignment());
-        assertTrue(gilded.passives().isEmpty(), "Layer 1 is conventional plate with no passives");
+        assertEquals(2.0, gilded.passives().maxHealthBonus(), 1.0e-9,
+                "Gilded grants +2 Max Health (1 heart) as a solid gold-block upgrade");
+        assertTrue(gilded.knockbackResistance() >= 0.10F - 1.0e-6F,
+                "Gilded is crafted from solid gold blocks and must grant real knockback resistance");
         assertFalse(gilded.animated(), "Layer 1 does not shimmer; only the Duality sets do");
         assertEquals("COMMON", gilded.rarity().toUpperCase(Locale.ROOT));
     }

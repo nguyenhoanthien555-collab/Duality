@@ -219,13 +219,17 @@ class RecipeAcquisitionClassTest {
             }
         }
 
-        // v3.0.0 Pillar 4.3: gilded_* now consumes duality:light_piece and relic_fragment now consumes
-        // duality:greater_essence, so zero non-worn recipes take pure vanilla inputs.
-        TreeSet<String> cleared = new TreeSet<>();
+        // Layer 1 reinforced_iron_* uses pure vanilla iron_block + iron_ingot + iron armor
+        // (accessible Layer 1 armor economy, Option 2A; gilded_* keeps light_piece).
+        TreeSet<String> cleared = new TreeSet<>(List.of(
+                "reinforced_iron_helmet",
+                "reinforced_iron_chestplate",
+                "reinforced_iron_leggings",
+                "reinforced_iron_boots"
+        ));
         assertEquals(cleared, vanillaOnlyNonWorn,
-                "The set of non-worn recipes taking pure vanilla inputs changed. In v3.0.0 all non-worn "
-                        + "recipes include at least one Duality ingredient (gilded_* uses light_piece and "
-                        + "relic_fragment uses greater_essence). A new pure-vanilla recipe needs justification.");
+                "The set of non-worn recipes taking pure vanilla inputs changed. Only Layer 1 "
+                        + "reinforced_iron_* is cleared for pure vanilla inputs.");
     }
 
     /** The worn items craftable from pure vanilla inputs: the COMMON entry-artifact tier. */

@@ -68,7 +68,15 @@ public final class MobRarityRollCalculator {
             "echo_core",
             "arbiters_fragment",
             "memory_of_the_first",
-            "transcendent_essence"
+            "transcendent_essence",
+            "solariel_feather",
+            "gilded_armillary_core",
+            "equinox_heart",
+            "arbiter_halo_relic",
+            "dawn_seraph_trophy",
+            "seraphic_choir_chalice",
+            "gilded_zenith_signet",
+            "wardens_sundered_idol"
     );
 
     private MobRarityRollCalculator() {

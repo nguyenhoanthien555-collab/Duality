@@ -57,13 +57,13 @@ class WardenDepthsLootEconomyTest {
     // ===== THE SPAWN RATE (item 8) =====
 
     @Test
-    @DisplayName("Dungeon rarity sits at one per 128-chunk cell, a 2.56x reduction from the 80 it was")
+    @DisplayName("Dungeon rarity sits at one per 176-chunk cell, further lowering spawn rate")
     void dungeonGridIsTheRarityLever() {
-        assertEquals(128, WardenDepthsSiting.DUNGEON_SPACING,
-                "the dungeon grid spacing is the spawn-rate lever; it was raised from 80 deliberately");
-        assertEquals(48, WardenDepthsSiting.DUNGEON_SEPARATION,
-                "the separation scales with the spacing so the within-cell spread stays 50 chunks");
-        assertEquals(80, WardenDepthsSiting.DUNGEON_SPACING - WardenDepthsSiting.DUNGEON_SEPARATION,
+        assertEquals(176, WardenDepthsSiting.DUNGEON_SPACING,
+                "the dungeon grid spacing is the spawn-rate lever; raised to 176 to make dungeons rarer");
+        assertEquals(72, WardenDepthsSiting.DUNGEON_SEPARATION,
+                "the separation scales with the spacing to keep wide unpredictable spread");
+        assertEquals(104, WardenDepthsSiting.DUNGEON_SPACING - WardenDepthsSiting.DUNGEON_SEPARATION,
                 "the offset spread must stay well inside the cell or dungeons could collide");
     }
 

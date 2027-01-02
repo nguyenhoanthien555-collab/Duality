@@ -2,92 +2,96 @@
   "type": "minecraft:chest",
   "pools": [
     {
-      "rolls": 2,
+      "rolls": { "min": 2, "max": 3 },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "duality:corrupted_essence",
-          "weight": 10,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+          "weight": 22,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:echo_shard",
-          "weight": 9,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 3.0 } }]
+          "weight": 20,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
         },
         {
           "type": "minecraft:item",
-          "name": "duality:void_shard",
-          "weight": 8,
+          "name": "duality:titanium_plate",
+          "weight": 20,
           "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:abyssal_memory",
-          "weight": 8
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:ancient_memory",
-          "weight": 6
         },
         {
           "type": "minecraft:item",
           "name": "duality:soul_infused_leather",
-          "weight": 6,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
+          "weight": 18,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:netherite_scrap",
-          "weight": 4
+          "weight": 16,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 3.0 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_ingot",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:abyssal_memory",
+          "weight": 14
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:ancient_memory",
+          "weight": 14
         }
       ]
     },
     {
       "rolls": 1,
       "entries": [
-        { "type": "minecraft:item", "name": "duality:abyssal_forge_core", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:prismatic_gem", "weight": 4 },
+        { "type": "minecraft:item", "name": "duality:eclipse_whetstone", "weight": 30 },
+        { "type": "minecraft:item", "name": "minecraft:totem_of_undying", "weight": 24 },
+        { "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "weight": 18 },
         {
           "type": "minecraft:item",
           "name": "minecraft:golden_apple",
-          "weight": 3,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1.0, "max": 2.0 } }]
-        },
-        { "type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 2 }
+          "weight": 28,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2.0, "max": 4.0 } }]
+        }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.26 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.45 }],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:abyssal_talisman", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:dark_amulet", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:shadow_band", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:soul_gem", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:eclipse_fragment", "weight": 2 }
+        { "type": "minecraft:item", "name": "duality:relic_of_shadows", "weight": 24 },
+        { "type": "minecraft:item", "name": "duality:relic_of_void", "weight": 24 },
+        { "type": "minecraft:item", "name": "duality:abyssal_talisman", "weight": 20 },
+        { "type": "minecraft:item", "name": "duality:dark_amulet", "weight": 16 },
+        { "type": "minecraft:item", "name": "duality:shadow_band", "weight": 16 }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.45 }],
       "entries": [
-        { "type": "minecraft:item", "name": "duality:relic_of_shadows", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:relic_of_void", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:nether_soul", "weight": 3 },
-        { "type": "minecraft:item", "name": "duality:colossus", "weight": 2 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.38 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "duality:sovereign_scale", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:duality_catalyst", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:eclipse_whetstone", "weight": 4 },
-        { "type": "minecraft:item", "name": "duality:blessed_essence", "weight": 3 }
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": { "min": 25.0, "max": 30.0 },
+              "treasure": true
+            }
+          ]
+        }
       ]
     }
   ]

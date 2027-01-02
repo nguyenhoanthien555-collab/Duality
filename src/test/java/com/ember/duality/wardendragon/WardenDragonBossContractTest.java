@@ -127,9 +127,8 @@ class WardenDragonBossContractTest {
         assertTrue(source.indexOf("bossPhase < PHASE_FINAL")
                 < source.indexOf("bossPhase < PHASE_ENRAGED"));
 
-        // The vent's price is a true 3x vulnerability window relative to 0.30F mitigation.
-        assertTrue(source.contains("CORE_VENT_VULNERABILITY = 0.90F"));
-        assertTrue(source.contains("amount *= CORE_VENT_VULNERABILITY"));
+        // The vent's price is a vulnerability bonus routed through BossRageFormula.wardenIncomingMultiplier.
+        assertTrue(source.contains("BossRageFormula.wardenIncomingMultiplier("));
         assertTrue(source.contains("isCoreVentWindowOpen()"));
 
         // The phase id is clamped on read, so a corrupted save cannot address a phase that does not
@@ -148,20 +147,14 @@ class WardenDragonBossContractTest {
     @Test
     void incomingDamageIsMitigatedOutsideTheVentAndAmplifiedInsideIt() throws IOException {
         String source = Files.readString(ENTITY).replace("\r\n", "\n");
-        assertTrue(source.contains("DAMAGE_TAKEN_MULTIPLIER = 0.18F"),
-                "the tightened mitigation multiplier stretches the 1,024 clamp to ~5,689 effective HP");
-        assertTrue(source.contains("PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F"),
-                "phase transition roars apply 85% armor so players cannot melt through phases");
-        assertTrue(source.contains("amount *= DAMAGE_TAKEN_MULTIPLIER"),
-                "damage taken outside the vent must be scaled by the mitigation multiplier");
-        assertTrue(source.contains("amount *= PHASE_TRANSITION_DAMAGE_MULTIPLIER"));
-        assertTrue(source.contains("amount *= CORE_VENT_VULNERABILITY"));
-        assertTrue(source.indexOf("if (this.combat.state() == WardenDragonState.PHASE_TRANSITION)")
-                        < source.indexOf("else if (this.isCoreVentWindowOpen())"),
-                "phase-transition armor takes precedence over core vent and default mitigation");
-        assertTrue(source.indexOf("else if (this.isCoreVentWindowOpen())")
-                        < source.indexOf("amount *= DAMAGE_TAKEN_MULTIPLIER"),
-                "the vent window is checked before the default mitigation branch");
+        assertTrue(source.contains("BossRageFormula.wardenIncomingMultiplier("),
+                "Warden Dragon incoming damage must be governed by the BossRageFormula inverse curve");
+        assertTrue(source.contains("this.combat.state() == WardenDragonState.PHASE_TRANSITION"),
+                "phase transition roars must pass the phase-gate flag to BossRageFormula");
+        assertTrue(source.contains("this.isCoreVentWindowOpen()"),
+                "core vent must pass its vulnerability flag to BossRageFormula");
+        assertTrue(source.contains("this.isResonanceShattered()"),
+                "resonance shatter must pass its vulnerability flag to BossRageFormula");
     }
 
     /**
@@ -289,9 +282,11 @@ class WardenDragonBossContractTest {
         assertTrue(json.contains("duality:sovereign_echo_heart"));
         assertTrue(json.contains("duality:sovereign_scale"));
         assertTrue(json.contains("duality:sovereign_resonance_relic"));
-        assertTrue(json.contains("duality:warden_heart"));
+        assertTrue(json.contains("duality:wardens_sundered_idol"));
         assertTrue(json.contains("duality:abyssal_forge_core"));
-        assertTrue(json.contains("duality:abyssal_ingot"));
+        assertTrue(json.contains("duality:void_shard"));
+        assertTrue(json.contains("duality:duality_fragment"));
         assertFalse(json.contains("duality:void_crystal"), "Easy-craft void_crystal was removed in v3.0.0");
+        assertFalse(json.contains("minecraft:echo_shard"), "Boss drop table must stay clean and signature-only");
     }
 }

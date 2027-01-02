@@ -62,6 +62,12 @@ public class DualityArmorItem extends ArmorItem {
         return tier;
     }
 
+    @Override
+    public boolean makesPiglinsNeutral(ItemStack stack, net.minecraft.world.entity.LivingEntity wearer) {
+        return tier == DualityArmorTier.GILDED || tier == DualityArmorTier.CELESTIAL
+                || tier == DualityArmorTier.HEAVY_CELESTIAL || tier == DualityArmorTier.ECLIPSE;
+    }
+
     /**
      * The worn texture for this frame, or null to let vanilla derive the static path from
      * {@link DualityArmorTier#getName()}.

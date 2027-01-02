@@ -20,6 +20,7 @@
             {
               "function": "minecraft:set_count",
               "count": {
+                "type": "minecraft:uniform",
                 "min": 2.0,
                 "max": 3.0
               }
@@ -34,21 +35,17 @@
         {
           "type": "minecraft:item",
           "name": "duality:abyssal_forge_core",
-          "weight": 45
+          "weight": 40
         },
         {
           "type": "minecraft:item",
-          "name": "duality:abyssal_ingot",
-          "weight": 55,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "min": 1.0,
-                "max": 2.0
-              }
-            }
-          ]
+          "name": "duality:void_shard",
+          "weight": 35
+        },
+        {
+          "type": "minecraft:item",
+          "name": "duality:duality_fragment",
+          "weight": 25
         }
       ]
     },
@@ -63,59 +60,13 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "duality:warden_heart",
-          "weight": 35
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:duality_fragment",
-          "weight": 35
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:origin_fragment",
-          "weight": 15
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:eclipse_smithing_template",
-          "weight": 15
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.20
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
           "name": "duality:sovereign_resonance_relic",
-          "weight": 25
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:abyssal_blood_chalice",
-          "weight": 30
+          "weight": 55
         },
         {
           "type": "minecraft:item",
           "name": "duality:wardens_sundered_idol",
-          "weight": 20
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:covenant_of_two_skies",
-          "weight": 10
-        },
-        {
-          "type": "minecraft:item",
-          "name": "duality:transcendent_essence",
-          "weight": 15
+          "weight": 45
         }
       ]
     }

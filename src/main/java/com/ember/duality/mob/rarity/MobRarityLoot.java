@@ -68,11 +68,22 @@ public final class MobRarityLoot {
             ModItems.RADIANT_CRYSTAL, ModItems.SACRED_ALLOY, ModItems.ANCIENT_MECHANISM
     );
 
-    /** Higher-grade materials and essences — the Epic band. */
+    /** Higher-grade non-legendary materials and essences — the Epic band. */
     private static final List<RegistryObject<Item>> EPIC_POOL = List.of(
-            ModItems.SOLAR_ESSENCE, ModItems.VOID_SHARD, ModItems.CELESTIAL_INGOT,
-            ModItems.ABYSSAL_FORGE_CORE, ModItems.PRISMATIC_GEM, ModItems.ARTIFACT_CORE,
+            ModItems.TITANIUM_PLATE, ModItems.SACRED_ALLOY, ModItems.RADIANT_CRYSTAL,
+            ModItems.ANCIENT_MECHANISM, ModItems.SOUL_INFUSED_LEATHER, ModItems.ARTIFACT_CORE,
             ModItems.CORRUPTED_ESSENCE, ModItems.BLESSED_ESSENCE
+    );
+
+    /**
+     * Legendary crafting materials — exclusively obtainable from crafting, boss kills,
+     * or slaying normal mobs of LEGENDARY / GODLIKE rarity tier (never dungeon chests!).
+     */
+    private static final List<RegistryObject<Item>> LEGENDARY_MATERIAL_POOL = List.of(
+            ModItems.SOLAR_ESSENCE, ModItems.VOID_SHARD, ModItems.CELESTIAL_INGOT,
+            ModItems.ABYSSAL_FORGE_CORE, ModItems.PRISMATIC_GEM,
+            ModItems.DIVINE_CORE, ModItems.CORRUPTED_CORE,
+            ModItems.DUALITY_FRAGMENT, ModItems.ORIGIN_FRAGMENT, ModItems.ECLIPSE_FRAGMENT
     );
 
     /** Equippable artifacts — the Legendary band. */
@@ -128,11 +139,21 @@ public final class MobRarityLoot {
         int dropped;
 
         if (rarity.isAtLeast(MobRarity.LEGENDARY)) {
-            // The apex guarantee (Design Bible 10 §5.2): a Legendary or Godlike kill is a
-            // milestone, so it always yields at least one signature piece. Looting then scales
-            // how many of the extra rolls land on top, so the haul grows but the floor is fixed.
+            // Guaranteed signature Legendary Material drop for LEGENDARY (1x) and GODLIKE (1-2x) mobs,
+            // plus one guaranteed artifact/relic piece from the tier pool.
+            List<RegistryObject<Item>> matPool = filterByOrigin(
+                    filterOutBossExclusives(LEGENDARY_MATERIAL_POOL), originAffinity(entity));
+            dropped = 0;
+            if (!matPool.isEmpty()) {
+                addDrop(event, entity, new ItemStack(matPool.get(random.nextInt(matPool.size())).get()));
+                dropped++;
+                if (rarity == MobRarity.GODLIKE && random.nextDouble() < 0.65) {
+                    addDrop(event, entity, new ItemStack(matPool.get(random.nextInt(matPool.size())).get()));
+                    dropped++;
+                }
+            }
             addDrop(event, entity, new ItemStack(pool.get(random.nextInt(pool.size())).get()));
-            dropped = 1;
+            dropped++;
             int extras = rollCount(rarity);
             for (int i = 0; i < extras; i++) {
                 if (random.nextDouble() >= chance) continue;

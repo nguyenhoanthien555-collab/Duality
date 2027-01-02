@@ -222,26 +222,20 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      * How much incoming damage the dragon takes while its own core vent window is open: 0.90F is a
      * true 3x multiplier relative to {@link #DAMAGE_TAKEN_MULTIPLIER} (0.30F).
      */
-    static final float CORE_VENT_VULNERABILITY = 0.90F;
+    static final float CORE_VENT_VULNERABILITY = com.ember.duality.boss.BossRageFormula.WD_CORE_VENT_CAP;
     /**
-     * The share of incoming damage the dragon takes outside its vent and phase-transition windows.
-     *
-     * <p>Vanilla caps {@code MAX_HEALTH} at 1024, so the authored 10,000 yields a 1,024 ceiling at
-     * runtime. Multiplying incoming damage by 0.30F stretches that pool to ~3,413 effective HP (plus
-     * armor/toughness) without inflating attributes past vanilla limits.
+     * Baseline incoming damage multiplier at full health under {@link com.ember.duality.boss.BossRageFormula};
+     * rises smoothly from {@code 0.42F} at 100% HP toward {@code 1.00F} as the dragon grows enraged.
      */
-    static final float DAMAGE_TAKEN_MULTIPLIER = 0.18F;
+    static final float DAMAGE_TAKEN_MULTIPLIER = com.ember.duality.boss.BossRageFormula.WD_BASE_INCOMING;
     /**
-     * Cracked outer sculk armor multiplier while Resonance Shatter is active (4.5s after breaking
-     * 100 sonic poise): raises incoming damage from 0.30F to 0.65F while still yielding to
-     * {@link #PHASE_TRANSITION_DAMAGE_MULTIPLIER} (0.15F) and {@link #CORE_VENT_VULNERABILITY} (0.90F).
+     * Cracked outer sculk armor bonus cap while Resonance Shatter is active.
      */
-    static final float RESONANCE_SHATTER_DAMAGE_MULTIPLIER = WardenDragonPoise.SHATTER_DAMAGE_MULTIPLIER;
+    static final float RESONANCE_SHATTER_DAMAGE_MULTIPLIER = com.ember.duality.boss.BossRageFormula.WD_SHATTER_CAP;
     /**
-     * Phase-roar armor: 85% reduction during phase transition roars so players cannot melt through
-     * multiple phases during the 16.2s of uninterruptible roar transitions.
+     * Phase-roar armor during uninterruptible phase transition roars.
      */
-    static final float PHASE_TRANSITION_DAMAGE_MULTIPLIER = 0.15F;
+    static final float PHASE_TRANSITION_DAMAGE_MULTIPLIER = com.ember.duality.boss.BossRageFormula.WD_PHASE_TRANSITION_MULT;
     /**
      * Minimum post-mitigation direct combat hit fraction required to play {@code WD_HIT_LIGHT}
      * (1.5% of the effective 1,024 pool = ~15.4 HP). Environmental ticks and chip hits never stagger.
@@ -380,13 +374,13 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
      */
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 10000.0D)
+                .add(Attributes.MAX_HEALTH, com.ember.duality.boss.BossRageFormula.BOSS_MAX_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, 0.23D)
-                .add(Attributes.ATTACK_DAMAGE, 42.0D)
+                .add(Attributes.ATTACK_DAMAGE, 38.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 1.5D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.ARMOR, 14.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 10.0D)
+                .add(Attributes.ARMOR, com.ember.duality.boss.BossRageFormula.BOSS_ARMOR)
+                .add(Attributes.ARMOR_TOUGHNESS, com.ember.duality.boss.BossRageFormula.BOSS_TOUGHNESS)
                 .add(Attributes.FOLLOW_RANGE, 110.0D)
                 // Twice vanilla gravity for colossal body weight, paired with jump/buoyancy/step overrides.
                 .add(ForgeMod.ENTITY_GRAVITY.get(), 0.16D)
@@ -1249,15 +1243,13 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide) {
-            if (this.combat.state() == WardenDragonState.PHASE_TRANSITION) {
-                amount *= PHASE_TRANSITION_DAMAGE_MULTIPLIER;
-            } else if (this.isCoreVentWindowOpen()) {
-                amount *= CORE_VENT_VULNERABILITY;
-            } else if (this.isResonanceShattered()) {
-                amount *= RESONANCE_SHATTER_DAMAGE_MULTIPLIER;
-            } else {
-                amount *= DAMAGE_TAKEN_MULTIPLIER;
-            }
+            float rageIn = com.ember.duality.boss.BossRageFormula.wardenIncomingMultiplier(
+                    this.getHealth(),
+                    this.getMaxHealth(),
+                    this.combat.state() == WardenDragonState.PHASE_TRANSITION,
+                    this.isCoreVentWindowOpen(),
+                    this.isResonanceShattered());
+            amount *= rageIn;
             if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)) {
                 amount *= com.ember.duality.boss.ascension.AscensionMath.INCOMING_DAMAGE_MULT;
             }
@@ -1338,6 +1330,16 @@ public class WardenDragonEntity extends Monster implements GeoEntity {
             this.bossEvent.removeAllPlayers();
             this.brain.clearPendingFollowUp();
             this.clearImpactAnchor();
+            if (this.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                for (SculkSonicResonatorEntity r : sl.getEntitiesOfClass(SculkSonicResonatorEntity.class,
+                        this.getBoundingBox().inflate(64.0), e -> this.getUUID().equals(e.getOwnerUuid()))) {
+                    r.discard();
+                }
+                for (GlacialSculkCrystalEntity c : sl.getEntitiesOfClass(GlacialSculkCrystalEntity.class,
+                        this.getBoundingBox().inflate(64.0), e -> this.getUUID().equals(e.getOwnerUuid()))) {
+                    c.discard();
+                }
+            }
             this.publishVfxEvent(VFX_DEATH, null);
             WardenDragonPresentation.onDeath(this);
             this.triggerAnim(CONTROLLER_MAIN, TRIGGER_DEATH);

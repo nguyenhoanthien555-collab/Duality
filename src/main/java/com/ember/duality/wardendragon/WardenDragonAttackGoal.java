@@ -137,8 +137,12 @@ public class WardenDragonAttackGoal extends Goal {
         if (this.wasBusyLastTick) {
             this.wasBusyLastTick = false;
             WardenDragonBossPhase phase = this.dragon.currentBossPhase();
-            this.tempoRecoveryTicks = phase.atLeast(WardenDragonBossPhase.ENRAGED) ? 6
-                    : (phase.atLeast(WardenDragonBossPhase.WARDENS_FURY) ? 9 : 12);
+            this.tempoRecoveryTicks = switch (phase) {
+                case AWAKENED -> 24;
+                case WRATH -> 20;
+                case WARDENS_FURY -> 16;
+                case ENRAGED -> 13;
+            };
         }
         if (this.tempoRecoveryTicks > 0) {
             this.tempoRecoveryTicks--;

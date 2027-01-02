@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " D ",
+    " B ",
     "DAD",
-    "DT "
+    "   "
   ],
   "key": {
+    "B": {
+      "item": "minecraft:diamond_block"
+    },
     "D": {
       "item": "minecraft:diamond"
     },
     "A": {
       "item": "duality:reinforced_iron_boots"
-    },
-    "T": {
-      "item": "duality:titanium_plate"
     }
   },
   "result": {

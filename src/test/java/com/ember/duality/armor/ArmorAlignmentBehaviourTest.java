@@ -160,7 +160,7 @@ class ArmorAlignmentBehaviourTest {
         }
 
         // Layer 1 has no alignment and no elemental/sustain/combat passives; reinforced tiers grant
-        // only modest full-set Max Health (gilded: +0, iron: +2, diamond: +2, netherite: +4).
+        // progressive full-set Max Health (gilded: +2, iron: +4, diamond: +6, netherite: +8).
         for (String tier : LAYER_ONE) {
             DualityArmorPassives p = tiers.get(tier).passives();
             assertEquals(ArmorAlignment.NONE, tiers.get(tier).alignment());
@@ -177,10 +177,10 @@ class ArmorAlignmentBehaviourTest {
             assertFalse(p.nightVision(), tier + " must not grant night vision");
             assertFalse(p.eclipseWard(), tier + " must not run eclipse ward");
         }
-        assertTrue(tiers.get("gilded").passives().isEmpty(), "gilded must contribute no passives");
-        assertEquals(2.0, tiers.get("reinforced_iron").passives().maxHealthBonus(), 1.0e-9);
-        assertEquals(2.0, tiers.get("reinforced_diamond").passives().maxHealthBonus(), 1.0e-9);
-        assertEquals(4.0, tiers.get("reinforced_netherite").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(2.0, tiers.get("gilded").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(4.0, tiers.get("reinforced_iron").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(6.0, tiers.get("reinforced_diamond").passives().maxHealthBonus(), 1.0e-9);
+        assertEquals(8.0, tiers.get("reinforced_netherite").passives().maxHealthBonus(), 1.0e-9);
         for (String tier : List.of("celestial", "equilibrium", "unholy", "eclipse")) {
             assertTrue(tiers.get(tier).alignment().isDualityAligned(),
                     tier + " is a Duality set and must read as aligned");
@@ -204,17 +204,17 @@ class ArmorAlignmentBehaviourTest {
     }
 
     @Test
-    @DisplayName("The Heavy cost is -5%, and no partial set can ever be charged it")
+    @DisplayName("The Heavy cost is -4%, and no partial set can ever be charged it")
     void heavyMovementPenaltyIsFullSetOnly() throws IOException {
-        assertEquals(-0.05, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
-                "The design figure is -5% movement speed on a full Heavy set");
+        assertEquals(-0.04, ArmorTierSource.declaredHeavyPenalty(), 1.0e-9,
+                "The design figure is -4% movement speed on a full Heavy set");
         assertEquals(ArmorTierSource.declaredHeavyPenalty(), DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
                 1.0e-9, "The compiled constant and the source declaration must be the same number. They "
                         + "can only differ if this fixture is reading the wrong declaration.");
 
         Map<String, ArmorTierSource.Tier> tiers = ArmorTierSource.tiers();
         for (String heavy : HEAVY) {
-            assertEquals(-0.05, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
+            assertEquals(-0.04, tiers.get(heavy).passives().movementSpeedFactor(), 1.0e-9,
                     heavy + " must carry the full Heavy cost");
             assertTrue(tiers.get(heavy).isHeavy());
         }

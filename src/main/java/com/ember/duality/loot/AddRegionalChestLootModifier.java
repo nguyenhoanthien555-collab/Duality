@@ -120,8 +120,6 @@ public class AddRegionalChestLootModifier extends LootModifier {
                     ModItems.GREATER_ESSENCE.get(),
                     ModItems.ARTIFACT_CORE.get(),
                     ModItems.RELIC_FRAGMENT.get(),
-                    ModItems.SOLAR_ESSENCE.get(),
-                    ModItems.VOID_SHARD.get(),
                     ModItems.TITANIUM_PLATE.get(),
                     ModItems.SOUL_INFUSED_LEATHER.get(),
                     ModItems.RADIANT_CRYSTAL.get(),
@@ -132,13 +130,13 @@ public class AddRegionalChestLootModifier extends LootModifier {
                     ModItems.GREATER_ESSENCE.get(),
                     ModItems.ARTIFACT_CORE.get(),
                     ModItems.RELIC_FRAGMENT.get(),
-                    ModItems.SOLAR_ESSENCE.get(),
-                    ModItems.VOID_SHARD.get(),
-                    ModItems.CELESTIAL_INGOT.get(),
-                    ModItems.PRISMATIC_GEM.get(),
+                    ModItems.TITANIUM_PLATE.get(),
+                    ModItems.SACRED_ALLOY.get(),
+                    ModItems.RADIANT_CRYSTAL.get(),
+                    ModItems.ANCIENT_MECHANISM.get(),
+                    ModItems.SOUL_INFUSED_LEATHER.get(),
                     ModItems.BLESSED_ESSENCE.get(),
-                    ModItems.CORRUPTED_ESSENCE.get(),
-                    ModItems.ABYSSAL_FORGE_CORE.get()
+                    ModItems.CORRUPTED_ESSENCE.get()
             );
         };
     }

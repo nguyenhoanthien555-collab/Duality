@@ -65,53 +65,55 @@ public enum DualityArmorTier implements ArmorMaterial {
     // armour, 5.5 against 6.5 toughness, 2500 against 2700 durability. Forging the best conventional
     // plate must not be a substitute for committing to a Duality state.
 
-    /** Upgraded vanilla gold: gold's enchantability without gold's paper durability. */
+    /** Forged solid-gold plate: heavy knockback resistance, rich enchantability, Piglin neutrality. */
     GILDED("gilded", ArmorAlignment.NONE, Rarity.COMMON, false, false,
-            3, 7, 5, 3, 1.5f, 0.0f, 1820, 22,
+            3, 7, 6, 4, 2.5f, 0.10f, 80, 22,
             SoundEvents.ARMOR_EQUIP_GOLD, () -> Ingredient.of(Items.GOLD_INGOT),
-            DualityArmorPassives.NONE),
+            new DualityArmorPassives(
+                    0.0, 0.0, 0.0, 0.0,
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 2.0)),
 
     REINFORCED_IRON("reinforced_iron", ArmorAlignment.NONE, Rarity.COMMON, false, false,
-            4, 9, 7, 4, 2.5f, 0.0f, 2050, 12,
+            4, 8, 6, 4, 3.0f, 0.08f, 110, 13,
             SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(Items.IRON_INGOT),
             new DualityArmorPassives(
                     0.0, 0.0, 0.0, 0.0,
-                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 2.0)),
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 4.0)),
 
     REINFORCED_DIAMOND("reinforced_diamond", ArmorAlignment.NONE, Rarity.UNCOMMON, false, false,
-            5, 11, 8, 5, 4.0f, 0.0f, 2280, 14,
+            5, 9, 7, 5, 4.5f, 0.10f, 160, 15,
             SoundEvents.ARMOR_EQUIP_DIAMOND, () -> Ingredient.of(Items.DIAMOND),
             new DualityArmorPassives(
                     0.0, 0.0, 0.0, 0.0,
-                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 2.0)),
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 6.0)),
 
     /**
      * Reached through vanilla smithing rather than a block recipe, so the netherite economy stays the
      * one every other mod and every player already understands.
      */
     REINFORCED_NETHERITE("reinforced_netherite", ArmorAlignment.NONE, Rarity.RARE, true, false,
-            6, 12, 9, 6, 5.5f, 0.1f, 2500, 17,
+            6, 10, 8, 6, 6.0f, 0.15f, 220, 18,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(Items.NETHERITE_INGOT),
             new DualityArmorPassives(
                     0.0, 0.0, 0.0, 0.0,
-                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 4.0)),
+                    0.0, 0f, 0, 0.0, 0f, 0.0, 0.0, false, false, 8.0)),
 
     // ===== LAYER 2: the three Duality states. =====
 
     /** Holy defence, protection, sustain. Modest sustain by design — a trickle, not a fountain. */
     CELESTIAL("celestial", ArmorAlignment.LIGHT, Rarity.RARE, true, true,
-            7, 13, 10, 7, 7.0f, 0.15f, 2700, 18,
+            6, 12, 9, 7, 8.0f, 0.18f, 300, 20,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.BLESSED_ESSENCE.get()),
             new DualityArmorPassives(
-                    0.15, 0.00,   // Light damage / Dark damage
-                    0.20, 0.00,   // Light resistance / Dark resistance
-                    0.07,         // all-damage reduction
+                    0.16, 0.00,   // Light damage / Dark damage
+                    0.22, 0.00,   // Light resistance / Dark resistance
+                    0.08,         // all-damage reduction
                     1.0f, 50,     // 1 hp every 2.5s
                     0.00, 0f,     // no lifesteal
                     0.0,          // no attack bonus
                     0.0,          // no movement change
                     false, false,
-                    6.0)),        // +6 Max Health
+                    10.0)),       // +10 Max Health
 
     /**
      * Versatility. Every individual figure here is weaker than the matching specialist figure on
@@ -119,116 +121,103 @@ public enum DualityArmorTier implements ArmorMaterial {
      * not make it the strongest armour in the game.
      */
     EQUILIBRIUM("equilibrium", ArmorAlignment.NEUTRAL, Rarity.RARE, true, true,
-            7, 13, 10, 7, 6.5f, 0.10f, 2700, 18,
+            6, 12, 9, 7, 7.5f, 0.15f, 300, 20,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.PRISMATIC_GEM.get()),
             new DualityArmorPassives(
-                    0.06, 0.06,   // both, and each below Celestial's 0.15 / Unholy's 0.15
-                    0.10, 0.10,   // both, and each below the specialists' 0.20
-                    0.06,
+                    0.08, 0.08,   // both, and each below Celestial's 0.16 / Unholy's 0.16
+                    0.12, 0.12,   // both, and each below the specialists' 0.22
+                    0.07,
                     0f, 0,
                     0.00, 0f,
-                    1.0,
-                    0.06,         // light footwork is the versatile set's own perk
+                    1.5,
+                    0.08,         // nimble footwork is the versatile set's own perk
                     false, false,
-                    6.0)),        // +6 Max Health
+                    10.0)),       // +10 Max Health
 
     /** Dark offence and sustain. Lifesteal is capped per strike so it cannot outrun incoming damage. */
     UNHOLY("unholy", ArmorAlignment.DARK, Rarity.RARE, true, true,
-            7, 13, 10, 7, 7.0f, 0.15f, 2700, 18,
+            6, 12, 9, 7, 8.0f, 0.18f, 300, 20,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.CORRUPTED_ESSENCE.get()),
             new DualityArmorPassives(
-                    0.00, 0.15,
-                    0.00, 0.20,
-                    0.07,
+                    0.00, 0.16,
+                    0.00, 0.22,
+                    0.08,
                     0f, 0,
-                    0.10, 3.0f,   // 10% of melee dealt, at most 3 hp a swing
-                    2.0,
+                    0.12, 3.5f,   // 12% of melee dealt, at most 3.5 hp a swing
+                    2.5,
                     0.0,
                     true, false,
-                    6.0)),        // +6 Max Health
+                    10.0)),       // +10 Max Health
 
     // ===== LAYER 3: Heavy variants. Same identities, more of everything, and a real cost. =====
-    //
-    // HEAVY_MOVEMENT_PENALTY is written class-qualified below. The simple name would be an illegal
-    // forward reference (JLS 8.3.3) because the field is declared after these constants — enum constants
-    // must come first in the body — while the qualified form is resolved at compile time to the literal
-    // because the field is a constant variable (JLS 13.1). Same value, and it stays declared next to the
-    // ladder it belongs to.
 
     HEAVY_CELESTIAL("heavy_celestial", ArmorAlignment.LIGHT, Rarity.EPIC, true, true,
-            8, 15, 11, 8, 11.0f, 0.30f, 2900, 15,
+            8, 15, 11, 8, 11.5f, 0.25f, 450, 17,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
             new DualityArmorPassives(
-                    0.22, 0.00,
-                    0.28, 0.00,
-                    0.12,
+                    0.24, 0.00,
+                    0.30, 0.00,
+                    0.13,
                     1.5f, 40,
-                    0.00, 0f,
-                    1.0,
-                    DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
-                    false, false,
-                    10.0)),
-
-    HEAVY_EQUILIBRIUM("heavy_equilibrium", ArmorAlignment.NEUTRAL, Rarity.EPIC, true, true,
-            8, 15, 11, 8, 10.0f, 0.25f, 2900, 15,
-            SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
-            new DualityArmorPassives(
-                    0.10, 0.10,
-                    0.18, 0.18,
-                    0.10,
-                    0f, 0,
                     0.00, 0f,
                     1.5,
                     DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
                     false, false,
-                    10.0)),
+                    14.0)),
 
-    HEAVY_UNHOLY("heavy_unholy", ArmorAlignment.DARK, Rarity.EPIC, true, true,
-            8, 15, 11, 8, 11.0f, 0.30f, 2900, 15,
+    HEAVY_EQUILIBRIUM("heavy_equilibrium", ArmorAlignment.NEUTRAL, Rarity.EPIC, true, true,
+            8, 15, 11, 8, 10.5f, 0.22f, 450, 17,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
             new DualityArmorPassives(
-                    0.00, 0.22,
-                    0.00, 0.28,
-                    0.12,
+                    0.12, 0.12,
+                    0.20, 0.20,
+                    0.11,
                     0f, 0,
-                    0.14, 4.0f,
-                    3.0,
+                    0.00, 0f,
+                    2.0,
+                    DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
+                    false, false,
+                    14.0)),
+
+    HEAVY_UNHOLY("heavy_unholy", ArmorAlignment.DARK, Rarity.EPIC, true, true,
+            8, 15, 11, 8, 11.5f, 0.25f, 450, 17,
+            SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.TITANIUM_PLATE.get()),
+            new DualityArmorPassives(
+                    0.00, 0.24,
+                    0.00, 0.30,
+                    0.13,
+                    0f, 0,
+                    0.15, 4.5f,
+                    3.5,
                     DualityArmorTier.HEAVY_MOVEMENT_PENALTY,
                     true, false,
-                    10.0)),
+                    14.0)),
 
     // ===== LAYER 4: Eclipse. The end of the ladder. =====
 
-    /**
-     * Declares no side. {@link #passives(ResonantState)} reads the wearer's live Duality state through
-     * {@link com.ember.duality.alignment.DualityStateResolver} — the same authority the Aethernox Bow
-     * reads — so the same plate is a different set of passives on a Light, Equilibrium, or Dark player.
-     *
-     * <p>Carries no movement penalty. Eclipse is not a Heavy tier and does not inherit its cost.
-     */
     ECLIPSE("eclipse", ArmorAlignment.RESONANT, Rarity.EPIC, true, true,
-            16, 30, 22, 16, 18.0f, 0.40f, 3125, 20,
+            16, 30, 22, 16, 18.0f, 0.25f, 750, 22,
             SoundEvents.ARMOR_EQUIP_NETHERITE, () -> Ingredient.of(ModItems.ECLIPSE_WHETSTONE.get()),
             // Placeholder for the enum field; the live answer comes from passives(ResonantState).
             DualityArmorPassives.NONE);
 
     /**
      * The Heavy movement cost, as a multiplicative factor. Charged once for a complete Heavy set and
-     * never per piece — a quarter of it on each boot is a different, much worse mechanic.
+     * never per piece.
      */
-    public static final double HEAVY_MOVEMENT_PENALTY = -0.05;
+    public static final double HEAVY_MOVEMENT_PENALTY = -0.04;
 
     /** Eclipse's Light-state profile: the recovery and protection end of the set. */
     private static final DualityArmorPassives ECLIPSE_LIGHT = new DualityArmorPassives(
             0.30, 0.00,
             0.35, 0.00,
-            0.10,
+            0.12,
             1.5f, 30,
             0.00, 0f,
             0.0,
             0.0,
             false, true,
-            14.0);
+            18.0);
 
     /**
      * Eclipse's Equilibrium profile: both sides at once, the heaviest flat mitigation of the three, and
@@ -237,25 +226,25 @@ public enum DualityArmorTier implements ArmorMaterial {
     private static final DualityArmorPassives ECLIPSE_BALANCED = new DualityArmorPassives(
             0.18, 0.18,
             0.22, 0.22,
-            0.16,
+            0.17,
             1.0f, 40,
             0.08, 2.5f,
-            1.0,
+            1.5,
             0.0,
             false, true,
-            14.0);
+            18.0);
 
     /** Eclipse's Dark-state profile: the offensive-sustain end of the set. */
     private static final DualityArmorPassives ECLIPSE_DARK = new DualityArmorPassives(
             0.00, 0.30,
             0.00, 0.35,
-            0.10,
+            0.12,
             0f, 0,
             0.18, 5.0f,
-            3.0,
+            3.5,
             0.0,
             true, true,
-            14.0);
+            18.0);
 
     private static final int[] BASE_DURABILITY = {11, 16, 15, 13}; // HELMET, CHESTPLATE, LEGGINGS, BOOTS
 

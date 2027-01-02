@@ -35,5 +35,7 @@ public final class ModEntityAttributes {
         event.put(ModEntities.ASTRAL_ACOLYTE.get(), com.ember.duality.entity.mob.AstralAcolyteEntity.createAttributes().build());
         event.put(ModEntities.DAWN_SERAPH.get(), com.ember.duality.dawnseraph.DawnSeraphEntity.createAttributes().build());
         event.put(ModEntities.SOLAR_PYLON.get(), com.ember.duality.dawnseraph.SolarPylonEntity.createAttributes().build());
+        event.put(ModEntities.SCULK_SONIC_RESONATOR.get(), com.ember.duality.wardendragon.SculkSonicResonatorEntity.createAttributes().build());
+        event.put(ModEntities.GLACIAL_SCULK_CRYSTAL.get(), com.ember.duality.wardendragon.GlacialSculkCrystalEntity.createAttributes().build());
     }
 }

@@ -161,7 +161,8 @@ class WardenDragonMultiPartTest {
         assertTrue(vfxSrc.contains("drawSculkCrystalEruption("));
         assertTrue(vfxSrc.contains("drawClosedCrystalSpire("));
         assertTrue(vfxSrc.contains("drawCoreVentHeartBeacon("));
-        assertTrue(vfxSrc.contains("double pillarH = 45.0D * pillarGrow;"));
+        assertTrue(vfxSrc.contains("VfxRayClip.clipVerticalHeight("),
+                "World Break pillar height must be ceiling-clipped via VfxRayClip to prevent bleed-through");
         assertTrue(vfxSrc.contains("LEQUAL_DEPTH_TEST"));
         assertFalse(vfxSrc.contains("NO_DEPTH_TEST"), "3D VFX must never bleed through arena walls or clouds");
     }

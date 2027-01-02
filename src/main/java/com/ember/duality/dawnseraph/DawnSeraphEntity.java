@@ -66,9 +66,9 @@ import java.util.UUID;
  */
 public class DawnSeraphEntity extends Monster implements GeoEntity {
 
-    public static final float MAX_RADIANT_POISE = 260.0F;
-    public static final float INTACT_DR_MULT = 0.16F;
-    public static final float SHATTERED_DR_MULT = 0.40F;
+    public static final float MAX_RADIANT_POISE = 220.0F;
+    public static final float INTACT_DR_MULT = com.ember.duality.boss.BossRageFormula.DS_INTACT_BASE_INCOMING;
+    public static final float SHATTERED_DR_MULT = com.ember.duality.boss.BossRageFormula.DS_SHATTERED_BASE_INCOMING;
     public static final int SHATTER_STAGGER_TICKS = 70;
     public static final float PHASE2_THRESHOLD = 0.65F;
     public static final float PHASE3_THRESHOLD = 0.30F;
@@ -107,7 +107,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
     private static final int HEAL_FLOAT_DURATION_TICKS = 36;
     private static final double HEAL_FLOAT_HEIGHT = 4.5;
 
-    private int attackCooldown = 26;
+    private int attackCooldown = 48;
     private int pylonCooldown = 900;
     private int pylonWavesUsed = 0;
     private int pylonWaveAgeTicks = 0;
@@ -186,10 +186,10 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 1024.0)
-                .add(Attributes.ATTACK_DAMAGE, 42.0)
-                .add(Attributes.ARMOR, 18.0)
-                .add(Attributes.ARMOR_TOUGHNESS, 14.0)
+                .add(Attributes.MAX_HEALTH, com.ember.duality.boss.BossRageFormula.BOSS_MAX_HEALTH)
+                .add(Attributes.ATTACK_DAMAGE, 38.0)
+                .add(Attributes.ARMOR, com.ember.duality.boss.BossRageFormula.BOSS_ARMOR)
+                .add(Attributes.ARMOR_TOUGHNESS, com.ember.duality.boss.BossRageFormula.BOSS_TOUGHNESS)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.95)
                 .add(Attributes.MOVEMENT_SPEED, 0.38)
                 .add(Attributes.FLYING_SPEED, 0.66)
@@ -293,10 +293,12 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (!isValidCombatTarget(target)) return;
         float markMult = target.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING)
                 ? RADIANT_MARK_MULT : 1.0F;
+        float rageMult = com.ember.duality.boss.BossRageFormula.outgoingDamageMultiplier(
+                this.getHealth(), this.getMaxHealth());
         float smiteMult = (target instanceof Player) ? 1.0F : 1.35F;
-        DualityDamageTypes.through(target, src, baseDmg * markMult * smiteMult);
+        DualityDamageTypes.through(target, src, baseDmg * markMult * rageMult * smiteMult);
         if (divineTrueDmg > 0.0F && target.isAlive()) {
-            DualityDamageTypes.strike(target, this, divineTrueDmg * smiteMult);
+            DualityDamageTypes.strike(target, this, divineTrueDmg * rageMult * smiteMult);
         }
     }
 
@@ -383,13 +385,6 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (!(this.level() instanceof ServerLevel sl)) return;
         if (!encounterAnnounced) {
             encounterAnnounced = true;
-            Component banner = Component.literal("[BOSS ENCOUNTER] ")
-                    .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD)
-                    .append(Component.translatable("message.duality.solariel.awaken")
-                            .withStyle(net.minecraft.ChatFormatting.YELLOW));
-            for (ServerPlayer sp : sl.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(64.0))) {
-                sp.displayClientMessage(banner, false);
-            }
         }
         if (phaseGateTicks > 0) phaseGateTicks--;
         if (com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this)
@@ -424,13 +419,13 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
             }
         }
 
-        // Solar Pylon tether regen (capped 0.75 HP/s per pylon, softens after 20s, NO double Resistance!)
+        // Solar Pylon tether regen (capped 0.45 HP/s per pylon, softens after 20s)
         if (this.tickCount % SolarielTiming.HEAL_INTERVAL == 0) {
             List<SolarPylonEntity> pylons = activePylons(sl);
             if (!pylons.isEmpty()) {
                 pylonWaveAgeTicks += 20;
-                float healPerPylon = pylonWaveAgeTicks > 400 ? 0.50F : 0.75F;
-                float healAmt = Math.min(2.25F, healPerPylon * pylons.size());
+                float healPerPylon = pylonWaveAgeTicks > 400 ? 0.30F : 0.45F;
+                float healAmt = Math.min(1.35F, healPerPylon * pylons.size());
                 this.heal(healAmt);
                 for (SolarPylonEntity pylon : pylons) {
                     SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_PYLON_BEAM,
@@ -771,7 +766,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_PRISM_BEAM,
                 prismOrigin.x, prismOrigin.y, prismOrigin.z,
                 prismBaseYaw, prismPitchY, 24.0, (float) SolarielTiming.PRISM_TOTAL);
-        attackCooldown = nextAttackCooldown() + 6;
+        attackCooldown = nextAttackCooldown() + 12;
     }
 
     private void tickSolarPrismBeam(ServerLevel sl) {
@@ -810,7 +805,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_DIVE_JUDGMENT,
                 diveOrigin.x, diveOrigin.y + 4.5, diveOrigin.z,
                 diveTarget.x, diveTarget.y + 0.12, diveTarget.z, 7.5F);
-        attackCooldown = nextAttackCooldown() + 8;
+        attackCooldown = nextAttackCooldown() + 12;
     }
 
     private void tickGildedDiveJudgment(ServerLevel sl) {
@@ -857,9 +852,9 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
 
     private int nextAttackCooldown() {
         int p = getPhase();
-        if (p >= 3) return 22 + this.random.nextInt(8);  // 1.10–1.45s deliberate Phase 3 tempo
-        if (p == 2) return 28 + this.random.nextInt(10); // 1.40–1.85s
-        return 34 + this.random.nextInt(10);             // 1.70–2.15s
+        if (p >= 3) return 38 + this.random.nextInt(11); // 1.90–2.40s deliberate Phase 3 tempo
+        if (p == 2) return 46 + this.random.nextInt(13); // 2.30–2.90s
+        return 54 + this.random.nextInt(15);             // 2.70–3.40s fair Phase 1 opening rhythm
     }
 
     private void startSolarisSweep(ServerLevel sl, LivingEntity target) {
@@ -1092,7 +1087,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 crossOrigin.y,
                 crossOrigin.z + Math.sin(crossYaw) * CROSS_LANCE_LENGTH,
                 (float) CROSS_LANCE_LENGTH);
-        attackCooldown = nextAttackCooldown();
+        attackCooldown = nextAttackCooldown() + 12;
     }
 
     private void resolveTwinCrossLance(ServerLevel sl) {
@@ -1131,7 +1126,7 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_DAWN_JUDGMENT,
                 judgmentCenter.x, judgmentCenter.y, judgmentCenter.z,
                 judgmentCenter.x, judgmentCenter.y, judgmentCenter.z, SolarielTiming.JUDGMENT_RADIUS);
-        attackCooldown = 46;
+        attackCooldown = nextAttackCooldown() + 18;
     }
 
     private void resolveDawnJudgmentPulse(ServerLevel sl, boolean finalClimax) {
@@ -1263,7 +1258,8 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
         if (amount <= 0.0F || this.isInvulnerableTo(source) || this.invulnerableTime > 10) return false;
         if (phaseGateTicks > 0) {
             float mult = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
-                    0.15F, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+                    com.ember.duality.boss.BossRageFormula.DS_PHASE_GATE_MULT,
+                    com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
             return super.hurt(source, amount * mult);
         }
 
@@ -1302,12 +1298,16 @@ public class DawnSeraphEntity extends Monster implements GeoEntity {
                 SolarielVfxPacket.send(sl, getId(), SolarielVfxPacket.KIND_AEGIS_SHATTER,
                         getX(), getY() + 2.0, getZ(), getX(), getY() + 2.0, getZ(), 5.0F);
             }
+            float baseDr = com.ember.duality.boss.BossRageFormula.dawnSeraphIncomingMultiplier(
+                    this.getHealth(), this.getMaxHealth(), false, false);
             float dr = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
-                    INTACT_DR_MULT, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+                    baseDr, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
             return super.hurt(source, amount * dr);
         }
+        float baseShatteredDr = com.ember.duality.boss.BossRageFormula.dawnSeraphIncomingMultiplier(
+                this.getHealth(), this.getMaxHealth(), false, true);
         float shatteredDr = com.ember.duality.boss.ascension.AscensionMath.scaleIncomingDamage(
-                SHATTERED_DR_MULT, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
+                baseShatteredDr, com.ember.duality.boss.ascension.AscensionBossHandler.isAscended(this));
         return super.hurt(source, amount * shatteredDr);
     }
 

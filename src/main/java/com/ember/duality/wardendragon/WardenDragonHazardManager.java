@@ -73,12 +73,14 @@ public final class WardenDragonHazardManager {
     public static final double ANTIAIR_BEAM_RADIUS = 1.75;
     public static final int BURROW_WARN_TICKS = 15;
     public static final double BURROW_BLAST_RADIUS = 3.15;
-    public static final int VOID_SPEAR_COUNT = 5;
-    public static final int VOID_SPEAR_LOCK_TICKS = 8;
-    public static final int VOID_SPEAR_FLIGHT_TICKS = 11;
+    public static final int VOID_SPEAR_COUNT = 3;
+    public static final int VOID_SPEAR_LOCK_TICKS = 10;
+    public static final int VOID_SPEAR_FLIGHT_TICKS = 12;
     public static final int GRAVITY_DRAG_DURATION_TICKS = 24;
     public static final double GRAVITY_DRAG_RADIUS = 5.6;
     public static final double ECHO_NOVA_RADIUS = 16.5;
+    public static final int MAX_ACTIVE_RESONATORS = 3;
+    public static final int MAX_ACTIVE_GLACIAL_CRYSTALS = 3;
 
     private static final class SculkMine {
         final double x, y, z;
@@ -172,23 +174,33 @@ public final class WardenDragonHazardManager {
         }
     }
 
+    private static final class PendingCrystalSummon {
+        int delayTicks;
+        LivingEntity target;
+        Vec3 fallbackPos;
+        PendingCrystalSummon(int delayTicks, LivingEntity target, Vec3 fallbackPos) {
+            this.delayTicks = delayTicks;
+            this.target = target;
+            this.fallbackPos = fallbackPos;
+        }
+    }
+
     private final List<SculkMine> mines = new ArrayList<>(8);
     private final List<AftershockWave> aftershocks = new ArrayList<>(4);
     private final List<SonicRift> rifts = new ArrayList<>(4);
     private final List<CrystalShard> shards = new ArrayList<>(8);
 
-    private final List<AbyssalBeam> abyssalBeams = new ArrayList<>(2);
-    private final List<MonolithSpire> monolithSpires = new ArrayList<>(6);
-    private final List<VoidSpear> voidSpears = new ArrayList<>(8);
+    private final List<PendingCrystalSummon> pendingCrystals = new ArrayList<>(4);
+    private final List<VoidSpear> voidSpears = new ArrayList<>(6);
     private final Map<UUID, Integer> volleyHitCount = new HashMap<>();
     private final List<SingularityVortex> singularities = new ArrayList<>(2);
 
-    private int activeGlobalCooldown = 22;
-    private int abyssalBeamCooldown = 16;
-    private int monolithCooldown = 34;
-    private int voidSpearCooldown = 44;
-    private int singularityCooldown = 58;
-    private int echoNovaCooldown = 78;
+    private int activeGlobalCooldown = 70;
+    private int resonatorCooldown = 60;
+    private int glacialCrystalCooldown = 95;
+    private int voidSpearCooldown = 115;
+    private int singularityCooldown = 140;
+    private int echoNovaCooldown = 180;
 
     // ---- Pure math helpers for headless unit testing ----
 
@@ -245,8 +257,7 @@ public final class WardenDragonHazardManager {
         aftershocks.clear();
         rifts.clear();
         shards.clear();
-        abyssalBeams.clear();
-        monolithSpires.clear();
+        pendingCrystals.clear();
         voidSpears.clear();
         volleyHitCount.clear();
         singularities.clear();
@@ -313,8 +324,7 @@ public final class WardenDragonHazardManager {
         tickAftershocks(dragon, sl);
         tickRifts(dragon, sl);
         tickShards(dragon, sl);
-        tickAbyssalBeams(dragon, sl);
-        tickMonolithSpires(dragon, sl);
+        tickPendingCrystals(dragon, sl);
         tickVoidSpears(dragon, sl);
         tickSingularities(dragon, sl);
         tickProactiveSovereignSkills(dragon, sl);
@@ -322,29 +332,41 @@ public final class WardenDragonHazardManager {
 
     /**
      * Applies Darkness element FIRST (enabling 2.2x Radiant Aegis poise counterplay against Dawn Seraph)
-     * and scales fair player damage cleanly alongside Sovereign boss-vs-boss sonic resonance parity.
+     * and scales fair player damage cleanly alongside {@link com.ember.duality.boss.BossRageFormula}.
      */
     private static void dealSovereignSkillDamage(WardenDragonEntity dragon, LivingEntity victim,
                                                  float playerBaseDmg, float bossTrueResonance) {
         ElementAPI.apply(ElementApplication.fromAbility(victim, ElementIds.DARKNESS, 1, 90, dragon, HAZARD_ABILITY_ID));
+        float rageMult = com.ember.duality.boss.BossRageFormula.outgoingDamageMultiplier(
+                dragon.getHealth(), dragon.getMaxHealth());
         boolean isPlayer = victim instanceof Player;
-        float mult = isPlayer ? 1.0F : 1.35F;
+        float mult = (isPlayer ? 1.0F : 1.35F) * rageMult;
         DualityDamageTypes.through(victim, victim.damageSources().sonicBoom(dragon), playerBaseDmg * mult);
         if (!isPlayer && bossTrueResonance > 0.0F && victim.isAlive()) {
-            DualityDamageTypes.strike(victim, dragon, bossTrueResonance * 0.65F);
+            DualityDamageTypes.strike(victim, dragon, bossTrueResonance * 0.65F * rageMult);
         }
+    }
+
+    private static int globalCooldownForPhase(WardenDragonBossPhase phase) {
+        return switch (phase) {
+            case AWAKENED -> 120;      // 6.0s clean breathing room
+            case WRATH -> 100;         // 5.0s
+            case WARDENS_FURY -> 84;   // 4.2s
+            case ENRAGED -> 72;        // 3.6s
+        };
     }
 
     private void tickProactiveSovereignSkills(WardenDragonEntity dragon, ServerLevel sl) {
         if (activeGlobalCooldown > 0) activeGlobalCooldown--;
-        if (abyssalBeamCooldown > 0) abyssalBeamCooldown--;
-        if (monolithCooldown > 0) monolithCooldown--;
+        if (resonatorCooldown > 0) resonatorCooldown--;
+        if (glacialCrystalCooldown > 0) glacialCrystalCooldown--;
         if (voidSpearCooldown > 0) voidSpearCooldown--;
         if (singularityCooldown > 0) singularityCooldown--;
         if (echoNovaCooldown > 0) echoNovaCooldown--;
 
-        if (dragon.getCombat().state() == WardenDragonState.PHASE_TRANSITION
-                || dragon.getCombat().state().isTerminal()) {
+        // Single-rhythm anti-spam gate: NEVER overlap proactive skills while the dragon is mid-swing,
+        // staggered, or in a phase transition!
+        if (!dragon.getCombat().state().isLocomotion()) {
             return;
         }
         LivingEntity target = dragon.getTarget();
@@ -361,71 +383,122 @@ public final class WardenDragonHazardManager {
         }
 
         WardenDragonBossPhase phase = dragon.currentBossPhase();
-        boolean highPhase = phase.atLeast(WardenDragonBossPhase.WARDENS_FURY);
-        boolean midPhase = phase.atLeast(WardenDragonBossPhase.WRATH);
+        boolean wrath = phase.atLeast(WardenDragonBossPhase.WRATH);
+        boolean fury = phase.atLeast(WardenDragonBossPhase.WARDENS_FURY);
+        boolean enraged = phase.atLeast(WardenDragonBossPhase.ENRAGED);
         boolean fightingTitan = !(target instanceof Player) && target.getMaxHealth() >= 200.0F;
 
-        // 1. Abyssal Obliteration Beam (3D volumetric anti-air / long-range sonic cannon!)
-        if (abyssalBeamCooldown <= 0 && abyssalBeams.isEmpty()
-                && shouldTriggerAntiAirSonic(target.getY(), dragon.getY(), target.onGround(), horizDist)) {
-            Vec3 mouth = WardenDragonHitVolume.mouthOrigin(dragon.position(), dragon.getBbHeight(), dragon.yBodyRot);
-            Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-            abyssalBeams.add(new AbyssalBeam(mouth, aim, target));
-            sl.playSound(null, mouth.x, mouth.y, mouth.z, ModSounds.WD_ABYSSAL_BEAM_CHARGE.get(),
-                    SoundSource.HOSTILE, 2.2F, 1.0F);
-            V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WD_ANTIAIR_SONIC,
-                    mouth.x, mouth.y, mouth.z, aim.x, aim.y, aim.z, COLOR_ABYSSAL_BEAM);
-            abyssalBeamCooldown = highPhase ? 56 : (midPhase ? 66 : 74);
-            activeGlobalCooldown = 34;
-            return;
-        }
-
-        // 2. Sculk Monolith Cataclysm (3 colossal 9m obsidian obelisks: anti-burrow + anti-low-hover!)
-        boolean burrowedOrHidden = shouldTriggerBurrowEruption(target.getY(), dragon.getY(), dragon.hasLineOfSight(target));
-        if (monolithCooldown <= 0 && monolithSpires.isEmpty() && (burrowedOrHidden || horizDist <= 26.0)) {
-            Vec3 fallback = target.position();
-            for (int i = 0; i < 3; i++) {
-                monolithSpires.add(new MonolithSpire(i * 9, target, fallback));
+        // 1. Phase 1+: Summon Destroyable Sculk Sonic Resonators (replaces torso-origin sonic beam!)
+        if (resonatorCooldown <= 0) {
+            int activeRes = sl.getEntitiesOfClass(SculkSonicResonatorEntity.class,
+                    dragon.getBoundingBox().inflate(48.0),
+                    r -> r.isAlive() && dragon.getUUID().equals(r.getOwnerUuid())).size();
+            int desired = fury ? 3 : 2;
+            int toSpawn = Math.min(MAX_ACTIVE_RESONATORS - activeRes, desired);
+            if (toSpawn > 0) {
+                summonSonicResonators(dragon, sl, toSpawn);
+                resonatorCooldown = enraged ? 220 : (fury ? 260 : 300);
+                activeGlobalCooldown = globalCooldownForPhase(phase);
+                return;
             }
-            sl.playSound(null, dragon.getX(), dragon.getY() + 2.0, dragon.getZ(),
-                    ModSounds.WD_STEP_HEAVY.get(), SoundSource.HOSTILE, 1.8F, 0.72F);
-            monolithCooldown = burrowedOrHidden ? 60 : (highPhase ? 76 : 92);
-            activeGlobalCooldown = 38;
-            return;
         }
 
-        // 3. Sovereign Echo Nova (Colossal cathedral dome + 8 sky-lashing sculk lightning arcs + pylon shatter!)
-        if (echoNovaCooldown <= 0 && horizDist <= ECHO_NOVA_RADIUS && (midPhase || fightingTitan)) {
+        // 2. Phase 2+: Summon Breakable Glacial Sculk Crystal Cage(s) (1.8s dodge -> 2.0s lock -> 1.5s melt!)
+        if (wrath && glacialCrystalCooldown <= 0 && pendingCrystals.isEmpty() && horizDist <= 30.0) {
+            int activeCrystals = sl.getEntitiesOfClass(GlacialSculkCrystalEntity.class,
+                    dragon.getBoundingBox().inflate(40.0),
+                    c -> c.isAlive() && dragon.getUUID().equals(c.getOwnerUuid())).size();
+            if (activeCrystals < MAX_ACTIVE_GLACIAL_CRYSTALS) {
+                int count = fury ? 2 : 1;
+                Vec3 fallback = target.position();
+                for (int i = 0; i < count; i++) {
+                    pendingCrystals.add(new PendingCrystalSummon(i * 22, target, fallback));
+                }
+                sl.playSound(null, dragon.getX(), dragon.getY() + 2.0, dragon.getZ(),
+                        ModSounds.WD_STEP_HEAVY.get(), SoundSource.HOSTILE, 1.5F, 0.82F);
+                glacialCrystalCooldown = enraged ? 160 : (fury ? 185 : 210);
+                activeGlobalCooldown = globalCooldownForPhase(phase);
+                return;
+            }
+        }
+
+        // 3. Phase 3+ (or Boss Rival): Sovereign Echo Nova (cathedral shockwave + pylon shatter!)
+        if ((fury || fightingTitan) && echoNovaCooldown <= 0 && horizDist <= ECHO_NOVA_RADIUS) {
             triggerSovereignEchoNova(dragon, sl);
-            echoNovaCooldown = highPhase ? 96 : 120;
-            activeGlobalCooldown = 40;
+            echoNovaCooldown = enraged ? 210 : 250;
+            activeGlobalCooldown = globalCooldownForPhase(phase) + 16;
             return;
         }
 
-        // 4. Abyssal Singularity Collapse (Black-hole event horizon dragging flyers/kiters down & inward!)
-        if (singularityCooldown <= 0 && singularities.isEmpty()
-                && ((target.getY() - dragon.getY() >= 1.8) || (horizDist >= 7.0 && horizDist <= 26.0))) {
+        // 4. Phase 3+: Abyssal Singularity Collapse (pulls aerial/kiting targets down before imploding)
+        if (fury && singularityCooldown <= 0 && singularities.isEmpty()
+                && ((target.getY() - dragon.getY() >= 1.8) || (horizDist >= 8.0 && horizDist <= 26.0))) {
             singularities.add(new SingularityVortex(target.getX(), target.getY() + target.getBbHeight() * 0.4, target.getZ()));
             sl.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    ModSounds.WD_SINGULARITY_COLLAPSE.get(), SoundSource.HOSTILE, 2.2F, 1.0F);
+                    ModSounds.WD_SINGULARITY_COLLAPSE.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
             V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WD_GRAVITY_DRAG,
                     target.getX(), target.getY() + 0.25, target.getZ(),
                     GRAVITY_DRAG_RADIUS, GRAVITY_DRAG_DURATION_TICKS, 0.0, COLOR_SINGULARITY);
-            singularityCooldown = highPhase ? 92 : 114;
-            activeGlobalCooldown = 36;
+            singularityCooldown = enraged ? 190 : 230;
+            activeGlobalCooldown = globalCooldownForPhase(phase);
             return;
         }
 
-        // 5. Phantom Sculk Spear Volley (Crown of 5 sculpted 3D Abyssal Void Spears!)
-        if (voidSpearCooldown <= 0 && voidSpears.isEmpty() && horizDist <= 34.0) {
+        // 5. Phase 2+: Phantom Sculk Spear Crown (3 sculpted 3D void spears)
+        if (wrath && voidSpearCooldown <= 0 && voidSpears.isEmpty() && horizDist >= 7.5 && horizDist <= 32.0) {
             volleyHitCount.clear();
             for (int i = 0; i < VOID_SPEAR_COUNT; i++) {
-                voidSpears.add(new VoidSpear(i, i * 4, target));
+                voidSpears.add(new VoidSpear(i, i * 6, target));
             }
             sl.playSound(null, dragon.getX(), dragon.getY() + 4.5, dragon.getZ(),
-                    ModSounds.WD_VOID_SPEAR_SALVO.get(), SoundSource.HOSTILE, 2.0F, 0.96F);
-            voidSpearCooldown = highPhase ? 72 : (midPhase ? 84 : 98);
-            activeGlobalCooldown = 36;
+                    ModSounds.WD_VOID_SPEAR_SALVO.get(), SoundSource.HOSTILE, 1.8F, 0.96F);
+            voidSpearCooldown = enraged ? 150 : (fury ? 175 : 200);
+            activeGlobalCooldown = globalCooldownForPhase(phase);
+        }
+    }
+
+    private void summonSonicResonators(WardenDragonEntity dragon, ServerLevel sl, int count) {
+        double baseAng = dragon.getRandom().nextDouble() * Math.PI * 2.0;
+        sl.playSound(null, dragon.getX(), dragon.getY() + 3.0, dragon.getZ(),
+                ModSounds.WD_ROAR_PHASE.get(), SoundSource.HOSTILE, 1.8F, 1.15F);
+        for (int i = 0; i < count; i++) {
+            double ang = baseAng + (Math.PI * 2.0 * i / Math.max(1, count));
+            double dist = 8.0 + dragon.getRandom().nextDouble() * 4.0;
+            double rx = dragon.getX() + Math.cos(ang) * dist;
+            double rz = dragon.getZ() + Math.sin(ang) * dist;
+            double ry = dragon.getY() + 2.4 + (i % 2) * 1.1;
+
+            // Keep inside walkable/open space (never spawn trapped inside a solid wall!)
+            Vec3 candidate = VfxRayClip.clipRay(sl,
+                    new Vec3(dragon.getX(), dragon.getY() + 2.5, dragon.getZ()),
+                    new Vec3(rx, ry, rz), 1.25D);
+
+            SculkSonicResonatorEntity resonator = com.ember.duality.registry.ModEntities.SCULK_SONIC_RESONATOR.get().create(sl);
+            if (resonator == null) continue;
+            resonator.moveTo(candidate.x, candidate.y, candidate.z, 0.0F, 0.0F);
+            resonator.setOwnerUuid(dragon.getUUID());
+            resonator.setInitialDelay(28 + i * 26);
+            sl.addFreshEntity(resonator);
+        }
+    }
+
+    private void tickPendingCrystals(WardenDragonEntity dragon, ServerLevel sl) {
+        Iterator<PendingCrystalSummon> it = pendingCrystals.iterator();
+        while (it.hasNext()) {
+            PendingCrystalSummon p = it.next();
+            if (p.delayTicks > 0) {
+                p.delayTicks--;
+                continue;
+            }
+            Vec3 spot = (p.target != null && p.target.isAlive() && isValidVictim(dragon, p.target))
+                    ? p.target.position() : p.fallbackPos;
+            GlacialSculkCrystalEntity crystal = com.ember.duality.registry.ModEntities.GLACIAL_SCULK_CRYSTAL.get().create(sl);
+            if (crystal != null) {
+                crystal.moveTo(spot.x, spot.y, spot.z, 0.0F, 0.0F);
+                crystal.setOwnerUuid(dragon.getUUID());
+                sl.addFreshEntity(crystal);
+            }
+            it.remove();
         }
     }
 
@@ -453,91 +526,6 @@ public final class WardenDragonHazardManager {
                 Vec3 v = e.getDeltaMovement();
                 e.setDeltaMovement(v.x * 0.5, Math.min(v.y, -0.52), v.z * 0.5);
                 e.hurtMarked = true;
-            }
-        }
-    }
-
-    private void tickAbyssalBeams(WardenDragonEntity dragon, ServerLevel sl) {
-        Iterator<AbyssalBeam> it = abyssalBeams.iterator();
-        while (it.hasNext()) {
-            AbyssalBeam s = it.next();
-            s.ticksLeft--;
-            // Track smoothly during first half of charge, then lock final 6t for fair player counterplay
-            if (s.ticksLeft > 6 && s.target != null && s.target.isAlive()) {
-                s.origin = WardenDragonHitVolume.mouthOrigin(dragon.position(), dragon.getBbHeight(), dragon.yBodyRot);
-                s.targetPoint = s.target.position().add(0.0, s.target.getBbHeight() * 0.5, 0.0);
-            }
-            if (s.ticksLeft <= 0) {
-                Vec3 dir = s.targetPoint.subtract(s.origin);
-                double len = Math.max(6.0, dir.length() + 4.5);
-                Vec3 norm = dir.lengthSqr() > 1e-4 ? dir.normalize() : Vec3.directionFromRotation(0.0F, dragon.yBodyRot);
-                Vec3 beamEnd = s.origin.add(norm.scale(len));
-
-                sl.playSound(null, s.origin.x, s.origin.y, s.origin.z,
-                        ModSounds.WD_ABYSSAL_BEAM_FIRE.get(), SoundSource.HOSTILE, 2.6F, 1.0F);
-                sl.playSound(null, s.targetPoint.x, s.targetPoint.y, s.targetPoint.z,
-                        ModSounds.WD_SONIC_BLAST.get(), SoundSource.HOSTILE, 1.4F, 0.92F);
-
-                AABB search = new AABB(s.origin, beamEnd).inflate(ANTIAIR_BEAM_RADIUS + 2.0);
-                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, search)) {
-                    if (!isValidVictim(dragon, e)) continue;
-                    if (!antiAirSonicHitsBox(s.origin, beamEnd, e.getBoundingBox())) continue;
-                    dealSovereignSkillDamage(dragon, e, 15.5F, 24.0F);
-                    e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 65, 0));
-                    if (!e.onGround()) {
-                        double resist = Math.max(0.30, 1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-                        Vec3 v = e.getDeltaMovement();
-                        e.setDeltaMovement(v.x * 0.60, Math.min(v.y, -0.55 * resist), v.z * 0.60);
-                        e.hurtMarked = true;
-                    }
-                }
-                it.remove();
-            }
-        }
-    }
-
-    private void tickMonolithSpires(WardenDragonEntity dragon, ServerLevel sl) {
-        Iterator<MonolithSpire> it = monolithSpires.iterator();
-        while (it.hasNext()) {
-            MonolithSpire b = it.next();
-            if (b.spawnDelay > 0) {
-                b.spawnDelay--;
-                continue;
-            }
-            if (!b.warned) {
-                b.warned = true;
-                if (b.trackTarget != null && b.trackTarget.isAlive()) {
-                    b.x = b.trackTarget.getX();
-                    // Ground slightly below hovering targets so the 9m towering obelisk skewers them from below!
-                    b.y = Math.min(b.trackTarget.getY(), dragon.getY() + 0.25);
-                    b.z = b.trackTarget.getZ();
-                }
-                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WD_BURROW_ERUPTION,
-                        b.x, b.y + 0.08, b.z, BURROW_BLAST_RADIUS, 0.0, 0.0, COLOR_MONOLITH);
-                continue;
-            }
-            if (--b.warnTicks <= 0) {
-                sl.playSound(null, b.x, b.y + 1.5, b.z, ModSounds.WD_MONOLITH_ERUPT.get(),
-                        SoundSource.HOSTILE, 2.0F, 0.96F + dragon.getRandom().nextFloat() * 0.12F);
-                V4MobVfxPacket.send(sl, V4MobVfxPacket.KIND_WD_BURROW_ERUPTION,
-                        b.x, b.y + 0.08, b.z, BURROW_BLAST_RADIUS, 1.0, 0.0, COLOR_MONOLITH);
-                // Colossal 9.5m vertical reach skewers BOTH subterranean burrowers AND low-hovering flyers!
-                AABB blast = new AABB(
-                        b.x - BURROW_BLAST_RADIUS, b.y - 2.5, b.z - BURROW_BLAST_RADIUS,
-                        b.x + BURROW_BLAST_RADIUS, b.y + 9.5, b.z + BURROW_BLAST_RADIUS);
-                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, blast)) {
-                    if (!isValidVictim(dragon, e)) continue;
-                    double hd = Math.hypot(e.getX() - b.x, e.getZ() - b.z);
-                    if (hd > BURROW_BLAST_RADIUS + e.getBbWidth() * 0.45) continue;
-                    dealSovereignSkillDamage(dragon, e, 12.0F, 18.0F);
-                    e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 55, 0));
-                    double resist = 1.0 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-                    if (resist > 0.05) {
-                        e.push(0.0, 0.45 * resist, 0.0);
-                        e.hurtMarked = true;
-                    }
-                }
-                it.remove();
             }
         }
     }

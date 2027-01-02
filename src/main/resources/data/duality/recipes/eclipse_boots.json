@@ -1,25 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "LFD",
-    "SAV",
-    "LFD"
+    " E ",
+    "FAK",
+    "S V"
   ],
   "key": {
-    "L": {
-      "item": "duality:light_piece"
-    },
-    "F": {
+    "E": {
       "item": "duality:eclipse_fragment"
     },
-    "D": {
-      "item": "duality:dark_piece"
-    },
-    "S": {
-      "item": "duality:solar_essence"
+    "F": {
+      "item": "duality:solariel_feather"
     },
     "A": {
       "tag": "duality:heavy_boots"
+    },
+    "K": {
+      "item": "duality:sovereign_scale"
+    },
+    "S": {
+      "item": "duality:solar_essence"
     },
     "V": {
       "item": "duality:void_shard"

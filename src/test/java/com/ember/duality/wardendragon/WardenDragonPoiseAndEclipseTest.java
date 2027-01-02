@@ -126,7 +126,7 @@ class WardenDragonPoiseAndEclipseTest {
         assertTrue(source.contains("public void interruptPendingFollowUp()"));
         assertTrue(source.contains("public boolean isSonicRoarImpactWindow()"));
         assertTrue(source.contains("public void onSonicRoarBisected(LivingEntity defender, float counterDamage)"));
-        assertTrue(source.contains("else if (this.isResonanceShattered())"));
-        assertTrue(source.contains("amount *= RESONANCE_SHATTER_DAMAGE_MULTIPLIER;"));
+        assertTrue(source.contains("BossRageFormula.wardenIncomingMultiplier("));
+        assertTrue(source.contains("this.isResonanceShattered()"));
     }
 }

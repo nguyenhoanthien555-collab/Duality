@@ -103,7 +103,7 @@ public final class WardenDragonBrain {
      * exists so a late phase's relief cannot reduce the decision gap to nothing - a dragon that
      * decides every tick is a dragon with no rhythm, whatever the phase.
      */
-    private static final int MIN_DECISION_GAP_TICKS = 4;
+    private static final int MIN_DECISION_GAP_TICKS = 16;
 
     /** Inside this horizontal distance (and not elevated) the dragon fights strictly melee. */
     public static final double MELEE_ZONE_RADIUS = 8.0D;

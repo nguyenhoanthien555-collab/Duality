@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "XCX",
-    "MAM",
-    "XCX"
+    " C ",
+    "PAP",
+    "X X"
   ],
   "key": {
-    "X": {
-      "item": "duality:greater_essence"
-    },
     "C": {
       "item": "duality:artifact_core"
     },
-    "M": {
+    "P": {
       "item": "duality:prismatic_gem"
+    },
+    "X": {
+      "item": "duality:greater_essence"
     },
     "A": {
       "item": "duality:reinforced_netherite_boots"

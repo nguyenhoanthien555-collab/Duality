@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "TPT",
-    "SAS",
-    "TPT"
+    " F ",
+    "TAT",
+    " P "
   ],
   "key": {
+    "F": {
+      "item": "duality:solariel_feather"
+    },
     "T": {
       "item": "duality:titanium_plate"
     },
     "P": {
       "item": "duality:celestial_ingot"
-    },
-    "S": {
-      "item": "duality:sacred_alloy"
     },
     "A": {
       "item": "duality:celestial_boots"
